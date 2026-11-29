@@ -46,6 +46,7 @@ import { TEST_FRAMES_WARN, checkWindow, eventLines, framesInEvents, parseEventLi
 import { REFERENCE_JVM_FLAGS, referenceJavaHome, stderrKey } from "./fidelity/suite.mjs";
 import { LAUNCHER_KEY, javaRunArgs } from "./javafx/reference.mjs";
 import { unpackLibrary } from "./libraries.mjs";
+import { kotlinPaths } from "./kotlin.mjs";
 import { ANY_CLASSES, drawClassDiagrams, UNDRAWN_CLASSES } from "./content/class-diagram.mjs";
 import { nondeterminism, nondeterministicUses } from "./content/determinism.mjs";
 import { blockKindProblem } from "../src/components/code-blocks.ts";
@@ -211,21 +212,7 @@ const sha = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest(
  * is compiled again only when one of its runs isn't cached. Sources are written as .kt files (the
  * file-map keys in content keep .java names; only the write swaps the extension).
  */
-const KOTLIN_HOME = resolveKotlinHome();
-const KOTLIN_LIB = path.join(KOTLIN_HOME, "lib");
-const KOTLIN_CP = path.join(KOTLIN_LIB, "*");
-const STDLIB_JAR = path.join(KOTLIN_LIB, "kotlin-stdlib.jar");
-
-/** The Kotlin home scripts/get-kotlin.sh prints (downloaded and cached there), with a Homebrew fallback for local runs. */
-function resolveKotlinHome() {
-  const r = spawnSync("bash", [path.join(ROOT, "scripts", "get-kotlin.sh")], { encoding: "utf8", maxBuffer: 1 << 20 });
-  if (r.status === 0 && r.stdout.trim() && fs.existsSync(path.join(r.stdout.trim(), "lib", "kotlin-compiler.jar"))) return r.stdout.trim();
-  // Local testing: Homebrew's Kotlin is the same pinned version.
-  const brew = "/opt/homebrew/Cellar/kotlin/2.4.21/libexec";
-  if (fs.existsSync(path.join(brew, "lib", "kotlin-compiler.jar"))) return brew;
-  console.error(`build-content: Kotlin 2.4.21 not found (scripts/get-kotlin.sh: ${r.status ?? "?"} ${r.stderr ?? ""}).`);
-  process.exit(1);
-}
+const { KOTLIN_CP, STDLIB_JAR } = kotlinPaths(ROOT);
 
 let batch = null;
 const kotlinJobs = new Map();
@@ -255,8 +242,9 @@ function runBatch(b) {
       fs.writeFileSync(target, f.text);
     }
     fs.mkdirSync(path.join(job.dir, "classes"), { recursive: true });
-    // Libraries go on the compiler's class path, as "kotlinc -cp .:junit.jar:hamcrest.jar" would put them.
-    if (job.libraries.length) fs.writeFileSync(path.join(job.dir, "classpath.txt"), [path.join(job.dir, "src"), ...job.libraries.map((l) => library(l).dir)].join(path.delimiter));
+    // Libraries go on the compiler's class path (KotlinCompile.java prepends the sources' folder),
+    // as "kotlinc -cp .:junit.jar:hamcrest.jar" would put them.
+    if (job.libraries.length) fs.writeFileSync(path.join(job.dir, "classpath.txt"), job.libraries.map((l) => library(l).dir).join(path.delimiter));
   }
   const r = spawnSync(bin("java"), ["-XX:-UsePerfData", "-cp", KOTLIN_CP, path.join(ROOT, "scripts", "content", "KotlinCompile.java"), path.join(TMP, "jobs"), STDLIB_JAR, ...b.keys()], { env, encoding: "utf8", maxBuffer: 64 << 20 });
   if (r.status !== 0) {

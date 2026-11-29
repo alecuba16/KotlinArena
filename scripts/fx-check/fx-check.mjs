@@ -33,6 +33,7 @@ import { compareDrawing, png, replay, wrongDrawings } from "./canvas.mjs";
 import { loadSuite, REFERENCE_JVM_FLAGS, referenceJavaHome } from "../fidelity/suite.mjs";
 import { javaRunArgs } from "../javafx/reference.mjs";
 import { libraryDir } from "../libraries.mjs";
+import { kotlinPaths } from "../kotlin.mjs";
 
 const ROOT = new URL("../../", import.meta.url).pathname;
 const HERE = new URL("./", import.meta.url).pathname;
@@ -128,6 +129,9 @@ function givenFiles(files) {
   return Object.fromEntries(Object.entries(files ?? {}).map(([name, v]) => [name, typeof v === "string" ? v : readFileSync(join(ROOT, "content", "assets", v.asset))]));
 }
 
+/** The class to run a lesson program: MainKt for a top-level fun main (as build-content picks it), Main for a Java-style one (the probes and fidelity programs). */
+const mainClassOf = (files) => (files.some((f) => f.path === "Main.java" && /^fun main\s*\(/m.test(String(f.text))) ? "MainKt" : "Main");
+
 function contentPrograms() {
   const file = process.env.FX_CHECK_CHECKS || join(ROOT, "fidelity", "out", "content-checks.json");
   if (!existsSync(file)) throw new Error(`fx-check: ${relative(ROOT, file)} is missing: run npm run content (or npm run build) first, so the lesson programs can be checked`);
@@ -144,7 +148,7 @@ function contentPrograms() {
       group: "content",
       where: c.where,
       files: c.files,
-      mainClass: c.mainClass ?? "Main",
+      mainClass: c.mainClass ?? mainClassOf(c.files),
       runs: c.tests.map((t, i) => ({ name: c.tests.length > 1 ? `test ${i + 1}` : "run", stdin: t.stdin ?? "", args: t.args ?? [], files: givenFiles(t.files), eventsText: t.events ? eventsFileText(t.events) : null })),
     }));
 }
@@ -153,34 +157,46 @@ function contentPrograms() {
 
 const JAVA_HOME = referenceJavaHome();
 const bin = (tool) => join(JAVA_HOME, "bin", tool);
+const { KOTLIN_CP, STDLIB_JAR } = kotlinPaths(ROOT);
 const env = { ...process.env, LC_ALL: "C.UTF-8" };
 delete env.JAVA_TOOL_OPTIONS;
 delete env._JAVA_OPTIONS;
 delete env.JDK_JAVA_OPTIONS;
 
 /**
- * Compiles every program twice in one JVM (scripts/content/JavaCheck.java, as the content build
- * does): against Java Arena's JavaFX and against the real jars. Returns, for each side, the
- * classes folder or javac's messages.
+ * Compiles every program twice (lesson programs with scripts/content/KotlinCompile.java, as the
+ * content build does; the probes and fidelity programs, which are Java, with scripts/content/JavaCheck.java):
+ * against Java Arena's JavaFX and against the real jars. Returns, for each side, the classes folder
+ * or the compiler's messages. Lesson file names keep .java; the Kotlin batch sees .kt.
  */
 function compileAll(programs, tmp, jars) {
   const jobs = [];
+  const which = [];
   programs.forEach((p, i) => {
     for (const side of ["ours", "real"]) {
       const job = join(tmp, "jobs", `${side}-${i}`);
       for (const f of p.files) {
-        mkdirSync(dirname(join(job, "src", f.path)), { recursive: true });
-        writeFileSync(join(job, "src", f.path), f.text);
+        const name = p.group === "content" ? f.path.replace(/\.java$/, ".kt") : f.path;
+        mkdirSync(dirname(join(job, "src", name)), { recursive: true });
+        writeFileSync(join(job, "src", name), f.text);
       }
       mkdirSync(join(job, "classes"), { recursive: true });
       const libraries = librariesFor(p.files);
       const others = libraries.filter((l) => l !== JAVAFX_LIBRARY).map(libraryDir);
       writeFileSync(join(job, "classpath.txt"), [...others, ...(side === "ours" ? [libraryDir(JAVAFX_LIBRARY)] : jars)].join(delimiter));
       jobs.push(`${side}-${i}`);
+      which.push(p.group === "content" ? "kt" : "java");
     }
   });
-  const r = spawnSync(bin("java"), ["-XX:-UsePerfData", join(ROOT, "scripts", "content", "JavaCheck.java"), join(tmp, "jobs"), ...jobs], { env, encoding: "utf8", maxBuffer: 64 << 20 });
-  if (r.status !== 0) throw new Error(`fx-check: the javac batch failed:\n${r.stdout}${r.stderr}`);
+  for (const [kind, script, cp] of [
+    ["kt", join(ROOT, "scripts", "content", "KotlinCompile.java"), ["-cp", KOTLIN_CP, STDLIB_JAR]],
+    ["java", join(ROOT, "scripts", "content", "JavaCheck.java"), []],
+  ]) {
+    const mine = jobs.filter((_, i) => which[i] === kind);
+    if (!mine.length) continue;
+    const r = spawnSync(bin("java"), ["-XX:-UsePerfData", ...cp, script, join(tmp, "jobs"), ...mine], { env, encoding: "utf8", maxBuffer: 64 << 20 });
+    if (r.status !== 0) throw new Error(`fx-check: the ${kind === "kt" ? "Kotlin" : "javac"} compile batch failed:\n${r.stdout}${r.stderr}`);
+  }
   programs.forEach((p, i) => {
     for (const side of ["ours", "real"]) {
       const job = join(tmp, "jobs", `${side}-${i}`);
@@ -313,7 +329,7 @@ async function runBoth(program, run, tmp, jars, driver, key) {
   // Java Arena's JavaFX on the reference JDK, as the content build runs it (.arena/events.txt in its folder).
   const oursFiles = { ...run.files, ...(run.eventsText != null ? { [EVENTS_FILE]: run.eventsText } : {}) };
   // arena.fx.stepWindows: the library also writes the window after each event line (.arena/window-step-N.json).
-  const ours = runJava([...REFERENCE_JVM_FLAGS, "-Darena.fx.stepWindows=1", ...javaRunArgs({ javaHome: JAVA_HOME, libraries, classPath: [program.ours.classes, ...others, libraryDir(JAVAFX_LIBRARY)].join(delimiter), mainClass: program.mainClass, args: run.args })], {
+  const ours = runJava([...REFERENCE_JVM_FLAGS, "-Darena.fx.stepWindows=1", ...javaRunArgs({ javaHome: JAVA_HOME, libraries, classPath: [program.ours.classes, ...(program.group === "content" ? [STDLIB_JAR] : []), ...others, libraryDir(JAVAFX_LIBRARY)].join(delimiter), mainClass: program.mainClass, args: run.args })], {
     stdin: run.stdin,
     files: oursFiles,
     windowFile: (cwd) => join(cwd, WINDOW_FILE),
@@ -323,7 +339,7 @@ async function runBoth(program, run, tmp, jars, driver, key) {
   const spec = join(tmp, `events-${key}.txt`);
   const out = join(tmp, `window-${key}.json`);
   writeFileSync(spec, driverEvents(run.eventsText));
-  const real = runJava([...REFERENCE_JVM_FLAGS, ...headless(), "-cp", [program.real.classes, ...others, ...jars, driver].join(delimiter), "arena.fxcheck.RealFxDriver", spec, out, program.mainClass, ...run.args], {
+  const real = runJava([...REFERENCE_JVM_FLAGS, ...headless(), "-cp", [program.real.classes, ...(program.group === "content" ? [STDLIB_JAR] : []), ...others, ...jars, driver].join(delimiter), "arena.fxcheck.RealFxDriver", spec, out, program.mainClass, ...run.args], {
     stdin: run.stdin,
     files: oursFiles,
     windowFile: () => out,
