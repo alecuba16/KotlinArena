@@ -1,5 +1,5 @@
 id: lists
-summary: Keeping many values in one list. Creating an ArrayList, adding values and getting them by index, the IndexOutOfBoundsException, a list's size, looping over the indexes, and finding the largest value or where a value is.
+summary: Keeping many values in one list. Creating a mutable list, adding values and getting them by index, the IndexOutOfBoundsException, a list's size, looping over the indexes, and finding the largest value or where a value is.
 steps:
   - id: lists-creating
     slug: creating-a-list
@@ -7,19 +7,12 @@ steps:
     text: |
       Say a program reads the names of everyone coming to a party. With one variable per name, you'd need `name1`, `name2`, `name3` and so on, and you'd have to know in advance how many guests there will be. A **list** solves both problems: it's one variable that holds any number of values, in order.
 
-      Java's list is called `ArrayList`:
+      In Kotlin a list that grows is created with `mutableListOf`:
 
       ```java run
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> planets = new ArrayList<>();
-              planets.add("Mercury");
-              planets.add("Venus");
-              planets.add("Earth");
-              System.out.println(planets);
-          }
+      fun main() {
+          val planets = mutableListOf("Mercury", "Venus", "Earth")
+          println(planets)
       }
       ```
 
@@ -27,13 +20,12 @@ steps:
       [Mercury, Venus, Earth]
       ```
 
-      - `import java.util.ArrayList;` goes at the very top, like the import for `Scanner`. Without it, Java doesn't know the name `ArrayList`.
-      - `ArrayList<String> planets` declares a variable for a list of Strings. The type between `<` and `>` says what kind of values the list holds.
-      - `new ArrayList<>()` creates a new, empty list, and `=` stores it in the variable.
-      - `planets.add("Mercury")` adds a value at the end of the list. The list grows by one each time; there's no size to set in advance.
+      - `mutableListOf("Mercury", "Venus", "Earth")` creates a new list holding those values, in that order, and `val` stores it in the variable.
+      - A list made with `val` can still get new values: `val` stops you from replacing the whole list, not from changing what's in it.
+      - `planets.add("Mars")` adds a value at the end of the list. The list grows by one each time; there's no size to set in advance.
       - Printing a list prints all its values in square brackets, separated by commas, in the order they were added. An empty list prints `[]`.
 
-      A list can hold the same value more than once. And `+` joins a list to text, just as it does a number: `"Planets: " + planets` gives `Planets: [Mercury, Venus, Earth]`.
+      A list can hold the same value more than once. And a string template joins a list into text, just like a number: `"Planets: $planets"` gives `Planets: [Mercury, Venus, Earth]`.
 
       **Your turn:** fill in the blanks so the program creates a list, adds three drinks to it, and prints:
 
@@ -41,36 +33,28 @@ steps:
       [tea, coffee, cocoa]
       ```
     fill: |
-      import java.util.[[ArrayList]];
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> drinks = [[new ArrayList<>()‖new ArrayList<String>()]];
-              drinks.[[add]]("tea");
-              drinks.add("coffee");
-              drinks.add("cocoa");
-              System.out.println(drinks);
-          }
+      fun main() {
+          val drinks = [[mutableListOf]]<String>()
+          drinks.[[add]]("tea")
+          drinks.add("coffee")
+          drinks.add("cocoa")
+          println(drinks)
       }
     hints:
-      - "The import is `import java.util.ArrayList;`, and `new ArrayList<>()` creates the empty list."
+      - "`mutableListOf<String>()` creates the empty list, and `add` puts values in it."
       - "`drinks.add(\"tea\")` puts `tea` at the end of the list."
     more:
       - task: |
           What does this program print? Type each line.
         predict: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> queue = new ArrayList<>();
-                  System.out.println(queue);
-                  queue.add("Ana");
-                  queue.add("Ben");
-                  System.out.println(queue);
-                  queue.add("Ana");
-                  System.out.println("Queue: " + queue);
-              }
+          fun main() {
+              val queue = mutableListOf<String>()
+              println(queue)
+              queue.add("Ana")
+              queue.add("Ben")
+              println(queue)
+              queue.add("Ana")
+              println("Queue: $queue")
           }
         hints:
           - "A new list is empty, and an empty list prints as `[]`."
@@ -82,37 +66,25 @@ steps:
           Reading list: [Dune, Emma, Beloved]
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val books = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> books = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> books = new ArrayList<>();
-                  while (true) {
-                      String title = scanner.nextLine();
-                      if (title.equals("stop")) {
-                          break;
-                      }
-                      books.add(title);
+          fun main() {
+              val books = mutableListOf<String>()
+              while (true) {
+                  val title = readln()
+                  if (title == "stop") {
+                      break
                   }
-                  System.out.println("Reading list: " + books);
+                  books.add(title)
               }
+              println("Reading list: $books")
           }
         hints:
-          - "A `while (true)` loop reads one line per round. When the line is `stop`, `break` ends the loop; otherwise `books.add(title);` adds it."
-          - "After the loop, `System.out.println(\"Reading list: \" + books);` prints the whole list."
+          - "A `while (true)` loop reads one line per round. When the line is `stop`, `break` ends the loop; otherwise `books.add(title)` adds it."
+          - "After the loop, `println(\"Reading list: $books\")` prints the whole list."
         require:
           - pattern: \bbooks\.add\s*\(
             message: "Add each title to the list with `books.add(...)`."
@@ -140,19 +112,14 @@ steps:
     slug: what-a-list-holds
     title: What a list holds
     text: |
-      The type between `<` and `>` says what goes into the list. A list of whole numbers is an `ArrayList<Integer>`, a list of decimal numbers an `ArrayList<Double>`, and a list of true and false values an `ArrayList<Boolean>`:
+      The type between `<` and `>` says what goes into the list. A list of whole numbers is a `MutableList<Int>`, a list of decimal numbers a `MutableList<Double>`, and a list of true and false values a `MutableList<Boolean>`:
 
       ```java main
-      ArrayList<Integer> scores = new ArrayList<>();
-      scores.add(12);
-      scores.add(7);
-      scores.add(12);
-      System.out.println(scores);
+      val scores = mutableListOf(12, 7, 12)
+      println(scores)
 
-      ArrayList<Double> prices = new ArrayList<>();
-      prices.add(4.5);
-      prices.add(3.0);
-      System.out.println(prices);
+      val prices = mutableListOf(4.5, 3.0)
+      println(prices)
       ```
 
       ```output
@@ -162,38 +129,11 @@ steps:
 
       Only values of that type fit: `scores.add("twelve")` doesn't compile, because `"twelve"` is a String, not a whole number.
 
-      ### Integer, not int
+      ### One type, capital letter
 
-      Why `Integer` and not `int`? A list can only hold **objects**, and `int`, `double` and `boolean` aren't objects: they're **primitive** types, plain values built into the language. Each of them has an object partner, written with a capital letter: `Integer` for `int`, `Double` for `double` and `Boolean` for `boolean`. A primitive type in a list doesn't compile:
+      The types in a list are the same `Int`, `Double`, `Boolean` and `String` you've used since module 3, always written with a capital letter. An empty list needs its type spelled out, because there are no values to work it out from: `mutableListOf<Int>()`, not just `mutableListOf()`. (You may meet Java code where lists of numbers need the wrapper type `Integer`; Kotlin has no such split, and `Int` goes straight into a list.)
 
-      ```java error
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<int> scores = new ArrayList<>();
-              scores.add(12);
-              System.out.println(scores);
-          }
-      }
-      ```
-
-      ```javac
-      Main.java:5: error: unexpected type
-              ArrayList<int> scores = new ArrayList<>();
-                        ^
-        required: reference
-        found:    int
-      1 error
-      ```
-
-      `required: reference` means javac wants an object type there. Write `ArrayList<Integer>` instead.
-
-      Otherwise you rarely notice the difference, because Java converts between the two by itself. `scores.add(12)` turns the `int` 12 into an `Integer`, and a value you take out of the list can go straight into an `int` variable (the next step shows how).
-
-      One catch: Java turns an `int` into an `Integer`, but never into a `Double`. In an `ArrayList<Double>`, write whole numbers with a decimal point: `prices.add(3.0)` works, `prices.add(3)` doesn't compile.
-
-      Strings are objects already, so a list of text is simply an `ArrayList<String>`.
+      One catch: Kotlin won't turn an `Int` into a `Double` by itself. In a `MutableList<Double>`, write whole numbers with a decimal point: `prices.add(3.0)` works, `prices.add(3)` doesn't compile.
 
       **Your turn:** fill in the two list types so the program compiles and prints:
 
@@ -202,63 +142,46 @@ steps:
       [true, false]
       ```
     fill: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<[[Integer]]> seats = new ArrayList<>();
-              seats.add(14);
-              seats.add(3);
-              ArrayList<[[Boolean]]> booked = new ArrayList<>();
-              booked.add(true);
-              booked.add(false);
-              System.out.println(seats);
-              System.out.println(booked);
-          }
+      fun main() {
+          val seats = mutableListOf<[[Int]]>()
+          seats.add(14)
+          seats.add(3)
+          val booked = mutableListOf<[[Boolean]]>()
+          booked.add(true)
+          booked.add(false)
+          println(seats)
+          println(booked)
       }
     hints:
-      - The types in a list are object types, written with a capital letter.
-      - "`14` and `3` are whole numbers, so the first list is an `ArrayList<Integer>`. `true` and `false` go in an `ArrayList<Boolean>`."
+      - The types in a list are written with a capital letter, the same as everywhere else.
+      - "`14` and `3` are whole numbers, so the first list is a `MutableList<Int>`. `true` and `false` go in a `MutableList<Boolean>`."
     more:
       - task: |
-          Read how many days of rain were measured, and then each day's rainfall in millimeters, as a decimal number, one per line. Add each day's rainfall to an `ArrayList<Double>`, and print `Rainfall: ` followed by the list. For the input `3`, `2.5`, `4` and `0.75` the program prints:
+          Read how many days of rain were measured, and then each day's rainfall in millimeters, as a decimal number, one per line. Add each day's rainfall to a `MutableList<Double>`, and print `Rainfall: ` followed by the list. For the input `3`, `2.5`, `4` and `0.75` the program prints:
 
           ```
           Rainfall: [2.5, 4.0, 0.75]
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val days = readln().toInt()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int days = Integer.valueOf(scanner.nextLine());
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int days = Integer.valueOf(scanner.nextLine());
-                  ArrayList<Double> rainfall = new ArrayList<>();
-                  for (int i = 0; i < days; i++) {
-                      double millimeters = Double.valueOf(scanner.nextLine());
-                      rainfall.add(millimeters);
-                  }
-                  System.out.println("Rainfall: " + rainfall);
+          fun main() {
+              val days = readln().toInt()
+              val rainfall = mutableListOf<Double>()
+              repeat(days) {
+                  rainfall.add(readln().toDouble())
               }
+              println("Rainfall: $rainfall")
           }
         hints:
-          - "Create the list with `ArrayList<Double> rainfall = new ArrayList<>();`, then read the values in a `for` loop that runs `days` times."
-          - "Read each value with `Double.valueOf(scanner.nextLine())` and add it to the list. A `4` read this way becomes `4.0`."
+          - "Create the list with `val rainfall = mutableListOf<Double>()`, then read the values in a loop that runs `days` times."
+          - "Read each value with `readln().toDouble()` and add it to the list. A `4` read this way becomes `4.0`."
         require:
-          - pattern: ArrayList\s*<\s*Double\s*>
-            message: "Keep the rainfall in an `ArrayList<Double>`."
+          - pattern: mutableListOf\s*<\s*Double\s*>
+            message: "Keep the rainfall in a `MutableList<Double>`."
           - pattern: \.add\s*\(
             message: "Add each value to the list with `add`."
         tests:
@@ -281,48 +204,40 @@ steps:
           - stdin: "0"
             hidden: true
       - task: |
-          This program doesn't compile: javac finds two errors, one for each list. Fix them so the program prints:
+          This program doesn't compile: the compiler finds two errors, one for each list. Fix them so the program prints:
 
           ```
           [31, 8]
           [1.82, 1.0]
           ```
         seed: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<int> ages = new ArrayList<>();
-                  ages.add(31);
-                  ages.add(8);
-                  ArrayList<Double> heights = new ArrayList<>();
-                  heights.add(1.82);
-                  heights.add(1);
-                  System.out.println(ages);
-                  System.out.println(heights);
-              }
+          fun main() {
+              val ages = mutableListOf<String>()
+              ages.add(31)
+              ages.add(8)
+              val heights = mutableListOf<Double>()
+              heights.add(1.82)
+              heights.add(1)
+              println(ages)
+              println(heights)
           }
         solution: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> ages = new ArrayList<>();
-                  ages.add(31);
-                  ages.add(8);
-                  ArrayList<Double> heights = new ArrayList<>();
-                  heights.add(1.82);
-                  heights.add(1.0);
-                  System.out.println(ages);
-                  System.out.println(heights);
-              }
+          fun main() {
+              val ages = mutableListOf<Int>()
+              ages.add(31)
+              ages.add(8)
+              val heights = mutableListOf<Double>()
+              heights.add(1.82)
+              heights.add(1.0)
+              println(ages)
+              println(heights)
           }
         hints:
-          - "A list holds objects: the type for whole numbers is `Integer`, not `int`."
-          - "Java won't turn the `int` 1 into a `Double`. Write it as a decimal number: `heights.add(1.0);`"
+          - "An empty list needs its type spelled out: `mutableListOf<Int>()`, because there are no values to work it out from."
+          - "Kotlin won't turn the `Int` 1 into a `Double`. Write it as a decimal number: `heights.add(1.0)`"
         require:
-          - pattern: ArrayList\s*<\s*Integer\s*>
-            message: "Make `ages` an `ArrayList<Integer>`."
+          - pattern: mutableListOf\s*<\s*Int\s*>
+            message: "Make `ages` a `MutableList<Int>`."
         forbid:
           - pattern: '"\s*\['
             raw: true
@@ -337,13 +252,10 @@ steps:
       Every value in a list has an **index**: its position, counting from 0. The first value is at index 0, the second at index 1, and so on. `get(index)` gives back the value at that index:
 
       ```java main
-      ArrayList<String> colors = new ArrayList<>();
-      colors.add("red");
-      colors.add("green");
-      colors.add("blue");
-      System.out.println(colors.get(0));
-      System.out.println(colors.get(2));
-      System.out.println(colors.get(1));
+      val colors = mutableListOf("red", "green", "blue")
+      println(colors.get(0))
+      println(colors.get(2))
+      println(colors.get(1))
       ```
 
       ```output
@@ -358,22 +270,19 @@ steps:
 
       So the third value is at index 2: the index is always one less than the place as people count it. `get` only reads the value, and the list stays as it was.
 
-      The index can be any `int` expression: a variable, as in `colors.get(i)`, or a calculation, as in `colors.get(i + 1)`.
+      The index can be any `Int` expression: a variable, as in `colors.get(i)`, or a calculation, as in `colors.get(i + 1)`. (Kotlin also allows square brackets: `colors[0]` is the same as `colors.get(0)`. These lessons stick to `get`.)
 
       ### Using the values
 
-      A value from an `ArrayList<Integer>` can be stored in an `int` variable, or used in a calculation like any `int`:
+      A value from a list of numbers can be stored in a variable, or used in a calculation like any number:
 
       ```java main
-      ArrayList<Integer> points = new ArrayList<>();
-      points.add(8);
-      points.add(5);
-      points.add(10);
-      int first = points.get(0);
-      int total = points.get(0) + points.get(1) + points.get(2);
-      System.out.println("First round: " + first);
-      System.out.println("Total: " + total);
-      System.out.println("Last two: " + (points.get(1) + points.get(2)));
+      val points = mutableListOf(8, 5, 10)
+      val first = points.get(0)
+      val total = points.get(0) + points.get(1) + points.get(2)
+      println("First round: $first")
+      println("Total: $total")
+      println("Last two: ${points.get(1) + points.get(2)}")
       ```
 
       ```output
@@ -382,9 +291,9 @@ steps:
       Last two: 15
       ```
 
-      Mind the parentheses in the last line. Without them, Java joins `"Last two: "` and 5 into text first, and then adds 10 to that text: `Last two: 510`.
+      Mind the braces in the last line. Without them, the template would only cover the first value and the rest would be plain text.
 
-      One place where a list value is not like an `int`: `==` between two values that both come straight from the list, as in `points.get(0) == points.get(1)`. That compares the two `Integer` objects, not the numbers, and it can be false even when both hold 1000. To compare two values from the list with each other, store them in `int` variables first and compare those, or use `points.get(0).equals(points.get(1))`. Comparing a list value with an `int` variable or a plain number, as in `points.get(0) == 8`, compares the numbers and works as expected.
+      Comparing two values from the list works the way you'd hope: `points.get(0) == points.get(1)` compares the numbers themselves. In Kotlin, `==` between values always compares what they hold.
 
       **Your turn:** the list holds the runners of a race, in the order they crossed the finish line. Fill in the blanks so the program prints the top three:
 
@@ -394,45 +303,30 @@ steps:
       Bronze: Lars
       ```
     fill: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> finishers = new ArrayList<>();
-              finishers.add("Kofi");
-              finishers.add("Mei");
-              finishers.add("Lars");
-              finishers.add("Ines");
-              System.out.println("Gold: " + finishers.[[get(0)]]);
-              System.out.println("Silver: " + finishers.get(1));
-              System.out.println("Bronze: " + finishers.get([[2]]));
-          }
+      fun main() {
+          val finishers = mutableListOf("Kofi", "Mei", "Lars", "Ines")
+          println("Gold: ${finishers.[[get(0)]]}")
+          println("Silver: ${finishers.get(1)}")
+          println("Bronze: ${finishers.get([[2]])}")
       }
     hints:
       - "`get` takes the index in parentheses, and the first runner is at index 0."
       - The third runner is at index 2.
     more:
       - task: |
-          What does this program print? Watch the index calculations, and the `+` signs in the last line.
+          What does this program print? Watch the index calculations, and the last line.
         predict: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> numbers = new ArrayList<>();
-                  numbers.add(4);
-                  numbers.add(9);
-                  numbers.add(2);
-                  int i = 1;
-                  System.out.println(numbers.get(i));
-                  System.out.println(numbers.get(i + 1));
-                  System.out.println(numbers.get(0) + numbers.get(2));
-                  System.out.println("Sum: " + numbers.get(0) + numbers.get(2));
-              }
+          fun main() {
+              val numbers = mutableListOf(4, 9, 2)
+              val i = 1
+              println(numbers.get(i))
+              println(numbers.get(i + 1))
+              println(numbers.get(0) + numbers.get(2))
+              println("Sum: ${numbers.get(0)}${numbers.get(2)}")
           }
         hints:
           - "Index 1 holds 9 and index 2 holds 2. Two numbers added together give a number: 4 + 2 is 6."
-          - "In the last line the text comes first, so each `+` joins text: `Sum: `, then `4`, then `2`."
+          - "In the last line both values land inside the same text with no `+` between them: `Sum: `, then `4`, then `2`."
       - task: |
           Four people stand in line. Read their names, one per line, into a list (the starter code does this). Then read a place in line, counted the way people count it (1 is the front), and print who stands there. For the input `Ada`, `Ben`, `Cai`, `Dev` and `2` the program prints:
 
@@ -440,34 +334,22 @@ steps:
           Place 2: Ben
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> queue = new ArrayList<>();
-                  for (int i = 0; i < 4; i++) {
-                      queue.add(scanner.nextLine());
-                  }
-                  int place = Integer.valueOf(scanner.nextLine());
-
+          fun main() {
+              val queue = mutableListOf<String>()
+              repeat(4) {
+                  queue.add(readln())
               }
+              val place = readln().toInt()
+
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> queue = new ArrayList<>();
-                  for (int i = 0; i < 4; i++) {
-                      queue.add(scanner.nextLine());
-                  }
-                  int place = Integer.valueOf(scanner.nextLine());
-                  System.out.println("Place " + place + ": " + queue.get(place - 1));
+          fun main() {
+              val queue = mutableListOf<String>()
+              repeat(4) {
+                  queue.add(readln())
               }
+              val place = readln().toInt()
+              println("Place $place: ${queue.get(place - 1)}")
           }
         hints:
           - "Place 1 is index 0, and place 2 is index 1: the index is one less than the place."
@@ -511,18 +393,11 @@ steps:
       A list with three values has the indexes 0, 1 and 2, and no others. Asking for any other index stops the program with an error:
 
       ```java run crash
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> chores = new ArrayList<>();
-              chores.add("do the dishes");
-              chores.add("water the plants");
-              chores.add("take out the trash");
-              System.out.println(chores.get(0));
-              System.out.println(chores.get(3));
-              System.out.println("All done");
-          }
+      fun main() {
+          val chores = mutableListOf("do the dishes", "water the plants", "take out the trash")
+          println(chores.get(0))
+          println(chores.get(3))
+          println("All done")
       }
       ```
 
@@ -532,16 +407,16 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3
-      	at Main.main(Main.java:10)
+      	at MainKt.main(Main.kt:4)
       ```
 
-      The program compiled without a complaint: javac can't know how many values a list will hold when the program runs. The error comes while it runs, as an **exception**, and the program stops on the spot. That's why `All done` is never printed. Java's message says what went wrong and where:
+      The program compiled without a complaint: the compiler can't know how many values a list will hold when the program runs. The error comes while it runs, as an **exception**, and the program stops on the spot. That's why `All done` is never printed. The message says what went wrong and where:
 
       - `IndexOutOfBoundsException` is the kind of error: an index outside the list.
       - `Index 3 out of bounds for length 3` gives the index that was asked for, and how many values the list had.
-      - `at Main.main(Main.java:10)` is where it happened: line 10, in the method `main`.
+      - `at MainKt.main(Main.kt:4)` is where it happened: line 4, in the function `main`.
 
-      In a real run, Java also prints a few `at` lines from inside its own classes, where the index was checked. The one to look for is the `at Main` line: that's your code.
+      In a real run, the runtime also prints a few `at` lines from inside its own classes, where the index was checked. The one to look for is the `at MainKt` line: that's your code.
 
       A negative index crashes the same way (`Index -1 out of bounds for length 3`), and so does every index on an empty list (`Index 0 out of bounds for length 0`).
 
@@ -559,32 +434,18 @@ steps:
       Last stop: Harbor
       ```
     seed: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> stops = new ArrayList<>();
-              stops.add("Station");
-              stops.add("Library");
-              stops.add("Harbor");
-              System.out.println("First stop: " + stops.get(1));
-              System.out.println("Second stop: " + stops.get(2));
-              System.out.println("Last stop: " + stops.get(3));
-          }
+      fun main() {
+          val stops = mutableListOf("Station", "Library", "Harbor")
+          println("First stop: ${stops.get(1)}")
+          println("Second stop: ${stops.get(2)}")
+          println("Last stop: ${stops.get(3)}")
       }
     solution: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> stops = new ArrayList<>();
-              stops.add("Station");
-              stops.add("Library");
-              stops.add("Harbor");
-              System.out.println("First stop: " + stops.get(0));
-              System.out.println("Second stop: " + stops.get(1));
-              System.out.println("Last stop: " + stops.get(2));
-          }
+      fun main() {
+          val stops = mutableListOf("Station", "Library", "Harbor")
+          println("First stop: ${stops.get(0)}")
+          println("Second stop: ${stops.get(1)}")
+          println("Last stop: ${stops.get(2)}")
       }
     hints:
       - "The message says index 3, for a list of length 3: its indexes only go up to 2."
@@ -605,41 +466,19 @@ steps:
 
           For the input `2` it prints `Dish: curry`.
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> menu = new ArrayList<>();
-                  menu.add("soup");
-                  menu.add("pasta");
-                  menu.add("curry");
-                  menu.add("tacos");
-                  menu.add("salad");
-                  int index = Integer.valueOf(scanner.nextLine());
-                  System.out.println("Dish: " + menu.get(index));
-              }
+          fun main() {
+              val menu = mutableListOf("soup", "pasta", "curry", "tacos", "salad")
+              val index = readln().toInt()
+              println("Dish: ${menu.get(index)}")
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> menu = new ArrayList<>();
-                  menu.add("soup");
-                  menu.add("pasta");
-                  menu.add("curry");
-                  menu.add("tacos");
-                  menu.add("salad");
-                  int index = Integer.valueOf(scanner.nextLine());
-                  if (index >= 0 && index <= 4) {
-                      System.out.println("Dish: " + menu.get(index));
-                  } else {
-                      System.out.println("No dish at index " + index);
-                  }
+          fun main() {
+              val menu = mutableListOf("soup", "pasta", "curry", "tacos", "salad")
+              val index = readln().toInt()
+              if (index >= 0 && index <= 4) {
+                  println("Dish: ${menu.get(index)}")
+              } else {
+                  println("No dish at index $index")
               }
           }
         hints:
@@ -670,40 +509,24 @@ steps:
           Race over
           ```
         seed: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> laps = new ArrayList<>();
-                  laps.add(62);
-                  laps.add(58);
-                  laps.add(60);
-                  laps.add(57);
-                  for (int i = 0; i <= 4; i++) {
-                      System.out.println("Lap " + (i + 1) + ": " + laps.get(i) + " s");
-                  }
-                  System.out.println("Race over");
+          fun main() {
+              val laps = mutableListOf(62, 58, 60, 57)
+              for (i in 0..4) {
+                  println("Lap ${i + 1}: ${laps.get(i)} s")
               }
+              println("Race over")
           }
         solution: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> laps = new ArrayList<>();
-                  laps.add(62);
-                  laps.add(58);
-                  laps.add(60);
-                  laps.add(57);
-                  for (int i = 0; i < 4; i++) {
-                      System.out.println("Lap " + (i + 1) + ": " + laps.get(i) + " s");
-                  }
-                  System.out.println("Race over");
+          fun main() {
+              val laps = mutableListOf(62, 58, 60, 57)
+              for (i in 0 until 4) {
+                  println("Lap ${i + 1}: ${laps.get(i)} s")
               }
+              println("Race over")
           }
         hints:
           - "The message says `Index 4 out of bounds for length 4`: in its last round, the loop asks for index 4, one past the end."
-          - "The loop must stop after index 3: `i < 4` instead of `i <= 4`."
+          - "The loop must stop after index 3: `0 until 4` instead of `0..4`."
         require:
           - pattern: \bfor\s*\(
             message: Keep the loop.
@@ -716,16 +539,16 @@ steps:
     slug: size
     title: The size of a list
     text: |
-      `size()` tells how many values a list holds right now. A new list has size 0, and every `add` makes it one bigger:
+      `size` tells how many values a list holds right now. A new list has size 0, and every `add` makes it one bigger:
 
       ```java main
-      ArrayList<String> guests = new ArrayList<>();
-      System.out.println(guests.size());
-      guests.add("Rosa");
-      guests.add("Tariq");
-      guests.add("Yuki");
-      System.out.println(guests.size());
-      System.out.println("Last to arrive: " + guests.get(guests.size() - 1));
+      val guests = mutableListOf<String>()
+      println(guests.size)
+      guests.add("Rosa")
+      guests.add("Tariq")
+      guests.add("Yuki")
+      println(guests.size)
+      println("Last to arrive: ${guests.get(guests.size - 1)}")
       ```
 
       ```output
@@ -734,32 +557,26 @@ steps:
       Last to arrive: Yuki
       ```
 
-      Since indexes start at 0, the last index is always `size() - 1`. So `guests.get(guests.size() - 1)` is the last value, however long the list is. (On an empty list, that's `get(-1)`, which crashes: check that the size is above 0 first.)
+      Since indexes start at 0, the last index is always `size - 1`. So `guests.get(guests.size - 1)` is the last value, however long the list is. (On an empty list, that's `get(-1)`, which crashes: check that the size is above 0 first.)
 
       ### Reading an unknown number of values
 
-      `size()` is what makes lists so handy for input: the program reads as many values as it's given, and counts them afterwards.
+      `size` is what makes lists so handy for input: the program reads as many values as it's given, and counts them afterwards.
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> trees = new ArrayList<>();
-              while (true) {
-                  String tree = scanner.nextLine();
-                  if (tree.equals("end")) {
-                      break;
-                  }
-                  trees.add(tree);
+      fun main() {
+          val trees = mutableListOf<String>()
+          while (true) {
+              val tree = readln()
+              if (tree == "end") {
+                  break
               }
-              System.out.println("Trees seen: " + trees.size());
-              if (trees.size() > 0) {
-                  System.out.println("First: " + trees.get(0));
-                  System.out.println("Last: " + trees.get(trees.size() - 1));
-              }
+              trees.add(tree)
+          }
+          println("Trees seen: ${trees.size}")
+          if (trees.size > 0) {
+              println("First: ${trees.get(0)}")
+              println("Last: ${trees.get(trees.size - 1)}")
           }
       }
       ```
@@ -779,13 +596,13 @@ steps:
 
       ### Checking an index
 
-      With `size()`, a program can check an index before it uses it. An index is valid when it's at least 0 and less than the size:
+      With `size`, a program can check an index before it uses it. An index is valid when it's at least 0 and less than the size:
 
       ```java fragment
-      if (index >= 0 && index < trees.size()) {
-          System.out.println(trees.get(index));
+      if (index >= 0 && index < trees.size) {
+          println(trees.get(index))
       } else {
-          System.out.println("No tree at index " + index);
+          println("No tree at index $index")
       }
       ```
 
@@ -796,26 +613,18 @@ steps:
       Newest: pier.jpg
       ```
     fill: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> photos = new ArrayList<>();
-              photos.add("beach.jpg");
-              photos.add("dunes.jpg");
-              photos.add("sunset.jpg");
-              photos.add("pier.jpg");
-              System.out.println("Photos: " + photos.[[size()]]);
-              System.out.println("Newest: " + photos.get([[photos.size() - 1‖(photos.size() - 1)]]));
-          }
+      fun main() {
+          val photos = mutableListOf("beach.jpg", "dunes.jpg", "sunset.jpg", "pier.jpg")
+          println("Photos: ${photos.[[size]]}")
+          println("Newest: ${photos.get([[photos.size - 1]])}")
       }
     hints:
-      - "`photos.size()` is the number of values in the list."
-      - "The last index is one less than the size: `photos.size() - 1`."
+      - "`photos.size` is the number of values in the list."
+      - "The last index is one less than the size: `photos.size - 1`."
     require:
-      - pattern: \bphotos\.size\s*\(\s*\)
+      - pattern: \bphotos\.size\b
         min: 2
-        message: "Use `photos.size()` in both lines, so the program works for any number of photos."
+        message: "Use `photos.size` in both lines, so the program works for any number of photos."
     more:
       - task: |
           The block party is held in front of the house in the middle of the block. Read the house numbers along the block, in order, one per line, until `0`. Keep them in a list. Then print `Houses: ` and how many there are, and on the next line `Party at number ` and the number of the middle house. With an even number of houses, take the later of the two in the middle. When no houses were read, print `Houses: 0` and then `No party`. For the input `101`, `103`, `105`, `107`, `109` and `0` the program prints:
@@ -825,49 +634,37 @@ steps:
           Party at number 105
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val houses = mutableListOf<Int>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> houses = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> houses = new ArrayList<>();
-                  while (true) {
-                      int number = Integer.valueOf(scanner.nextLine());
-                      if (number == 0) {
-                          break;
-                      }
-                      houses.add(number);
+          fun main() {
+              val houses = mutableListOf<Int>()
+              while (true) {
+                  val number = readln().toInt()
+                  if (number == 0) {
+                      break
                   }
-                  System.out.println("Houses: " + houses.size());
-                  if (houses.size() > 0) {
-                      System.out.println("Party at number " + houses.get(houses.size() / 2));
-                  } else {
-                      System.out.println("No party");
-                  }
+                  houses.add(number)
+              }
+              println("Houses: ${houses.size}")
+              if (houses.size > 0) {
+                  println("Party at number ${houses.get(houses.size / 2)}")
+              } else {
+                  println("No party")
               }
           }
         hints:
-          - "After the loop, `houses.size()` is the number of houses. Check that it's above 0 before you use `get`."
-          - "The middle index is `houses.size() / 2`. It's whole-number division: for 5 houses it's 2 (the third house), and for 4 houses it's also 2, the later of the two middle ones."
+          - "After the loop, `houses.size` is the number of houses. Check that it's above 0 before you use `get`."
+          - "The middle index is `houses.size / 2`. It's whole-number division: for 5 houses it's 2 (the third house), and for 4 houses it's also 2, the later of the two middle ones."
         require:
-          - pattern: \bhouses\.size\s*\(\s*\)
+          - pattern: \bhouses\.size\b
             min: 2
-            message: "Use `houses.size()` for the number of houses, and to find the middle one."
+            message: "Use `houses.size` for the number of houses, and to find the middle one."
         forbid:
           - pattern: \+\+|\+=
-            message: "Let the list do the counting: use `size()` instead of a counter of your own."
+            message: "Let the list do the counting: use `size` instead of a counter of your own."
         tests:
           - stdin: |
               101
@@ -901,45 +698,33 @@ steps:
           Ticket 3: red hat
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val coats = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> coats = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> coats = new ArrayList<>();
-                  while (true) {
-                      String coat = scanner.nextLine();
-                      if (coat.equals("end")) {
-                          break;
-                      }
-                      coats.add(coat);
+          fun main() {
+              val coats = mutableListOf<String>()
+              while (true) {
+                  val coat = readln()
+                  if (coat == "end") {
+                      break
                   }
-                  int ticket = Integer.valueOf(scanner.nextLine());
-                  if (ticket >= 1 && ticket <= coats.size()) {
-                      System.out.println("Ticket " + ticket + ": " + coats.get(ticket - 1));
-                  } else {
-                      System.out.println("No coat for ticket " + ticket);
-                  }
+                  coats.add(coat)
+              }
+              val ticket = readln().toInt()
+              if (ticket >= 1 && ticket <= coats.size) {
+                  println("Ticket $ticket: ${coats.get(ticket - 1)}")
+              } else {
+                  println("No coat for ticket $ticket")
               }
           }
         hints:
           - "Ticket 1 is index 0, so the coat for a ticket is `coats.get(ticket - 1)`."
-          - "A ticket is valid when `ticket >= 1 && ticket <= coats.size()`."
+          - "A ticket is valid when `ticket >= 1 && ticket <= coats.size`."
         require:
-          - pattern: \bcoats\.size\s*\(\s*\)
-            message: "Check the ticket against `coats.size()`, so the program works for any number of coats."
+          - pattern: \bcoats\.size\b
+            message: "Check the ticket against `coats.size`, so the program works for any number of coats."
         tests:
           - stdin: |
               green scarf
@@ -982,15 +767,12 @@ steps:
       To go through every value in a list, loop over the indexes, from 0 to the last one. With a `while` loop:
 
       ```java main
-      ArrayList<String> chores = new ArrayList<>();
-      chores.add("sweep");
-      chores.add("dust");
-      chores.add("mop");
+      val chores = mutableListOf("sweep", "dust", "mop")
 
-      int index = 0;
-      while (index < chores.size()) {
-          System.out.println(chores.get(index));
-          index++;
+      var index = 0
+      while (index < chores.size) {
+          println(chores.get(index))
+          index++
       }
       ```
 
@@ -1000,16 +782,13 @@ steps:
       mop
       ```
 
-      A `for` loop does the same with the counter in one line, and it's the usual way to write it:
+      A `for` loop over a range does the same with the counter in one line, and it's the usual way to write it:
 
       ```java main
-      ArrayList<String> chores = new ArrayList<>();
-      chores.add("sweep");
-      chores.add("dust");
-      chores.add("mop");
+      val chores = mutableListOf("sweep", "dust", "mop")
 
-      for (int i = 0; i < chores.size(); i++) {
-          System.out.println((i + 1) + ". " + chores.get(i));
+      for (i in 0 until chores.size) {
+          println("${i + 1}. ${chores.get(i)}")
       }
       ```
 
@@ -1019,31 +798,26 @@ steps:
       3. mop
       ```
 
-      - The condition is `i < chores.size()`, with `<`, because the last index is `size() - 1`. With `<=`, the loop would ask for one index too many and crash.
-      - With `size()` instead of a fixed number, the loop works for a list of any length. For an empty list it doesn't run at all.
+      - The range is `0 until chores.size`, because the last index is `size - 1`. With `0..chores.size`, the loop would ask for one index too many and crash.
+      - With `size` instead of a fixed number, the loop works for a list of any length. For an empty list it doesn't run at all.
       - `i` is the index, so `chores.get(i)` is this round's value, and `i + 1` its place as people count it.
 
       ### Other ranges
 
-      The loop's three parts can pick any part of the list. Starting at 1 skips the first value, `i += 2` takes every second one, and starting at the last index and counting down goes through the list backwards:
+      The range can pick any part of the list. Starting at 1 skips the first value, a `step` takes every second one, and starting at the last index and counting down goes through the list backwards:
 
       ```java main
-      ArrayList<Integer> numbers = new ArrayList<>();
-      numbers.add(10);
-      numbers.add(20);
-      numbers.add(30);
-      numbers.add(40);
-      numbers.add(50);
+      val numbers = mutableListOf(10, 20, 30, 40, 50)
 
-      for (int i = 1; i < numbers.size(); i += 2) {
-          System.out.print(numbers.get(i) + " ");
+      for (i in 1 until numbers.size step 2) {
+          print("${numbers.get(i)} ")
       }
-      System.out.println();
+      println()
 
-      for (int i = numbers.size() - 1; i >= 0; i--) {
-          System.out.print(numbers.get(i) + " ");
+      for (i in numbers.size - 1 downTo 0) {
+          print("${numbers.get(i)} ")
       }
-      System.out.println();
+      println()
       ```
 
       ```output
@@ -1051,7 +825,7 @@ steps:
       50 40 30 20 10
       ```
 
-      Going backwards, the loop starts at `size() - 1`, the last index, and runs as long as `i >= 0`, so index 0 is included.
+      Going backwards, the loop starts at `size - 1`, the last index, and runs down to 0, so index 0 is included.
 
       The next module shows the for-each loop: a shorter way to visit every value, for when you don't need the index.
 
@@ -1063,42 +837,30 @@ steps:
       3. Linus
       ```
     seed: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
+      fun main() {
+          val names = mutableListOf<String>()
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> names = new ArrayList<>();
-
-          }
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> names = new ArrayList<>();
-              while (true) {
-                  String name = scanner.nextLine();
-                  if (name.equals("end")) {
-                      break;
-                  }
-                  names.add(name);
+      fun main() {
+          val names = mutableListOf<String>()
+          while (true) {
+              val name = readln()
+              if (name == "end") {
+                  break
               }
-              for (int i = 0; i < names.size(); i++) {
-                  System.out.println((i + 1) + ". " + names.get(i));
-              }
+              names.add(name)
+          }
+          for (i in 0 until names.size) {
+              println("${i + 1}. ${names.get(i)}")
           }
       }
     hints:
-      - "First read all the names into the list. Then a second loop, `for (int i = 0; i < names.size(); i++)`, prints them."
-      - "The number in front is `i + 1`: put it in parentheses, `(i + 1) + \". \" + names.get(i)`."
+      - "First read all the names into the list. Then a second loop, `for (i in 0 until names.size)`, prints them."
+      - "The number in front is `i + 1`: put it in braces, `\"${i + 1}. ${names.get(i)}\"`."
     require:
-      - pattern: \bnames\.size\s*\(\s*\)
-        message: "Loop over the list's indexes, up to `names.size()`."
+      - pattern: \bnames\.size\b
+        message: "Loop over the list's indexes, up to `names.size`."
       - pattern: \bnames\.get\s*\(
         message: "Print each name with `names.get(i)`."
     tests:
@@ -1129,42 +891,30 @@ steps:
           Undo: type
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val actions = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> actions = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> actions = new ArrayList<>();
-                  while (true) {
-                      String action = scanner.nextLine();
-                      if (action.equals("end")) {
-                          break;
-                      }
-                      actions.add(action);
+          fun main() {
+              val actions = mutableListOf<String>()
+              while (true) {
+                  val action = readln()
+                  if (action == "end") {
+                      break
                   }
-                  for (int i = actions.size() - 1; i >= 0; i--) {
-                      System.out.println("Undo: " + actions.get(i));
-                  }
+                  actions.add(action)
+              }
+              for (i in actions.size - 1 downTo 0) {
+                  println("Undo: ${actions.get(i)}")
               }
           }
         hints:
-          - "Start the loop at the last index, `actions.size() - 1`, and count down with `i--`."
-          - "Keep going while `i >= 0`, so the action at index 0 is undone too."
+          - "Start the loop at the last index, `actions.size - 1`, and count down with `downTo 0`."
+          - "Every index down to 0 is visited, so the action at index 0 is undone too."
         require:
-          - pattern: \bactions\.size\s*\(\s*\)
-            message: "Start from the last index, `actions.size() - 1`."
+          - pattern: \bactions\.size\b
+            message: "Start from the last index, `actions.size - 1`."
           - pattern: \bactions\.get\s*\(
             message: "Print each action with `actions.get(i)`."
         tests:
@@ -1188,28 +938,18 @@ steps:
       - task: |
           What does this program print? Work out which indexes each loop visits.
         predict: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> letters = new ArrayList<>();
-                  letters.add("a");
-                  letters.add("b");
-                  letters.add("c");
-                  letters.add("d");
-                  letters.add("e");
-                  letters.add("f");
-                  for (int i = 2; i < letters.size(); i += 3) {
-                      System.out.println(letters.get(i));
-                  }
-                  for (int i = letters.size() - 2; i > 0; i -= 2) {
-                      System.out.println(letters.get(i));
-                  }
+          fun main() {
+              val letters = mutableListOf("a", "b", "c", "d", "e", "f")
+              for (i in 2 until letters.size step 3) {
+                  println(letters.get(i))
+              }
+              for (i in letters.size - 2 downTo 2 step 2) {
+                  println(letters.get(i))
               }
           }
         hints:
           - "The list has 6 values, at indexes 0 to 5. The first loop visits indexes 2 and 5."
-          - "The second loop starts at index 4 and visits 4 and 2. At 0 the condition `i > 0` is false, so index 0 is left out."
+          - "The second loop starts at index 4 and visits 4 and 2. It stops before 0, so index 0 is left out."
 
   - id: lists-largest
     slug: largest-and-smallest
@@ -1218,18 +958,14 @@ steps:
       A loop over the indexes can combine all the values into one result. For a sum, start from 0 and add each value:
 
       ```java main
-      ArrayList<Integer> minutes = new ArrayList<>();
-      minutes.add(25);
-      minutes.add(40);
-      minutes.add(15);
-      minutes.add(30);
+      val minutes = mutableListOf(25, 40, 15, 30)
 
-      int total = 0;
-      for (int i = 0; i < minutes.size(); i++) {
-          total += minutes.get(i);
+      var total = 0
+      for (i in 0 until minutes.size) {
+          total += minutes.get(i)
       }
-      System.out.println("Total: " + total);
-      System.out.println("Average: " + (double) total / minutes.size());
+      println("Total: $total")
+      println("Average: ${total.toDouble() / minutes.size}")
       ```
 
       ```output
@@ -1237,26 +973,22 @@ steps:
       Average: 27.5
       ```
 
-      The average divides the sum by `size()`, and `(double)` keeps the decimals. (On an empty list, that divides by 0, and the average comes out as `NaN`, "not a number". Check the size first when the list may be empty.)
+      The average divides the sum by `size`, and `.toDouble()` keeps the decimals. (On an empty list, that divides by 0, and the average comes out as `NaN`, "not a number". Check the size first when the list may be empty.)
 
       ### The largest value
 
       To find the largest value, keep the largest one seen so far in a variable, and compare every value with it. Start with the **first value in the list**, not with 0:
 
       ```java main
-      ArrayList<Integer> temperatures = new ArrayList<>();
-      temperatures.add(-3);
-      temperatures.add(-8);
-      temperatures.add(-1);
-      temperatures.add(-5);
+      val temperatures = mutableListOf(-3, -8, -1, -5)
 
-      int highest = temperatures.get(0);
-      for (int i = 1; i < temperatures.size(); i++) {
+      var highest = temperatures.get(0)
+      for (i in 1 until temperatures.size) {
           if (temperatures.get(i) > highest) {
-              highest = temperatures.get(i);
+              highest = temperatures.get(i)
           }
       }
-      System.out.println("Highest: " + highest);
+      println("Highest: $highest")
       ```
 
       ```output
@@ -1265,26 +997,22 @@ steps:
 
       Starting with 0 would give the wrong answer here: no temperature is above 0, so the program would print `Highest: 0`, a value that isn't even in the list. The first value is always a real candidate. The loop can then start at index 1, since index 0 has been counted already. (`get(0)` needs a list with at least one value in it.)
 
-      For the smallest value, turn the comparison around, to `<`. And `highest = Math.max(highest, temperatures.get(i));` does the same as the whole `if`.
+      For the smallest value, turn the comparison around, to `<`. And `highest = maxOf(highest, temperatures.get(i))` does the same as the whole `if`.
 
       ### Where the largest value is
 
       Sometimes the place matters more than the value: which day was the warmest? Then keep the **index** of the best value so far, and read the value with `get` when you need it:
 
       ```java main
-      ArrayList<Integer> temperatures = new ArrayList<>();
-      temperatures.add(-3);
-      temperatures.add(-8);
-      temperatures.add(-1);
-      temperatures.add(-5);
+      val temperatures = mutableListOf(-3, -8, -1, -5)
 
-      int warmest = 0;
-      for (int i = 1; i < temperatures.size(); i++) {
+      var warmest = 0
+      for (i in 1 until temperatures.size) {
           if (temperatures.get(i) > temperatures.get(warmest)) {
-              warmest = i;
+              warmest = i
           }
       }
-      System.out.println("Warmest: day " + (warmest + 1) + ", " + temperatures.get(warmest) + " degrees");
+      println("Warmest: day ${warmest + 1}, ${temperatures.get(warmest)} degrees")
       ```
 
       ```output
@@ -1302,53 +1030,41 @@ steps:
 
       Here 182 and 178 count, while 175 is 7 centimeters short.
     seed: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
+      fun main() {
+          val jumps = mutableListOf<Int>()
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<Integer> jumps = new ArrayList<>();
-
-          }
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<Integer> jumps = new ArrayList<>();
-              while (true) {
-                  int jump = Integer.valueOf(scanner.nextLine());
-                  if (jump == 0) {
-                      break;
-                  }
-                  jumps.add(jump);
+      fun main() {
+          val jumps = mutableListOf<Int>()
+          while (true) {
+              val jump = readln().toInt()
+              if (jump == 0) {
+                  break
               }
-              int best = jumps.get(0);
-              for (int i = 1; i < jumps.size(); i++) {
-                  if (jumps.get(i) > best) {
-                      best = jumps.get(i);
-                  }
-              }
-              int close = 0;
-              for (int i = 0; i < jumps.size(); i++) {
-                  if (best - jumps.get(i) <= 5) {
-                      close++;
-                  }
-              }
-              System.out.println("Best: " + best);
-              System.out.println("Close to best: " + close);
+              jumps.add(jump)
           }
+          var best = jumps.get(0)
+          for (i in 1 until jumps.size) {
+              if (jumps.get(i) > best) {
+                  best = jumps.get(i)
+              }
+          }
+          var close = 0
+          for (i in 0 until jumps.size) {
+              if (best - jumps.get(i) <= 5) {
+                  close++
+              }
+          }
+          println("Best: $best")
+          println("Close to best: $close")
       }
     hints:
       - "Two loops over the list: the first finds the best jump, starting from `jumps.get(0)`. Only once it's known can the second loop compare every jump with it."
       - "In the second loop, a jump counts when `best - jumps.get(i) <= 5`. Start the counter at 0 before that loop."
     require:
-      - pattern: \bjumps\.size\s*\(\s*\)
-        message: "Loop over the list's indexes, up to `jumps.size()`."
+      - pattern: \bjumps\.size\b
+        message: "Loop over the list's indexes, up to `jumps.size`."
       - pattern: \bjumps\.get\s*\(
         message: "Compare the jumps from the list with `jumps.get(i)`."
     tests:
@@ -1390,25 +1106,16 @@ steps:
           Average rating: 3.8
           ```
         fill: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> ratings = new ArrayList<>();
-                  ratings.add(4);
-                  ratings.add(5);
-                  ratings.add(3);
-                  ratings.add(2);
-                  ratings.add(5);
-                  int sum = 0;
-                  for (int i = 0; i < [[ratings.size()]]; i++) {
-                      sum [[+= ratings.get(i)‖= sum + ratings.get(i)]];
-                  }
-                  System.out.println("Average rating: " + (double) sum / ratings.size());
+          fun main() {
+              val ratings = mutableListOf(4, 5, 3, 2, 5)
+              var sum = 0
+              for (i in 0 until [[ratings.size]]) {
+                  sum [[+= ratings.get(i)‖= sum + ratings.get(i)]]
               }
+              println("Average rating: ${sum.toDouble() / ratings.size}")
           }
         hints:
-          - "The loop runs over every index, as long as `i < ratings.size()`."
+          - "The loop runs over every index, up to `ratings.size`."
           - "Each round adds this round's rating to the sum: `sum += ratings.get(i)`."
       - task: |
           Read the number of visitors on each day of a festival, one number per line, until `-1`. Then print the busiest day, counting days from 1, and its number of visitors. When two days tie, the earlier one counts. There's always at least one day. For the input `420`, `515`, `610`, `380` and `-1` the program prints:
@@ -1417,39 +1124,27 @@ steps:
           Busiest: day 3 with 610 visitors
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val visitors = mutableListOf<Int>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> visitors = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> visitors = new ArrayList<>();
-                  while (true) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (count == -1) {
-                          break;
-                      }
-                      visitors.add(count);
+          fun main() {
+              val visitors = mutableListOf<Int>()
+              while (true) {
+                  val count = readln().toInt()
+                  if (count == -1) {
+                      break
                   }
-                  int busiest = 0;
-                  for (int i = 1; i < visitors.size(); i++) {
-                      if (visitors.get(i) > visitors.get(busiest)) {
-                          busiest = i;
-                      }
-                  }
-                  System.out.println("Busiest: day " + (busiest + 1) + " with " + visitors.get(busiest) + " visitors");
+                  visitors.add(count)
               }
+              var busiest = 0
+              for (i in 1 until visitors.size) {
+                  if (visitors.get(i) > visitors.get(busiest)) {
+                      busiest = i
+                  }
+              }
+              println("Busiest: day ${busiest + 1} with ${visitors.get(busiest)} visitors")
           }
         hints:
           - "Keep the index of the busiest day so far, starting at 0, and compare `visitors.get(i)` with `visitors.get(busiest)`."
@@ -1494,32 +1189,22 @@ steps:
       Is a value in the list, and where? Go through the indexes and compare each value with the one you're looking for. Keep the index of the match in a variable that starts at -1: no real index is -1, so it means "not found yet".
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Scanner;
+      fun main() {
+          val shelf = mutableListOf("atlas", "cookbook", "diary", "novel")
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> shelf = new ArrayList<>();
-              shelf.add("atlas");
-              shelf.add("cookbook");
-              shelf.add("diary");
-              shelf.add("novel");
-
-              String wanted = scanner.nextLine();
-              int found = -1;
-              for (int i = 0; i < shelf.size(); i++) {
-                  if (shelf.get(i).equals(wanted)) {
-                      found = i;
-                      break;
-                  }
+          val wanted = readln()
+          var found = -1
+          for (i in 0 until shelf.size) {
+              if (shelf.get(i) == wanted) {
+                  found = i
+                  break
               }
+          }
 
-              if (found == -1) {
-                  System.out.println("No " + wanted + " on the shelf");
-              } else {
-                  System.out.println("The " + wanted + " is at index " + found);
-              }
+          if (found == -1) {
+              println("No $wanted on the shelf")
+          } else {
+              println("The $wanted is at index $found")
           }
       }
       ```
@@ -1532,33 +1217,27 @@ steps:
       The diary is at index 2
       ```
 
-      - `shelf.get(i)` is a String, so it's compared with `equals`, as always for Strings.
+      - `shelf.get(i)` is a String, and `==` compares Strings by their contents, as always in Kotlin.
       - `break` stops the search at the first match. Without it, the loop would go on, and `found` would end up as the index of the last match.
       - Only after the loop is it certain that the value isn't there: `found` is still -1.
 
-      For numbers, keep the value you're looking for in an `int` variable, and `numbers.get(i) == wanted` compares the numbers.
+      For numbers, keep the value you're looking for in an `Int` variable, and `numbers.get(i) == wanted` compares the numbers.
 
       ### Every match
 
       To find all the places a value appears, leave out the `break`, and act on each match inside the loop. Here each six is printed and counted:
 
       ```java main
-      ArrayList<Integer> rolls = new ArrayList<>();
-      rolls.add(3);
-      rolls.add(6);
-      rolls.add(2);
-      rolls.add(6);
-      rolls.add(6);
-      rolls.add(1);
+      val rolls = mutableListOf(3, 6, 2, 6, 6, 1)
 
-      int sixes = 0;
-      for (int i = 0; i < rolls.size(); i++) {
+      var sixes = 0
+      for (i in 0 until rolls.size) {
           if (rolls.get(i) == 6) {
-              System.out.println("Six on roll " + (i + 1));
-              sixes++;
+              println("Six on roll ${i + 1}")
+              sixes++
           }
       }
-      System.out.println("Sixes: " + sixes);
+      println("Sixes: $sixes")
       ```
 
       ```output
@@ -1568,7 +1247,7 @@ steps:
       Sixes: 3
       ```
 
-      Lists have ready-made methods for some searches, such as `indexOf` and `contains`, and the next module introduces them. Writing the loop yourself shows how they work, and a loop can do more than they can, like finding every match.
+      Lists have ready-made functions for some searches, such as `indexOf` and `contains`, and the next module introduces them. Writing the loop yourself shows how they work, and a loop can do more than they can, like finding every match.
 
       **Your turn:** a music player repeats its playlist: after the last song, it starts again from the first. Read the song titles, one per line, until `end`. Then read one more title: the song playing now. Print `Up next: ` and the song that comes after it, or `Unknown song` when the title isn't in the playlist. When the song is in the playlist twice, go by its first place. For the input `Night Drive`, `Low Tide`, `Glass Garden`, `end` and `Low Tide` the program prints:
 
@@ -1578,60 +1257,46 @@ steps:
 
       After `Glass Garden`, the next song would be `Night Drive`.
     seed: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
+      fun main() {
+          val playlist = mutableListOf<String>()
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> playlist = new ArrayList<>();
-
-          }
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> playlist = new ArrayList<>();
-              while (true) {
-                  String title = scanner.nextLine();
-                  if (title.equals("end")) {
-                      break;
-                  }
-                  playlist.add(title);
+      fun main() {
+          val playlist = mutableListOf<String>()
+          while (true) {
+              val title = readln()
+              if (title == "end") {
+                  break
               }
-              String playing = scanner.nextLine();
-              int found = -1;
-              for (int i = 0; i < playlist.size(); i++) {
-                  if (playlist.get(i).equals(playing)) {
-                      found = i;
-                      break;
-                  }
+              playlist.add(title)
+          }
+          val playing = readln()
+          var found = -1
+          for (i in 0 until playlist.size) {
+              if (playlist.get(i) == playing) {
+                  found = i
+                  break
               }
-              if (found == -1) {
-                  System.out.println("Unknown song");
-              } else {
-                  int next = found + 1;
-                  if (next == playlist.size()) {
-                      next = 0;
-                  }
-                  System.out.println("Up next: " + playlist.get(next));
+          }
+          if (found == -1) {
+              println("Unknown song")
+          } else {
+              var next = found + 1
+              if (next == playlist.size) {
+                  next = 0
               }
+              println("Up next: ${playlist.get(next)}")
           }
       }
     hints:
-      - "First find the index of the song playing now: `int found = -1;`, and a loop that sets `found = i` and breaks at the first match (compare with `equals`)."
-      - "The next song is at `found + 1`. When that equals `playlist.size()`, there's no such index: the next song is the one at index 0."
+      - "First find the index of the song playing now: `var found = -1`, and a loop that sets `found = i` and breaks at the first match (compare with `==`)."
+      - "The next song is at `found + 1`. When that equals `playlist.size`, there's no such index: the next song is the one at index 0."
     require:
       - pattern: \bplaylist\.get\s*\(
         message: "Look through the list with `playlist.get(i)`."
-      - pattern: \bplaylist\.size\s*\(\s*\)
-        message: "Use `playlist.size()`, in the search loop and to tell whether the song is the last one."
-      - pattern: \.equals\s*\(
-        message: "Compare the titles with `equals`."
+      - pattern: \bplaylist\.size\b
+        message: "Use `playlist.size`, in the search loop and to tell whether the song is the last one."
     tests:
       - stdin: |
           Night Drive
@@ -1680,43 +1345,31 @@ steps:
           Rainy days: 2
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val days = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> days = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> days = new ArrayList<>();
-                  while (true) {
-                      String weather = scanner.nextLine();
-                      if (weather.equals("end")) {
-                          break;
-                      }
-                      days.add(weather);
+          fun main() {
+              val days = mutableListOf<String>()
+              while (true) {
+                  val weather = readln()
+                  if (weather == "end") {
+                      break
                   }
-                  int rainy = 0;
-                  for (int i = 0; i < days.size(); i++) {
-                      if (days.get(i).equals("rain")) {
-                          System.out.println("Rain on day " + (i + 1));
-                          rainy++;
-                      }
-                  }
-                  System.out.println("Rainy days: " + rainy);
+                  days.add(weather)
               }
+              var rainy = 0
+              for (i in 0 until days.size) {
+                  if (days.get(i) == "rain") {
+                      println("Rain on day ${i + 1}")
+                      rainy++
+                  }
+              }
+              println("Rainy days: $rainy")
           }
         hints:
-          - "Loop over every index without `break`, and check `days.get(i).equals(\"rain\")`."
+          - "Loop over every index without `break`, and check `days.get(i) == \"rain\"`."
           - "On a match, print the day (`i + 1`) and add one to a counter that starts at 0 before the loop."
         require:
           - pattern: \bdays\.get\s*\(
@@ -1766,62 +1419,50 @@ steps:
           lap 5
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val laps = mutableListOf<Int>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> laps = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> laps = new ArrayList<>();
-                  while (true) {
-                      int time = Integer.valueOf(scanner.nextLine());
-                      if (time == 0) {
-                          break;
-                      }
-                      laps.add(time);
+          fun main() {
+              val laps = mutableListOf<Int>()
+              while (true) {
+                  val time = readln().toInt()
+                  if (time == 0) {
+                      break
                   }
+                  laps.add(time)
+              }
 
-                  int total = 0;
-                  for (int i = 0; i < laps.size(); i++) {
-                      total += laps.get(i);
+              var total = 0
+              for (i in 0 until laps.size) {
+                  total += laps.get(i)
+              }
+              val average = total.toDouble() / laps.size
+
+              var fastest = 0
+              for (i in 1 until laps.size) {
+                  if (laps.get(i) < laps.get(fastest)) {
+                      fastest = i
                   }
-                  double average = (double) total / laps.size();
+              }
 
-                  int fastest = 0;
-                  for (int i = 1; i < laps.size(); i++) {
-                      if (laps.get(i) < laps.get(fastest)) {
-                          fastest = i;
-                      }
-                  }
-
-                  System.out.println("Laps: " + laps.size());
-                  System.out.println("Average: " + average);
-                  System.out.println("Fastest: lap " + (fastest + 1));
-                  System.out.println("Slower than average:");
-                  for (int i = 0; i < laps.size(); i++) {
-                      if (laps.get(i) > average) {
-                          System.out.println("lap " + (i + 1));
-                      }
+              println("Laps: ${laps.size}")
+              println("Average: $average")
+              println("Fastest: lap ${fastest + 1}")
+              println("Slower than average:")
+              for (i in 0 until laps.size) {
+                  if (laps.get(i) > average) {
+                      println("lap ${i + 1}")
                   }
               }
           }
         hints:
-          - "Work in parts, after reading the list: a loop for the sum (then the average with `(double) total / laps.size()`), a loop for the index of the fastest lap, and a loop that prints the slow laps."
+          - "Work in parts, after reading the list: a loop for the sum (then the average with `total.toDouble() / laps.size`), a loop for the index of the fastest lap, and a loop that prints the slow laps."
           - "The fastest lap is the smallest time: keep its index, and compare with `laps.get(i) < laps.get(fastest)`. A lap is slow when `laps.get(i) > average`."
         require:
-          - pattern: \blaps\.size\s*\(\s*\)
-            message: "Use `laps.size()` for the number of laps and in the loops."
+          - pattern: \blaps\.size\b
+            message: "Use `laps.size` for the number of laps and in the loops."
           - pattern: \blaps\.get\s*\(
             message: "Read the lap times from the list with `laps.get(i)`."
         tests:
