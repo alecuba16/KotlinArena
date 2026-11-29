@@ -1,7 +1,7 @@
 topic: equals-hashcode
 drills:
   - type: predict
-    after: equals-again
+    after: equals-hashcode-equals-again
     classes: |
       class Stamp(private val country: String, private val year: Int) {
           override fun equals(other: Any?): Boolean {
@@ -23,7 +23,7 @@ drills:
     why: "The list's `contains` compares with `equals`, which Stamp has, so it finds the equal stamp. The map compares hash codes first, and Stamp has no `hashCode` of its own: each new Stamp gets the default one, which in practice is almost certainly a different number, so the lookup never gets as far as `equals` and gives `null`."
 
   - type: predict
-    after: what-hashcode-is
+    after: equals-hashcode-what-hashcode-is
     body: |
       val word = "tea"
       val loud = word.uppercase()
@@ -32,7 +32,7 @@ drills:
     why: "`loud` is `TEA`, which has capital letters to change, so `lowercase()` makes a new String object, and `===` is false. It has the same characters as `word`, so `equals` is true, and equal Strings always have equal hash codes."
 
   - type: predict
-    after: writing-hashcode
+    after: equals-hashcode-writing-hashcode
     classes: |
       class Tile(private val x: Int, private val y: Int) {
           override fun equals(other: Any?): Boolean {
@@ -56,7 +56,7 @@ drills:
     why: "31 * 2 + 5 is 67, and so is 31 * 1 + 36. The two tiles have the same hash code, but they aren't equal. That's allowed: the rule only asks equal objects to have equal hash codes. A map would keep both tiles as keys, in the same bucket, and `equals` would tell them apart."
 
   - type: predict
-    after: writing-hashcode
+    after: equals-hashcode-writing-hashcode
     classes: |
       class Ticket(private val train: Int, private val seat: Int) {
           override fun equals(other: Any?): Boolean {
@@ -82,7 +82,7 @@ drills:
     why: "Ticket has both `equals` and `hashCode`, so the second put finds the equal key and replaces Ada with Ben. `Ticket(17, 402)` is another ticket, train 17, seat 402, so the map has two keys."
 
   - type: predict
-    after: equal-enough
+    after: equals-hashcode-approximate
     body: |
       val votes = mutableMapOf<String, Int>()
       val typed = listOf("Red", "red ", " RED", "Blue")
@@ -98,7 +98,7 @@ drills:
     why: "Each color is tidied before it's used as a key, so the three reds all become `red`, and there are two keys: `red` with 3 votes and `blue` with 1. The keys are stored tidied, so looking up `\"Red\"` finds nothing: a lookup has to tidy its text too."
 
   - type: fill
-    after: writing-hashcode
+    after: equals-hashcode-writing-hashcode
     prompt: "Fill in the blank, a function name, so that the map finds the seat."
     classes: |
       class Seat(private val row: String, private val number: Int) {
@@ -123,7 +123,7 @@ drills:
     why: "A hash map calls only a function with exactly the header `override fun hashCode(): Int`. Any other name, even `hashcode` with a small c, makes a new function that the map never calls, and then a new D3 seat isn't found."
 
   - type: fill
-    after: equal-enough
+    after: equals-hashcode-approximate
     prompt: "Fill in the blank, an expression, so that `hashCode` agrees with `equals`, which ignores capital letters."
     classes: |
       class Stamp(private val country: String, private val year: Int) {
@@ -148,7 +148,7 @@ drills:
     why: "`equals` compares the countries in lower case, so `Peru` and `PERU` are equal. `hashCode` must then give them the same hash code, so it uses the same lower-case text. (Upper case would work too for letters like these: what matters is that both spellings become the same text.) With `country` as it was typed, the two would have different hash codes, and the lookup would give `null`."
 
   - type: bug
-    after: writing-hashcode
+    after: equals-hashcode-writing-hashcode
     prompt: "Two bookings are equal when the train and the seat match, whatever the passenger's name, and `equals` is right. The program should print `true`. Which line is wrong?"
     classes: |
       class Booking(private val train: Int, private val seat: Int, private val passenger: String) {
@@ -174,7 +174,7 @@ drills:
     why: "`hashCode` may use only what `equals` compares. With the passenger in it, the two bookings are equal but get different hash codes, so `containsKey` looks with the wrong hash code and says `false`."
 
   - type: bug
-    after: equal-enough
+    after: equals-hashcode-approximate
     prompt: "Station names count as equal whatever their capital letters, and `equals` is right. The program should print `450`. Which line is wrong?"
     classes: |
       class Station(private val name: String) {
@@ -200,7 +200,7 @@ drills:
     why: "`equals` says `Oakdale` and `OAKDALE` are equal, but the two Strings have different hash codes, so the map looks for `OAKDALE` with the wrong one and gives `null`. Working out the hash code from the lower-case name gives equal stations the same hash code."
 
   - type: compiles
-    after: equals-again
+    after: equals-hashcode-equals-again
     classes: |
       class Seat(private val row: String, private val number: Int) {
           fun equals(other: Seat): Boolean {
@@ -213,7 +213,7 @@ drills:
     why: "No. `a == Seat(...)` calls `equals`, but Kotlin looks for the `equals(Any?)` that every class has, and a class can only give it a new body with `override`. A `fun equals(other: Seat)` without `override` makes a new function next to the one that `==` calls, and the program doesn't compile: the compiler says the function hides a member of Any and needs `override`. Write the header as `override fun equals(other: Any?)`."
 
   - type: compiles
-    after: writing-hashcode
+    after: equals-hashcode-writing-hashcode
     classes: |
       class Coin(private val country: String, private val year: Int) {
           override fun hashCode(): Int {
@@ -225,7 +225,7 @@ drills:
     why: "No. `31 * year + country` adds a String to a number, which gives a String, and a String can't be returned as an Int: the compiler says the types don't match. Use the String's hash code: `31 * year + country.hashCode()`."
 
   - type: choice
-    after: what-hashcode-is
+    after: equals-hashcode-what-hashcode-is
     prompt: "`a.hashCode() == b.hashCode()` is true. What does that tell you about `a == b`?"
     choices:
       - "It must be true"
@@ -235,7 +235,7 @@ drills:
     why: "The rule goes one way only: equal objects must have equal hash codes, but unequal objects may share one too. `\"Aa\"` and `\"BB\"` both have the hash code 2112, and they aren't equal. Only `equals`, called by `==`, can tell."
 
   - type: choice
-    after: objects-as-keys
+    after: equals-hashcode-objects-as-keys
     prompt: "A `MutableMap<Square, String>` holds four tokens of a board game, and Square has its own `equals` and `hashCode`. A loop `for ((square, color) in map)` prints the squares. In which order do they come?"
     choices:
       - "In the order the tokens were put in"
@@ -245,7 +245,7 @@ drills:
     why: "A hash map goes through its keys bucket by bucket, in an order that depends on their hash codes, not on when they were added or on their names. To print in an order you choose, copy the lines or keys into a list and sort it, or keep the keys in a list of their own."
 
   - type: boss
-    after: objects-as-keys
+    after: equals-hashcode-objects-as-keys
     prompt: |
       A picture is a list of pixel colors. In `Color.kt`, write `equals` and `hashCode`: two colors are equal when red, green and blue all match. Then, in `Main.kt`, write the function `mostCommon(pixels: MutableList<Color>)`, which returns the color that appears most often in the list. Count the colors in a `MutableMap<Color, Int>`. When several colors are equally common, return the one whose first pixel comes first in the list. The list always has at least one pixel. The check runs:
 
@@ -382,5 +382,5 @@ drills:
       - call: |
           val c = Color(10, 20, 30)
           println("${c == Color(10, 20, 30)} ${c.hashCode() == Color(10, 20, 30).hashCode()} ${c == Color(30, 20, 10)}")
-          println(c == "(10, 20, 30)")
+          println(c.equals("(10, 20, 30)"))
         hidden: true
