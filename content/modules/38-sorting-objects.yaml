@@ -29,10 +29,15 @@ steps:
       ```
 
       ```javac
-      Main.kt:10: error: type parameter bound for T is not satisfied: inferred type Talk is not a subtype of Comparable<Talk>
-              talks.sort()
-                   ^
-      1 error
+      Main.kt:12:11: error: none of the following candidates is applicable:
+
+      fun <T> MutableList<T>.sort(comparator: Comparator<in T>): Unit:
+        No value passed for parameter 'comparator'.
+
+      fun <T> MutableList<T>.sort(comparison: (T, T) -> Int): Unit:
+        No value passed for parameter 'comparison'.
+          talks.sort()
+                ^^^^
       ```
 
       The message's key word is `Comparable`: `sort()` sorts only elements that are **Comparable**, and a Talk isn't. A chain's `sorted()` from module 37 has the same need, with the same message. (The other way to sort, with a comparator, is step 2's.)
@@ -102,12 +107,12 @@ steps:
 
       ### Only the sign matters
 
-      A sort only looks at whether the answer is negative, zero or positive, so any negative number means "before", not just -1. Kotlin has a function that compares two Ints that way, `compare(a, b)`, ready to use without an import:
+      A sort only looks at whether the answer is negative, zero or positive, so any negative number means "before", not just -1. Kotlin has a function that compares two Ints that way, `compareValues(a, b)`, ready to use without an import:
 
       ```java main
-      println(compare(9, 14))
-      println(compare(14, 14))
-      println(compare(14, 9))
+      println(compareValues(9, 14))
+      println(compareValues(14, 14))
+      println(compareValues(14, 9))
       ```
 
       ```output
@@ -120,13 +125,13 @@ steps:
 
       ```java fragment
       override fun compareTo(other: Talk): Int {
-          return compare(hour, other.hour)
+          return compareValues(hour, other.hour)
       }
       ```
 
-      Swap the two values, `compare(other.hour, hour)`, and the order turns around: the latest talk comes first.
+      Swap the two values, `compareValues(other.hour, hour)`, and the order turns around: the latest talk comes first.
 
-      For Double values, `compare(a, b)` works the same way.
+      For Double values, `compareValues(a, b)` works the same way.
 
       You'll also see `return hour - other.hour` in other people's code. For small numbers such as hours, the difference has the right sign. But a subtraction can overflow (module 4): when the numbers are far apart, the result wraps around, and the sign comes out wrong:
 
@@ -134,7 +139,7 @@ steps:
       val big = 2000000000
       val small = -2000000000
       println(big - small)
-      println(compare(big, small))
+      println(compareValues(big, small))
       ```
 
       ```output
@@ -142,7 +147,7 @@ steps:
       1
       ```
 
-      `big` is the larger number, so the answer should be positive, but the subtraction says negative. `compare` is always right, so this course uses it.
+      `big` is the larger number, so the answer should be positive, but the subtraction says negative. `compareValues` is always right, so this course uses it.
 
       ### Strings have a compareTo already
 
@@ -179,7 +184,7 @@ steps:
       ```java run
       class Talk(val title: String, val hour: Int) : Comparable<Talk> {
           override fun compareTo(other: Talk): Int {
-              return compare(hour, other.hour)
+              return compareValues(hour, other.hour)
           }
 
           override fun toString(): String {
@@ -207,7 +212,7 @@ steps:
       First in the list: 11:00 Clean code in practice
       ```
 
-      **Your turn:** a rental site lists apartments, the cheapest first. `Apartment.kt` has a street and a monthly rent. Make Apartment implement `Comparable<Apartment>`, with a `compareTo` that orders apartments by rent, the cheapest first. Use `compare`, and put `override` above the function. Compare only the rents: two apartments with the same rent are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. The check runs:
+      **Your turn:** a rental site lists apartments, the cheapest first. `Apartment.kt` has a street and a monthly rent. Make Apartment implement `Comparable<Apartment>`, with a `compareTo` that orders apartments by rent, the cheapest first. Use `compareValues`, and put `override` above the function. Compare only the rents: two apartments with the same rent are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. The check runs:
 
       ```java fragment
       val listings = mutableListOf(
@@ -245,7 +250,7 @@ steps:
       Apartment.kt: |
         class Apartment(val street: String, val rent: Int) : Comparable<Apartment> {
             override fun compareTo(other: Apartment): Int {
-                return compare(rent, other.rent)
+                return compareValues(rent, other.rent)
             }
 
             override fun toString(): String {
@@ -264,12 +269,12 @@ steps:
         }
     hints:
       - "Change the header to `class Apartment(val street: String, val rent: Int) : Comparable<Apartment> {`. Then the class must have the function `override fun compareTo(other: Apartment): Int`."
-      - "The cheapest comes first, so `this` goes before `other` when its rent is smaller: `return compare(rent, other.rent)`."
+      - "The cheapest comes first, so `this` goes before `other` when its rent is smaller: `return compareValues(rent, other.rent)`."
     require:
       - pattern: \bclass\s+Apartment\s*\([^)]*\)\s*:\s*Comparable\s*<\s*Apartment\s*>
         message: "Write the header as `class Apartment(val street: String, val rent: Int) : Comparable<Apartment>`."
-      - pattern: \bcompare\s*\(
-        message: "Compare the rents with `compare`."
+      - pattern: \bcompareValues\s*\(
+        message: "Compare the rents with `compareValues`."
       - pattern: override\s+fun\s+compareTo\s*\(
         message: "Write `override fun compareTo(other: Apartment): Int`."
     tests:
@@ -305,7 +310,7 @@ steps:
         predict: |
           class Entry(val team: String, val score: Int) : Comparable<Entry> {
               override fun compareTo(other: Entry): Int {
-                  return compare(other.score, score)
+                  return compareValues(other.score, score)
               }
 
               override fun toString(): String {
@@ -327,7 +332,7 @@ steps:
               println(board[3].compareTo(board[0]) > 0)
           }
         hints:
-          - "`compare(other.score, score)` has the two values swapped: it's negative when `this` has the *higher* score. So a higher score comes first."
+          - "`compareValues(other.score, score)` has the two values swapped: it's negative when `this` has the *higher* score. So a higher score comes first."
           - "The order is 95, 88, 72, 72. Byte Club and Stack Stars tie at 72, and a tie keeps the list's order. Last, Stack Stars comes after Loop Troop, so its `compareTo` is positive."
       - task: |
           A spice rack is easier to use in alphabetical order. `Spice.kt` has a name and the grams left. Write:
@@ -473,7 +478,7 @@ steps:
               Flight("Riga", "09:05", 12)
           )
 
-          flights.sortWith { a, b -> compare(a.gate, b.gate) }
+          flights.sortWith { a, b -> compareValues(a.gate, b.gate) }
           for (flight in flights) {
               println(flight)
           }
@@ -489,13 +494,13 @@ steps:
       ```
 
       - Flight has no `compareTo`, and it doesn't implement Comparable. The whole rule is in the lambda.
-      - The lambda gets two flights, `a` and `b`, and answers the way `compareTo` does: negative when `a` goes before `b`, zero for a tie, positive when `a` goes after `b`. `compare(a.gate, b.gate)` puts the smaller gate first.
+      - The lambda gets two flights, `a` and `b`, and answers the way `compareTo` does: negative when `a` goes before `b`, zero for a tie, positive when `a` goes after `b`. `compareValues(a.gate, b.gate)` puts the smaller gate first.
       - `a` and `b` are names like any others: `{ first, second -> ... }` works the same.
       - `sortWith` changes the list itself, as `sort()` does. Ties keep their order here too: Oslo and Riga both leave from gate 12, and Oslo was in the list first.
 
       ### The Comparator type
 
-      The lambda is a **Comparator**, the same interface Java uses. The one function you have to write for a comparator, the one the lambda writes, is `compare(a, b)`, which answers like `compareTo`, but for two objects given to it from outside. Every comparator also comes with ready-made functions, such as `reversed()` and `thenBy()` later in this module. A comparator can be kept in a variable of type `Comparator<Flight>` and used as often as you like:
+      The lambda is a **Comparator**, the same interface Java uses. The one function you have to write for a comparator, the one the lambda writes, is `compareValues(a, b)`, which answers like `compareTo`, but for two objects given to it from outside. Every comparator also comes with ready-made functions, such as `reversed()` and `thenBy()` later in this module. A comparator can be kept in a variable of type `Comparator<Flight>` and used as often as you like:
 
       ```java run
       class Flight(val destination: String, val departs: String, val gate: Int) {
@@ -570,7 +575,7 @@ steps:
 
       `compareBy(Flight::destination)` reads: to compare two flights, take `destination` from each, and compare those values. So the values need an order of their own: numbers, Strings, or objects of a Comparable class like step 1's Talk. The two comparators above, built this way:
 
-      - `compareBy(Flight::gate)` does what `{ a, b -> compare(a.gate, b.gate) }` did.
+      - `compareBy(Flight::gate)` does what `{ a, b -> compareValues(a.gate, b.gate) }` did.
       - `compareBy(Flight::departs)` does what `byTime` did.
 
       ### reversed
@@ -622,7 +627,7 @@ steps:
 
       Look at Riga and Oslo in the second list. `reversed()` turns the comparator's answers around, not the list: flights that tie still tie, and a tie keeps the order the list had. After the first sort, Riga was before Oslo, so it stays before Oslo.
 
-      A lambda you write yourself turns around by swapping the two values, `{ a, b -> compare(b.gate, a.gate) }`, just as swapping them in step 1's `compareTo` put the latest talk first.
+      A lambda you write yourself turns around by swapping the two values, `{ a, b -> compareValues(b.gate, a.gate) }`, just as swapping them in step 1's `compareTo` put the latest talk first.
 
       ### Use a function reference in compareBy
 
@@ -643,10 +648,18 @@ steps:
       ```
 
       ```javac
-      Main.kt:9: error: not enough information to infer type variable T
+      Main.kt:8:18: error: cannot infer type for type parameter 'T'. Specify it explicitly.
           val byGate = compareBy { flight -> flight.gate }.reversed()
-                       ^
-      1 error
+                       ^^^^^^^^^
+      Main.kt:8:30: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+                                   ^^^^^^
+      Main.kt:8:47: error: unresolved reference 'gate'.
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+                                                    ^^^^
+      Main.kt:9:13: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+          flights.sortWith(byGate)
+                  ^^^^^^^^
       ```
 
       Kotlin works out a lambda's parameter types from the place where the lambda is used. Here, `.reversed()` is called on the comparator before Kotlin has a place that says the comparator is for flights, so it can't tell what `flight` is. The function reference `Flight::gate` names the class, so Kotlin knows. Write function references in `compareBy`, as the rest of this module does, or give the variable the type `Comparator<Flight>`.
@@ -700,7 +713,7 @@ steps:
         }
 
         fun sortShortestFirst(episodes: MutableList<Episode>) {
-            episodes.sortWith { a, b -> compare(a.minutes, b.minutes) }
+            episodes.sortWith { a, b -> compareValues(a.minutes, b.minutes) }
         }
       Episode.kt: |
         class Episode(val title: String, val minutes: Int) {
@@ -710,7 +723,7 @@ steps:
         }
     hints:
       - "The header is `fun sortShortestFirst(episodes: MutableList<Episode>)`. It returns nothing: `sortWith` changes the list it's called on."
-      - "The lambda gets two episodes and compares their lengths: `episodes.sortWith { a, b -> compare(a.minutes, b.minutes) }`."
+      - "The lambda gets two episodes and compares their lengths: `episodes.sortWith { a, b -> compareValues(a.minutes, b.minutes) }`."
     require:
       - pattern: \.sortWith\s*\{
         message: "Sort with the list's own `sortWith` and a lambda of two episodes, like `episodes.sortWith { a, b -> ... }`."
@@ -872,7 +885,7 @@ steps:
       ```java run
       class Talk(val title: String, val hour: Int, val room: String) : Comparable<Talk> {
           override fun compareTo(other: Talk): Int {
-              val byHour = compare(hour, other.hour)
+              val byHour = compareValues(hour, other.hour)
               if (byHour != 0) {
                   return byHour
               }
@@ -918,7 +931,7 @@ steps:
       ```java run
       class Talk(val title: String, val hour: Int, val room: String) : Comparable<Talk> {
           override fun compareTo(other: Talk): Int {
-              val byHour = compare(hour, other.hour)
+              val byHour = compareValues(hour, other.hour)
               if (byHour != 0) {
                   return byHour
               }
@@ -1219,10 +1232,10 @@ steps:
 
             fun nextDepartures(flights: List<Flight>, time: String, count: Int): List<String> {
                 return flights
-                    .filter { it.departs.compareTo(time) >= 0 }
-                    .sortedWith(compareBy(Flight::departs))
-                    .take(count)
-                    .map { it.destination }
+                .filter { it.departs.compareTo(time) >= 0 }
+                .sortedWith(compareBy(Flight::departs))
+                .take(count)
+                .map { it.destination }
             }
           Flight.kt: |
             class Flight(val destination: String, val departs: String, val gate: Int) {
@@ -1292,11 +1305,11 @@ steps:
       ```java run
       class Release(val major: Int, val minor: Int, val downloads: Int) : Comparable<Release> {
           override fun compareTo(other: Release): Int {
-              val byMajor = compare(major, other.major)
+              val byMajor = compareValues(major, other.major)
               if (byMajor != 0) {
                   return byMajor
               }
-              return compare(minor, other.minor)
+              return compareValues(minor, other.minor)
           }
 
           override fun toString(): String {
@@ -1360,12 +1373,12 @@ steps:
       | The one order everybody expects of the class | `: Comparable<...>` and `compareTo` | talks by start time, versions by number |
       | Another order, for one list or one page | a lambda, or `compareBy(...)` | flights by gate, releases by downloads |
       | A second criterion for ties | `thenBy`, or a second comparison in `compareTo` | talks by hour, then room |
-      | The largest first | `reversed()`, or the two values swapped in `compare` | the hackathon's scoreboard |
+      | The largest first | `reversed()`, or the two values swapped in `compareValues` | the hackathon's scoreboard |
       | A sorted view that leaves the list as it is | `sorted()` or `sortedWith(...)` in a chain | the podium, the largest videos |
 
       ### What this module covered
 
-      A class gets a natural order by implementing `Comparable` and its `compareTo`, which answers negative, zero or positive, and `compare` and String's own `compareTo` do most of the work. `list.sort()` and a chain's `sorted()` use that order. Any other order is a `Comparator`: a lambda of two objects, or one built with `compareBy` from a property, turned around with `reversed()` and given more criteria with `thenBy`, for `sortWith` and `sortedWith`. These are the topics of the MOOC's section 10.2. Module 39 finishes part 10 with StringBuilder, regular expressions, enums and iterators.
+      A class gets a natural order by implementing `Comparable` and its `compareTo`, which answers negative, zero or positive, and `compareValues` and String's own `compareTo` do most of the work. `list.sort()` and a chain's `sorted()` use that order. Any other order is a `Comparator`: a lambda of two objects, or one built with `compareBy` from a property, turned around with `reversed()` and given more criteria with `thenBy`, for `sortWith` and `sortedWith`. These are the topics of the MOOC's section 10.2. Module 39 finishes part 10 with StringBuilder, regular expressions, enums and iterators.
 
       **Your turn:** a student's planner lists exams by date. `Exam.kt` has a course, a month and a day. Make Exam implement `Comparable<Exam>`, with a `compareTo` that puts exams in date order: by month, and exams in the same month by day. Exams on the same day are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. Put `override` above `compareTo`. The check runs:
 
@@ -1407,11 +1420,11 @@ steps:
       Exam.kt: |
         class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam> {
             override fun compareTo(other: Exam): Int {
-                val byMonth = compare(month, other.month)
+                val byMonth = compareValues(month, other.month)
                 if (byMonth != 0) {
                     return byMonth
                 }
-                return compare(day, other.day)
+                return compareValues(day, other.day)
             }
 
             override fun toString(): String {
@@ -1431,7 +1444,7 @@ steps:
         }
     hints:
       - "The header becomes `class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam> {`, and the class gets `override fun compareTo(other: Exam): Int`."
-      - "Compare the months first: `val byMonth = compare(month, other.month)`. If `byMonth` isn't 0, return it. Otherwise the months are the same, so return `compare(day, other.day)`."
+      - "Compare the months first: `val byMonth = compareValues(month, other.month)`. If `byMonth` isn't 0, return it. Otherwise the months are the same, so return `compareValues(day, other.day)`."
     require:
       - pattern: \bclass\s+Exam\s*\([^)]*\)\s*:\s*Comparable\s*<\s*Exam\s*>
         message: "Write the header as `class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam>`."
@@ -1562,13 +1575,13 @@ steps:
 
                 fun departures(): List<Flight> {
                     return flights
-                        .sorted()
+                .sorted()
                 }
 
                 fun atGate(gate: Int): List<Flight> {
                     return flights
-                        .filter { it.gate == gate }
-                        .sorted()
+                    .filter { it.gate == gate }
+                    .sorted()
                 }
 
                 fun byGate(): List<Flight> {

@@ -5,7 +5,7 @@ drills:
     classes: |
       class Loaf(val name: String, val grams: Int) : Comparable<Loaf> {
           override fun compareTo(other: Loaf): Int {
-              return compare(grams, other.grams)
+              return compareValues(grams, other.grams)
           }
       }
     body: |
@@ -32,7 +32,7 @@ drills:
     after: comparator
     body: |
       val rides = mutableListOf("tram", "bus", "ferry", "taxi")
-      rides.sortWith { a, b -> compare(b.length, a.length) }
+      rides.sortWith { a, b -> compareValues(b.length, a.length) }
       println(rides)
     why: "The lambda compares `b`'s length with `a`'s, the two swapped, so the longest comes first. tram and taxi both have 4 letters, and a tie keeps the order the list had: tram was in it first."
 
@@ -41,7 +41,7 @@ drills:
     body: |
       val animals = mutableListOf("lynx", "yak", "otter", "emu", "ibis", "ant")
       animals.sortWith { a, b ->
-          val byLength = compare(a.length, b.length)
+          val byLength = compareValues(a.length, b.length)
           if (byLength != 0) {
               return@sortWith byLength
           }
@@ -55,7 +55,7 @@ drills:
     classes: |
       class Cruise(val route: String, val km: Int) : Comparable<Cruise> {
           override fun compareTo(other: Cruise): Int {
-              return compare(km, other.km)
+              return compareValues(km, other.km)
           }
       }
     body: |
@@ -67,8 +67,8 @@ drills:
       )
       cruises
           .sortedWith { a, b -> b.compareTo(a) }
-          .take(2)
-          .forEach { cruise -> println(cruise.route) }
+      .take(2)
+      .forEach { cruise -> println(cruise.route) }
       println(cruises[0].route)
     why: "`b.compareTo(a)` asks the natural order with the two swapped, so the longest cruise comes first: Islands, 21 km, then Fjord, 14 km, and `take(2)` stops there. The chain sorts only what passes through it, so the list itself still starts with Fjord."
 
@@ -78,7 +78,7 @@ drills:
     classes: |
       class Contestant(val name: String, val points: Int) : Comparable<Contestant> {
           override fun compareTo(other: Contestant): Int {
-              return compare([[other.points]], points)
+              return compareValues([[other.points]], points)
           }
 
           override fun toString(): String {
@@ -93,7 +93,7 @@ drills:
       )
       quiz.sort()
       println(quiz)
-    why: "`compare(other.points, points)` is negative when `this` has *more* points than `other`, so the contestant with more points comes first. With `points` first, it would be the usual order, fewest points first."
+    why: "`compareValues(other.points, points)` is negative when `this` has *more* points than `other`, so the contestant with more points comes first. With `points` first, it would be the usual order, fewest points first."
 
   - type: fill
     after: comparator
@@ -131,8 +131,8 @@ drills:
       )
       kittens.sortWith { a, b -> a.weeks < b.weeks } // BUG
       println(kittens)
-    fix: "kittens.sortWith { a, b -> compare(a.weeks, b.weeks) }"
-    why: 'A comparator answers with an Int, negative, zero or positive, not with `true` or `false`. The compiler says `type mismatch: inferred type is Boolean but Int was expected`. `compare(a.weeks, b.weeks)` gives the Int, with the youngest first.'
+    fix: "kittens.sortWith { a, b -> compareValues(a.weeks, b.weeks) }"
+    why: 'A comparator answers with an Int, negative, zero or positive, not with `true` or `false`. The compiler says `type mismatch: inferred type is Boolean but Int was expected`. `compareValues(a.weeks, b.weeks)` gives the Int, with the youngest first.'
 
   - type: bug
     after: several-criteria
@@ -140,11 +140,11 @@ drills:
     classes: |
       class Bin(val aisle: Int, val shelf: Int) : Comparable<Bin> {
           override fun compareTo(other: Bin): Int {
-              val byAisle = compare(aisle, other.aisle)
+              val byAisle = compareValues(aisle, other.aisle)
               if (byAisle == 0) { // BUG
                   return byAisle
               }
-              return compare(shelf, other.shelf)
+              return compareValues(shelf, other.shelf)
           }
 
           override fun toString(): String {
@@ -179,7 +179,7 @@ drills:
       class Ladder(val length: Int)
     body: |
       val ladders = mutableListOf(Ladder(520), Ladder(430))
-      ladders.sortWith { a, b -> compare(a.length, b.length) }
+      ladders.sortWith { a, b -> compareValues(a.length, b.length) }
       println(ladders[0].length)
     why: "Yes. Ladder has no natural order, but this sort doesn't need one: the lambda is a comparator, which says how to compare two ladders. It prints 430."
 
