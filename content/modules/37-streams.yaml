@@ -300,6 +300,26 @@ steps:
       Emma
       ```
 
+      But it can't change them. Counting with a variable of your own inside `forEach` doesn't compile:
+
+      ```java error
+      fun main() {
+          val titles = mutableListOf("Beloved", "Emma")
+          var count = 0
+          titles.forEach { title -> count++ }
+          println(count)
+      }
+      ```
+
+      ```javac
+      Main.kt:4: error: capturing a var that is modified inside the lambda is not supported: a lambda can't reassign a variable of its function.
+          titles.forEach { title -> count++ }
+                                ^
+      1 error
+      ```
+
+      A lambda may use only variables that are never changed after they get their value, such as `maxLength` above (`val`, in other words). That's no loss: the chain's way to count is `filter` and `count`, as in step 1, with no variable of your own.
+
       A lambda must answer the kind of value its step expects. This one given to `filter` prints instead of answering, so it doesn't compile:
 
       ```java error
@@ -440,7 +460,7 @@ steps:
                   .count()
           }
         hints:
-          - "Counting with `forEach` needs a variable and an `if` inside the lambda: wordy, and it reads like a loop in disguise. The chain can count by itself."
+          - "The compiler says the lambda given to `forEach` can't reassign `count`: a lambda may use a `val`, but it can't change a `var` of its function. The chain can count by itself."
           - "Let `filter` keep the titles for which `title.startsWith(start)` is true, and return what `count()` gives: `return titles.filter { title -> title.startsWith(start) }.count()`"
         require:
           - pattern: \.filter\s*\{
@@ -477,7 +497,7 @@ steps:
 
       ### count
 
-      `count()` returns how many values are in the list it's called on, as an `Int`:
+      `count()` returns how many values are in the list it's called on, as an `Int`, so it fits straight into an `Int` variable:
 
       ```java main
       val expenses = mutableListOf(54, 120)
@@ -489,11 +509,13 @@ steps:
       1
       ```
 
+      (Java's streams are different here: their `count()` gives a `long`, the bigger whole-number type, which doesn't fit into an `int` variable even when the number is small. Kotlin's `count()` gives a plain `Int`, so there's no such trap.)
+
       `count` also has a shorter form with the condition inside it: `expenses.count { amount -> amount > 100 }` does the same in one step.
 
       ### sum
 
-      A list of `Int` values has a `sum` of its own, no extra step needed:
+      A list of `Int` values has a `sum` of its own, no extra step needed. (Java's streams need `mapToInt` first, to turn their Integer objects into an IntStream that has `sum`; Kotlin's lists sum their numbers directly.)
 
       ```java main
       val expenses = mutableListOf(54, 120, 18, 35, 9, 64)
