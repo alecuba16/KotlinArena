@@ -3,253 +3,260 @@ drills:
   - type: predict
     after: instanceof-patterns
     body: |
-      Object[] things = {"kiwi", 7, "banana", 12};
-      int total = 0;
-      for (Object thing : things) {
-          if (thing instanceof String word && word.length() > 4) {
-              total += word.length();
-          } else if (thing instanceof Integer number) {
-              total += number;
+      val things: Array<Any> = arrayOf("kiwi", 7, "banana", 12)
+      var total = 0
+      for (thing in things) {
+          if (thing is String && thing.length > 4) {
+              total += thing.length
+          } else if (thing is Int) {
+              total += thing
           }
       }
-      System.out.println(total);
-    why: "`\"kiwi\"` is a String, but only 4 characters long, so the first condition is false; it isn't an Integer either, so it adds nothing. 7 and 12 are Integers, and `\"banana\"` adds its 6 characters: 7 + 6 + 12 = 25."
+      println(total)
+    why: "`\"kiwi\"` is a String, but only 4 characters long, so the first condition is false; it isn't an Int either, so it adds nothing. 7 and 12 are Ints, and `\"banana\"` adds its 6 characters: 7 + 6 + 12 = 25. Inside each test, the smart cast lets `thing.length` and `thing` as an Int be used with no cast."
 
   - type: predict
     after: instanceof-patterns
     pre: |
-      public static String size(Object value) {
-          if (!(value instanceof String text)) {
-              return "?";
+      fun size(value: Any?): String {
+          if (value !is String) {
+              return "?"
           }
-          return "" + text.length();
+          return "" + value.length
       }
     body: |
-      System.out.println(size("tea") + size(null) + size(3) + size(""));
-    why: "After the `if` that returns for everything that isn't a String, `text` can be used. `null` isn't an instance of anything, so `size(null)` is `?`, and so is `size(3)`. The empty String has length 0: `3??0`."
+      println(size("tea") + size(null) + size(3) + size(""))
+    why: "After the `if` that returns for everything that isn't a String, the smart cast holds, so `value.length` works. `null` isn't an instance of anything, so `size(null)` is `?`, and so is `size(3)`. The empty String has length 0: `3??0`."
 
   - type: predict
     after: switch-on-types
     classes: |
-      sealed interface Snack permits Fruit, Candy {
-      }
+      sealed interface Snack
 
-      record Fruit(String name) implements Snack {
-      }
+      data class Fruit(val name: String) : Snack
 
-      record Candy(String name, int sugar) implements Snack {
-      }
+      data class Candy(val name: String, val sugar: Int) : Snack
     pre: |
-      public static int price(Snack snack) {
-          return switch (snack) {
-              case Candy candy when candy.sugar() > 20 -> 3;
-              case Candy candy -> 2;
-              case Fruit fruit -> 1;
-          };
+      fun price(snack: Snack): Int {
+          return when (snack) {
+              is Candy -> {
+                  if (snack.sugar > 20) {
+                      3
+                  } else {
+                      2
+                  }
+              }
+              is Fruit -> 1
+          }
       }
     body: |
-      Snack[] basket = {new Candy("fudge", 40), new Fruit("pear"), new Candy("mint", 20), new Fruit("fig")};
-      int total = 0;
-      for (Snack snack : basket) {
-          total += price(snack);
+      val basket: Array<Snack> = arrayOf(Candy("fudge", 40), Fruit("pear"), Candy("mint", 20), Fruit("fig"))
+      var total = 0
+      for (snack in basket) {
+          total += price(snack)
       }
-      System.out.println(total);
-    why: "The fudge has more than 20 grams of sugar, so the guarded case gives 3. The mint has exactly 20, so `when` is false and the plain Candy case gives 2. Each fruit costs 1: 3 + 1 + 2 + 1 = 7."
+      println(total)
+    why: "The fudge has more than 20 grams of sugar, so the `if` inside the Candy branch gives 3. The mint has exactly 20, so the `else` gives 2. Each fruit costs 1: 3 + 1 + 2 + 1 = 7."
 
   - type: predict
     after: record-patterns
     classes: |
-      record Pair(int first, int second) {
-      }
+      data class Pair(val first: Int, val second: Int)
     body: |
-      Object thing = new Pair(10, 3);
-      if (thing instanceof Pair(int second, int first)) {
-          System.out.println(first - second);
+      val thing: Any = Pair(10, 3)
+      if (thing is Pair) {
+          val (second, first) = thing
+          println(first - second)
       }
-    why: "A record pattern matches components by position, not by name. The first component, 10, goes to the variable that is written first, here called `second`, and 3 goes to `first`. So `first - second` is 3 - 10 = -7."
+    why: "A destructuring declaration matches properties by position, not by name. The first property, 10, goes to the variable that is written first, here called `second`, and 3 goes to `first`. So `first - second` is 3 - 10 = -7."
 
   - type: predict
     after: record-patterns
     classes: |
-      sealed interface Dish permits Plain, Topped {
-      }
+      sealed interface Dish
 
-      record Plain(String base) implements Dish {
-      }
+      data class Plain(val base: String) : Dish
 
-      record Topped(Dish under, String topping) implements Dish {
-      }
+      data class Topped(val under: Dish, val topping: String) : Dish
     pre: |
-      public static String describe(Dish dish) {
-          return switch (dish) {
-              case Plain(String base) -> base;
-              case Topped(Dish under, String topping) -> describe(under) + "+" + topping;
-          };
+      fun describe(dish: Dish): String {
+          return when (dish) {
+              is Plain -> dish.base
+              is Topped -> describe(dish.under) + "+" + dish.topping
+          }
       }
     body: |
-      Dish bowl = new Topped(new Topped(new Plain("rice"), "egg"), "chili");
-      System.out.println(describe(bowl));
+      val bowl: Dish = Topped(Topped(Plain("rice"), "egg"), "chili")
+      println(describe(bowl))
     why: "The outer Topped holds `chili`, and under it another Topped with `egg`, and under that the plain rice. `describe` calls itself on the dish underneath first, so the innermost part comes first: `rice+egg+chili`."
 
   - type: fill
     after: sealed-interfaces
     prompt: "Fill in the blank, one word, so that the program compiles and prints `bolt`."
     classes: |
-      sealed interface Fastener permits Bolt, Nail {
-      }
+      sealed interface Fastener
 
-      [[final‖non-sealed]] class Bolt implements Fastener {
-          public String toString() {
-              return "bolt";
+      class Bolt : Fastener {
+          [[override]] fun toString(): String {
+              return "bolt"
           }
       }
 
-      record Nail(int length) implements Fastener {
-      }
+      data class Nail(val length: Int) : Fastener
     body: |
-      Fastener piece = new Bolt();
-      System.out.println(piece);
-    why: "A class that a sealed interface permits must say how its own family goes on: `final` (no subclasses), `sealed` (with its own `permits` list) or `non-sealed` (open to any subclass). `final` is the usual choice; `non-sealed` compiles too. The record Nail needs nothing, since records are final already."
+      val piece: Fastener = Bolt()
+      println(piece)
+    why: "Every class already has a `toString`, so redefining one needs the word `override` in front of `fun`. Without it, the compiler says `toString hides member of supertype and needs override`. Bolt belongs to the sealed list just by sitting beside Fastener, and the data class Nail needs nothing: data classes are final by nature."
 
   - type: fill
     after: record-patterns
-    prompt: "Fill in the blank, a type, so that the program prints `60 x 40`."
+    prompt: "Fill in the blank, one word, so that the program prints `60 x 40`."
     classes: |
-      record Frame(int width, int height) {
-      }
+      data class Frame(val width: Int, val height: Int)
     pre: |
-      public static String size(Object item) {
-          if (item instanceof Frame([[int‖var]] w, int h)) {
-              return w + " x " + h;
+      fun size(item: Any): String {
+          if (item [[is]] Frame) {
+              val (w, h) = item
+              return w.toString() + " x " + h
           }
-          return "not a frame";
+          return "not a frame"
       }
     body: |
-      System.out.println(size(new Frame(60, 40)));
-    why: "Each component's pattern needs a type that fits the component: `int`, or `var`, which takes the component's own type."
+      println(size(Frame(60, 40)))
+    why: "`val (w, h) = item` can take a Frame apart only where the compiler knows `item` is one. The `is` test gives the smart cast, and after it the destructuring compiles: `w` gets the width and `h` the height."
 
   - type: bug
     after: instanceof-patterns
     prompt: "The program should print `big order: 250`. Which line is wrong?"
     body: |
-      Object amount = 250;
-      if (amount instanceof Integer cents || cents > 100) { // BUG
-          System.out.println("big order: " + cents);
+      val amount: Any = 250
+      if (amount is Int || amount > 100) { // BUG
+          println("big order: " + amount)
       }
-    fix: "if (amount instanceof Integer cents && cents > 100) {"
-    why: "The right side of `||` runs only when the left side is false, and then there's no `cents`: javac says `cannot find symbol`. With `&&`, the right side runs only after the pattern has matched."
+    fix: "if (amount is Int && amount > 100) {"
+    why: "The right side of `||` runs only when the left side is false, and then there's no smart cast: the compiler says `unresolved reference` or a type error, because `amount` is merely an Any. With `&&`, the right side runs only after the test, so `amount > 100` compares the Int."
 
   - type: bug
     after: sealed-interfaces
-    prompt: "The program should print `Bed[plant=tulips]`. Which line is wrong? (Keep Plot sealed.)"
+    prompt: "The program should print `Bed(plant=tulips)`. Which line is wrong?"
     classes: |
-      sealed interface Plot permits Lawn, Pond { // BUG
+      interface Plot { // BUG
       }
 
-      record Lawn(int squareMeters) implements Plot {
-      }
+      data class Lawn(val squareMeters: Int) : Plot
 
-      record Pond(int depth) implements Plot {
-      }
+      data class Pond(val depth: Int) : Plot
 
-      record Bed(String plant) implements Plot {
+      data class Bed(val plant: String) : Plot
+    pre: |
+      fun label(plot: Plot): String {
+          return when (plot) {
+              is Lawn -> "lawn"
+              is Pond -> "pond"
+              is Bed -> "bed"
+          }
       }
     body: |
-      Plot spring = new Bed("tulips");
-      System.out.println(spring);
-    fix: "sealed interface Plot permits Lawn, Pond, Bed {"
-    why: "Only the classes in the `permits` list may implement a sealed interface, so Bed doesn't compile: `class is not allowed to extend sealed class: Plot`. Adding it to the list fixes that."
+      val spring: Plot = Bed("tulips")
+      println(spring)
+    fix: "sealed interface Plot {"
+    why: "The `when` in `label` has no `else`, which is only allowed when the compiler knows every subtype. Without `sealed`, Plot is an ordinary interface that anything anywhere can implement, so the compiler says `when expression must be exhaustive`. `sealed interface Plot` closes the list to the three data classes beside it, and the when is complete."
 
   - type: bug
     after: record-patterns
     prompt: "The program should print `portrait` for a poster that is taller than it is wide. Which line is wrong?"
     classes: |
-      record Poster(int width, int height) {
-      }
+      data class Poster(val width: Int, val height: Int)
     pre: |
-      public static String shape(Poster poster) {
-          return switch (poster) {
-              case Poster(int h, int w) when h > w -> "portrait"; // BUG
-              case Poster(int w, int h) -> "landscape or square";
-          };
+      fun shape(poster: Poster): String {
+          val (h, w) = poster // BUG
+          return when {
+              h > w -> "portrait"
+              else -> "landscape or square"
+          }
       }
     body: |
-      System.out.println(shape(new Poster(50, 70)));
-    fix: "case Poster(int w, int h) when h > w -> \"portrait\";"
-    why: "A record pattern takes the components in order: the first variable gets the width, whatever it's called. The first case called the width `h`, so it asked whether the width is larger than the height."
+      println(shape(Poster(50, 70)))
+    fix: "val (w, h) = poster"
+    why: "A destructuring declaration takes the properties in order: the first variable gets the width, whatever it's called. Here the width was named `h`, so `h > w` asked whether the width is larger than the height. Swapping the names in the destructuring fixes it."
 
   - type: compiles
     after: sealed-interfaces
     classes: |
-      sealed interface Animal permits Cat, Dog {
-      }
+      sealed interface Animal
 
-      final class Cat implements Animal {
-      }
+      class Cat : Animal
 
-      class Dog implements Animal {
-      }
+      open class Dog : Animal
     body: |
-      Animal pet = new Dog();
-      System.out.println(pet instanceof Dog);
-    why: "No. Dog is permitted, but it doesn't say whether its family goes on: javac says `sealed, non-sealed or final modifiers expected`. Cat is fine, as `final`."
+      val pet: Animal = Dog()
+      println(pet is Dog)
+    why: "Yes. A Kotlin sealed interface asks only that its subtypes live beside it, in the same package; there is no `permits` list and no `final` word to write, because Kotlin classes are final unless marked `open` or `sealed`. It prints `true`."
 
   - type: compiles
     after: switch-on-types
     classes: |
-      sealed interface Weather permits Sun, Rain {
-      }
+      sealed interface Weather
 
-      record Sun(int uvIndex) implements Weather {
-      }
+      data class Sun(val uvIndex: Int) : Weather
 
-      record Rain(int millimeters) implements Weather {
-      }
+      data class Rain(val millimeters: Int) : Weather
     pre: |
-      public static String advice(Weather weather) {
-          return switch (weather) {
-              case Sun sun when sun.uvIndex() >= 6 -> "sunscreen";
-              case Rain rain -> "umbrella";
-          };
+      fun advice(weather: Weather): String {
+          return when (weather) {
+              is Sun -> {
+                  if (weather.uvIndex >= 6) {
+                      "sunscreen"
+                  }
+              }
+              is Rain -> "umbrella"
+          }
       }
     body: |
-      System.out.println(advice(new Rain(4)));
-    why: "No: `the switch expression does not cover all possible input values`. A case with `when` doesn't cover its type, since its condition can be false, so a Sun with a low UV index has no case. A plain `case Sun sun -> ...` after the guarded one would fix it."
+      println(advice(Rain(4)))
+    why: "No: the Sun branch's `if` has no `else`, so when the UV index is low the branch gives no value, and the compiler says the when must be exhaustive or every branch must return a value. A `else -> \"no sunscreen needed\"` on the inner `if` (or on the when) would fix it."
 
   - type: choice
     after: switch-on-types
-    prompt: "`Shape` is `sealed interface Shape permits Circle, Square`, and both are records. A method returns `switch (shape) { case Circle c -> \"round\"; }`. What happens?"
+    prompt: "`Shape` is `sealed interface Shape` with `data class Circle` and `data class Square` beside it. A function returns `when (shape) { is Circle -> \"round\" }`. What happens?"
     choices:
       - "It compiles, and returns `null` for a Square"
       - "It compiles, and throws an exception for a Square"
-      - "It doesn't compile: the switch doesn't cover every Shape"
-      - "It compiles, since a sealed interface needs no `default`"
+      - "It doesn't compile: the when doesn't cover every Shape"
+      - "It compiles, since a sealed interface needs no `else`"
     answer: 3
-    why: "javac knows every kind of Shape, so it checks that a switch expression has a case for each: without a case for Square, it says `the switch expression does not cover all possible input values`. A sealed interface needs no `default` only when every permitted type has its case."
+    why: "The compiler knows every kind of Shape, so it checks that a when expression has a branch for each: without a branch for Square, it says `when expression must be exhaustive, add necessary 'is Square' branch`. A sealed interface needs no `else` only when every subtype has its branch."
 
   - type: choice
     after: switch-on-types
     prompt: What does this print?
     classes: |
-      sealed interface Ride permits Bus, Ferry {
-      }
+      sealed interface Ride
 
-      record Bus(int line) implements Ride {
-      }
+      data class Bus(val line: Int) : Ride
 
-      record Ferry(int line) implements Ride {
-      }
+      data class Ferry(val line: Int) : Ride
     pre: |
-      public static String sign(Ride ride) {
-          return switch (ride) {
-              case Bus bus when bus.line() < 100 -> "city bus";
-              case Bus bus -> "regional bus";
-              case Ferry ferry when ferry.line() == 4 -> "ferry to the island";
-              case Ferry ferry -> "ferry";
-          };
+      fun sign(ride: Ride): String {
+          return when (ride) {
+              is Bus -> {
+                  if (ride.line < 100) {
+                      "city bus"
+                  } else {
+                      "regional bus"
+                  }
+              }
+              is Ferry -> {
+                  if (ride.line == 4) {
+                      "ferry to the island"
+                  } else {
+                      "ferry"
+                  }
+              }
+          }
       }
     body: |
-      System.out.println(sign(new Bus(550)) + ", " + sign(new Ferry(4)) + ", " + sign(new Bus(55)));
+      println(sign(Bus(550)) + ", " + sign(Ferry(4)) + ", " + sign(Bus(55)))
     choices:
       - "`regional bus, ferry to the island, city bus`"
       - "`city bus, ferry, city bus`"
@@ -257,23 +264,23 @@ drills:
       - "`city bus, ferry to the island, regional bus`"
     answer: 1
     verify: output
-    why: "Java tries the cases from the top and takes the first that matches. Bus 550 fails the guard `line() < 100`, so the plain Bus case gives `regional bus`. Ferry 4 meets its guard. Bus 55 is under 100: `city bus`."
+    why: "Kotlin tries the branches from the top and takes the first that matches. Bus 550 fails the `if` inside the Bus branch, so its `else` gives `regional bus`. Ferry 4 meets its `if`. Bus 55 is under 100: `city bus`."
 
   - type: boss
     after: record-patterns
     prompt: |
-      A to-do app has two kinds of task: a `Simple(String title)` and a `Checklist(String title, int done, int total)`. In `Main.java`, write `status(Task task)` with a switch over record patterns:
+      A to-do app has two kinds of task: a `Simple(val title: String)` and a `Checklist(val title: String, val done: Int, val total: Int)`. In `Main.kt`, write `status(task: Task)` with a when over `is` branches, and a destructuring inside the Checklist branch:
 
       - a Simple task: its title;
       - a Checklist whose `done` equals its `total`: the title and ` (finished)`;
       - any other Checklist: the title, a space, and `done/total` in parentheses.
 
-      Don't use `default`. The check runs:
+      Don't use `else` in the when. The check runs:
 
       ```java fragment
-      System.out.println(status(new Simple("Water the plants")));
-      System.out.println(status(new Checklist("Pack for the trip", 3, 8)));
-      System.out.println(status(new Checklist("Tax return", 5, 5)));
+      println(status(Simple("Water the plants")))
+      println(status(Checklist("Pack for the trip", 3, 8)))
+      println(status(Checklist("Tax return", 5, 5)))
       ```
 
       and expects:
@@ -284,69 +291,65 @@ drills:
       Tax return (finished)
       ```
     seed:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(status(new Simple("Water the plants")));
-                System.out.println(status(new Checklist("Pack for the trip", 3, 8)));
-                System.out.println(status(new Checklist("Tax return", 5, 5)));
-            }
+      Main.kt: |
+        fun main() {
+            println(status(Simple("Water the plants")))
+            println(status(Checklist("Pack for the trip", 3, 8)))
+            println(status(Checklist("Tax return", 5, 5)))
+        }
 
-            public static String status(Task task) {
-                return "";
-            }
+        fun status(task: Task): String {
+            return ""
         }
-      Task.java: |
-        public sealed interface Task permits Simple, Checklist {
-        }
-      Simple.java: |
-        public record Simple(String title) implements Task {
-        }
-      Checklist.java: |
-        public record Checklist(String title, int done, int total) implements Task {
-        }
+      Task.kt: |
+        sealed interface Task
+      Simple.kt: |
+        data class Simple(val title: String) : Task
+      Checklist.kt: |
+        data class Checklist(val title: String, val done: Int, val total: Int) : Task
     solution:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(status(new Simple("Water the plants")));
-                System.out.println(status(new Checklist("Pack for the trip", 3, 8)));
-                System.out.println(status(new Checklist("Tax return", 5, 5)));
-            }
+      Main.kt: |
+        fun main() {
+            println(status(Simple("Water the plants")))
+            println(status(Checklist("Pack for the trip", 3, 8)))
+            println(status(Checklist("Tax return", 5, 5)))
+        }
 
-            public static String status(Task task) {
-                return switch (task) {
-                    case Simple(String title) -> title;
-                    case Checklist(String title, int done, int total) when done == total -> title + " (finished)";
-                    case Checklist(String title, int done, int total) -> title + " (" + done + "/" + total + ")";
-                };
+        fun status(task: Task): String {
+            return when (task) {
+                is Simple -> task.title
+                is Checklist -> {
+                    val (title, done, total) = task
+                    if (done == total) {
+                        title + " (finished)"
+                    } else {
+                        title + " (" + done + "/" + total + ")"
+                    }
+                }
             }
         }
-      Task.java: |
-        public sealed interface Task permits Simple, Checklist {
-        }
-      Simple.java: |
-        public record Simple(String title) implements Task {
-        }
-      Checklist.java: |
-        public record Checklist(String title, int done, int total) implements Task {
-        }
+      Task.kt: |
+        sealed interface Task
+      Simple.kt: |
+        data class Simple(val title: String) : Task
+      Checklist.kt: |
+        data class Checklist(val title: String, val done: Int, val total: Int) : Task
     hints:
-      - "`case Checklist(String title, int done, int total) when done == total -> ...` comes before the plain Checklist case."
-      - "The last case builds `title + \" (\" + done + \"/\" + total + \")\"`."
+      - "One `is` branch per subtype. Inside the Checklist branch, `val (title, done, total) = task` takes it apart."
+      - "The `if (done == total)` case comes first, and its `else` builds `title + \" (\" + done + \"/\" + total + \")\"`."
     require:
-      - pattern: \bcase\s+Checklist\s*\(
-        message: "Take the checklist apart with a record pattern: `case Checklist(String title, int done, int total)`."
+      - pattern: val\s*\(\s*\w+\s*,\s*\w+\s*,\s*\w+\s*\)\s*=\s*task
+        message: "Take the checklist apart with a destructuring: `val (title, done, total) = task`."
     forbid:
-      - pattern: \bdefault\b
-        message: "Leave out `default`: Task is sealed, so its cases can cover it."
+      - pattern: \belse\s*->
+        message: "Leave out `else` in the when: Task is sealed, so its branches can cover it."
     tests:
       - call: |
-          System.out.println(status(new Simple("Water the plants")));
-          System.out.println(status(new Checklist("Pack for the trip", 3, 8)));
-          System.out.println(status(new Checklist("Tax return", 5, 5)));
+          println(status(Simple("Water the plants")))
+          println(status(Checklist("Pack for the trip", 3, 8)))
+          println(status(Checklist("Tax return", 5, 5)))
       - call: |
-          System.out.println(status(new Checklist("Paint the fence", 0, 4)));
-          System.out.println(status(new Checklist("Nothing yet", 0, 0)));
-          System.out.println(status(new Simple("Call Grandma")));
+          println(status(Checklist("Paint the fence", 0, 4)))
+          println(status(Checklist("Nothing yet", 0, 0)))
+          println(status(Simple("Call Grandma")))
         hidden: true
