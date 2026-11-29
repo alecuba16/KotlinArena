@@ -1,5 +1,5 @@
 id: objects-with-lists
-summary: Objects that keep a list of their own. A list as a property, created with the object; functions that add to the list, go through it, print it, empty it and remove from it; totals and searches over the objects on the list; and rules the object checks before it adds anything. The start of MOOC part 6.
+summary: Objects that keep a list of their own. A list as a property, made when the object is created; functions that add to the list, go through it, print it, empty it and remove from it; totals and searches over the objects on the list; and rules the object checks before it adds anything. The start of MOOC part 6.
 steps:
   - id: objects-with-lists-review
     slug: lists-review
@@ -27,7 +27,7 @@ steps:
       Next: Old Town
       ```
 
-      - `mutableListOf<String>()` makes a list of Strings: a new, empty one.
+      - `mutableListOf<String>()` makes a new, empty list of Strings.
       - `add` puts a value at the end, `size` tells how many values there are, and `stops[1]` gives the value at index 1. Indexes start at 0.
       - The for loop goes through the values in order.
 
@@ -35,7 +35,7 @@ steps:
 
       ### A list of objects
 
-      Module 19 put objects of your own classes on a list. The loop then gets one object at a time, and asks it for its values with its getters:
+      Module 19 put objects of your own classes on a list. The loop then gets one object at a time, and asks it for its values with its properties and its toString:
 
       ```java run
       fun main() {
@@ -47,20 +47,12 @@ steps:
           var pages = 0
           for (book in books) {
               println(book)
-              pages = pages + book.getPages()
+              pages = pages + book.pages
           }
           println("In all: $pages pages")
       }
       // ==== Book.kt ====
       class Book(private val title: String, private val pages: Int) {
-          fun getTitle(): String {
-              return title
-          }
-
-          fun getPages(): Int {
-              return pages
-          }
-
           override fun toString(): String {
               return "$title, $pages pages"
           }
@@ -84,13 +76,13 @@ steps:
       class Bookshelf(private val room: String) {
           private val books = mutableListOf<Book>()
 
-          // more functions that add books, print them, count them...
+          // functions that add books, print them, count them...
       }
       ```
 
       Each Bookshelf then keeps its own room and its own books, and `main` only calls functions such as `shelf.add(book)`. The rest of this module builds classes like this one, a piece at a time. First, a warm-up with lists as you know them.
 
-      **Your turn:** `Runner.kt` is ready: a runner has a name and a time in minutes, with the getters `getName()` and `getMinutes()`, and a toString that gives, for example, `Ada, 27 min`. In `Main.kt`, write the function `printFaster(runners: MutableList<Runner>, limit: Int)`. It prints every runner whose time is less than `limit` minutes, one per line, in the order of the list. The check runs:
+      **Your turn:** `Runner.kt` is ready: a runner has a name and a time in minutes, as the read-only properties `name` and `minutes`, and a toString that gives, for example, `Ada, 27 min`. In `Main.kt`, write the function `printFaster(runners: List<Runner>, limit: Int)`. It prints every runner whose time is less than `limit` minutes, one per line, in the order of the list. The check runs:
 
       ```java fragment
       val runners = mutableListOf<Runner>()
@@ -118,15 +110,7 @@ steps:
 
         // Write the printFaster function here.
       Runner.kt: |
-        class Runner(private val name: String, private val minutes: Int) {
-            fun getName(): String {
-                return name
-            }
-
-            fun getMinutes(): Int {
-                return minutes
-            }
-
+        class Runner(val name: String, val minutes: Int) {
             override fun toString(): String {
                 return "$name, $minutes min"
             }
@@ -141,35 +125,27 @@ steps:
             printFaster(runners, 30)
         }
 
-        fun printFaster(runners: MutableList<Runner>, limit: Int) {
+        fun printFaster(runners: List<Runner>, limit: Int) {
             for (runner in runners) {
-                if (runner.getMinutes() < limit) {
+                if (runner.minutes < limit) {
                     println(runner)
                 }
             }
         }
       Runner.kt: |
-        class Runner(private val name: String, private val minutes: Int) {
-            fun getName(): String {
-                return name
-            }
-
-            fun getMinutes(): Int {
-                return minutes
-            }
-
+        class Runner(val name: String, val minutes: Int) {
             override fun toString(): String {
                 return "$name, $minutes min"
             }
         }
     hints:
-      - "The function starts `fun printFaster(runners: MutableList<Runner>, limit: Int) {`. Inside it, go through the list with `for (runner in runners) {`."
-      - "In the loop, `runner.getMinutes()` is this runner's time. When it's less than `limit`, print the runner: `println(runner)` uses Runner's toString."
+      - "The function starts `fun printFaster(runners: List<Runner>, limit: Int) {`. Inside it, go through the list with `for (runner in runners) {`."
+      - "In the loop, `runner.minutes` is this runner's time. When it's less than `limit`, print the runner: `println(runner)` uses Runner's toString."
     require:
-      - pattern: \bfun\s+printFaster\s*\(\s*runners:\s*MutableList<Runner>\s*,\s*limit:\s*Int\s*\)
-        message: "Write the function as `fun printFaster(runners: MutableList<Runner>, limit: Int)`."
-      - pattern: \.getMinutes\s*\(\s*\)
-        message: "Ask each runner for its time with `getMinutes()`."
+      - pattern: fun\s+printFaster\s*\(\s*runners\s*:\s*List<Runner>\s*,\s*limit\s*:\s*Int\s*\)
+        message: 'Write the function as `fun printFaster(runners: List<Runner>, limit: Int)`.'
+      - pattern: \.minutes\b
+        message: "Ask each runner for its time with `minutes`."
     tests:
       - call: |
           val runners = mutableListOf<Runner>()
@@ -214,7 +190,7 @@ steps:
           }
         hints:
           - "`val tuesday = monday` makes no new list. It copies the reference, so `monday` and `tuesday` refer to the one list, and all three `add` calls on them go to that list."
-          - "`friday` is a new list of its own, made with its own `mutableListOf`. It holds only `swim`. `===` asks whether two variables refer to the same object (module 22); `==` would ask whether the lists have the same contents."
+          - "`friday` is a new list of its own, made with `mutableListOf`. It holds only `swim`. In Kotlin, `==` compares with `equals` (and two lists with the same values would be equal), while `===` asks whether two variables refer to the same object."
       - task: |
           Read runners until an empty line. Each line has a name and a time in minutes, separated by a space, like `Ada 27`. Make a `Runner` of each line and add it to the list `runners`. `Runner.kt` is the class from the first challenge.
 
@@ -233,15 +209,7 @@ steps:
 
             }
           Runner.kt: |
-            class Runner(private val name: String, private val minutes: Int) {
-                fun getName(): String {
-                    return name
-                }
-
-                fun getMinutes(): Int {
-                    return minutes
-                }
-
+            class Runner(val name: String, val minutes: Int) {
                 override fun toString(): String {
                     return "$name, $minutes min"
                 }
@@ -264,15 +232,7 @@ steps:
                 }
             }
           Runner.kt: |
-            class Runner(private val name: String, private val minutes: Int) {
-                fun getName(): String {
-                    return name
-                }
-
-                fun getMinutes(): Int {
-                    return minutes
-                }
-
+            class Runner(val name: String, val minutes: Int) {
                 override fun toString(): String {
                     return "$name, $minutes min"
                 }
@@ -319,11 +279,11 @@ steps:
           toast.addIngredient("bread")
           toast.addIngredient("butter")
 
-          println("${pancakes.getName()} needs ${pancakes.ingredientCount()} ingredients")
-          println("${toast.getName()} needs ${toast.ingredientCount()} ingredients")
+          println("${pancakes.name} needs ${pancakes.ingredientCount()} ingredients")
+          println("${toast.name} needs ${toast.ingredientCount()} ingredients")
       }
       // ==== Recipe.kt ====
-      class Recipe(private val name: String) {
+      class Recipe(val name: String) {
           private val ingredients = mutableListOf<String>()
 
           fun addIngredient(ingredient: String) {
@@ -333,10 +293,6 @@ steps:
           fun ingredientCount(): Int {
               return ingredients.size
           }
-
-          fun getName(): String {
-              return name
-          }
       }
       ```
 
@@ -345,15 +301,15 @@ steps:
       Toast needs 2 ingredients
       ```
 
-      - `private val ingredients = mutableListOf<String>()` declares the property and makes the list, all in one line. Like the others, it's private, so code outside Recipe can't reach the list.
-      - The initializer runs once for each new Recipe, so each recipe gets a new, empty list of its own. The pancakes' three ingredients never mix with the toast's two.
-      - The functions use the list through `ingredients`, like any other property. `addIngredient` passes the ingredient on to the list's `add`, and `ingredientCount` returns the list's `size`.
+      - `private val ingredients = mutableListOf<String>()` declares the property and gives it its first value in one line. Like the others, it's private, so code outside Recipe can't reach the list.
+      - The initializer runs when the object is created, once for each new Recipe, so each recipe gets a new, empty list of its own. The pancakes' three ingredients never mix with the toast's two.
+      - The functions use the list like any other property, just written as `ingredients`. `addIngredient` passes the ingredient on to the list's `add`, and `ingredientCount` returns the list's `size`.
 
       `main` never touches the list itself: it asks the recipe. So the recipe's functions decide what can be done with its ingredients. This Recipe can add and count them, and nothing else. There's no way to remove an ingredient, because Recipe has no function for that.
 
       ### Forgetting to make the list
 
-      In Java, forgetting `new ArrayList<>()` in the constructor was an easy mistake to make. Kotlin's compiler guards against it: a property whose type is `MutableList<String>` must be given a list, right in its declaration or in `init`, and the program doesn't compile until it is. To show what the Java bug looks like, you have to work against the compiler, with the nullable type from module 22:
+      Kotlin's compiler doesn't let you declare a property of a list type and leave it without a value: `private val ingredients: MutableList<String>` on its own is an error, the property must be initialized. The one way to postpone the initialization is `lateinit`, and it's a promise to the compiler: trust me, I'll set it before anyone uses it. The compiler can't check that promise, so if the promise is broken and the list is used before it's made, the program crashes:
 
       ```java run crash
       fun main() {
@@ -362,36 +318,36 @@ steps:
           println(salad.ingredientCount())
       }
       // ==== Recipe.kt ====
-      class Recipe(private val name: String) {
-          private val ingredients: MutableList<String>? = null
+      class Recipe(val name: String) {
+          private lateinit var ingredients: MutableList<String>
 
           fun addIngredient(ingredient: String) {
-              ingredients!!.add(ingredient)
+              ingredients.add(ingredient)
           }
 
           fun ingredientCount(): Int {
-              return ingredients!!.size
+              return ingredients.size
           }
       }
       ```
 
       ```crash
-      Exception in thread "main" java.lang.NullPointerException
-      	at Recipe.addIngredient(Recipe.kt:5)
-      	at MainKt.main(Main.kt:3)
+      Exception in thread "main" kotlin.UninitializedPropertyAccessException: lateinit property ingredients has not been initialized
+      	at Recipe.addIngredient(Recipe.kt:6)
+      	at Main.main(Main.kt:3)
       ```
 
-      The property is a `MutableList<String>?` that starts as `null`, and `!!` promises the compiler "this can't be null". The promise is broken on the very first `add`, and the crash is the same NullPointerException Java had. The `at` lines tell where it happened: in `addIngredient`, line 5 of `Recipe.kt`, called from `main`, line 3. The fix is in neither place, though. It's the property, where the recipe should have gotten its list: `private val ingredients = mutableListOf<String>()`, and then neither the `?` nor the `!!` is needed any more.
+      The message names the property that was never made, `ingredients`. The first `at` line says where it happened: in `addIngredient`, line 6 of `Recipe.kt`. The line below says who called it: `main`, on line 3. The fix is in neither place, though. It's the missing initializer, where the recipe should have gotten its list.
 
-      **Your turn:** a photo album has a title and a list of photo names. In `PhotoAlbum.kt`, add a private property `photos`, a list of Strings, and give it a new, empty list in its declaration. Then write two functions: `add(photo: String)` adds the photo to the list, and `count()` returns how many photos the album holds. The check runs:
+      **Your turn:** a photo album has a title and a list of photo names. In `PhotoAlbum.kt`, add a private property `photos`, a list of Strings, and give it a new, empty list as its initializer. Then write two functions: `add(photo: String)` adds the photo to the list, and `count()` returns how many photos the album holds. The check runs:
 
       ```java fragment
       val trip = PhotoAlbum("Summer trip")
       trip.add("beach.jpg")
       trip.add("tent.jpg")
       val winter = PhotoAlbum("Winter")
-      println("${trip.getTitle()}: ${trip.count()}")
-      println("${winter.getTitle()}: ${winter.count()}")
+      println("${trip.title}: ${trip.count()}")
+      println("${winter.title}: ${winter.count()}")
       ```
 
       and expects:
@@ -402,10 +358,7 @@ steps:
       ```
     seed:
       PhotoAlbum.kt: |
-        class PhotoAlbum(private val title: String) {
-            fun getTitle(): String {
-                return title
-            }
+        class PhotoAlbum(val title: String) {
 
             // Write the functions add and count here.
         }
@@ -415,17 +368,13 @@ steps:
             trip.add("beach.jpg")
             trip.add("tent.jpg")
             val winter = PhotoAlbum("Winter")
-            println("${trip.getTitle()}: ${trip.count()}")
-            println("${winter.getTitle()}: ${winter.count()}")
+            println("${trip.title}: ${trip.count()}")
+            println("${winter.title}: ${winter.count()}")
         }
     solution:
       PhotoAlbum.kt: |
-        class PhotoAlbum(private val title: String) {
+        class PhotoAlbum(val title: String) {
             private val photos = mutableListOf<String>()
-
-            fun getTitle(): String {
-                return title
-            }
 
             fun add(photo: String) {
                 photos.add(photo)
@@ -441,25 +390,23 @@ steps:
             trip.add("beach.jpg")
             trip.add("tent.jpg")
             val winter = PhotoAlbum("Winter")
-            println("${trip.getTitle()}: ${trip.count()}")
-            println("${winter.getTitle()}: ${winter.count()}")
+            println("${trip.title}: ${trip.count()}")
+            println("${winter.title}: ${winter.count()}")
         }
     hints:
-      - "Give the list its value next to `title`: `private val photos = mutableListOf<String>()`."
+      - "Declare the list next to `title`, with its initializer: `private val photos = mutableListOf<String>()`. The initializer runs once for each new PhotoAlbum."
       - "`add` passes the photo on to the list, `photos.add(photo)`, and `count` returns `photos.size`."
     require:
-      - pattern: \bprivate\s+val\s+photos\s*=\s*mutableListOf\s*<
-        message: "Keep the photos in a private property: `private val photos = mutableListOf<String>()`."
-      - pattern: \bmutableListOf\s*<
-        message: "Make the list with `mutableListOf<String>()`."
+      - pattern: private\s+val\s+photos\s*=\s*mutableListOf\s*<
+        message: "Keep the photos in a private property with its own list: `private val photos = mutableListOf<String>()`."
     tests:
       - call: |
           val trip = PhotoAlbum("Summer trip")
           trip.add("beach.jpg")
           trip.add("tent.jpg")
           val winter = PhotoAlbum("Winter")
-          println("${trip.getTitle()}: ${trip.count()}")
-          println("${winter.getTitle()}: ${winter.count()}")
+          println("${trip.title}: ${trip.count()}")
+          println("${winter.title}: ${winter.count()}")
       - call: |
           val a = PhotoAlbum("Cats")
           val b = PhotoAlbum("Dogs")
@@ -474,19 +421,19 @@ steps:
       - call: |
           val empty = PhotoAlbum("Spring")
           println(empty.count())
-          for (i in 0..6) {
+          for (i in 0 until 7) {
               empty.add("photo$i.jpg")
           }
-          println("${empty.getTitle()} ${empty.count()}")
+          println("${empty.title} ${empty.count()}")
         hidden: true
     more:
       - task: |
           Now a whole class of your own. `Mailbox.kt` is empty: write the class `Mailbox` in it, from the first line. A mailbox has an owner and a list of letters, which are Strings.
 
-          - The class keeps the owner and its list of letters, made with `mutableListOf<String>()`.
+          - The primary constructor `Mailbox(owner: String)` keeps the owner, and the letters start as a new, empty list.
           - `deliver(letter: String)` adds a letter to the list.
           - `count()` returns how many letters there are.
-          - `toString()` returns the owner, a colon and the list, like `Ana: [bill, magazine]`. Joining the list into a String template writes it out in brackets, just as printing it does.
+          - `toString()` returns the owner, a colon and the list, like `Ana: [bill, magazine]`. Joining the list into a String writes it out in brackets, just as printing it does.
 
           The check runs:
 
@@ -554,10 +501,8 @@ steps:
           - "Start with `class Mailbox(private val owner: String) {`, then a private property for the letters: `private val letters = mutableListOf<String>()`. The recipe above has the same shape."
           - "`deliver` calls `letters.add(letter)`, `count` returns `letters.size`, and toString returns `\"$owner: $letters\"`."
         require:
-          - pattern: \bprivate\s+val\s+\w+\s*=\s*mutableListOf\s*<\s*String\s*>\s*\(
-            message: "Keep the letters in a private property, a list of Strings: `private val letters = mutableListOf<String>()`."
-          - pattern: \bmutableListOf\s*<
-            message: "Make the list with `mutableListOf<String>()`."
+          - pattern: private\s+val\s+\w+\s*=\s*mutableListOf\s*<
+            message: "Keep the letters in a private property with its own list of Strings: `private val letters = mutableListOf<String>()`."
         tests:
           - call: |
               val ana = Mailbox("Ana")
@@ -586,7 +531,7 @@ steps:
               println("$a / $b")
             hidden: true
       - task: |
-          This program crashes with a NullPointerException. Read the message, find the cause and fix it in `Choir.kt`. Then add a function `isEmpty()` to Choir: it returns `true` when nobody has joined the choir yet. `Main.kt` is ready, and when both are done it prints:
+          This program crashes, because `Choir`'s list is declared `lateinit` but never made. Read the message, find the cause and fix it in `Choir.kt`. Then add a function `isEmpty()` to Choir: it returns `true` when nobody has joined the choir yet. `Main.kt` is ready, and when both are done it prints:
 
           ```
           true
@@ -596,14 +541,14 @@ steps:
         seed:
           Choir.kt: |
             class Choir(private val name: String) {
-                private val singers: MutableList<String>? = null
+                private lateinit var singers: MutableList<String>
 
                 fun join(singer: String) {
-                    singers!!.add(singer)
+                    singers.add(singer)
                 }
 
                 fun size(): Int {
-                    return singers!!.size
+                    return singers.size
                 }
 
                 // Write the isEmpty function here.
@@ -644,13 +589,13 @@ steps:
                 println(choir.size())
             }
         hints:
-          - "The broken `singers` is a `MutableList<String>?` that was never given a list. Give the property its own list and drop the `?` and the `!!`: `private val singers = mutableListOf<String>()`."
+          - "The message says the `lateinit` property `singers` was never initialized: the class never makes the list. Give the property its own list instead: `private val singers = mutableListOf<String>()`."
           - "`isEmpty` can ask the list: `fun isEmpty(): Boolean { return singers.isEmpty() }`. `singers.size == 0` works too."
         require:
-          - pattern: \bsingers\s*=\s*mutableListOf\s*<\s*String\s*>\s*\(
-            message: "Give the property its list: `private val singers = mutableListOf<String>()`."
-          - pattern: \bfun\s+isEmpty\s*\(\s*\)\s*:\s*Boolean
-            message: "Write the function as `fun isEmpty(): Boolean`."
+          - pattern: \bsingers\s*=\s*mutableListOf\s*<|private\s+val\s+singers
+            message: "Give the singers their own list: `private val singers = mutableListOf<String>()`."
+          - pattern: fun\s+isEmpty\s*\(\s*\)\s*:\s*Boolean
+            message: 'Write the function as `fun isEmpty(): Boolean`.'
         tests:
           - call: |
               val choir = Choir("Harbor Voices")
@@ -722,8 +667,8 @@ steps:
       ```
 
       - `for (ingredient in ingredients)` goes through the recipe's own list. It's the loop you know from `main`; only the list is now the recipe's property.
-      - `printIngredients` returns nothing: it prints, that's its whole job. It prints the recipe's name first, because a function can use all of its object's properties together.
-      - `needs` passes the question on to the list. `contains` goes through the list for you and compares with `==`, which for Strings compares the letters (module 23), so it finds `"onion"` however the String was made.
+      - `printIngredients` prints and returns nothing. It prints the recipe's name first, because a function can use all of its object's properties together.
+      - `needs` passes the question on to the list. `contains` goes through the list for you and compares with `equals` (module 23), so it finds `"onion"` however the String was made.
 
       A function with its own name, such as `needs`, also says what the question means for a recipe. `soup.needs("onion")` reads better than a list call in `main`, and `main` doesn't need to know that the ingredients are kept in a list at all.
 
@@ -822,12 +767,12 @@ steps:
         }
     hints:
       - "`print` is a for loop over the garden's own list, `plants`. `grows` can pass its question on to one of the list's own functions."
-      - "`for (plant in plants) { println(\"* $plant\") }` prints the plants, and `return plants.contains(name)` answers `grows`."
+      - '`for (plant in plants) { println("* $plant") }` prints the plants, and `return plants.contains(name)` answers `grows`.'
     require:
-      - pattern: \bfun\s+print\s*\(\s*\)
-        message: "Write the function as `fun print()`."
-      - pattern: \bfun\s+grows\s*\(\s*name:\s*String\s*\)\s*:\s*Boolean
-        message: "Write the function as `fun grows(name: String): Boolean`."
+      - pattern: fun\s+print\s*\(\s*\)
+        message: 'Write the function as `fun print()`.'
+      - pattern: fun\s+grows\s*\(\s*name\s*:\s*String\s*\)\s*:\s*Boolean
+        message: 'Write the function as `fun grows(name: String): Boolean`.'
     tests:
       - call: |
           val garden = Garden()
@@ -899,7 +844,7 @@ steps:
       - task: |
           A guestbook keeps a name for every visit, so the same name can be in it many times. `Guestbook.kt` has the list and the function `sign(name: String)`. Write two more functions:
 
-          - `visits(name: String)` returns how many times the name is in the guestbook. `contains` can't count, so go through the list yourself, and compare the names with `==`.
+          - `visits(name: String)` returns how many times the name is in the guestbook. `contains` can't count, so go through the list yourself, and compare the names with `==` (Kotlin's `==` compares with `equals`).
           - `printNames()` prints every name once, in the order of their first visits.
 
           The check runs:
@@ -989,10 +934,10 @@ steps:
           - "`visits` counts in a loop: start with `var count = 0`, go through `names`, and add one when `visitor == name`. Return the count after the loop."
           - "For `printNames`, keep a local list of the names already printed. For each name in the guestbook: if `printed` doesn't contain it yet, print it and add it to `printed`."
         require:
-          - pattern: \bfun\s+visits\s*\(\s*name:\s*String\s*\)\s*:\s*Int
-            message: "Write the function as `fun visits(name: String): Int`."
-          - pattern: ==\s*name
-            message: "In `visits`, compare the names with `==`."
+          - pattern: fun\s+visits\s*\(\s*name\s*:\s*String\s*\)\s*:\s*Int
+            message: 'Write the function as `fun visits(name: String): Int`.'
+          - pattern: ==|\.equals\s*\(
+            message: 'In `visits`, compare the names with `==`.'
         tests:
           - call: |
               val book = Guestbook()
@@ -1058,26 +1003,14 @@ steps:
 
           fun printBy(author: String) {
               for (book in books) {
-                  if (book.getAuthor() == author) {
+                  if (book.author == author) {
                       println(book)
                   }
               }
           }
       }
       // ==== Book.kt ====
-      class Book(private val title: String, private val author: String, private val pages: Int) {
-          fun getTitle(): String {
-              return title
-          }
-
-          fun getAuthor(): String {
-              return author
-          }
-
-          fun getPages(): Int {
-              return pages
-          }
-
+      class Book(private val title: String, val author: String, private val pages: Int) {
           override fun toString(): String {
               return "$title by $author, $pages pages"
           }
@@ -1096,7 +1029,7 @@ steps:
 
       - The list's type names the class of its objects: `MutableList<Book>`. Only Book objects can go on it.
       - `add(book: Book)` takes an object as its parameter (module 23) and puts it on the list.
-      - In the loops, `book` is one Book at a time, and the shelf uses it through Book's functions. `println(book)` calls the book's toString, and `book.getAuthor()` its getter. Writing `book.author` in Bookshelf doesn't compile, because `author` is private to Book.
+      - In the loops, `book` is one Book at a time, and the shelf uses it through Book's public members. `println(book)` calls the book's toString, and `book.author` its public property. Writing `book.title` in Bookshelf doesn't compile, because `title` is private to Book.
       - Each class does its own job. Book knows how a book is written out, and Bookshelf knows which books it holds. `main` only makes the books and calls the shelf's functions.
 
       ### The list holds references
@@ -1122,7 +1055,7 @@ steps:
 
       Then `shelf.add("Kindred", "Butler", 264)` works too, and `main` never has to make a Book.
 
-      **Your turn:** a parking garage keeps a list of the cars parked in it. `Car.kt` is ready: a car has a license plate and a color, with the getters `getPlate()` and `getColor()`. In `Garage.kt`, add a private list of cars as a property, made with `mutableListOf`. Then write two functions: `park(car: Car)` adds the car to the list, and `printColor(color: String)` prints every car of that color, one per line, in the order they were parked. The check runs:
+      **Your turn:** a parking garage keeps a list of the cars parked in it. `Car.kt` is ready: a car has a license plate and a color, as the properties `plate` and `color`. In `Garage.kt`, add a private list of cars as a property, with its own new list. Then write two functions: `park(car: Car)` adds the car to the list, and `printColor(color: String)` prints every car of that color, one per line, in the order they were parked. The check runs:
 
       ```java fragment
       val garage = Garage()
@@ -1146,15 +1079,7 @@ steps:
             // Write the functions park and printColor here.
         }
       Car.kt: |
-        class Car(private val plate: String, private val color: String) {
-            fun getPlate(): String {
-                return plate
-            }
-
-            fun getColor(): String {
-                return color
-            }
-
+        class Car(val plate: String, val color: String) {
             override fun toString(): String {
                 return "$plate ($color)"
             }
@@ -1178,22 +1103,14 @@ steps:
 
             fun printColor(color: String) {
                 for (car in cars) {
-                    if (car.getColor() == color) {
+                    if (car.color == color) {
                         println(car)
                     }
                 }
             }
         }
       Car.kt: |
-        class Car(private val plate: String, private val color: String) {
-            fun getPlate(): String {
-                return plate
-            }
-
-            fun getColor(): String {
-                return color
-            }
-
+        class Car(val plate: String, val color: String) {
             override fun toString(): String {
                 return "$plate ($color)"
             }
@@ -1208,14 +1125,14 @@ steps:
         }
     hints:
       - "The list holds Car objects: `private val cars = mutableListOf<Car>()`. `park` adds the car it's given: `cars.add(car)`."
-      - "`printColor` goes through the cars with `for (car in cars)`, and prints a car when `car.getColor() == color`."
+      - "`printColor` goes through the cars with `for (car in cars)`, and prints a car when `car.color == color`."
     require:
-      - pattern: \bprivate\s+val\s+\w+\s*=\s*mutableListOf\s*<\s*Car\s*>\s*\(
-        message: "Keep the cars in a private property of type `MutableList<Car>`."
-      - pattern: \bfun\s+park\s*\(\s*car:\s*Car\s*\)
-        message: "Write the function as `fun park(car: Car)`."
-      - pattern: \.getColor\s*\(\s*\)
-        message: "Ask each car for its color with `getColor()`."
+      - pattern: private\s+val\s+\w+\s*=\s*mutableListOf\s*<\s*Car\s*>
+        message: "Keep the cars in a private property with its own list: `private val cars = mutableListOf<Car>()`."
+      - pattern: fun\s+park\s*\(\s*car\s*:\s*Car\s*\)
+        message: 'Write the function as `fun park(car: Car)`.'
+      - pattern: \.color\b
+        message: "Ask each car for its color with `color`."
     tests:
       - call: |
           val garage = Garage()
@@ -1292,7 +1209,7 @@ steps:
           - "The list holds references to the wagons, not copies. Passengers who board wagon `a` after it's attached are still in the wagon the train sees, so what counts is the total when `print()` runs."
           - "`a` is attached twice, so the list has three places, and two of them refer to the same wagon. That wagon shows up twice, with all 35 passengers both times."
       - task: |
-          An orchestra keeps a list of its musicians. `Musician.kt` is ready: a musician has a name and an instrument, with the getters `getName()` and `getInstrument()`. `Orchestra.kt` has the list. Write two functions in it:
+          An orchestra keeps a list of its musicians. `Musician.kt` is ready: a musician has a name and an instrument, as the properties `name` and `instrument`. `Orchestra.kt` has the list. Write two functions in it:
 
           - `hire(name: String, instrument: String)` makes a new Musician of those values and adds it to the list.
           - `count(instrument: String)` returns how many musicians play that instrument.
@@ -1322,15 +1239,7 @@ steps:
                 // Write the functions hire and count here.
             }
           Musician.kt: |
-            class Musician(private val name: String, private val instrument: String) {
-                fun getName(): String {
-                    return name
-                }
-
-                fun getInstrument(): String {
-                    return instrument
-                }
-
+            class Musician(val name: String, val instrument: String) {
                 override fun toString(): String {
                     return "$name, $instrument"
                 }
@@ -1356,7 +1265,7 @@ steps:
                 fun count(instrument: String): Int {
                     var count = 0
                     for (musician in musicians) {
-                        if (musician.getInstrument() == instrument) {
+                        if (musician.instrument == instrument) {
                             count++
                         }
                     }
@@ -1364,15 +1273,7 @@ steps:
                 }
             }
           Musician.kt: |
-            class Musician(private val name: String, private val instrument: String) {
-                fun getName(): String {
-                    return name
-                }
-
-                fun getInstrument(): String {
-                    return instrument
-                }
-
+            class Musician(val name: String, val instrument: String) {
                 override fun toString(): String {
                     return "$name, $instrument"
                 }
@@ -1388,14 +1289,14 @@ steps:
             }
         hints:
           - "`hire` makes the object and adds it in one line: `musicians.add(Musician(name, instrument))`."
-          - "`count` goes through `musicians` and adds one to a counter when `musician.getInstrument() == instrument`. It returns the counter after the loop."
+          - "`count` goes through `musicians` and adds one to a counter when `musician.instrument == instrument`. It returns the counter after the loop."
         require:
-          - pattern: \bfun\s+hire\s*\(\s*name:\s*String\s*,\s*instrument:\s*String\s*\)
-            message: "Write the function as `fun hire(name: String, instrument: String)`."
-          - pattern: \bMusician\s*\(
+          - pattern: fun\s+hire\s*\(\s*name\s*:\s*String\s*,\s*instrument\s*:\s*String\s*\)
+            message: 'Write the function as `fun hire(name: String, instrument: String)`.'
+          - pattern: Musician\s*\(
             message: "`hire` makes the Musician itself, with `Musician(...)`."
-          - pattern: \bfun\s+count\s*\(\s*instrument:\s*String\s*\)\s*:\s*Int
-            message: "Write the function as `fun count(instrument: String): Int`."
+          - pattern: fun\s+count\s*\(\s*instrument\s*:\s*String\s*\)\s*:\s*Int
+            message: 'Write the function as `fun count(instrument: String): Int`.'
         tests:
           - call: |
               val orchestra = Orchestra()
@@ -1486,11 +1387,11 @@ steps:
       ```
 
       - You met `\n` in module 20: inside a String, it's a **line break**. A String can hold several lines, and printing it prints each of them on its own line.
-      - `text` starts as the first line, and each round of the loop adds a line break and one book. `"\n" + book` calls the book's own toString.
+      - `text` starts as the first line, and each round of the loop adds a line break and one book. `+ book` calls the book's own toString.
       - The line break goes *before* each book, not after it, so the text doesn't end with an empty line. `println` adds the last line break itself.
       - An empty shelf gets its own text, checked first with `isEmpty()`. Without that check it would say `Hallway: 0 books`, which is fine too. What an empty object says is part of designing the class.
 
-      toString only builds the text and returns it; it doesn't print anything. The caller decides what to do with it: `println(shelf)` prints it, and `"Found: $shelf"` makes a longer String of it.
+      toString only builds the text and returns it; it doesn't print anything. The caller decides what to do with it: `println(shelf)` prints it, and a String template like `"Found: $shelf"` makes a longer String of it.
 
       **Your turn:** `Aquarium.kt` has a name and a list of fish, and `Fish.kt` is ready (its toString gives, for example, `Finn the clownfish`). Write toString for Aquarium. The first line is the aquarium's name and the number of fish, like `Reef tank: 2 fish`, and then each fish comes on a line of its own. There's no line break at the end of the text: `println` adds that. An aquarium with no fish is just `Reef tank: empty`. The check runs:
 
@@ -1570,12 +1471,12 @@ steps:
             println(tank)
         }
     hints:
-      - "Check for the empty aquarium first: `if (fish.isEmpty()) { return \"$name: empty\" }`."
-      - "Then start with the first line, `var text = \"$name: ${fish.size} fish\"`, add `\"\\n\"` and a fish in each round of a loop over `fish`, and return `text` after the loop."
+      - 'Check for the empty aquarium first: `if (fish.isEmpty()) { return "$name: empty" }`.'
+      - 'Then start with the first line, `var text = "$name: ${fish.size} fish"`, add `"\n"` and a fish in each round of a loop over `fish`, and return `text` after the loop.'
     require:
-      - pattern: '\boverride\s+fun\s+toString\s*\(\s*\)\s*:'
+      - pattern: override\s+fun\s+toString\s*\(\s*\)\s*:\s*String
         min: 2
-        message: "Write the function in Aquarium as `override fun toString(): String`."
+        message: 'Write the function in Aquarium as `override fun toString(): String`.'
       - pattern: \b(for|while)\s*\(
         message: "Add the fish to the text in a loop over the list."
     tests:
@@ -1629,7 +1530,7 @@ steps:
 
               override fun toString(): String {
                   var text = ""
-                  for (i in 0 until beads.size) {
+                  for (i in beads.indices) {
                       if (i > 0) {
                           text = text + "-"
                       }
@@ -1640,7 +1541,7 @@ steps:
           }
         hints:
           - "The dash goes in front of every bead except the first one (index 0), so there's no dash at either end. An empty necklace skips the loop, and only the parentheses are left."
-          - "Joining `a` into a String template with `$a` calls its toString, just as `println(a)` does."
+          - "Joining `a` into a String template calls its toString, just as `println(a)` does."
       - task: |
           `Bus.kt` holds the bus's line number and a list of passenger names. Write its toString: the line number, a colon, and the names in the order they boarded, as you'd write them in a sentence. Commas go between the names, except that the last two are joined with `and`, like `Bus 42: Ada, Ben and Cleo`. With one passenger, it's just `Bus 42: Ada`. The check prints only buses with at least one passenger:
 
@@ -1693,7 +1594,7 @@ steps:
 
                 override fun toString(): String {
                     var text = "Bus $line: "
-                    for (i in 0 until passengers.size) {
+                    for (i in passengers.indices) {
                         if (i > 0 && i == passengers.size - 1) {
                             text = text + " and "
                         } else if (i > 0) {
@@ -1716,10 +1617,10 @@ steps:
             }
         hints:
           - "Loop over the indexes, as the necklace does, so that you know where each name is. The first name gets nothing in front of it, the last one (when it isn't also the first) gets `and` with a space on each side, and every other one gets a comma and a space."
-          - "In `for (i in 0 until passengers.size)`: `if (i > 0 && i == passengers.size - 1)` adds `\" and \"`, `else if (i > 0)` adds `\", \"`, and then the name `passengers[i]` is added."
+          - "In `for (i in passengers.indices)`: `if (i > 0 && i == passengers.size - 1)` adds `\" and \"`, `else if (i > 0)` adds `\", \"`, and then the name `passengers[i]` is added."
         require:
-          - pattern: '\boverride\s+fun\s+toString\s*\(\s*\)\s*:'
-            message: "Write the function as `override fun toString(): String`."
+          - pattern: override\s+fun\s+toString\s*\(\s*\)\s*:\s*String
+            message: 'Write the function as `override fun toString(): String`.'
         tests:
           - call: |
               val bus = Bus(42)
@@ -1762,7 +1663,7 @@ steps:
       }
       ```
 
-      Another way is to replace the list with a new, empty one. That needs a `var` property instead of a `val`: `var books = mutableListOf<Book>()`, and then `books = mutableListOf()`. Either way the shelf is empty afterwards.
+      Another way is to replace the list with a new, empty one. In Kotlin that needs a `var` property: `var books = mutableListOf<Book>()` and later `books = mutableListOf()`. Either way the shelf is empty afterwards.
 
       ### Removing one object
 
@@ -1778,8 +1679,8 @@ steps:
 
       ```java fragment
       fun removeTitle(title: String): Boolean {
-          for (i in 0 until books.size) {
-              if (books[i].getTitle() == title) {
+          for (i in books.indices) {
+              if (books[i].title == title) {
                   books.removeAt(i)
                   return true
               }
@@ -1813,7 +1714,7 @@ steps:
 
           fun removeShorterThan(pages: Int) {
               for (book in books) {
-                  if (book.getPages() < pages) {
+                  if (book.pages < pages) {
                       books.remove(book)
                   }
               }
@@ -1824,11 +1725,7 @@ steps:
           }
       }
       // ==== Book.kt ====
-      class Book(private val title: String, private val author: String, private val pages: Int) {
-          fun getPages(): Int {
-              return pages
-          }
-
+      class Book(private val title: String, private val author: String, val pages: Int) {
           override fun toString(): String {
               return "$title by $author, $pages pages"
           }
@@ -1837,16 +1734,16 @@ steps:
 
       ```crash
       Exception in thread "main" java.util.ConcurrentModificationException
-      	at Bookshelf.removeShorterThan(Bookshelf.kt:11)
-      	at MainKt.main(Main.kt:6)
+      	at Bookshelf.removeShorterThan(Bookshelf.kt:14)
+      	at Main.main(Main.kt:7)
       ```
 
-      Line 11 of `Bookshelf.kt` is the for line: the list changed while the loop was going through it. The fix is the same as in module 14, an index loop that goes backwards:
+      Line 14 of `Bookshelf.kt` is the for loop's line: the list changed while the loop was going through it. The fix is the same as in module 14, an index loop that goes backwards:
 
       ```java fragment
       fun removeShorterThan(pages: Int) {
           for (i in books.size - 1 downTo 0) {
-              if (books[i].getPages() < pages) {
+              if (books[i].pages < pages) {
                   books.removeAt(i)
               }
           }
@@ -1855,7 +1752,7 @@ steps:
 
       Going from the end, a removal only moves books the loop has already checked. With this version, the attic shelf keeps Emma and Dracula.
 
-      **Your turn:** a fridge keeps a list of foods, and each food knows how many days it has left. `Food.kt` is ready, with the getter `getDaysLeft()`. In `Fridge.kt`, write the function `throwOutOld()`: it removes every food with less than 1 day left, and keeps the rest in their order. The check runs:
+      **Your turn:** a fridge keeps a list of foods, and each food knows how many days it has left. `Food.kt` is ready, with the property `daysLeft`. In `Fridge.kt`, write the function `throwOutOld()`: it removes every food with less than 1 day left, and keeps the rest in their order. The check runs:
 
       ```java fragment
       val fridge = Fridge()
@@ -1888,11 +1785,7 @@ steps:
             }
         }
       Food.kt: |
-        class Food(private val name: String, private val daysLeft: Int) {
-            fun getDaysLeft(): Int {
-                return daysLeft
-            }
-
+        class Food(private val name: String, val daysLeft: Int) {
             override fun toString(): String {
                 return "$name ($daysLeft days)"
             }
@@ -1918,7 +1811,7 @@ steps:
 
             fun throwOutOld() {
                 for (i in foods.size - 1 downTo 0) {
-                    if (foods[i].getDaysLeft() < 1) {
+                    if (foods[i].daysLeft < 1) {
                         foods.removeAt(i)
                     }
                 }
@@ -1929,11 +1822,7 @@ steps:
             }
         }
       Food.kt: |
-        class Food(private val name: String, private val daysLeft: Int) {
-            fun getDaysLeft(): Int {
-                return daysLeft
-            }
-
+        class Food(private val name: String, val daysLeft: Int) {
             override fun toString(): String {
                 return "$name ($daysLeft days)"
             }
@@ -1949,11 +1838,11 @@ steps:
             println(fridge)
         }
     hints:
-      - "A for loop can't remove from the list it goes through. Loop over the indexes backwards: `for (i in foods.size - 1 downTo 0)`."
-      - "In the loop, `foods[i].getDaysLeft()` is the food's days left. When it's less than 1, `foods.removeAt(i)` removes it by its index."
+      - "A simple for loop can't remove from the list it goes through. Loop over the indexes backwards: `for (i in foods.size - 1 downTo 0)`."
+      - "In the loop, `foods[i].daysLeft` is the food's days left. When it's less than 1, `foods.removeAt(i)` removes it by its index."
     require:
-      - pattern: \bfun\s+throwOutOld\s*\(\s*\)
-        message: "Write the function as `fun throwOutOld()`."
+      - pattern: fun\s+throwOutOld\s*\(\s*\)
+        message: 'Write the function as `fun throwOutOld()`.'
     tests:
       - call: |
           val fridge = Fridge()
@@ -2029,7 +1918,7 @@ steps:
               }
           }
         hints:
-          - "Without its own `equals`, a Toy equals only itself: Kotlin's default `equals` asks the same as `===`. `Toy(\"kite\")` in the remove call is a different object from the kite in the box, so nothing is removed."
+          - "Without its own `equals`, a Toy equals only itself. `Toy(\"kite\")` in the remove call is a different object from the kite in the box, so nothing is removed."
           - "`box.remove(ball)` gives the very object that `ball` refers to, the first toy in the box, so that one goes. The other ball is a different object and stays. `empty()` clears the list."
       - task: |
           A sign-up sheet for a school trip keeps a list of names, and someone may have signed up more than once by mistake. `SignUpSheet.kt` has the list, `signUp(name: String)` and toString. Write two functions:
@@ -2133,13 +2022,13 @@ steps:
                 println(sheet)
             }
         hints:
-          - "`names.remove(name)` removes only the first copy. To remove them all and count them, loop over the indexes backwards, and when `names[i] == name`, remove index `i` with `removeAt` and add one to a counter."
+          - "`names.remove(name)` removes only the first copy. To remove them all and count them, loop over the indexes backwards, and when `names[i] == name`, remove index `i` and add one to a counter."
           - "`reset` needs one line: `names.clear()`."
         require:
-          - pattern: \bfun\s+cancel\s*\(\s*name:\s*String\s*\)\s*:\s*Int
-            message: "Write the function as `fun cancel(name: String): Int`."
-          - pattern: \bfun\s+reset\s*\(\s*\)
-            message: "Write the function as `fun reset()`."
+          - pattern: fun\s+cancel\s*\(\s*name\s*:\s*String\s*\)\s*:\s*Int
+            message: 'Write the function as `fun cancel(name: String): Int`.'
+          - pattern: fun\s+reset\s*\(\s*\)
+            message: 'Write the function as `fun reset()`.'
         tests:
           - call: |
               val sheet = SignUpSheet()
@@ -2205,7 +2094,7 @@ steps:
           fun totalPages(): Int {
               var total = 0
               for (book in books) {
-                  total = total + book.getPages()
+                  total = total + book.pages
               }
               return total
           }
@@ -2214,29 +2103,21 @@ steps:
               if (books.isEmpty()) {
                   return 0
               }
-              return totalPages().toDouble() / books.size
+              return totalPages() * 1.0 / books.size
           }
 
           fun pagesBy(author: String): Int {
               var total = 0
               for (book in books) {
-                  if (book.getAuthor() == author) {
-                      total = total + book.getPages()
-                  }
+                  if (book.author == author) {
+                      total = total + book.pages
+                    }
               }
               return total
           }
       }
       // ==== Book.kt ====
-      class Book(private val title: String, private val author: String, private val pages: Int) {
-          fun getAuthor(): String {
-              return author
-          }
-
-          fun getPages(): Int {
-              return pages
-          }
-      }
+      class Book(private val title: String, val author: String, val pages: Int)
       ```
 
       ```output
@@ -2248,15 +2129,15 @@ steps:
       ```
 
       - `totalPages` is the sum pattern you know, over the shelf's own list: a local variable starts at 0, and each book adds its pages to it.
-      - `averagePages` doesn't write the loop again. It calls the object's own `totalPages()` (module 18), and divides by the number of books. `.toDouble()` turns the total into a `Double` before the division, so the decimals survive (module 4). Without it, `1405 / 4` would be `351`: two `Int` values divide as whole numbers.
-      - The empty check comes first. With no books, the division would be 0 divided by 0, and for a `Double` that gives `NaN`, "not a number". Returning 0 is the choice made here, and since the function returns a `Double`, it comes out as `0.0`.
+      - `averagePages` doesn't write the loop again. It calls the object's own `totalPages()` (module 18), and divides by the number of books. The `* 1.0` makes the division keep its decimals: multiplying by a `Double` turns the total into a `Double` first, so the division is a `Double` division (module 4). Without it, `1405 / 4` would be `351`.
+      - The empty check comes first. With no books, the division would be 0 divided by 0, which for a `Double` gives `NaN`, "not a number". Returning 0 is the choice made here, and since the function returns a `Double`, it comes out as `0.0`.
       - `pagesBy` is a total with a condition: only the books that match add their pages.
 
       ### Counted when asked, not kept
 
       The shelf could keep the total in a property of its own, and add to it in `add`. But then every function that changes the list, such as one that removes books, would have to remember to change the total too, and one that forgets makes it wrong. Counting from the list each time can't go out of date: the list is always right, so the total is too.
 
-      **Your turn:** a trip is made of legs, and `Leg.kt` is ready: a leg goes from one place to another, and `getKm()` returns its length in kilometers. In `Trip.kt`, write the function `totalKm()`: it returns the length of the whole trip, the sum of its legs. A trip with no legs is 0 km. The check runs:
+      **Your turn:** a trip is made of legs, and `Leg.kt` is ready: a leg goes from one place to another, and its property `km` holds its length in kilometers. In `Trip.kt`, write the function `totalKm()`: it returns the length of the whole trip, the sum of its legs. A trip with no legs is 0 km. The check runs:
 
       ```java fragment
       val trip = Trip()
@@ -2285,11 +2166,7 @@ steps:
             // Write the totalKm function here.
         }
       Leg.kt: |
-        class Leg(private val from: String, private val to: String, private val km: Int) {
-            fun getKm(): Int {
-                return km
-            }
-
+        class Leg(private val from: String, private val to: String, val km: Int) {
             override fun toString(): String {
                 return "$from to $to, $km km"
             }
@@ -2315,17 +2192,13 @@ steps:
             fun totalKm(): Int {
                 var total = 0
                 for (leg in legs) {
-                    total = total + leg.getKm()
+                    total = total + leg.km
                 }
                 return total
             }
         }
       Leg.kt: |
-        class Leg(private val from: String, private val to: String, private val km: Int) {
-            fun getKm(): Int {
-                return km
-            }
-
+        class Leg(private val from: String, private val to: String, val km: Int) {
             override fun toString(): String {
                 return "$from to $to, $km km"
             }
@@ -2340,13 +2213,13 @@ steps:
             println(Trip().totalKm())
         }
     hints:
-      - "The function returns a whole number: `fun totalKm(): Int {`. Start a local total at 0 before the loop."
-      - "In `for (leg in legs)`, add each leg's length: `total = total + leg.getKm()`. Return the total after the loop."
+      - 'The function returns a whole number: `fun totalKm(): Int`. Start a local total at 0 before the loop.'
+      - "In `for (leg in legs)`, add each leg's length: `total = total + leg.km`. Return the total after the loop."
     require:
-      - pattern: \bfun\s+totalKm\s*\(\s*\)\s*:\s*Int
-        message: "Write the function as `fun totalKm(): Int`."
-      - pattern: \.getKm\s*\(\s*\)
-        message: "Ask each leg for its length with `getKm()`."
+      - pattern: fun\s+totalKm\s*\(\s*\)\s*:\s*Int
+        message: 'Write the function as `fun totalKm(): Int`.'
+      - pattern: \.km\b
+        message: "Ask each leg for its length with `km`."
     tests:
       - call: |
           val trip = Trip()
@@ -2391,21 +2264,17 @@ steps:
                 fun totalGoals(): Int {
                     var total = 0
                     for (player in players) {
-                        total = total + player.getGoals()
+                        total = total + player.goals
                     }
                     return total
                 }
 
                 fun averageGoals(): Double {
-                    return totalGoals() / players.size
+                    return (totalGoals() / players.size).toDouble()
                 }
             }
           Player.kt: |
-            class Player(private val name: String, private val goals: Int) {
-                fun getGoals(): Int {
-                    return goals
-                }
-            }
+            class Player(val name: String, val goals: Int)
           Main.kt: |
             fun main() {
                 val squad = Squad()
@@ -2427,7 +2296,7 @@ steps:
                 fun totalGoals(): Int {
                     var total = 0
                     for (player in players) {
-                        total = total + player.getGoals()
+                        total = total + player.goals
                     }
                     return total
                 }
@@ -2436,15 +2305,11 @@ steps:
                     if (players.isEmpty()) {
                         return 0
                     }
-                    return totalGoals().toDouble() / players.size
+                    return totalGoals() * 1.0 / players.size
                 }
             }
           Player.kt: |
-            class Player(private val name: String, private val goals: Int) {
-                fun getGoals(): Int {
-                    return goals
-                }
-            }
+            class Player(val name: String, val goals: Int)
           Main.kt: |
             fun main() {
                 val squad = Squad()
@@ -2455,8 +2320,8 @@ steps:
                 println(empty.averageGoals())
             }
         hints:
-          - "`totalGoals()` and `players.size` are both `Int` values, so the division drops the decimals before the result becomes a `Double`. With no players, it divides by zero, and an `Int` division by zero crashes."
-          - "Check `if (players.isEmpty()) { return 0 }` first. Then `return totalGoals().toDouble() / players.size`: `.toDouble()` turns the total into a `Double` before the division, as in the lesson's `averagePages`. (In Kotlin the function doesn't even compile without the fix, because an `Int` can't be returned where a `Double` is expected: the compiler catches the first bug for you.)"
+          - "`totalGoals()` and `players.size` are both whole numbers, so the division drops the decimals before the result becomes a `Double`. With no players, it divides by zero, and a whole-number division by zero crashes."
+          - "Check `if (players.isEmpty()) { return 0 }` first. Then `return totalGoals() * 1.0 / players.size`: multiplying by `1.0` turns the total into a `Double` before the division, as in the lesson's `averagePages`."
         tests:
           - name: The program
           - call: |
@@ -2476,7 +2341,7 @@ steps:
               println("${squad.averageGoals()} ${squad.totalGoals()}")
             hidden: true
       - task: |
-          A workout is a list of exercises. `Exercise.kt` is ready: an exercise has a name, a number of minutes, and the calories it burns in a minute, with the getters `getMinutes()` and `getCaloriesPerMinute()`. In `Workout.kt`, write three functions:
+          A workout is a list of exercises. `Exercise.kt` is ready: an exercise has a name, a number of minutes, and the calories it burns in a minute, as the properties `minutes` and `caloriesPerMinute`. In `Workout.kt`, write three functions:
 
           - `totalMinutes()` returns the minutes of all the exercises together.
           - `totalCalories()` returns the calories of all the exercises together. Each exercise burns its minutes times its calories per minute.
@@ -2515,15 +2380,7 @@ steps:
                 // Write the functions totalMinutes, totalCalories and averageMinutes here.
             }
           Exercise.kt: |
-            class Exercise(private val name: String, private val minutes: Int, private val caloriesPerMinute: Int) {
-                fun getMinutes(): Int {
-                    return minutes
-                }
-
-                fun getCaloriesPerMinute(): Int {
-                    return caloriesPerMinute
-                }
-
+            class Exercise(private val name: String, val minutes: Int, val caloriesPerMinute: Int) {
                 override fun toString(): String {
                     return "$name, $minutes min"
                 }
@@ -2551,7 +2408,7 @@ steps:
                 fun totalMinutes(): Int {
                     var total = 0
                     for (exercise in exercises) {
-                        total = total + exercise.getMinutes()
+                        total = total + exercise.minutes
                     }
                     return total
                 }
@@ -2559,7 +2416,7 @@ steps:
                 fun totalCalories(): Int {
                     var total = 0
                     for (exercise in exercises) {
-                        total = total + exercise.getMinutes() * exercise.getCaloriesPerMinute()
+                        total = total + exercise.minutes * exercise.caloriesPerMinute
                     }
                     return total
                 }
@@ -2568,19 +2425,11 @@ steps:
                     if (exercises.isEmpty()) {
                         return 0
                     }
-                    return totalMinutes().toDouble() / exercises.size
+                    return totalMinutes() * 1.0 / exercises.size
                 }
             }
           Exercise.kt: |
-            class Exercise(private val name: String, private val minutes: Int, private val caloriesPerMinute: Int) {
-                fun getMinutes(): Int {
-                    return minutes
-                }
-
-                fun getCaloriesPerMinute(): Int {
-                    return caloriesPerMinute
-                }
-
+            class Exercise(private val name: String, val minutes: Int, val caloriesPerMinute: Int) {
                 override fun toString(): String {
                     return "$name, $minutes min"
                 }
@@ -2597,15 +2446,15 @@ steps:
                 println(Workout().averageMinutes())
             }
         hints:
-          - "Both totals are loops over `exercises` that add to a local total. For the calories, add `exercise.getMinutes() * exercise.getCaloriesPerMinute()` in each round."
-          - "`averageMinutes` first returns 0 when `exercises.isEmpty()`. Otherwise it returns `totalMinutes().toDouble() / exercises.size`: without the `.toDouble()`, 25 / 2 would be 12, and the `Int` wouldn't even be accepted where a `Double` is expected."
+          - "Both totals are loops over `exercises` that add to a local total. For the calories, add `exercise.minutes * exercise.caloriesPerMinute` in each round."
+          - "`averageMinutes` first returns 0 when `exercises.isEmpty()`. Otherwise it returns `totalMinutes() * 1.0 / exercises.size`: without the `* 1.0`, 25 / 2 would be 12."
         require:
-          - pattern: \bfun\s+totalMinutes\s*\(\s*\)\s*:\s*Int
-            message: "Write the function as `fun totalMinutes(): Int`."
-          - pattern: \bfun\s+totalCalories\s*\(\s*\)\s*:\s*Int
-            message: "Write the function as `fun totalCalories(): Int`."
-          - pattern: \bfun\s+averageMinutes\s*\(\s*\)\s*:\s*Double
-            message: "Write the function as `fun averageMinutes(): Double`."
+          - pattern: fun\s+totalMinutes\s*\(\s*\)\s*:\s*Int
+            message: 'Write the function as `fun totalMinutes(): Int`.'
+          - pattern: fun\s+totalCalories\s*\(\s*\)\s*:\s*Int
+            message: 'Write the function as `fun totalCalories(): Int`.'
+          - pattern: fun\s+averageMinutes\s*\(\s*\)\s*:\s*Double
+            message: 'Write the function as `fun averageMinutes(): Double`.'
         tests:
           - call: |
               val workout = Workout()
@@ -2637,7 +2486,7 @@ steps:
     slug: finding-an-object
     title: Finding an object on the list
     text: |
-      A function can also go through the list to find one object and return it: the largest, or the first one that matches. Its return type is then the class of the objects. When there's nothing to return, it returns `null`, "no object" (module 22). In Kotlin the return type says so with a question mark, `Book?`:
+      A function can also go through the list to find one object and return it: the largest, or the first one that matches. Its return type is then the class of the objects. When there's nothing to return, it returns `null`, "no object" (module 22):
 
       ```java run
       fun main() {
@@ -2648,7 +2497,7 @@ steps:
           println("Thickest: ${shelf.thickest()}")
           val found = shelf.find("Kindred")
           if (found != null) {
-              println("Found it, by ${found.getAuthor()}")
+              println("Found it, by ${found.author}")
           }
           if (shelf.find("Ulysses") == null) {
               println("No Ulysses here")
@@ -2670,7 +2519,7 @@ steps:
               }
               var thickest = books[0]
               for (book in books) {
-                  if (book.getPages() > thickest.getPages()) {
+                  if (book.pages > thickest.pages) {
                       thickest = book
                   }
               }
@@ -2679,7 +2528,7 @@ steps:
 
           fun find(title: String): Book? {
               for (book in books) {
-                  if (book.getTitle() == title) {
+                  if (book.title == title) {
                       return book
                   }
               }
@@ -2687,19 +2536,7 @@ steps:
           }
       }
       // ==== Book.kt ====
-      class Book(private val title: String, private val author: String, private val pages: Int) {
-          fun getTitle(): String {
-              return title
-          }
-
-          fun getAuthor(): String {
-              return author
-          }
-
-          fun getPages(): Int {
-              return pages
-          }
-
+      class Book(val title: String, val author: String, val pages: Int) {
           override fun toString(): String {
               return "$title by $author, $pages pages"
           }
@@ -2717,14 +2554,15 @@ steps:
       - Starting from `books[0]` needs a first book, so the empty check comes first. Without it, `books[0]` on an empty list would crash with an IndexOutOfBoundsException.
       - With `>`, a book takes the kept one's place only when it's thicker, so of two equally thick books, the first one wins. With `>=`, the last one would.
       - `find` returns the book as soon as it finds it, which also ends the loop. `return null` after the loop runs only when no book matched.
+      - Both functions are written with a `?` on their return type, `Book?`. That's Kotlin's way of saying "a Book, or null". Java puts no `?` on the type and lets any object variable hold `null` silently; Kotlin wants the `?` in writing, and the compiler then keeps track of which values may be `null`. It also checks every use: `found.author` after `if (found != null)` is fine, but outside that check the compiler refuses it.
 
       ### Checking the result
 
-      A function that may return `null` puts a job on its caller: check before using the result. `found.getAuthor()` wouldn't compile: `found` has type `Book?`, and Kotlin refuses to call functions on something that might be `null`. So `main` checks `found != null` first, and inside the `if` the compiler knows `found` can't be `null` any more and lets the call through. That's the smart cast from module 22, and it's one more place where Kotlin moves a whole class of Java's runtime crashes into the compiler. Printing a `null` is fine, though: `println(hall.thickest())` prints `null`.
+      A function that may return `null` puts a job on its caller: check before using the result. `found.author` would crash with a NullPointerException if `found` were `null`, so `main` checks `found != null` first. Printing a `null` is fine, though: `println(hall.thickest())` prints `null`.
 
       The function returns the object itself, not a copy. `shelf.find("Emma") === shelf.find("Emma")` is `true`: both calls return a reference to the one Book on the shelf. So if Book could change, a change made through the returned reference would change the book on the shelf.
 
-      **Your turn:** a hotel keeps a list of its rooms. `Room.kt` is ready: a room has a number and a number of beds, with the getter `getBeds()`. In `Hotel.kt`, write the function `findRoom(people: Int)`: it returns the first room on the list with at least that many beds, or `null` when there's no such room. The check runs:
+      **Your turn:** a hotel keeps a list of its rooms. `Room.kt` is ready: a room has a number and a number of beds, as the property `beds`. In `Hotel.kt`, write the function `findRoom(people: Int)`: it returns the first room on the list with at least that many beds, or `null` when there's no such room. The check runs:
 
       ```java fragment
       val hotel = Hotel()
@@ -2755,17 +2593,9 @@ steps:
             // Write the findRoom function here.
         }
       Room.kt: |
-        class Room(private val number: Int, private val beds: Int) {
-            fun getNumber(): Int {
-                return number
-            }
-
-            fun getBeds(): Int {
-                return beds
-            }
-
+        class Room(private val number: Int, val beds: Int) {
             override fun toString(): String {
-                return "Room $number, $beds beds"
+                  return "Room $number, $beds beds"
             }
         }
       Main.kt: |
@@ -2789,7 +2619,7 @@ steps:
 
             fun findRoom(people: Int): Room? {
                 for (room in rooms) {
-                    if (room.getBeds() >= people) {
+                    if (room.beds >= people) {
                         return room
                     }
                 }
@@ -2797,15 +2627,7 @@ steps:
             }
         }
       Room.kt: |
-        class Room(private val number: Int, private val beds: Int) {
-            fun getNumber(): Int {
-                return number
-            }
-
-            fun getBeds(): Int {
-                return beds
-            }
-
+        class Room(private val number: Int, val beds: Int) {
             override fun toString(): String {
                 return "Room $number, $beds beds"
             }
@@ -2821,11 +2643,11 @@ steps:
             println(hotel.findRoom(5))
         }
     hints:
-      - "The function's return type is the class of what it finds, with a `?` because it may find nothing. Go through the rooms and return the first one that's big enough. If the loop ends without returning, no room was."
-      - "`fun findRoom(people: Int): Room? {`, then in `for (room in rooms)`, `if (room.getBeds() >= people) { return room; }`. After the loop: `return null`."
+      - "The function's return type is the class of what it finds, with a `?`: `Room?`. Go through the rooms and return the first one that's big enough. If the loop ends without returning, no room was."
+      - '`fun findRoom(people: Int): Room? {`, then in `for (room in rooms)`, `if (room.beds >= people) { return room }`. After the loop: `return null`.'
     require:
-      - pattern: \bfun\s+findRoom\s*\(\s*people:\s*Int\s*\)\s*:\s*Room\s*\?
-        message: "Write the function as `fun findRoom(people: Int): Room?`."
+      - pattern: fun\s+findRoom\s*\(\s*people\s*:\s*Int\s*\)\s*:\s*Room\?
+        message: 'Write the function as `fun findRoom(people: Int): Room?`.'
     tests:
       - call: |
           val hotel = Hotel()
@@ -2842,7 +2664,7 @@ steps:
           hotel.add(single)
           hotel.add(Room(8, 1))
           println(hotel.findRoom(1) === single)
-          println(hotel.findRoom(1)!!.getNumber())
+          println(hotel.findRoom(1)?.number)
         hidden: true
       - call: |
           val hotel = Hotel()
@@ -2861,8 +2683,8 @@ steps:
               stable.add(Horse("Storm", 7))
               stable.add(Horse("Pepper", 6))
               val pepper = stable.find("Pepper")
-              pepper!!.birthday()
-              pepper.birthday()
+              pepper?.birthday()
+              pepper?.birthday()
               println(stable.oldest())
               println(stable.find("Ghost"))
               println(stable.find("Storm") === stable.oldest())
@@ -2877,7 +2699,7 @@ steps:
 
               fun find(name: String): Horse? {
                   for (horse in horses) {
-                      if (horse.getName() == name) {
+                      if (horse.name == name) {
                           return horse
                       }
                   }
@@ -2890,7 +2712,7 @@ steps:
                   }
                   var oldest = horses[0]
                   for (horse in horses) {
-                      if (horse.getAge() > oldest.getAge()) {
+                      if (horse.age > oldest.age) {
                           oldest = horse
                       }
                   }
@@ -2898,15 +2720,7 @@ steps:
               }
           }
           // ==== Horse.kt ====
-          class Horse(private val name: String, private var age: Int) {
-              fun getName(): String {
-                  return name
-              }
-
-              fun getAge(): Int {
-                  return age
-              }
-
+          class Horse(val name: String, var age: Int) {
               fun birthday() {
                   age++
               }
@@ -2916,10 +2730,10 @@ steps:
               }
           }
         hints:
-          - "`find` returns the Horse object on the list, not a copy. So the two birthdays through `pepper` make the stable's Pepper 8, older than Storm. (The `!!` is needed because `pepper` has type `Horse?`: it can't be `null` here, but the compiler can't know that two lines later.)"
+          - "`find` returns the Horse object on the list, not a copy. So the two birthdays through `pepper` make the stable's Pepper 8, older than Storm. (`?.` runs the birthday only when `pepper` isn't `null`, which the compiler asks for here.)"
           - "There's no horse called Ghost, so `find` returns `null`, and printing it prints `null`. Storm isn't the oldest any more, so the two calls return different objects."
       - task: |
-          An election has a list of candidates. `Candidate.kt` is ready: a candidate has a name and a number of votes that starts at 0, with `getName()`, `getVotes()` and `addVote()`. In `Election.kt`, write two functions:
+          An election has a list of candidates. `Candidate.kt` is ready: a candidate has a name and a number of votes that starts at 0, as `name`, `votes` and `addVote()`. In `Election.kt`, write two functions:
 
           - `vote(name: String)` gives one vote to the candidate with that name. A name that isn't a candidate's does nothing.
           - `leader()` returns the candidate with the most votes. When there are no candidates, or when two or more share the most votes, there's no leader, and it returns `null`.
@@ -2957,16 +2771,9 @@ steps:
                 // Write the functions vote and leader here.
             }
           Candidate.kt: |
-            class Candidate(private val name: String) {
-                private var votes = 0
-
-                fun getName(): String {
-                    return name
-                }
-
-                fun getVotes(): Int {
-                    return votes
-                }
+            class Candidate(val name: String) {
+                var votes = 0
+                    private set
 
                 fun addVote() {
                     votes++
@@ -3000,7 +2807,7 @@ steps:
 
                 fun vote(name: String) {
                     for (candidate in candidates) {
-                        if (candidate.getName() == name) {
+                        if (candidate.name == name) {
                             candidate.addVote()
                         }
                     }
@@ -3010,10 +2817,10 @@ steps:
                     var best: Candidate? = null
                     var shared = false
                     for (candidate in candidates) {
-                        if (best == null || candidate.getVotes() > best!!.getVotes()) {
+                        if (best == null || candidate.votes > best.votes) {
                             best = candidate
                             shared = false
-                        } else if (candidate.getVotes() == best!!.getVotes()) {
+                        } else if (candidate.votes == best.votes) {
                             shared = true
                         }
                     }
@@ -3024,16 +2831,9 @@ steps:
                 }
             }
           Candidate.kt: |
-            class Candidate(private val name: String) {
-                private var votes = 0
-
-                fun getName(): String {
-                    return name
-                }
-
-                fun getVotes(): Int {
-                    return votes
-                }
+            class Candidate(val name: String) {
+                var votes = 0
+                    private set
 
                 fun addVote() {
                     votes++
@@ -3057,13 +2857,13 @@ steps:
                 println(election.leader())
             }
         hints:
-          - "`vote` goes through the candidates, and calls `candidate.addVote()` on the one whose name `equals` the name given (in Kotlin, `candidate.getName() == name`). The vote changes the Candidate object on the list itself."
-          - "In `leader`, keep the best candidate so far (starting at `null`) and a boolean `shared`. A candidate with more votes than the best becomes the best, and `shared` goes back to false; one with just as many votes sets `shared` to true. After the loop, return `null` if `shared` is true, and the best one otherwise. (The `!!` after `best` is needed because Kotlin can't smart-cast a `var`: even right after the `best == null` check, the compiler says some other line might have changed it.)"
+          - "`vote` goes through the candidates, and calls `candidate.addVote()` on the one whose `name` is the name given. The vote changes the Candidate object on the list itself."
+          - "In `leader`, keep the best candidate so far (starting at `null`) and a boolean `shared`. A candidate with more votes than the best becomes the best, and `shared` goes back to false; one with just as many votes sets `shared` to true. After the loop, return `null` if `shared` is true, and the best one otherwise."
         require:
-          - pattern: \bfun\s+vote\s*\(\s*name:\s*String\s*\)
-            message: "Write the function as `fun vote(name: String)`."
-          - pattern: \bfun\s+leader\s*\(\s*\)\s*:\s*Candidate\s*\?
-            message: "Write the function as `fun leader(): Candidate?`."
+          - pattern: fun\s+vote\s*\(\s*name\s*:\s*String\s*\)
+            message: 'Write the function as `fun vote(name: String)`.'
+          - pattern: fun\s+leader\s*\(\s*\)\s*:\s*Candidate\?
+            message: 'Write the function as `fun leader(): Candidate?`.'
           - pattern: \.addVote\s*\(\s*\)
             message: "Give the vote with the candidate's `addVote()`."
         tests:
@@ -3140,7 +2940,7 @@ steps:
               if (cars.size >= spots) {
                   return false
               }
-              if (isParked(car.getPlate())) {
+              if (isParked(car.plate)) {
                   return false
               }
               cars.add(car)
@@ -3149,7 +2949,7 @@ steps:
 
           fun isParked(plate: String): Boolean {
               for (car in cars) {
-                  if (car.getPlate() == plate) {
+                  if (car.plate == plate) {
                       return true
                   }
               }
@@ -3158,22 +2958,18 @@ steps:
 
           fun leave(plate: String) {
               for (i in cars.size - 1 downTo 0) {
-                  if (cars[i].getPlate() == plate) {
+                  if (cars[i].plate == plate) {
                       cars.removeAt(i)
                   }
               }
           }
 
           override fun toString(): String {
-              return "${cars.size}/${spots} spots taken: $cars"
+              return "${cars.size}/$spots spots taken: $cars"
           }
       }
       // ==== Car.kt ====
-      class Car(private val plate: String) {
-          fun getPlate(): String {
-              return plate
-          }
-
+      class Car(val plate: String) {
           override fun toString(): String {
               return plate
           }
@@ -3216,11 +3012,11 @@ steps:
       | A loop over the object's list | `for (book in books)` |
       | A toString built in a loop | `text = text + "\n" + book` |
       | Removing while going through | an index loop that goes backwards |
-      | A total from the objects | `total = total + book.getPages()` |
+      | A total from the objects | `total = total + book.pages` |
       | A search that may find nothing | returns the object, or `null` |
       | A rule checked before adding | `if (cars.size >= spots)` |
 
-      **Your turn:** a day plan holds meetings, and two meetings can't be at the same time. A meeting has a title, and a start and an end hour: `Meeting("Review", 10, 12)` is from 10 to 12. `Meeting.kt` is ready, with the getters `getStart()` and `getEnd()`. In `DayPlan.kt`, write the function `add(meeting: Meeting)`. It adds the meeting only when it doesn't overlap any meeting already on the plan, and returns `true` when the meeting was added, `false` when it wasn't.
+      **Your turn:** a day plan holds meetings, and two meetings can't be at the same time. A meeting has a title, and a start and an end hour: `Meeting("Review", 10, 12)` is from 10 to 12. `Meeting.kt` is ready, with the properties `start` and `end`. In `DayPlan.kt`, write the function `add(meeting: Meeting)`. It adds the meeting only when it doesn't overlap any meeting already on the plan, and returns `true` when the meeting was added, `false` when it wasn't.
 
       Two meetings overlap when each one starts before the other one ends. A meeting from 9 to 10 and one from 10 to 12 don't overlap: the first ends just as the second starts. The check runs:
 
@@ -3254,15 +3050,7 @@ steps:
             }
         }
       Meeting.kt: |
-        class Meeting(private val title: String, private val start: Int, private val end: Int) {
-            fun getStart(): Int {
-                return start
-            }
-
-            fun getEnd(): Int {
-                return end
-            }
-
+        class Meeting(private val title: String, val start: Int, val end: Int) {
             override fun toString(): String {
                 return "$title ($start to $end)"
             }
@@ -3283,7 +3071,7 @@ steps:
 
             fun add(meeting: Meeting): Boolean {
                 for (other in meetings) {
-                    if (meeting.getStart() < other.getEnd() && other.getStart() < meeting.getEnd()) {
+                    if (meeting.start < other.end && other.start < meeting.end) {
                         return false
                     }
                 }
@@ -3296,15 +3084,7 @@ steps:
             }
         }
       Meeting.kt: |
-        class Meeting(private val title: String, private val start: Int, private val end: Int) {
-            fun getStart(): Int {
-                return start
-            }
-
-            fun getEnd(): Int {
-                return end
-            }
-
+        class Meeting(private val title: String, val start: Int, val end: Int) {
             override fun toString(): String {
                 return "$title ($start to $end)"
             }
@@ -3320,14 +3100,14 @@ steps:
         }
     hints:
       - "Check the rule before adding: go through the meetings already booked, and return `false` as soon as one of them overlaps the new one. Only after the loop, when none did, add the meeting and return `true`."
-      - "In `for (other in meetings)`, the two overlap when `meeting.getStart() < other.getEnd() && other.getStart() < meeting.getEnd()`. With `<`, a meeting that starts just as another ends still fits."
+      - "In `for (other in meetings)`, the two overlap when `meeting.start < other.end && other.start < meeting.end`. With `<`, a meeting that starts just as another ends still fits."
     require:
-      - pattern: \bfun\s+add\s*\(\s*meeting:\s*Meeting\s*\)\s*:\s*Boolean
-        message: "Write the function as `fun add(meeting: Meeting): Boolean`."
-      - pattern: \.getStart\s*\(\s*\)
-        message: "Ask the meetings when they start with `getStart()`."
-      - pattern: \.getEnd\s*\(\s*\)
-        message: "Ask the meetings when they end with `getEnd()`."
+      - pattern: fun\s+add\s*\(\s*meeting\s*:\s*Meeting\s*\)\s*:\s*Boolean
+        message: 'Write the function as `fun add(meeting: Meeting): Boolean`.'
+      - pattern: \.start\b
+        message: "Ask the meetings when they start with `start`."
+      - pattern: \.end\b
+        message: "Ask the meetings when they end with `end`."
     tests:
       - call: |
           val plan = DayPlan()
@@ -3391,7 +3171,7 @@ steps:
           - "`seat` checks the chairs: Ada and Ben get the two chairs, and Cleo is turned away."
           - "`getGuests()` returns a reference to the table's own list, not a copy. So `guests.add(\"Dan\")` adds Dan to the table's list, and `seat`'s rule is never asked."
       - task: |
-          A five-a-side team keeps a roster of its players, and each player has a shirt number. `Player.kt` is ready, with `getName()` and `getNumber()`, and a toString like `#7 Ada`. `Roster.kt` has the team's name, the most players it may have, and the list. Write three functions in it:
+          A five-a-side team keeps a roster of its players, and each player has a shirt number. `Player.kt` is ready, with `name` and `number`, and a toString like `#7 Ada`. `Roster.kt` has the team's name, the most players it may have, and the list. Write three functions in it:
 
           - `add(player: Player)` adds the player and returns `true`, except when the roster is already full, or when a player on it already has the same shirt number. Then it adds nothing and returns `false`.
           - `remove(number: Int)` removes the player with that shirt number and returns `true`, or returns `false` when there's no such player.
@@ -3433,15 +3213,7 @@ steps:
                 // Write the functions add, remove and toString here.
             }
           Player.kt: |
-            class Player(private val name: String, private val number: Int) {
-                fun getName(): String {
-                    return name
-                }
-
-                fun getNumber(): Int {
-                    return number
-                }
-
+            class Player(val name: String, val number: Int) {
                 override fun toString(): String {
                     return "#$number $name"
                 }
@@ -3468,7 +3240,7 @@ steps:
                         return false
                     }
                     for (other in players) {
-                        if (other.getNumber() == player.getNumber()) {
+                        if (other.number == player.number) {
                             return false
                         }
                     }
@@ -3477,8 +3249,8 @@ steps:
                 }
 
                 fun remove(number: Int): Boolean {
-                    for (i in 0 until players.size) {
-                        if (players[i].getNumber() == number) {
+                    for (i in players.indices) {
+                        if (players[i].number == number) {
                             players.removeAt(i)
                             return true
                         }
@@ -3487,7 +3259,7 @@ steps:
                 }
 
                 override fun toString(): String {
-                    var text = "$team: ${players.size}/${maxPlayers} players"
+                    var text = "$team: ${players.size}/$maxPlayers players"
                     for (player in players) {
                         text = text + "\n" + player
                     }
@@ -3495,15 +3267,7 @@ steps:
                 }
             }
           Player.kt: |
-            class Player(private val name: String, private val number: Int) {
-                fun getName(): String {
-                    return name
-                }
-
-                fun getNumber(): Int {
-                    return number
-                }
-
+            class Player(val name: String, val number: Int) {
                 override fun toString(): String {
                     return "#$number $name"
                 }
@@ -3521,16 +3285,16 @@ steps:
                 println(roster)
             }
         hints:
-          - "`add` checks two rules before it adds: `players.size >= maxPlayers` means full, and a loop over the players looks for one whose `getNumber()` is the new player's number. Either one returns `false`. Shirt numbers are `Int` values, so `==` compares them."
-          - "`remove` loops over the indexes, and when `players[i].getNumber() == number`, removes index `i` with `removeAt` and returns `true` at once. For toString, start with the first line and add `\"\\n\" + player` for each player, as in step 5."
+          - "`add` checks two rules before it adds: `players.size >= maxPlayers` means full, and a loop over the players looks for one whose `number` is the new player's number. Either one returns `false`. Shirt numbers are `Int` values, so `==` compares them."
+          - "`remove` loops over the indexes, and when `players[i].number == number`, removes index `i` and returns `true` at once. For toString, start with the first line and add `\"\\n\" + player` for each player, as in step 5."
         require:
-          - pattern: \bfun\s+add\s*\(\s*player:\s*Player\s*\)\s*:\s*Boolean
-            message: "Write the function as `fun add(player: Player): Boolean`."
-          - pattern: \bfun\s+remove\s*\(\s*number:\s*Int\s*\)\s*:\s*Boolean
-            message: "Write the function as `fun remove(number: Int): Boolean`."
-          - pattern: '\boverride\s+fun\s+toString\s*\(\s*\)\s*:'
+          - pattern: fun\s+add\s*\(\s*player\s*:\s*Player\s*\)\s*:\s*Boolean
+            message: 'Write the function as `fun add(player: Player): Boolean`.'
+          - pattern: fun\s+remove\s*\(\s*number\s*:\s*Int\s*\)\s*:\s*Boolean
+            message: 'Write the function as `fun remove(number: Int): Boolean`.'
+          - pattern: override\s+fun\s+toString\s*\(\s*\)\s*:\s*String
             min: 2
-            message: "Write the function in Roster as `override fun toString(): String`."
+            message: 'Write the function in Roster as `override fun toString(): String`.'
         tests:
           - call: |
               val roster = Roster("Otters", 3)
