@@ -455,9 +455,9 @@ function packageProblems(files) {
   return files.filter((f) => !pathProblem(f.path)).flatMap((f) => {
     const want = packageOfPath(f.path);
     const has = declaredPackage(f.text);
-    if (has === null) return [`${f.path}: its package line can't be read (it must be the first line of code, such as package ${want || "library.domain"};)`];
-    if (want && has !== want) return [`${f.path} is in the folder ${folderOf(f.path)}, so its first line of code must be package ${want};${has ? ` (it says package ${has};)` : " (it has no package line)"}`];
-    if (!want && has) return [`${f.path} is at the top, in no package, so it must not have a package line (it says package ${has};). A class of the package ${has} goes in the folder ${has.replace(/\./g, "/")}/`];
+    if (has === null) return [`${f.path}: its package line can't be read (it must be the first line of code, such as package ${want || "library.domain"})`];
+    if (want && has !== want) return [`${f.path} is in the folder ${folderOf(f.path)}, so its first line of code must be package ${want}${has ? ` (it says package ${has})` : " (it has no package line)"}`];
+    if (!want && has) return [`${f.path} is at the top, in no package, so it must not have a package line (it says package ${has}). A class of the package ${has} goes in the folder ${has.replace(/\./g, "/")}/`];
     return [];
   });
 }
@@ -482,8 +482,10 @@ function codeOf(where, value, { packages = false } = {}) {
     const problem = pathProblem(f.path);
     if (problem) errors.push(`${where}: "${f.path}" ${problem}`);
     const cls = /^\s*(?:@\w+\s+)*(?:public\s+)?(?:final\s+|abstract\s+|open\s+|sealed\s+|data\s+)?(?:class|interface|object|enum\s+class|record|enum)\s+(\w+)/m.exec(f.text)?.[1];
-    // The class and its file name must agree, as in Kotlin (Lamp goes in Lamp.kt).
-    if (cls && `${cls}.java` !== baseName(f.path) && `${cls}.kt` !== baseName(f.path)) errors.push(`${where}: ${f.path} holds class ${cls}, which must be in ${folderOf(f.path)}${cls}.kt`);
+    // The class and its file name must agree, as in Kotlin (Lamp goes in Lamp.kt) - for programs that
+    // must be right. Starter code may hold this "mistake" on purpose: a challenge can begin with a
+    // working program whose classes all sit in Main.kt, for the learner to split apart.
+    if (packages && cls && `${cls}.java` !== baseName(f.path) && `${cls}.kt` !== baseName(f.path)) errors.push(`${where}: ${f.path} holds class ${cls}, which must be in ${folderOf(f.path)}${cls}.kt`);
   }
   if (packages) for (const m of packageProblems(files)) errors.push(`${where}: ${m}`);
   // A program runs from Main (Main.java or Main.kt), except one of classes and their JUnit tests, which the tests run.

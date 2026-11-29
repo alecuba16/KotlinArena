@@ -71,12 +71,13 @@ export const RESERVED_WORDS = new Set(
 
 /**
  * The package a file declares in its `package` line (library.domain), "" when its code doesn't start
- * with one, or null when the line can't be read. Comments before it are skipped.
+ * with one, or null when the line can't be read. Comments before it are skipped. Kotlin package
+ * lines end with no semicolon; Java's may have one.
  */
 export function declaredPackage(text) {
   const code = String(text).replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ");
   const head = /^\s*(?:@[\w$.]+(?:\s*\([^)]*\))?\s*)*package\b/.exec(code);
   if (!head) return "";
-  const name = /^\s*([^;]*);/.exec(code.slice(head[0].length))?.[1].replace(/\s+/g, "");
+  const name = /^\s*([^;\n]*?)(?:[;\n]|$)/.exec(code.slice(head[0].length))?.[1].replace(/\s+/g, "");
   return name && /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/.test(name) ? name : null;
 }
