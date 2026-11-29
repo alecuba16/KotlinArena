@@ -43,7 +43,7 @@ steps:
       The bound itself never comes up. Since the numbers change from run to run, you can't check that by comparing them with a list written down earlier. But you can keep the smallest and the largest of many numbers:
 
       ```java main
-      val random = Random.Default
+      val random = kotlin.random.Random.Default
       var smallest = 100
       var largest = -100
       for (i in 0 until 10000) {
@@ -142,7 +142,7 @@ steps:
     tests:
       - name: 10000 storm cards
       - call: |
-          val random = Random.Default
+          val random = kotlin.random.Random.Default
           val seen = BooleanArray(4)
           for (i in 0 until 4000) {
               val squares = stormSquares(random)
@@ -191,7 +191,7 @@ steps:
           - "`val first = random.nextInt(6) + 1`, the same for `second`, then `return first + second`."
         tests:
           - call: |
-              val random = Random.Default
+              val random = kotlin.random.Random.Default
               val counts = IntArray(13)
               var inRange = true
               for (i in 0 until 18000) {
@@ -205,7 +205,7 @@ steps:
               println("every total from 2 to 12: $inRange")
               println("7 at least 3 times as often as 2: ${counts[7] >= 3 * counts[2]}")
           - call: |
-              val random = Random.Default
+              val random = kotlin.random.Random.Default
               val counts = IntArray(13)
               for (i in 0 until 18000) {
                   val total = rollTwoDice(random)
@@ -224,7 +224,7 @@ steps:
               println("6 more often than 3: ${counts[6] > counts[3]}")
             hidden: true
           - call: |
-              val random = Random(11)
+              val random = kotlin.random.Random(11)
               for (i in 0 until 10) {
                   print("${rollTwoDice(random)} ")
               }
@@ -337,6 +337,8 @@ steps:
           }
       }
       // ==== DiceCup.kt ====
+      import kotlin.random.Random
+
       class DiceCup(private val dice: Int, private val random: Random) {
           fun roll(): Int {
               var total = 0
@@ -499,12 +501,12 @@ steps:
             message: "Change the temperature by `random.nextInt(7) - 3`, so that a seed gives the same days as the check's."
         tests:
           - call: |
-              val sim = WeatherSim(15, Random(42))
+              val sim = WeatherSim(15, kotlin.random.Random(42))
               for (day in 1..5) {
                   println("Day $day: ${sim.nextDay()}")
               }
           - call: |
-              val sim = WeatherSim(-4, Random(7))
+              val sim = WeatherSim(-4, kotlin.random.Random(7))
               println(sim.getTemperature())
               for (day in 1..6) {
                   sim.nextDay()
@@ -512,8 +514,8 @@ steps:
               println(sim.getTemperature())
             hidden: true
           - call: |
-              val one = WeatherSim(20, Random(99))
-              val two = WeatherSim(20, Random(99))
+              val one = WeatherSim(20, kotlin.random.Random(99))
+              val two = WeatherSim(20, kotlin.random.Random(99))
               var same = true
               for (day in 0 until 50) {
                   if (one.nextDay() != two.nextDay()) {
@@ -523,7 +525,7 @@ steps:
               println("same seed, same weather: $same")
             hidden: true
           - call: |
-              val sim = WeatherSim(0, Random.Default)
+              val sim = WeatherSim(0, kotlin.random.Random.Default)
               val seen = BooleanArray(7)
               var inRange = true
               var before = sim.getTemperature()
@@ -683,7 +685,7 @@ steps:
     tests:
       - name: 10000 squares, seed 23
       - call: |
-          val random = Random.Default
+          val random = kotlin.random.Random.Default
           var bonuses = 0
           for (i in 0 until 20000) {
               if (bonus(random)) {
@@ -714,6 +716,8 @@ steps:
               return 0.0
           }
         solution: |
+          import kotlin.random.Random
+
           fun main() {
               println("Get ready...")
               println("Waiting ${waitSeconds()} seconds")
@@ -828,19 +832,19 @@ steps:
             message: "Draw the prize's number with `nextDouble()`, so that a seed gives the same prizes as the check's."
         tests:
           - call: |
-              val machine = PrizeMachine(Random(24))
+              val machine = PrizeMachine(kotlin.random.Random(24))
               for (i in 0 until 6) {
                   println(machine.prize())
               }
           - call: |
-              val machine = PrizeMachine(Random(2025))
+              val machine = PrizeMachine(kotlin.random.Random(2025))
               for (i in 0 until 10) {
                   print("${machine.prize()}, ")
               }
               println()
             hidden: true
           - call: |
-              val machine = PrizeMachine(Random.Default)
+              val machine = PrizeMachine(kotlin.random.Random.Default)
               var stickers = 0
               var keychains = 0
               var badges = 0
@@ -907,7 +911,10 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.IllegalArgumentException: bound must be positive
+      	at kotlin.random.AbstractPlatformRandom.nextInt(PlatformRandom.kt:42)
+      	at kotlin.random.Random$Default.nextInt(Random.kt:291)
       	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
       ```
 
       When a list might be empty, check `isEmpty()` before you pick.
@@ -1004,7 +1011,7 @@ steps:
       - name: Five categories, seed 30
       - call: |
           val categories = mutableListOf("art", "food")
-          val random = Random(4)
+          val random = kotlin.random.Random(4)
           for (i in 0 until 6) {
               print("${pickCategory(categories, random)} ")
           }
@@ -1012,7 +1019,7 @@ steps:
         hidden: true
       - call: |
           val categories = mutableListOf("geography", "animals", "books")
-          val random = Random.Default
+          val random = kotlin.random.Random.Default
           val seen = mutableSetOf<String>()
           for (i in 0 until 300) {
               seen.add(pickCategory(categories, random))
@@ -1070,11 +1077,11 @@ steps:
         tests:
           - call: |
               val words = mutableListOf("rhythm", "island", "receive", "necessary", "calendar")
-              println(shuffledCopy(words, Random(5)))
+              println(shuffledCopy(words, kotlin.random.Random(5)))
               println(words)
           - call: |
               val words = mutableListOf("beautiful", "Wednesday", "separate")
-              val random = Random(77)
+              val random = kotlin.random.Random(77)
               println(shuffledCopy(words, random))
               println(shuffledCopy(words, random))
               println(words)
@@ -1084,7 +1091,7 @@ steps:
               for (i in 1..8) {
                   words.add("word$i")
               }
-              val shuffled = shuffledCopy(words, Random.Default)
+              val shuffled = shuffledCopy(words, kotlin.random.Random.Default)
               println("a new list: ${shuffled !== words}")
               shuffled.sort()
               val sorted = words.toMutableList()
@@ -1169,14 +1176,14 @@ steps:
         tests:
           - call: |
               val chores = mutableListOf("dishes", "vacuuming", "trash")
-              val hat = ChoreHat(chores, Random(6))
+              val hat = ChoreHat(chores, kotlin.random.Random(6))
               for (i in 0 until 4) {
                   println(hat.draw())
               }
               println("${hat.left()} left, ${chores.size} chores in all")
           - call: |
               val chores = mutableListOf("laundry", "plants", "bathroom", "shopping", "cooking")
-              val hat = ChoreHat(chores, Random(31))
+              val hat = ChoreHat(chores, kotlin.random.Random(31))
               println(hat.left())
               println("${hat.draw()}, ${hat.draw()}")
               println(hat.left())
@@ -1186,14 +1193,14 @@ steps:
               for (i in 1..10) {
                   chores.add("chore $i")
               }
-              val hat = ChoreHat(chores, Random.Default)
+              val hat = ChoreHat(chores, kotlin.random.Random.Default)
               val drawn = mutableSetOf<String>()
               for (i in 0 until 10) {
                   drawn.add(hat.draw())
               }
               println("10 different chores: ${drawn.size == 10 && chores.containsAll(drawn)}")
               println("${hat.draw()}, ${hat.left()}")
-              val empty = ChoreHat(mutableListOf(), Random.Default)
+              val empty = ChoreHat(mutableListOf(), kotlin.random.Random.Default)
               println(empty.draw())
             hidden: true
   - id: randomness-simulations
@@ -1256,7 +1263,7 @@ steps:
       val guests = mutableListOf("Noor", "Emil", "Sade", "Luca")
       val sorted = guests.toMutableList()
       sorted.sort()
-      val random = Random.Default
+      val random = kotlin.random.Random.Default
       var same = true
       for (i in 0 until 1000) {
           val shuffled = guests.toMutableList()
@@ -1338,18 +1345,18 @@ steps:
         message: "Flip each coin with `random.nextBoolean()`, so that a seed gives the same flips as the check's."
     tests:
       - call: |
-          val random = Random(42)
+          val random = kotlin.random.Random(42)
           println(longestStreak(random, 10))
           println(longestStreak(random, 100))
       - call: |
-          val random = Random(3)
+          val random = kotlin.random.Random(3)
           println(longestStreak(random, 1))
           println(longestStreak(random, 2))
           println(longestStreak(random, 20))
           println(longestStreak(random, 1000))
         hidden: true
       - call: |
-          val random = Random.Default
+          val random = kotlin.random.Random.Default
           var inRange = true
           for (i in 0 until 1000) {
               val streak = longestStreak(random, 5)
@@ -1361,10 +1368,10 @@ steps:
           println("1 flip: ${longestStreak(random, 1)}")
         hidden: true
       - call: |
-          val random = Random(8)
+          val random = kotlin.random.Random(8)
           val first = longestStreak(random, 30)
           val second = longestStreak(random, 30)
-          val again = Random(8)
+          val again = kotlin.random.Random(8)
           println("$first $second ${longestStreak(again, 30)} ${longestStreak(again, 30)}")
         hidden: true
     more:
@@ -1486,12 +1493,12 @@ steps:
         tests:
           - call: |
               val guests = mutableListOf("Noor", "Emil", "Sade", "Luca", "Mei", "Arjun", "Rosa")
-              val plan = SeatingPlan(guests, 3, Random(4))
+              val plan = SeatingPlan(guests, 3, kotlin.random.Random(4))
               println(plan)
               println("${plan.table(2).size} at table 2")
           - call: |
               val guests = mutableListOf("Ada", "Ben", "Cleo", "Dev")
-              val plan = SeatingPlan(guests, 2, Random(15))
+              val plan = SeatingPlan(guests, 2, kotlin.random.Random(15))
               println(plan)
               println(plan.table(1))
               println(guests)
@@ -1501,7 +1508,7 @@ steps:
               for (i in 1..11) {
                   guests.add("Guest$i")
               }
-              val plan = SeatingPlan(guests, 4, Random.Default)
+              val plan = SeatingPlan(guests, 4, kotlin.random.Random.Default)
               val everyone = mutableListOf<String>()
               var smallest = 100
               var largest = 0
