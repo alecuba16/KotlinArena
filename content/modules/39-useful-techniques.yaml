@@ -1,21 +1,21 @@
 id: useful-techniques
-summary: The tools that round off part 10. The traditional for loop once more, for counting down, taking steps and working with indexes; StringBuilder, for building a text piece by piece; regular expressions, which check the form of a string with matches, alternation, groups, quantifiers and character classes; enums, types with a fixed set of values, with fields, a constructor and methods of their own; and iterators, which can remove elements while going through a collection. Last, a look back at the whole of part 10. MOOC sections 10.3 and 10.4.
+summary: The tools that round off part 10. The for loop once more, for counting down, taking steps and working with indexes; StringBuilder, for building a text piece by piece; regular expressions, which check the form of a string with matches, alternation, groups, quantifiers and character classes; enums, types with a fixed set of values, with properties, a constructor and functions of their own; and iterators, which can remove elements while going through a collection. Last, a look back at the whole of part 10. MOOC sections 10.3 and 10.4.
 steps:
   - id: useful-techniques-for-loop
     slug: for-loop-again
     title: The for loop again
     text: |
-      Since module 14, you've gone through lists mostly with for-each loops, and module 37 added streams. Both hand you the values one at a time, which is often all a loop needs. The traditional `for` loop from module 9 is still the tool when the loop needs numbers of its own: counting down, jumping ahead by more than one, or knowing *where* each value is. The MOOC's section 10.3 names it first among its learning goals, so this module starts with it, as a recap.
+      Since module 14, you've gone through lists mostly with for loops over the values, and module 37 added chains of collection functions. Both hand you the values one at a time, which is often all a loop needs. The `for` loop over a range from module 9 is still the tool when the loop needs numbers of its own: counting down, jumping ahead by more than one, or knowing *where* each value is. The MOOC's section 10.3 names it first among its learning goals, so this module starts with it, as a recap.
 
-      ### Three parts, any numbers
+      ### Ranges, any direction, any step
 
-      `for (start; condition; change)`: the start runs once, the condition is checked before every round, and the change runs at the end of every round. Nothing says that the change must be `i++`. The last seconds of a quiz round count down:
+      `for (seconds in 5 downTo 1)`: the loop variable takes each value of the range in turn, and the condition is built into the range. Nothing says the step must be one. The last seconds of a quiz round count down:
 
       ```java main
-      for (int seconds = 5; seconds >= 1; seconds--) {
-          System.out.println(seconds + "...");
+      for (seconds in 5 downTo 1) {
+          println("$seconds...")
       }
-      System.out.println("Time's up!");
+      println("Time's up!")
       ```
 
       ```output
@@ -27,13 +27,13 @@ steps:
       Time's up!
       ```
 
-      Counting down, the condition turns around too: the loop goes on while `seconds >= 1`. Written as `seconds <= 1`, the condition would be false before the first round (5 isn't at most 1), and the loop would never run, without any error message.
+      Counting down, the range turns around too: `downTo 1` includes 1. Written as `in 1..5`, the loop would count up instead, from 1 to 5, which is not what a countdown wants. A range whose start is after its end, like `for (seconds in 5..1)`, runs no rounds at all, without any error message.
 
-      To jump by more than one, write the change with `+=` or `-=`. Between 2024 and 2040, every fourth year is a leap year:
+      To jump by more than one, write `step` after the range. Between 2024 and 2040, every fourth year is a leap year:
 
       ```java main
-      for (int year = 2024; year <= 2040; year += 4) {
-          System.out.println(year + " is a leap year");
+      for (year in 2024..2040 step 4) {
+          println("$year is a leap year")
       }
       ```
 
@@ -45,9 +45,11 @@ steps:
       2040 is a leap year
       ```
 
+      `step` counts the size of the jump, so `step 4` goes 2024, 2028, 2032. The step always counts upwards in size: `10 downTo 0 step 4` goes 10, 6, 2, down by 4 each round.
+
       ### Loops over indexes
 
-      A for-each loop gives you each value, but not its position. When the position matters, loop over the indexes instead, from 0 up to `size() - 1` for a list (`length - 1` for an array). You need the indexes:
+      A loop over the values gives you each value, but not its position. When the position matters, loop over the indexes instead, from 0 up to `size - 1` for a list (`indices` gives them in one word). You need the indexes:
 
       - to compare a value with the one before it or after it
       - to go through two lists side by side, with the same index in both
@@ -56,15 +58,10 @@ steps:
       A school garden measures its sunflower every Monday. The growth in a week is a height minus the height of the week before:
 
       ```java main
-      ArrayList<Integer> heights = new ArrayList<>();
-      heights.add(12);
-      heights.add(19);
-      heights.add(31);
-      heights.add(30);
-      heights.add(45);
-      for (int i = 1; i < heights.size(); i++) {
-          int growth = heights.get(i) - heights.get(i - 1);
-          System.out.println("Week " + i + ": " + growth + " cm");
+      val heights = mutableListOf(12, 19, 31, 30, 45)
+      for (i in 1 until heights.size) {
+          val growth = heights[i] - heights[i - 1]
+          println("Week $i: $growth cm")
       }
       ```
 
@@ -75,28 +72,23 @@ steps:
       Week 4: 15 cm
       ```
 
-      - The loop starts from index 1, since the first height has no week before it. Starting from 0, the first round would ask for `heights.get(-1)`, and the program would stop with an IndexOutOfBoundsException.
-      - `i < heights.size()` makes the last round the last index, 4.
-      - `i` is also the week's number, which a for-each loop wouldn't know.
+      - The loop starts from index 1, since the first height has no week before it. Starting from 0, the first round would ask for `heights[-1]`, and the program would stop with an IndexOutOfBoundsException.
+      - `1 until heights.size` makes the last round the last index, 4: `until` leaves its end out.
+      - `i` is also the week's number, which a loop over the values wouldn't know.
 
-      Module 14's way of removing values from a list, a loop that goes backwards with `for (int i = list.size() - 1; i >= 0; i--)`, is an index loop too. Step 7 shows another way to remove, the iterator.
+      Module 14's way of removing values from a list, a loop that goes backwards with `for (i in list.indices.reversed())` or `for (i in list.size - 1 downTo 0)`, is an index loop too. Step 7 shows another way to remove, the iterator.
 
       | The loop needs | Use |
       | --- | --- |
-      | each value, from the first to the last | a for-each loop (or a stream) |
-      | numbers that count down, or go up in steps | `for` with `--`, `+=` or `-=` |
-      | positions: neighbors, two lists at once, going backwards | `for` over the indexes |
+      | each value, from the first to the last | a for loop over the values (or a chain) |
+      | numbers that count down, or go up in steps | a range with `downTo` or `step` |
+      | positions: neighbors, two lists at once, going backwards | `for` over the indexes, `until` or `indices` |
 
-      **Your turn:** in `Main.java`, write the method `biggestGrowth(ArrayList<Integer> heights)` with a `for` loop over the indexes. It returns the sunflower's biggest growth from one week to the next: the largest `heights.get(i) - heights.get(i - 1)`. If the sunflower never grew, or the list has fewer than two heights, the method returns 0. The check runs:
+      **Your turn:** write the function `biggestGrowth(heights: List<Int>)` with a `for` loop over the indexes. It returns the sunflower's biggest growth from one week to the next: the largest `heights[i] - heights[i - 1]`. If the sunflower never grew, or the list has fewer than two heights, the function returns 0. The check runs:
 
       ```java fragment
-      ArrayList<Integer> heights = new ArrayList<>();
-      heights.add(12);
-      heights.add(19);
-      heights.add(31);
-      heights.add(30);
-      heights.add(45);
-      System.out.println(biggestGrowth(heights));
+      val heights = mutableListOf(12, 19, 31, 30, 45)
+      println(biggestGrowth(heights))
       ```
 
       and expects:
@@ -105,118 +97,83 @@ steps:
       15
       ```
     seed: |
-      import java.util.ArrayList;
+      fun main() {
+          val heights = mutableListOf(12, 19, 31, 30, 45)
+          println(biggestGrowth(heights))
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> heights = new ArrayList<>();
-              heights.add(12);
-              heights.add(19);
-              heights.add(31);
-              heights.add(30);
-              heights.add(45);
-              System.out.println(biggestGrowth(heights));
-          }
-
-          public static int biggestGrowth(ArrayList<Integer> heights) {
-              return 0;
-          }
+      fun biggestGrowth(heights: List<Int>): Int {
+          return 0
       }
     solution: |
-      import java.util.ArrayList;
+      fun main() {
+          val heights = mutableListOf(12, 19, 31, 30, 45)
+          println(biggestGrowth(heights))
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> heights = new ArrayList<>();
-              heights.add(12);
-              heights.add(19);
-              heights.add(31);
-              heights.add(30);
-              heights.add(45);
-              System.out.println(biggestGrowth(heights));
-          }
-
-          public static int biggestGrowth(ArrayList<Integer> heights) {
-              int biggest = 0;
-              for (int i = 1; i < heights.size(); i++) {
-                  int growth = heights.get(i) - heights.get(i - 1);
-                  if (growth > biggest) {
-                      biggest = growth;
-                  }
+      fun biggestGrowth(heights: List<Int>): Int {
+          var biggest = 0
+          for (i in 1 until heights.size) {
+              val growth = heights[i] - heights[i - 1]
+              if (growth > biggest) {
+                  biggest = growth
               }
-              return biggest;
           }
+          return biggest
       }
     hints:
       - "Keep the biggest growth so far in a variable that starts at 0. Then a week in which the plant shrank never replaces it, and a list of one height, or none, gives 0."
-      - "Loop with `for (int i = 1; i < heights.size(); i++)`, work out `heights.get(i) - heights.get(i - 1)`, and keep it when it's bigger than the biggest so far."
+      - "Loop with `for (i in 1 until heights.size)`, work out `heights[i] - heights[i - 1]`, and keep it when it's bigger than the biggest so far."
     require:
-      - pattern: '\bfor\s*\([^:;]*;'
-        message: "Use a `for` loop over the indexes, such as `for (int i = 1; i < heights.size(); i++)`."
+      - pattern: '\bfor\s*\(\s*\w+\s+in\s+(1\s+until|heights\.indices)'
+        message: "Use a `for` loop over the indexes, such as `for (i in 1 until heights.size)`."
     forbid:
-      - pattern: '\bfor\s*\([^;)]*:'
-        message: "A for-each loop doesn't know where each height is. Loop over the indexes, so that you can take the height before, at `i - 1`."
+      - pattern: '\bfor\s*\(\s*\w+\s+in\s+heights\s*\)'
+        message: "A loop over the values doesn't know where each height is. Loop over the indexes, so that you can take the height before, at `i - 1`."
     tests:
       - call: |
-          ArrayList<Integer> heights = new ArrayList<>();
-          heights.add(12);
-          heights.add(19);
-          heights.add(31);
-          heights.add(30);
-          heights.add(45);
-          System.out.println(biggestGrowth(heights));
+          fun main() {
+              val heights = mutableListOf(12, 19, 31, 30, 45)
+              println(biggestGrowth(heights))
+          }
       - call: |
-          ArrayList<Integer> heights = new ArrayList<>();
-          System.out.println(biggestGrowth(heights));
-          heights.add(50);
-          System.out.println(biggestGrowth(heights));
-          heights.add(48);
-          heights.add(40);
-          System.out.println(biggestGrowth(heights));
+          fun main() {
+              val heights = mutableListOf<Int>()
+              println(biggestGrowth(heights))
+              heights.add(50)
+              println(biggestGrowth(heights))
+              heights.add(48)
+              heights.add(40)
+              println(biggestGrowth(heights))
+          }
         hidden: true
       - call: |
-          ArrayList<Integer> heights = new ArrayList<>();
-          heights.add(3);
-          heights.add(10);
-          heights.add(17);
-          heights.add(17);
-          heights.add(30);
-          heights.add(31);
-          System.out.println(biggestGrowth(heights));
-          ArrayList<Integer> other = new ArrayList<>();
-          other.add(100);
-          other.add(1);
-          other.add(90);
-          System.out.println(biggestGrowth(other) + " " + other.size());
+          fun main() {
+              val heights = mutableListOf(3, 10, 17, 17, 30, 31)
+              println(biggestGrowth(heights))
+              val other = mutableListOf(100, 1, 90)
+              println("${biggestGrowth(other)} ${other.size}")
+          }
         hidden: true
     more:
       - task: |
           What does this program print?
         predict: |
-          import java.util.ArrayList;
+          fun main() {
+              for (i in 10 downTo 1 step 4) {
+                  println(i)
+              }
 
-          public class Main {
-              public static void main(String[] args) {
-                  for (int i = 10; i > 0; i -= 4) {
-                      System.out.println(i);
-                  }
-
-                  ArrayList<Integer> heights = new ArrayList<>();
-                  heights.add(20);
-                  heights.add(26);
-                  heights.add(29);
-                  heights.add(41);
-                  heights.add(50);
-                  for (int i = heights.size() - 1; i >= 1; i -= 2) {
-                      System.out.println(heights.get(i) - heights.get(i - 1));
-                  }
+              val heights = mutableListOf(20, 26, 29, 41, 50)
+              for (i in heights.size - 1 downTo 1 step 2) {
+                  println(heights[i] - heights[i - 1])
               }
           }
         hints:
-          - "The first loop prints 10, 6 and 2. The next value, -2, isn't above 0, so the loop stops there."
-          - "The second loop starts from the last index, 4, and goes down by 2: index 4, then 2. (Index 0 fails `i >= 1`.) Each round prints a height minus the one right before it."
+          - "The first loop prints 10, 6 and 2. The next value, -2, isn't in the range, so the loop stops there."
+          - "The second loop starts from the last index, 4, and goes down by 2: index 4, then 2. (Index 0 isn't reached, since `downTo 1` stops there.) Each round prints a height minus the one right before it."
       - task: |
-          The garden club waters its sunflowers every few days. The program reads two numbers, each on its own line: the day of the month of the first watering, and how many days apart the waterings are. With a `for` loop that steps with `+=`, print every watering day in a month of 30 days, and after them how many waterings there were. For the input `3` and `7` the program prints:
+          The garden club waters its sunflowers every few days. The program reads two numbers, each on its own line: the day of the month of the first watering, and how many days apart the waterings are. With a `for` loop over a range that steps, print every watering day in a month of 30 days, and after them how many waterings there were. For the input `3` and `7` the program prints:
 
           ```
           Water on day 3
@@ -226,40 +183,30 @@ steps:
           Waterings: 4
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
+              val first = readLine()!!.toInt()
+              val every = readLine()!!.toInt()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int first = Integer.valueOf(scanner.nextLine());
-                  int every = Integer.valueOf(scanner.nextLine());
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int first = Integer.valueOf(scanner.nextLine());
-                  int every = Integer.valueOf(scanner.nextLine());
-                  int count = 0;
-                  for (int day = first; day <= 30; day += every) {
-                      System.out.println("Water on day " + day);
-                      count++;
-                  }
-                  System.out.println("Waterings: " + count);
+          fun main() {
+              val first = readLine()!!.toInt()
+              val every = readLine()!!.toInt()
+              var count = 0
+              for (day in first..30 step every) {
+                  println("Water on day $day")
+                  count++
               }
+              println("Waterings: $count")
           }
         hints:
           - "The loop variable is the day. It starts from the first watering day, goes on while it's at most 30, and grows by `every` in each round."
-          - "`for (int day = first; day <= 30; day += every)`, with a counter that goes up in each round and is printed after the loop."
+          - "`for (day in first..30 step every)`, with a counter that goes up in each round and is printed after the loop."
         require:
           - pattern: '\bfor\s*\('
             message: "Use a `for` loop."
-          - pattern: '\+=\s*every\b'
-            message: "Step from one watering day to the next with `day += every`."
+          - pattern: '\bstep\s+every\b'
+            message: "Step from one watering day to the next with `step every`."
         forbid:
           - pattern: '\bwhile\b'
             message: "Use a `for` loop, not `while`."
@@ -287,12 +234,12 @@ steps:
       Programs often build a text from many pieces: a receipt from its lines, or a list of names with commas between them. Module 24's bookshelf built its `toString` with `text = text + "\n" + book` in a loop. Here's the same idea, smaller. A seaside town rents out six beach huts, B1 to B6, which stand in a row, and its booking page draws them as a row of boxes:
 
       ```java main
-      String row = "";
-      for (int hut = 1; hut <= 6; hut++) {
-          row += "|B" + hut;
+      var row = ""
+      for (hut in 1..6) {
+          row += "|B$hut"
       }
-      row += "|";
-      System.out.println(row);
+      row += "|"
+      println(row)
       ```
 
       ```output
@@ -301,67 +248,57 @@ steps:
 
       ### Why += in a loop is slow
 
-      A String never changes after it's made. `row += "|B" + hut` doesn't add to the old String: it makes a new one, copies every character of the old one into it, then the new piece, and the old String is thrown away. Each hut's piece is 3 characters, so the first round copies 3 characters, the second 6, the third 9, and so on. Every round copies everything built so far, once more.
+      A String never changes after it's made. `row += "|B$hut"` doesn't add to the old String: it makes a new one, copies every character of the old one into it, then the new piece, and the old String is thrown away. Each hut's piece is 3 characters, so the first round copies 3 characters, the second 6, the third 9, and so on. Every round copies everything built so far, once more.
 
       For six huts, that's nothing. For 1,000 pieces of 3 characters each, the rounds copy 3 + 6 + 9 + ... + 3,000 characters: 1,501,500 in all, to make a text of 3,000 characters. Twice as many pieces means about four times as much copying, so a loop that builds a long text this way gets slower and slower as the text grows.
 
       ### StringBuilder
 
-      Java's **StringBuilder** is a text that can change. It keeps its characters with room to spare, and `append` writes a new piece at the end, without copying what's already there. (When the room runs out, it makes a bigger one, again with room to spare.)
+      Kotlin's **StringBuilder** is a text that can change. It keeps its characters with room to spare, and `append` writes a new piece at the end, without copying what's already there. (When the room runs out, it makes a bigger one, again with room to spare.)
 
       ```java main
-      StringBuilder row = new StringBuilder();
-      for (int hut = 1; hut <= 6; hut++) {
-          row.append("|B");
-          row.append(hut);
+      val row = StringBuilder()
+      for (hut in 1..6) {
+          row.append("|B")
+          row.append(hut)
       }
-      row.append("|");
-      String text = row.toString();
-      System.out.println(text);
+      row.append("|")
+      val text = row.toString()
+      println(text)
       ```
 
       ```output
       |B1|B2|B3|B4|B5|B6|
       ```
 
-      - `new StringBuilder()` makes an empty one, and `new StringBuilder("Total")` one that starts with a text.
-      - `new StringBuilder(5)` doesn't hold 5: a number in the parentheses only sets how much room it starts with, and the text is empty. Use `new StringBuilder().append(5)`.
-      - `append` adds anything to the end: a String, an int, a double, a char or a boolean.
-      - `toString()` returns the finished text as a String. Printing a StringBuilder, or joining it to a String with `+`, calls it for you, as for any object. A method that returns a `String` needs it: `return row.toString();`
-      - StringBuilder is in the package `java.lang`, like String, so it needs no import.
+      - `StringBuilder()` makes an empty one, and `StringBuilder("Total")` one that starts with a text.
+      - `StringBuilder(5)` doesn't hold 5: a number in the parentheses only sets how much room it starts with, and the text is empty. Use `StringBuilder().append(5)`.
+      - `append` adds anything to the end: a String, an Int, a Double, a Char or a Boolean.
+      - `toString()` returns the finished text as a String. Printing a StringBuilder calls it for you. A function that returns a `String` needs it: `return row.toString()`.
+      - StringBuilder lives in Kotlin's own text library, like String, so it needs no import.
 
-      `append` returns the StringBuilder itself, so the calls can be chained: `row.append("|B").append(hut);` does the two appends in the loop in one statement.
+      `append` returns the StringBuilder itself, so the calls can be chained: `row.append("|B").append(hut)` does the two appends in the loop in one statement.
 
       ### A receipt
 
       Here's a receipt, built line by line. Step 1's index loop goes through the two lists side by side, and `\n` is a line break, as in module 24:
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val items = mutableListOf("Hammer", "Nails", "Tape")
+          val prices = mutableListOf(12, 4, 3)
+          println(receipt(items, prices))
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> items = new ArrayList<>();
-              items.add("Hammer");
-              items.add("Nails");
-              items.add("Tape");
-              ArrayList<Integer> prices = new ArrayList<>();
-              prices.add(12);
-              prices.add(4);
-              prices.add(3);
-              System.out.println(receipt(items, prices));
+      fun receipt(items: List<String>, prices: List<Int>): String {
+          val text = StringBuilder()
+          var total = 0
+          for (i in items.indices) {
+              text.append(items[i]).append(": ").append(prices[i]).append(" dollars\n")
+              total += prices[i]
           }
-
-          public static String receipt(ArrayList<String> items, ArrayList<Integer> prices) {
-              StringBuilder text = new StringBuilder();
-              int total = 0;
-              for (int i = 0; i < items.size(); i++) {
-                  text.append(items.get(i)).append(": ").append(prices.get(i)).append(" dollars\n");
-                  total += prices.get(i);
-              }
-              text.append("Total: ").append(total).append(" dollars");
-              return text.toString();
-          }
+          text.append("Total: ").append(total).append(" dollars")
+          return text.toString()
       }
       ```
 
@@ -376,15 +313,15 @@ steps:
 
       - `insert(index, text)` puts a text at a position, and moves everything after it to the right. `insert(0, ...)` adds to the front.
       - `reverse()` turns the characters around.
-      - `length()` and `charAt(index)` work as they do for a String.
+      - `length` and `get(index)` work as they do for a String.
 
       ```java main
-      StringBuilder code = new StringBuilder("4821");
-      code.insert(0, "#");
-      code.insert(3, "-");
-      System.out.println(code);
-      code.reverse();
-      System.out.println(code + " has " + code.length() + " characters");
+      val code = StringBuilder("4821")
+      code.insert(0, "#")
+      code.insert(3, "-")
+      println(code)
+      code.reverse()
+      println("$code has ${code.length} characters")
       ```
 
       ```output
@@ -396,13 +333,13 @@ steps:
 
       ### Comparing the text
 
-      A StringBuilder has no `equals` of its own. It has Object's, which asks whether two variables refer to the same object (modules 23 and 34), so a StringBuilder is never equal to a String. To compare the text, turn it into a String first:
+      A StringBuilder has no `equals` of its own: two builders are never equal, even with the same text, unless they're the same object (modules 23 and 34), so a StringBuilder is never equal to a String either. To compare the text, turn it into a String first:
 
       ```java main
-      String word = "level";
-      StringBuilder backwards = new StringBuilder(word).reverse();
-      System.out.println(backwards.equals(word));
-      System.out.println(backwards.toString().equals(word));
+      val word = "level"
+      val backwards = StringBuilder(word).reverse()
+      println(backwards == word)
+      println(backwards.toString() == word)
       ```
 
       ```output
@@ -412,16 +349,13 @@ steps:
 
       "level" reads the same backwards, but only the second line says so.
 
-      `+` is still the clearest way to join a few pieces in one expression, as in `return this.name + " (" + this.age + ")";`. StringBuilder is for a text that grows in a loop.
+      `+` and String templates are still the clearest way to join a few pieces in one expression, as in `return "$name ($age)"`. StringBuilder is for a text that grows in a loop.
 
-      **Your turn:** write the method `guestList(ArrayList<String> names)`, which returns the text `Guests: ` followed by the names with a comma and a space between them. For an empty list it returns `Guests: none`. Build the text with a StringBuilder and `append`. The check runs:
+      **Your turn:** write the function `guestList(names: List<String>)`, which returns the text `Guests: ` followed by the names with a comma and a space between them. For an empty list it returns `Guests: none`. Build the text with a StringBuilder and `append`. The check runs:
 
       ```java fragment
-      ArrayList<String> names = new ArrayList<>();
-      names.add("Ada");
-      names.add("Ben");
-      names.add("Cy");
-      System.out.println(guestList(names));
+      val names = mutableListOf("Ada", "Ben", "Cy")
+      println(guestList(names))
       ```
 
       and expects:
@@ -430,108 +364,91 @@ steps:
       Guests: Ada, Ben, Cy
       ```
     seed: |
-      import java.util.ArrayList;
+      fun main() {
+          val names = mutableListOf("Ada", "Ben", "Cy")
+          println(guestList(names))
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> names = new ArrayList<>();
-              names.add("Ada");
-              names.add("Ben");
-              names.add("Cy");
-              System.out.println(guestList(names));
-          }
-
-          public static String guestList(ArrayList<String> names) {
-              return "";
-          }
+      fun guestList(names: List<String>): String {
+          return ""
       }
     solution: |
-      import java.util.ArrayList;
+      fun main() {
+          val names = mutableListOf("Ada", "Ben", "Cy")
+          println(guestList(names))
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> names = new ArrayList<>();
-              names.add("Ada");
-              names.add("Ben");
-              names.add("Cy");
-              System.out.println(guestList(names));
+      fun guestList(names: List<String>): String {
+          if (names.isEmpty()) {
+              return "Guests: none"
           }
-
-          public static String guestList(ArrayList<String> names) {
-              if (names.isEmpty()) {
-                  return "Guests: none";
+          val list = StringBuilder("Guests: ")
+          for (i in names.indices) {
+              if (i > 0) {
+                  list.append(", ")
               }
-              StringBuilder list = new StringBuilder("Guests: ");
-              for (int i = 0; i < names.size(); i++) {
-                  if (i > 0) {
-                      list.append(", ");
-                  }
-                  list.append(names.get(i));
-              }
-              return list.toString();
+              list.append(names[i])
           }
+          return list.toString()
       }
     hints:
-      - "Handle the empty list first, with `isEmpty()`. Otherwise start with `new StringBuilder(\"Guests: \")` and append the names in a loop."
+      - "Handle the empty list first, with `isEmpty()`. Otherwise start with `StringBuilder(\"Guests: \")` and append the names in a loop."
       - "The comma goes *between* names: append `\", \"` before every name except the first, which an index loop can tell by `i > 0`. Return `list.toString()` at the end."
     require:
-      - pattern: '\bnew\s+StringBuilder\s*\('
+      - pattern: '\bStringBuilder\s*\('
         message: "Build the text in a `StringBuilder`."
       - pattern: '\.append\s*\('
         message: "Add the pieces with `append`."
     forbid:
       - pattern: '\+='
         message: "Build the text with `append`, not with `+=`."
-      - pattern: '\bString\s*\.\s*join\b'
-        message: "`String.join` would do it for you: build the text with a StringBuilder this time."
+      - pattern: '\bjoinToString\b'
+        message: "`joinToString` would do it for you: build the text with a StringBuilder this time."
     tests:
       - call: |
-          ArrayList<String> names = new ArrayList<>();
-          names.add("Ada");
-          names.add("Ben");
-          names.add("Cy");
-          System.out.println(guestList(names));
+          fun main() {
+              val names = mutableListOf("Ada", "Ben", "Cy")
+              println(guestList(names))
+          }
       - call: |
-          ArrayList<String> names = new ArrayList<>();
-          System.out.println(guestList(names));
-          names.add("Zoe");
-          System.out.println(guestList(names));
+          fun main() {
+              val names = mutableListOf<String>()
+              println(guestList(names))
+              names.add("Zoe")
+              println(guestList(names))
+          }
         hidden: true
       - call: |
-          ArrayList<String> names = new ArrayList<>();
-          names.add("Maria Lopez");
-          names.add("Tom");
-          names.add("Ines");
-          names.add("Tom");
-          System.out.println(guestList(names));
-          System.out.println(names.size());
+          fun main() {
+              val names = mutableListOf("Maria Lopez", "Tom", "Ines", "Tom")
+              println(guestList(names))
+              println(names.size)
+          }
         hidden: true
     more:
       - task: |
           What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  StringBuilder text = new StringBuilder("cat");
-                  text.append("s").insert(0, "3 ");
-                  System.out.println(text + " " + text.length());
-                  text.reverse();
-                  System.out.println(text);
-                  StringBuilder same = text;
-                  same.append("!");
-                  System.out.println(text);
-              }
+          fun main() {
+              val text = StringBuilder("cat")
+              text.append("s").insert(0, "3 ")
+              println("$text ${text.length}")
+              text.reverse()
+              println(text)
+              val same = text
+              same.append("!")
+              println(text)
           }
         hints:
           - "`append(\"s\")` gives `cats`, and it returns the same StringBuilder, so `insert(0, \"3 \")` adds to its front: `3 cats`, which is 6 characters long, the space included."
           - "`reverse()` turns the whole text around, the space too. `same = text` makes no copy: both variables refer to the one StringBuilder, so the `!` shows up when `text` is printed."
       - task: |
-          Big numbers are easier to read with a comma between every three digits, counted from the right: 1,234,567. Write the method `withCommas(int number)`, which returns the number written that way, for any number from 0 up. Put the digits in a StringBuilder, and insert the commas with a `for` loop that goes backwards from the end, three digits at a time. The check runs:
+          Big numbers are easier to read with a comma between every three digits, counted from the right: 1,234,567. Write the function `withCommas(number: Int)`, which returns the number written that way, for any number from 0 up. Put the digits in a StringBuilder, and insert the commas with a `for` loop that goes backwards from the end, three digits at a time. The check runs:
 
           ```java fragment
-          System.out.println(withCommas(1234567));
-          System.out.println(withCommas(950));
-          System.out.println(withCommas(20000));
+          println(withCommas(1234567))
+          println(withCommas(950))
+          println(withCommas(20000))
           ```
 
           and expects:
@@ -542,77 +459,79 @@ steps:
           20,000
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(withCommas(1234567));
-                  System.out.println(withCommas(950));
-                  System.out.println(withCommas(20000));
-              }
+          fun main() {
+              println(withCommas(1234567))
+              println(withCommas(950))
+              println(withCommas(20000))
+          }
 
-              public static String withCommas(int number) {
-                  return "" + number;
-              }
+          fun withCommas(number: Int): String {
+              return number.toString()
           }
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(withCommas(1234567));
-                  System.out.println(withCommas(950));
-                  System.out.println(withCommas(20000));
-              }
+          fun main() {
+              println(withCommas(1234567))
+              println(withCommas(950))
+              println(withCommas(20000))
+          }
 
-              public static String withCommas(int number) {
-                  StringBuilder digits = new StringBuilder();
-                  digits.append(number);
-                  for (int i = digits.length() - 3; i > 0; i -= 3) {
-                      digits.insert(i, ",");
-                  }
-                  return digits.toString();
+          fun withCommas(number: Int): String {
+              val digits = StringBuilder()
+              digits.append(number)
+              for (i in digits.length - 3 downTo 1 step 3) {
+                  digits.insert(i, ",")
               }
+              return digits.toString()
           }
         hints:
-          - "`new StringBuilder().append(number)` holds the digits (`new StringBuilder(number)` would only set its starting room and stay empty). The first comma goes in front of the last three digits, at index `length() - 3`, and each comma after that three places further left."
-          - "Loop with `for (int i = digits.length() - 3; i > 0; i -= 3)` and `digits.insert(i, \",\")`. Going from the right, the commas already added are all to the right of `i`, so they don't move the digits still to come. `i > 0` stops a comma from going in front of the first digit."
+          - "`StringBuilder().append(number)` holds the digits (`StringBuilder(number)` would only set its starting room and stay empty). The first comma goes in front of the last three digits, at index `length - 3`, and each comma after that three places further left."
+          - "Loop with `for (i in digits.length - 3 downTo 1 step 3)` and `digits.insert(i, \",\")`. Going from the right, the commas already added are all to the right of `i`, so they don't move the digits still to come. `downTo 1` stops a comma from going in front of the first digit."
         require:
-          - pattern: '\bnew\s+StringBuilder\s*\('
+          - pattern: '\bStringBuilder\s*\('
             message: "Put the digits in a `StringBuilder`."
           - pattern: '\.insert\s*\('
             message: "Add the commas with `insert`."
           - pattern: '\bfor\s*\('
             message: "Insert the commas in a `for` loop that goes backwards, three digits at a time."
         forbid:
-          - pattern: '\bString\s*\.\s*format\b|%,'
+          - pattern: '\bDecimalFormat\b|%,'
             raw: true
-            message: "Java can format numbers for you, but here the point is to insert the commas yourself."
+            message: "Kotlin can format numbers for you, but here the point is to insert the commas yourself."
         tests:
           - call: |
-              System.out.println(withCommas(1234567));
-              System.out.println(withCommas(950));
-              System.out.println(withCommas(20000));
+              fun main() {
+                  println(withCommas(1234567))
+                  println(withCommas(950))
+                  println(withCommas(20000))
+              }
           - call: |
-              System.out.println(withCommas(0));
-              System.out.println(withCommas(999));
-              System.out.println(withCommas(1000));
-              System.out.println(withCommas(100000));
+              fun main() {
+                  println(withCommas(0))
+                  println(withCommas(999))
+                  println(withCommas(1000))
+                  println(withCommas(100000))
+              }
             hidden: true
           - call: |
-              System.out.println(withCommas(2147483647));
-              System.out.println(withCommas(12345));
-              System.out.println(withCommas(7));
+              fun main() {
+                  println(withCommas(2147483647))
+                  println(withCommas(12345))
+                  println(withCommas(7))
+              }
             hidden: true
 
   - id: useful-techniques-regex
     slug: regular-expressions
     title: "Regular expressions: matches, | and groups"
     text: |
-      Is `KTX-0415` a booking code of the right form? Is `9021O` a postcode, or a typo with the letter O in it? Checking the form of a string with `charAt` and loops takes many lines. A **regular expression**, or **regex** for short, describes a form in one short String, and String's method `matches` checks whether a string has that form.
+      Is `KTX-0415` a booking code of the right form? Is `9021O` a postcode, or a typo with the letter O in it? Checking the form of a string with `get` and loops takes many lines. A **regular expression**, or **regex** for short, describes a form in one short String, and String's `matches` checks whether a string has that form. In Kotlin the regex goes in a `Regex` value, which `matches` takes.
 
       ### matches
 
       ```java main
-      System.out.println("yes".matches("yes"));
-      System.out.println("Yes".matches("yes"));
-      System.out.println("yes!".matches("yes"));
+      println("yes".matches(Regex("yes")))
+      println("Yes".matches(Regex("yes")))
+      println("yes!".matches(Regex("yes")))
       ```
 
       ```output
@@ -622,19 +541,19 @@ steps:
       ```
 
       - Letters and digits in a regex stand for themselves, so the regex `yes` describes exactly the text yes.
-      - Upper and lower case differ, as they do for `equals`.
+      - Upper and lower case differ, as they do for `==`.
       - The **whole** string must fit the regex: `yes!` has a `!` left over.
 
-      So far, that's what `equals` does. The rest of this step and the next are what `equals` can't do.
+      So far, that's what `==` does. The rest of this step and the next are what `==` can't do.
 
       ### Alternation: |
 
       A `|` means "or". The regex `yes|y|ok` describes three texts, and a string matches if it's any one of them:
 
       ```java main
-      String[] answers = {"yes", "y", "ok", "okay", "no"};
-      for (String answer : answers) {
-          System.out.println(answer + ": " + answer.matches("yes|y|ok"));
+      val answers = listOf("yes", "y", "ok", "okay", "no")
+      for (answer in answers) {
+          println("$answer: ${answer.matches(Regex("yes|y|ok"))}")
       }
       ```
 
@@ -653,11 +572,11 @@ steps:
       A `|` splits the whole regex in two. A ferry sells four kinds of tickets: `adult single`, `adult return`, `child single` and `child return`. The regex `adult|child single|return` would mean three choices: `adult`, `child single` or `return`. Parentheses make a **group**, and a `|` inside a group chooses only there:
 
       ```java main
-      String ticket = "(adult|child) (single|return)";
-      System.out.println("child return".matches(ticket));
-      System.out.println("adult single".matches(ticket));
-      System.out.println("adult".matches(ticket));
-      System.out.println("senior single".matches(ticket));
+      val ticket = Regex("(adult|child) (single|return)")
+      println("child return".matches(ticket))
+      println("adult single".matches(ticket))
+      println("adult".matches(ticket))
+      println("senior single".matches(ticket))
       ```
 
       ```output
@@ -670,7 +589,8 @@ steps:
       The regex describes four texts: one of the words in the first group, a space, and one of the words in the second group. A group can be a part of a word, too: `gr(a|e)y` matches both gray and grey.
 
       ```java main
-      System.out.println("grey".matches("gr(a|e)y") + " " + "gray".matches("gr(a|e)y") + " " + "groy".matches("gr(a|e)y"));
+      val grey = Regex("gr(a|e)y")
+      println("${"grey".matches(grey)} ${"gray".matches(grey)} ${"groy".matches(grey)}")
       ```
 
       ```output
@@ -679,15 +599,17 @@ steps:
 
       ### Characters with a meaning of their own
 
-      `|`, `(` and `)` aren't matched as themselves: they're part of the regex's own language. So are a few more characters, `. * + ? [ { ^ $ \`, and also `]` and `}` when they close a `[` or a `{`. Step 4 gives most of them their meaning. (`^` and `$` mark the start and the end of the text, which `matches` checks anyway.) Letters, digits, spaces, dashes and colons are plain characters. To match a special character as itself, put `\\` in front of it in the Java String: in a regex, a backslash takes the special meaning away, and in a Java String, `\\` is how you write one backslash.
+      `|`, `(` and `)` aren't matched as themselves: they're part of the regex's own language. So are a few more characters, `. * + ? [ { ^ $ \`, and also `]` and `}` when they close a `[` or a `{`. Step 4 gives most of them their meaning. (`^` and `$` mark the start and the end of the text, which `matches` checks anyway.) Letters, digits, spaces, dashes and colons are plain characters. To match a special character as itself, put a backslash in front of it. A backslash in a Kotlin String needs another backslash in front of it, so `"\\("` is a String holding one backslash and a `(`:
 
       ```java main
-      System.out.println("(1)".matches("\\(1\\)"));
+      println("(1)".matches(Regex("\\(1\\)")))
       ```
 
       ```output
       true
       ```
+
+      Kotlin also has **raw strings** between three quotes, `"""..."""`, where a backslash is just a backslash: `Regex("""\(1\)""")` is the same regex, easier to read.
 
       **Your turn:** an ice cream stand sells four things: `single cone`, `single cup`, `double cone` and `double cup`. Fill in the regex, with two groups, so that it describes exactly those four. The program then prints:
 
@@ -701,13 +623,11 @@ steps:
       single cones: false
       ```
     fill: |
-      public class Main {
-          public static void main(String[] args) {
-              String menu = "[[(single|double) (cone|cup)‖(double|single) (cone|cup)‖(single|double) (cup|cone)‖(double|single) (cup|cone)]]";
-              String[] orders = {"single cone", "double cup", "single cup", "double cone", "triple cone", "double", "single cones"};
-              for (String order : orders) {
-                  System.out.println(order + ": " + order.matches(menu));
-              }
+      fun main() {
+          val menu = Regex("[[(single|double) (cone|cup)‖(double|single) (cone|cup)‖(single|double) (cup|cone)‖(double|single) (cup|cone)]]")
+          val orders = listOf("single cone", "double cup", "single cup", "double cone", "triple cone", "double", "single cones")
+          for (order in orders) {
+              println("$order: ${order.matches(menu)}")
           }
       }
     hints:
@@ -717,26 +637,24 @@ steps:
       - task: |
           What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println("dog".matches("cat|dog food"));
-                  System.out.println("dog food".matches("(cat|dog) food"));
-                  System.out.println("grey".matches("gr(a|e)y"));
-                  System.out.println("Gray".matches("gr(a|e)y"));
-                  System.out.println("cat food".matches("cat|dog food"));
-              }
+          fun main() {
+              println("dog".matches(Regex("cat|dog food")))
+              println("dog food".matches(Regex("(cat|dog) food")))
+              println("grey".matches(Regex("gr(a|e)y")))
+              println("Gray".matches(Regex("gr(a|e)y")))
+              println("cat food".matches(Regex("cat|dog food")))
           }
         hints:
           - "Without parentheses, `|` splits the whole regex: `cat|dog food` means `cat`, or `dog food`."
           - "`dog` and `cat food` are neither of those two. In the fourth line, the capital G doesn't match the regex's small g."
       - task: |
-          The text UI of a notes app, like the ones in module 25, understands six commands: `add note`, `add task`, `remove note`, `remove task`, `list` and `quit`. Write the method `isCommand(String line)`, which returns whether a line is one of them, with a single call to `matches`. The check runs:
+          The text UI of a notes app, like the ones in module 25, understands six commands: `add note`, `add task`, `remove note`, `remove task`, `list` and `quit`. Write the function `isCommand(line: String)`, which returns whether a line is one of them, with a single call to `matches`. The check runs:
 
           ```java fragment
-          System.out.println(isCommand("add task"));
-          System.out.println(isCommand("list"));
-          System.out.println(isCommand("list task"));
-          System.out.println(isCommand("add"));
+          println(isCommand("add task"))
+          println(isCommand("list"))
+          println(isCommand("list task"))
+          println(isCommand("add"))
           ```
 
           and expects:
@@ -748,30 +666,26 @@ steps:
           false
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(isCommand("add task"));
-                  System.out.println(isCommand("list"));
-                  System.out.println(isCommand("list task"));
-                  System.out.println(isCommand("add"));
-              }
+          fun main() {
+              println(isCommand("add task"))
+              println(isCommand("list"))
+              println(isCommand("list task"))
+              println(isCommand("add"))
+          }
 
-              public static boolean isCommand(String line) {
-                  return false;
-              }
+          fun isCommand(line: String): Boolean {
+              return false
           }
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(isCommand("add task"));
-                  System.out.println(isCommand("list"));
-                  System.out.println(isCommand("list task"));
-                  System.out.println(isCommand("add"));
-              }
+          fun main() {
+              println(isCommand("add task"))
+              println(isCommand("list"))
+              println(isCommand("list task"))
+              println(isCommand("add"))
+          }
 
-              public static boolean isCommand(String line) {
-                  return line.matches("(add|remove) (note|task)|list|quit");
-              }
+          fun isCommand(line: String): Boolean {
+              return line.matches(Regex("(add|remove) (note|task)|list|quit"))
           }
         hints:
           - "Four of the commands are two words: `add` or `remove`, a space, and `note` or `task`. That part is two groups, as for the ferry's tickets. The other two commands are single words."
@@ -782,21 +696,27 @@ steps:
             max: 1
             message: "Check the line with one call to `matches`, with a regex that describes all six commands."
         forbid:
-          - pattern: '\.equals\s*\('
-            message: "Let the regex do the comparing: no `equals` this time."
+          - pattern: '==|\.equals\s*\('
+            message: "Let the regex do the comparing: no `==` or `equals` this time."
         tests:
           - call: |
-              System.out.println(isCommand("add task"));
-              System.out.println(isCommand("list"));
-              System.out.println(isCommand("list task"));
-              System.out.println(isCommand("add"));
+              fun main() {
+                  println(isCommand("add task"))
+                  println(isCommand("list"))
+                  println(isCommand("list task"))
+                  println(isCommand("add"))
+              }
           - call: |
-              System.out.println(isCommand("add note") + " " + isCommand("remove note") + " " + isCommand("remove task") + " " + isCommand("quit"));
-              System.out.println(isCommand("Quit") + " " + isCommand("add  note") + " " + isCommand("add notes") + " " + isCommand(""));
+              fun main() {
+                  println("${isCommand("add note")} ${isCommand("remove note")} ${isCommand("remove task")} ${isCommand("quit")}")
+                  println("${isCommand("Quit")} ${isCommand("add  note")} ${isCommand("add notes")} ${isCommand("")}")
+              }
             hidden: true
           - call: |
-              System.out.println(isCommand("note") + " " + isCommand("remove") + " " + isCommand("list note") + " " + isCommand("add task quit"));
-              System.out.println(isCommand("quit ") + " " + isCommand("addnote") + " " + isCommand("remove list"));
+              fun main() {
+                  println("${isCommand("note")} ${isCommand("remove")} ${isCommand("list note")} ${isCommand("add task quit")}")
+                  println("${isCommand("quit ")} ${isCommand("addnote")} ${isCommand("remove list")}")
+              }
             hidden: true
 
   - id: useful-techniques-quantifiers
@@ -821,10 +741,10 @@ steps:
       Without parentheses, a quantifier repeats only the one character right before it. `ha+` is an h followed by one or more a's, and `(ha)+` is ha, once or more:
 
       ```java main
-      System.out.println("haaa".matches("ha+"));
-      System.out.println("haaa".matches("(ha)+"));
-      System.out.println("hahaha".matches("(ha)+"));
-      System.out.println("gal".matches("go*al"));
+      println("haaa".matches(Regex("ha+")))
+      println("haaa".matches(Regex("(ha)+")))
+      println("hahaha".matches(Regex("(ha)+")))
+      println("gal".matches(Regex("go*al")))
       ```
 
       ```output
@@ -843,10 +763,10 @@ steps:
       With a quantifier, a class describes a whole format. A US ZIP code is five digits, sometimes followed by a dash and four more digits (the ZIP+4 form, such as 10001-4356):
 
       ```java main
-      String zip = "[0-9]{5}(-[0-9]{4})?";
-      String[] codes = {"90210", "10001-4356", "9021", "90210-", "9021O"};
-      for (String code : codes) {
-          System.out.println(code + " " + code.matches(zip));
+      val zip = Regex("[0-9]{5}(-[0-9]{4})?")
+      val codes = listOf("90210", "10001-4356", "9021", "90210-", "9021O")
+      for (code in codes) {
+          println("$code ${code.matches(zip)}")
       }
       ```
 
@@ -868,12 +788,12 @@ steps:
       Sometimes a class isn't enough by itself, and a group with `|` does the rest. A time on a 24-hour clock is written like 07:45 or 23:05. The hours go from 00 to 23: a 0 or a 1 followed by any digit, or a 2 followed by a digit from 0 to 3. The minutes go from 00 to 59:
 
       ```java main
-      String time = "([01][0-9]|2[0-3]):[0-5][0-9]";
-      System.out.println("07:45".matches(time));
-      System.out.println("23:05".matches(time));
-      System.out.println("24:00".matches(time));
-      System.out.println("7:45".matches(time));
-      System.out.println("12:60".matches(time));
+      val time = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
+      println("07:45".matches(time))
+      println("23:05".matches(time))
+      println("24:00".matches(time))
+      println("7:45".matches(time))
+      println("12:60".matches(time))
       ```
 
       ```output
@@ -888,17 +808,17 @@ steps:
 
       ### A few more
 
-      - A dot `.` matches any one character, so `.*` matches any text on one line: `"b.*"` matches every one-line string that starts with b.
-      - `\\d` in a Java String is a shorter way to write `[0-9]`, so `"\\d{5}"` is five digits.
-      - To match a real dot, write `"\\."`. Module 16's `split` takes a regular expression too, so `split(".")` splits at every character, not just at the dots (a dot means any character), but `split("\\.")` splits only at the dots.
+      - A dot `.` matches any one character, so `.*` matches any text on one line: `Regex("b.*")` matches every one-line string that starts with b.
+      - `\d` is a shorter way to write `[0-9]`: in a normal String it's `"\\d{5}"`, and in a raw string `"""\d{5}"""`, five digits either way.
+      - To match a real dot, write `"\\."` or `"""\."""`. Module 16's `split` takes a regular expression too, so `split(Regex("."))` splits at every character, not just at the dots (a dot means any character), but `split(Regex("""\."""))` splits only at the dots.
 
-      **Your turn:** a hotel's booking codes are three capital letters, a dash and four digits, like `KTX-0415`. Write the method `isBookingCode(String code)`, which returns whether a string has that form, with a regex and `matches`. The check runs:
+      **Your turn:** a hotel's booking codes are three capital letters, a dash and four digits, like `KTX-0415`. Write the function `isBookingCode(code: String)`, which returns whether a string has that form, with a regex and `matches`. The check runs:
 
       ```java fragment
-      System.out.println(isBookingCode("KTX-0415"));
-      System.out.println(isBookingCode("ktx-0415"));
-      System.out.println(isBookingCode("KT-0415"));
-      System.out.println(isBookingCode("KTX-04155"));
+      println(isBookingCode("KTX-0415"))
+      println(isBookingCode("ktx-0415"))
+      println(isBookingCode("KT-0415"))
+      println(isBookingCode("KTX-04155"))
       ```
 
       and expects:
@@ -910,78 +830,78 @@ steps:
       false
       ```
     seed: |
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(isBookingCode("KTX-0415"));
-              System.out.println(isBookingCode("ktx-0415"));
-              System.out.println(isBookingCode("KT-0415"));
-              System.out.println(isBookingCode("KTX-04155"));
-          }
+      fun main() {
+          println(isBookingCode("KTX-0415"))
+          println(isBookingCode("ktx-0415"))
+          println(isBookingCode("KT-0415"))
+          println(isBookingCode("KTX-04155"))
+      }
 
-          public static boolean isBookingCode(String code) {
-              return false;
-          }
+      fun isBookingCode(code: String): Boolean {
+          return false
       }
     solution: |
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(isBookingCode("KTX-0415"));
-              System.out.println(isBookingCode("ktx-0415"));
-              System.out.println(isBookingCode("KT-0415"));
-              System.out.println(isBookingCode("KTX-04155"));
-          }
+      fun main() {
+          println(isBookingCode("KTX-0415"))
+          println(isBookingCode("ktx-0415"))
+          println(isBookingCode("KT-0415"))
+          println(isBookingCode("KTX-04155"))
+      }
 
-          public static boolean isBookingCode(String code) {
-              return code.matches("[A-Z]{3}-[0-9]{4}");
-          }
+      fun isBookingCode(code: String): Boolean {
+          return code.matches(Regex("[A-Z]{3}-[0-9]{4}"))
       }
     hints:
       - "A capital letter is `[A-Z]` and a digit `[0-9]`. A quantifier in curly braces says how many of them come in a row."
-      - "`return code.matches(\"[A-Z]{3}-[0-9]{4}\");`"
+      - "`return code.matches(Regex(\"[A-Z]{3}-[0-9]{4}\"))`"
     require:
       - pattern: '\.matches\s*\('
         message: "Check the form with `matches` and a regular expression."
     forbid:
-      - pattern: '\bcharAt\s*\('
+      - pattern: '\.get\s*\(\s*\d+\s*\)|\[[0-9]+\]'
         message: "Let the regex check every character: one call to `matches` is enough."
     tests:
       - call: |
-          System.out.println(isBookingCode("KTX-0415"));
-          System.out.println(isBookingCode("ktx-0415"));
-          System.out.println(isBookingCode("KT-0415"));
-          System.out.println(isBookingCode("KTX-04155"));
+          fun main() {
+              println(isBookingCode("KTX-0415"))
+              println(isBookingCode("ktx-0415"))
+              println(isBookingCode("KT-0415"))
+              println(isBookingCode("KTX-04155"))
+          }
       - call: |
-          System.out.println(isBookingCode("ABC-0000") + " " + isBookingCode("ZZZ-9999") + " " + isBookingCode("KTX0415") + " " + isBookingCode("KTXX-0415"));
-          System.out.println(isBookingCode("KTX-041") + " " + isBookingCode("K1X-0415") + " " + isBookingCode("") + " " + isBookingCode("KTX-04a5"));
+          fun main() {
+              println("${isBookingCode("ABC-0000")} ${isBookingCode("ZZZ-9999")} ${isBookingCode("KTX0415")} ${isBookingCode("KTXX-0415")}")
+              println("${isBookingCode("KTX-041")} ${isBookingCode("K1X-0415")} ${isBookingCode("")} ${isBookingCode("KTX-04a5")}")
+          }
         hidden: true
       - call: |
-          System.out.println(isBookingCode("KTX-0415 ") + " " + isBookingCode(" KTX-0415") + " " + isBookingCode("KTx-0415") + " " + isBookingCode("QRS-2026"));
+          fun main() {
+              println("${isBookingCode("KTX-0415 ")} ${isBookingCode(" KTX-0415")} ${isBookingCode("KTx-0415")} ${isBookingCode("QRS-2026")}")
+          }
         hidden: true
     more:
       - task: |
           What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  String pin = "[0-9]{4,6}";
-                  System.out.println("0815".matches(pin) + " " + "123".matches(pin));
-                  System.out.println("1234567".matches(pin) + " " + "12 34".matches(pin));
-                  String name = "[A-Z][a-z]*";
-                  System.out.println("Bo".matches(name) + " " + "B".matches(name) + " " + "bo".matches(name));
-                  System.out.println("Ann-Marie".matches(name + "(-" + name + ")?"));
-              }
+          fun main() {
+              val pin = Regex("[0-9]{4,6}")
+              println("${"0815".matches(pin)} ${"123".matches(pin)}")
+              println("${"1234567".matches(pin)} ${"12 34".matches(pin)}")
+              val name = Regex("[A-Z][a-z]*")
+              println("${"Bo".matches(name)} ${"B".matches(name)} ${"bo".matches(name)}")
+              println("Ann-Marie".matches(Regex("[A-Z][a-z]*(-[A-Z][a-z]*)?")))
           }
         hints:
           - "`[0-9]{4,6}` is four to six digits, and nothing else: seven digits are too many, and a space isn't a digit."
           - "`[A-Z][a-z]*` is one capital letter followed by any number of small letters, zero too. The last regex is `[A-Z][a-z]*(-[A-Z][a-z]*)?`: a name, and optionally a dash and a second name."
       - task: |
-          In the Netherlands, a postcode is four digits, the first of which isn't 0, then a space and two capital letters, like `1012 AB`. A web shop accepts them with or without the space. Write the method `isPostcode(String text)`, which returns whether a string is a postcode of that form, with one call to `matches`. The check runs:
+          In the Netherlands, a postcode is four digits, the first of which isn't 0, then a space and two capital letters, like `1012 AB`. A web shop accepts them with or without the space. Write the function `isPostcode(text: String)`, which returns whether a string is a postcode of that form, with one call to `matches`. The check runs:
 
           ```java fragment
-          System.out.println(isPostcode("1012 AB"));
-          System.out.println(isPostcode("1012AB"));
-          System.out.println(isPostcode("0123 AB"));
-          System.out.println(isPostcode("1012 ab"));
+          println(isPostcode("1012 AB"))
+          println(isPostcode("1012AB"))
+          println(isPostcode("0123 AB"))
+          println(isPostcode("1012 ab"))
           ```
 
           and expects:
@@ -993,30 +913,26 @@ steps:
           false
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(isPostcode("1012 AB"));
-                  System.out.println(isPostcode("1012AB"));
-                  System.out.println(isPostcode("0123 AB"));
-                  System.out.println(isPostcode("1012 ab"));
-              }
+          fun main() {
+              println(isPostcode("1012 AB"))
+              println(isPostcode("1012AB"))
+              println(isPostcode("0123 AB"))
+              println(isPostcode("1012 ab"))
+          }
 
-              public static boolean isPostcode(String text) {
-                  return false;
-              }
+          fun isPostcode(text: String): Boolean {
+              return false
           }
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(isPostcode("1012 AB"));
-                  System.out.println(isPostcode("1012AB"));
-                  System.out.println(isPostcode("0123 AB"));
-                  System.out.println(isPostcode("1012 ab"));
-              }
+          fun main() {
+              println(isPostcode("1012 AB"))
+              println(isPostcode("1012AB"))
+              println(isPostcode("0123 AB"))
+              println(isPostcode("1012 ab"))
+          }
 
-              public static boolean isPostcode(String text) {
-                  return text.matches("[1-9][0-9]{3} ?[A-Z]{2}");
-              }
+          fun isPostcode(text: String): Boolean {
+              return text.matches(Regex("[1-9][0-9]{3} ?[A-Z]{2}"))
           }
         hints:
           - "The first digit is a class of its own, `[1-9]`, and the three other digits are `[0-9]{3}`. The letters are `[A-Z]{2}`."
@@ -1028,30 +944,36 @@ steps:
             message: "Check the postcode with one call to `matches`, whose regex allows the space to be there or not."
         tests:
           - call: |
-              System.out.println(isPostcode("1012 AB"));
-              System.out.println(isPostcode("1012AB"));
-              System.out.println(isPostcode("0123 AB"));
-              System.out.println(isPostcode("1012 ab"));
+              fun main() {
+                  println(isPostcode("1012 AB"))
+                  println(isPostcode("1012AB"))
+                  println(isPostcode("0123 AB"))
+                  println(isPostcode("1012 ab"))
+              }
           - call: |
-              System.out.println(isPostcode("9999 ZZ") + " " + isPostcode("1000AA") + " " + isPostcode("1012  AB") + " " + isPostcode("101 AB"));
-              System.out.println(isPostcode("10123 AB") + " " + isPostcode("1012 ABC") + " " + isPostcode("1000 A") + " " + isPostcode(""));
+              fun main() {
+                  println("${isPostcode("9999 ZZ")} ${isPostcode("1000AA")} ${isPostcode("1012  AB")} ${isPostcode("101 AB")}")
+                  println("${isPostcode("10123 AB")} ${isPostcode("1012 ABC")} ${isPostcode("1000 A")} ${isPostcode("")}")
+              }
             hidden: true
           - call: |
-              System.out.println(isPostcode("5611 EM") + " " + isPostcode("5611-EM") + " " + isPostcode("56I1 EM") + " " + isPostcode(" 5611 EM"));
+              fun main() {
+                  println("${isPostcode("5611 EM")} ${isPostcode("5611-EM")} ${isPostcode("56I1 EM")} ${isPostcode(" 5611 EM")}")
+              }
             hidden: true
 
   - id: useful-techniques-enums
     slug: enums
     title: "Enums: a fixed set of values"
     text: |
-      Some values can only be one of a few: a traffic light is red, yellow or green, a cup of coffee is small, medium or large. Module 17's TrafficLight challenge kept its color in a String, `private String color;`, and compared it with `equals`. That works as long as every String is spelled exactly right, but nothing stops a typo:
+      Some values can only be one of a few: a traffic light is red, yellow or green, a cup of coffee is small, medium or large. Module 17's TrafficLight challenge kept its color in a String, `var color: String`, and compared it with `==`. That works as long as every String is spelled exactly right, but nothing stops a typo:
 
       ```java main
-      String light = "Green";
-      if (light.equals("green")) {
-          System.out.println("Go");
+      val light = "Green"
+      if (light == "green") {
+          println("Go")
       } else {
-          System.out.println("Stop");
+          println("Stop")
       }
       ```
 
@@ -1059,33 +981,31 @@ steps:
       Stop
       ```
 
-      The capital G makes it another String, and neither javac nor the program notices anything wrong. An **enum** (short for *enumerated type*) is a type that lists every value it can have:
+      The capital G makes it another String, and neither the compiler nor the program notices anything wrong. An **enum** (short for *enumerated type*) is a type that lists every value it can have:
 
       ```java fragment
-      public enum Light {
+      enum class Light {
           RED, YELLOW, GREEN
       }
       ```
 
-      - It's written like a class, with the word `enum` in place of `class`, in a file of its own, `Light.java`.
+      - It's written like a class, with the word `enum` in front of `class`, in a file of its own, `Light.kt`.
       - The values are called **constants**. They're separated by commas, and by custom written in capital letters.
       - A variable of type Light can hold one of these three, and nothing else (or `null`, like any object variable).
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Light light = Light.GREEN;
-              System.out.println(light);
-              if (light == Light.GREEN) {
-                  System.out.println("Go");
-              }
-              light = Light.RED;
-              System.out.println(light == Light.GREEN);
-          }
-      }
-      // ==== Light.java ====
-      public enum Light {
+      enum class Light {
           RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          var light = Light.GREEN
+          println(light)
+          if (light == Light.GREEN) {
+              println("Go")
+          }
+          light = Light.RED
+          println(light == Light.GREEN)
       }
       ```
 
@@ -1097,50 +1017,44 @@ steps:
 
       - A constant is written with the enum's name and a dot: `Light.GREEN`.
       - Printing a constant prints its name.
-      - Constants are compared with `==`. Each constant is one object, made once, the first time the program uses the enum, so there's never a second GREEN, and `==` is right here, unlike for Strings. (`equals` gives the same answers.)
+      - Constants are compared with `==`. Each constant is one object, made once, the first time the program uses the enum, so there's never a second GREEN, and `==` compares the constants themselves. For Strings, `==` asks about the characters (module 23); for enum constants, it asks whether it's the same object, which is what you want here.
 
-      A typo is now javac's problem, not the user's:
+      A typo is now the compiler's problem, not the user's:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              Light light = Light.GREN;
-              System.out.println(light);
-          }
-      }
-      // ==== Light.java ====
-      public enum Light {
+      enum class Light {
           RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          val light = Light.GREN
+          println(light)
       }
       ```
 
       ```javac
-      Main.java:3: error: cannot find symbol
-              Light light = Light.GREN;
-                                 ^
-        symbol:   variable GREN
-        location: class Light
+      Main.kt:5: error: unresolved reference: GREN
+          val light = Light.GREN
+                       ^
       1 error
       ```
 
-      ### values(), name() and ordinal()
+      ### values, name and ordinal
 
-      - `Light.values()` returns an array of all the constants, in the order they're written in the enum. A for-each loop goes through it.
-      - `name()` returns a constant's name as a String, such as `"RED"`.
-      - `ordinal()` returns a constant's position in the enum, counted from 0.
+      - `Light.values()` returns an array of all the constants, in the order they're written in the enum. A for loop goes through it.
+      - `name` holds a constant's name as a String, such as `"RED"`.
+      - `ordinal` holds a constant's position in the enum, counted from 0.
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              for (Light light : Light.values()) {
-                  System.out.println(light.ordinal() + ": " + light.name().toLowerCase());
-              }
-              System.out.println(Light.values().length + " lights");
-          }
-      }
-      // ==== Light.java ====
-      public enum Light {
+      enum class Light {
           RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          for (light in Light.values()) {
+              println("${light.ordinal}: ${light.name.lowercase()}")
+          }
+          println("${Light.values().size} lights")
       }
       ```
 
@@ -1153,22 +1067,20 @@ steps:
 
       ### An enum is a type
 
-      An enum can be the type of a variable, a parameter, a return value, an instance variable or a list's elements, like any class. A method can check which constant it got:
+      An enum can be the type of a variable, a parameter, a return value, a property or a list's elements, like any class. A function can check which constant it got:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(canCross(Light.GREEN));
-              System.out.println(canCross(Light.YELLOW));
-          }
-
-          public static boolean canCross(Light light) {
-              return light == Light.GREEN;
-          }
-      }
-      // ==== Light.java ====
-      public enum Light {
+      enum class Light {
           RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          println(canCross(Light.GREEN))
+          println(canCross(Light.YELLOW))
+      }
+
+      fun canCross(light: Light): Boolean {
+          return light == Light.GREEN
       }
       ```
 
@@ -1177,14 +1089,14 @@ steps:
       false
       ```
 
-      Java also has `Light.valueOf("RED")`, which gives the constant with that name. For a text that isn't a constant's name, it stops the program with an error, and part 11 covers handling errors like that.
+      Kotlin also has `Light.valueOf("RED")`, which gives the constant with that name. For a text that isn't a constant's name, it stops the program with an error, and part 11 covers handling errors like that.
 
-      **Your turn:** a traffic light in the US goes from green to yellow, from yellow to red, and from red back to green. That's the cycle of module 17's TrafficLight, this time with an enum in place of Strings. `Light.java` is ready. In `Main.java`, write the method `next(Light light)`, which returns the light that comes after the one it's given. Compare the constants with `==`. The check runs:
+      **Your turn:** a traffic light in the US goes from green to yellow, from yellow to red, and from red back to green. That's the cycle of module 17's TrafficLight, this time with an enum in place of Strings. `Light.kt` is ready. Write the function `next(light: Light)`, which returns the light that comes after the one it's given. Compare the constants with `==`. The check runs:
 
       ```java fragment
-      System.out.println(next(Light.GREEN));
-      System.out.println(next(Light.YELLOW));
-      System.out.println(next(Light.RED));
+      println(next(Light.GREEN))
+      println(next(Light.YELLOW))
+      println(next(Light.RED))
       ```
 
       and expects:
@@ -1195,47 +1107,43 @@ steps:
       GREEN
       ```
     seed:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(next(Light.GREEN));
-                System.out.println(next(Light.YELLOW));
-                System.out.println(next(Light.RED));
-            }
-
-            public static Light next(Light light) {
-                return light;
-            }
+      Main.kt: |
+        fun main() {
+            println(next(Light.GREEN))
+            println(next(Light.YELLOW))
+            println(next(Light.RED))
         }
-      Light.java: |
-        public enum Light {
+
+        fun next(light: Light): Light {
+            return light
+        }
+      Light.kt: |
+        enum class Light {
             RED, YELLOW, GREEN
         }
     solution:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(next(Light.GREEN));
-                System.out.println(next(Light.YELLOW));
-                System.out.println(next(Light.RED));
-            }
-
-            public static Light next(Light light) {
-                if (light == Light.GREEN) {
-                    return Light.YELLOW;
-                }
-                if (light == Light.YELLOW) {
-                    return Light.RED;
-                }
-                return Light.GREEN;
-            }
+      Main.kt: |
+        fun main() {
+            println(next(Light.GREEN))
+            println(next(Light.YELLOW))
+            println(next(Light.RED))
         }
-      Light.java: |
-        public enum Light {
+
+        fun next(light: Light): Light {
+            if (light == Light.GREEN) {
+                return Light.YELLOW
+            }
+            if (light == Light.YELLOW) {
+                return Light.RED
+            }
+            return Light.GREEN
+        }
+      Light.kt: |
+        enum class Light {
             RED, YELLOW, GREEN
         }
     hints:
-      - "Check which light the method got with `if (light == Light.GREEN)`, and return the one after it, such as `return Light.YELLOW;`."
+      - "Check which light the function got with `if (light == Light.GREEN)`, and return the one after it, such as `return Light.YELLOW`."
       - "Two checks are enough: green gives yellow, yellow gives red, and the only light left, red, gives green."
     require:
       - pattern: '=='
@@ -1247,39 +1155,41 @@ steps:
         message: "Use the enum's constants, like `Light.RED`, not Strings."
     tests:
       - call: |
-          System.out.println(next(Light.GREEN));
-          System.out.println(next(Light.YELLOW));
-          System.out.println(next(Light.RED));
-      - call: |
-          Light light = Light.RED;
-          for (int i = 0; i < 4; i++) {
-              light = next(light);
-              System.out.println(light);
+          fun main() {
+              println(next(Light.GREEN))
+              println(next(Light.YELLOW))
+              println(next(Light.RED))
           }
-          System.out.println(next(next(Light.GREEN)) == Light.RED);
+      - call: |
+          fun main() {
+              var light = Light.RED
+              repeat(4) {
+                  light = next(light)
+                  println(light)
+              }
+              println(next(next(Light.GREEN)) == Light.RED)
+          }
         hidden: true
     more:
       - task: |
           What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  Light[] lights = Light.values();
-                  Light last = lights[lights.length - 1];
-                  System.out.println(last + " " + last.ordinal());
-                  Light first = Light.RED;
-                  Light same = Light.RED;
-                  System.out.println(first == same);
-                  int letters = 0;
-                  for (Light light : lights) {
-                      letters += light.name().length();
-                  }
-                  System.out.println(letters);
-              }
-          }
-          // ==== Light.java ====
-          public enum Light {
+          enum class Light {
               RED, YELLOW, GREEN
+          }
+
+          fun main() {
+              val lights = Light.values()
+              val last = lights[lights.size - 1]
+              println("$last ${last.ordinal}")
+              val first = Light.RED
+              val same = Light.RED
+              println(first == same)
+              var letters = 0
+              for (light in lights) {
+                  letters += light.name.length
+              }
+              println(letters)
           }
         hints:
           - "`values()` gives the constants in the order the enum lists them, so the last one is GREEN, at position 2."
@@ -1287,8 +1197,8 @@ steps:
       - task: |
           On a parade ground, a marching band faces north, east, south or west, and at the command "right face", everyone makes a quarter turn clockwise. Write:
 
-          - in `Direction.java`, the enum `Direction`, with the constants `NORTH`, `EAST`, `SOUTH` and `WEST`, in that order (clockwise)
-          - in `Main.java`, the method `turnRight(Direction facing)`, which returns the direction after a quarter turn clockwise: north to east, east to south, south to west, and west back to north
+          - in `Direction.kt`, the enum `Direction`, with the constants `NORTH`, `EAST`, `SOUTH` and `WEST`, in that order (clockwise)
+          - in `Main.kt`, the function `turnRight(facing: Direction)`, which returns the direction after a quarter turn clockwise: north to east, east to south, south to west, and west back to north
 
           `main` is a test drive, and it prints:
 
@@ -1300,107 +1210,78 @@ steps:
           NORTH
           ```
         seed:
-          Direction.java: |
-            public enum Direction {
+          Direction.kt: |
+            enum class Direction {
 
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Direction facing = Direction.NORTH;
-                    for (int i = 0; i < 5; i++) {
-                        System.out.println(facing);
-                        facing = turnRight(facing);
-                    }
+          Main.kt: |
+            fun main() {
+                var facing = Direction.NORTH
+                repeat(5) {
+                    println(facing)
+                    facing = turnRight(facing)
                 }
-
-                // Write the method turnRight here.
             }
+
+            // Write the function turnRight here.
         solution:
-          Direction.java: |
-            public enum Direction {
+          Direction.kt: |
+            enum class Direction {
                 NORTH, EAST, SOUTH, WEST
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Direction facing = Direction.NORTH;
-                    for (int i = 0; i < 5; i++) {
-                        System.out.println(facing);
-                        facing = turnRight(facing);
-                    }
-                }
-
-                public static Direction turnRight(Direction facing) {
-                    Direction[] all = Direction.values();
-                    return all[(facing.ordinal() + 1) % all.length];
+          Main.kt: |
+            fun main() {
+                var facing = Direction.NORTH
+                repeat(5) {
+                    println(facing)
+                    facing = turnRight(facing)
                 }
             }
+
+            fun turnRight(facing: Direction): Direction {
+                val all = Direction.values()
+                return all[(facing.ordinal + 1) % all.size]
+            }
         hints:
-          - "The enum is one line inside its braces: the four constants, separated by commas. The method's header is `public static Direction turnRight(Direction facing)`."
-          - "Since the constants are in clockwise order, the next direction is the next constant: `Direction.values()[facing.ordinal() + 1]`, except that after WEST comes NORTH again. `% 4` (or `% values().length`) takes care of that. Three `if`s with `==` work too."
+          - "The enum is one line inside its braces: the four constants, separated by commas. The function's header is `fun turnRight(facing: Direction): Direction`."
+          - "Since the constants are in clockwise order, the next direction is the next constant: `Direction.values()[facing.ordinal + 1]`, except that after WEST comes NORTH again. `% 4` (or `% values().size`) takes care of that. Three `if`s with `==` work too."
         require:
-          - pattern: '\benum\s+Direction\b'
-            message: "Write `Direction` as an enum: `public enum Direction { ... }`."
-          - pattern: '\bpublic\s+static\s+Direction\s+turnRight\s*\(\s*Direction\s+\w+\s*\)'
-            message: "Write the method as `public static Direction turnRight(Direction facing)`."
+          - pattern: '\benum\s+class\s+Direction\b'
+            message: "Write `Direction` as an enum: `enum class Direction { ... }`."
+          - pattern: '\bfun\s+turnRight\s*\(\s*\w+\s*:\s*Direction\s*\)\s*:\s*Direction'
+            message: "Write the function as `fun turnRight(facing: Direction): Direction`."
         tests:
           - name: The test drive
           - call: |
-              System.out.println(turnRight(Direction.WEST) + " " + turnRight(Direction.SOUTH));
-              Direction d = Direction.EAST;
-              d = turnRight(turnRight(d));
-              System.out.println(d + " " + (d == Direction.WEST) + " " + Direction.values().length);
+              fun main() {
+                  println("${turnRight(Direction.WEST)} ${turnRight(Direction.SOUTH)}")
+                  var d = Direction.EAST
+                  d = turnRight(turnRight(d))
+                  println("$d ${d == Direction.WEST} ${Direction.values().size}")
+              }
             hidden: true
 
   - id: useful-techniques-enum-fields
     slug: enum-fields
-    title: Enums with fields, a constructor and methods
+    title: Enums with properties, a constructor and functions
     text: |
-      An enum is a class, one whose objects are all made in advance: its constants. So it can have what a class has: instance variables, a constructor and methods.
+      An enum is a class, one whose objects are all made in advance: its constants. So it can have what a class has: properties, a constructor and functions.
 
       Module 21's CoffeeOrder kept its size in a String, `"medium"` unless the order said otherwise, and its constructor turned any size other than small, medium or large into a medium. As an enum, those three sizes are the only ones there are, and each one can carry its own volume and price:
 
       ```java run
-      import java.util.ArrayList;
+      enum class CupSize(val milliliters: Int, val price: Int)
 
-      public class Main {
-          public static void main(String[] args) {
-              CupSize size = CupSize.MEDIUM;
-              System.out.println(size + ": " + size.getMilliliters() + " ml, " + size.getPrice() + " dollars");
+      fun main() {
+          val size = CupSize.MEDIUM
+          println("$size: ${size.milliliters} ml, ${size.price} dollars")
 
-              ArrayList<CupSize> order = new ArrayList<>();
-              order.add(CupSize.LARGE);
-              order.add(CupSize.SMALL);
-              order.add(CupSize.LARGE);
-              int total = 0;
-              for (CupSize cup : order) {
-                  total += cup.getPrice();
-              }
-              System.out.println(order + " cost " + total + " dollars");
+          val order = mutableListOf(CupSize.LARGE, CupSize.SMALL, CupSize.LARGE)
+          var total = 0
+          for (cup in order) {
+              total += cup.price
           }
-      }
-      // ==== CupSize.java ====
-      public enum CupSize {
-          SMALL(250, 3),
-          MEDIUM(350, 4),
-          LARGE(450, 5);
-
-          private int milliliters;
-          private int price;
-
-          private CupSize(int milliliters, int price) {
-              this.milliliters = milliliters;
-              this.price = price;
-          }
-
-          public int getMilliliters() {
-              return this.milliliters;
-          }
-
-          public int getPrice() {
-              return this.price;
-          }
+          println("$order cost $total dollars")
       }
       ```
 
@@ -1410,51 +1291,41 @@ steps:
       ```
 
       - The constants come first, and each one gives the constructor its values in parentheses: `SMALL(250, 3)` makes the constant SMALL with the constructor call `CupSize(250, 3)`.
-      - A semicolon ends the list of constants. After it, the enum goes on like a class: instance variables, the constructor, methods.
-      - The constructor is `private`: only the constants use it. The first time the program uses the enum, all three constants are made together, in the order they're written, and never again. An enum's constructor can't be public, and `new CupSize(300, 4)` doesn't compile (javac says `enum classes may not be instantiated`). The three constants are all the CupSizes there will ever be.
-      - A method is called on a constant, or on a variable that holds one: `CupSize.LARGE.getPrice()`, `size.getMilliliters()`.
-      - The instance variables have getters and no setters, which is usual for an enum: a constant is shared by the whole program, so changing LARGE's price would change it everywhere at once.
+      - The constructor's parameters can be `val` properties, as in any Kotlin class, and then each constant carries its own values.
+      - A semicolon ends the list of constants when more follows. With the properties written in the header, nothing else follows here.
+      - The constructor is private, and you don't write the word: an enum's constructor can only be used by its own constants. The first time the program uses the enum, all three constants are made together, in the order they're written, and never again. `CupSize(300, 4)` doesn't compile, and the three constants are all the CupSizes there will ever be.
+      - A function is called on a constant, or on a variable that holds one: `CupSize.LARGE.price`, `size.milliliters`.
+      - The properties have no setters, which is usual for an enum: a constant is shared by the whole program, so changing LARGE's price would change it everywhere at once. (Making a property `var` would allow it, so keep them `val`.)
 
-      ### Methods that do more
+      ### Functions that do more
 
-      An enum's methods can do anything a class's methods can. They can use the instance variables, `name()` and `ordinal()`, and `toString` can be overridden:
+      An enum's functions can do anything a class's functions can. They can use the properties, `name` and `ordinal`, and `toString` can be overridden:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              for (CupSize size : CupSize.values()) {
-                  System.out.println(size + ": two cost " + size.priceFor(2) + " dollars");
-              }
-              System.out.println(CupSize.SMALL.holds(300) + " " + CupSize.LARGE.holds(300));
-              System.out.println(CupSize.LARGE.name());
-          }
-      }
-      // ==== CupSize.java ====
-      public enum CupSize {
+      enum class CupSize(val milliliters: Int, val price: Int) {
           SMALL(250, 3),
           MEDIUM(350, 4),
           LARGE(450, 5);
 
-          private int milliliters;
-          private int price;
-
-          private CupSize(int milliliters, int price) {
-              this.milliliters = milliliters;
-              this.price = price;
+          fun priceFor(cups: Int): Int {
+              return cups * price
           }
 
-          public int priceFor(int cups) {
-              return cups * this.price;
+          fun holds(milliliters: Int): Boolean {
+              return milliliters <= this.milliliters
           }
 
-          public boolean holds(int milliliters) {
-              return milliliters <= this.milliliters;
+          override fun toString(): String {
+              return "${name.lowercase()} ($milliliters ml)"
           }
+      }
 
-          @Override
-          public String toString() {
-              return this.name().toLowerCase() + " (" + this.milliliters + " ml)";
+      fun main() {
+          for (size in CupSize.values()) {
+              println("$size: two cost ${size.priceFor(2)} dollars")
           }
+          println("${CupSize.SMALL.holds(300)} ${CupSize.LARGE.holds(300)}")
+          println(CupSize.LARGE.name)
       }
       ```
 
@@ -1467,26 +1338,25 @@ steps:
       ```
 
       - With its own `toString`, a constant prints as `small (250 ml)` instead of `SMALL`.
-      - `name()` still returns the constant's name as it's written in the enum, and the new `toString` uses it.
+      - `name` still holds the constant's name as it's written in the enum, and the new `toString` uses it.
 
       ### The order of the constants
 
-      Every enum has a natural order, as in module 38: the order in which its constants are written. Enums implement `Comparable`, so `Collections.sort` puts a list of CupSizes from SMALL to LARGE, and `size.compareTo(CupSize.MEDIUM) > 0` asks whether a size comes after MEDIUM. Write the constants in the order that makes sense, such as smallest first.
+      Every enum has a natural order, as in module 38: the order in which its constants are written. Enums implement `Comparable`, so a list's `sort()` puts a list of CupSizes from SMALL to LARGE, and `size.compareTo(CupSize.MEDIUM) > 0` asks whether a size comes after MEDIUM. Write the constants in the order that makes sense, such as smallest first.
 
-      **Your turn:** here are the planets, in order from the sun. `Planet.java` lists the eight constants, each with its diameter at the equator in kilometers, but it doesn't compile yet: the enum has no constructor for those values. Add:
+      **Your turn:** here are the planets, in order from the sun. `Planet.kt` lists the eight constants, each with its diameter at the equator in kilometers, but it doesn't compile yet: the enum has no constructor for those values. Add:
 
-      - a private instance variable for the diameter, and a private constructor that sets it
-      - `getDiameter()`, which returns the diameter
+      - a constructor parameter `val diameter: Int`, which the constants set
       - `positionFromSun()`, which returns 1 for Mercury, 2 for Venus, and so on (the constants are in that order)
 
       The check runs:
 
       ```java fragment
-      System.out.println(Planet.EARTH.getDiameter());
-      System.out.println(Planet.MARS.positionFromSun());
-      for (Planet planet : Planet.values()) {
-          if (planet.getDiameter() > 100000) {
-              System.out.println(planet);
+      println(Planet.EARTH.diameter)
+      println(Planet.MARS.positionFromSun())
+      for (planet in Planet.values()) {
+          if (planet.diameter > 100000) {
+              println(planet)
           }
       }
       ```
@@ -1500,8 +1370,8 @@ steps:
       SATURN
       ```
     seed:
-      Planet.java: |
-        public enum Planet {
+      Planet.kt: |
+        enum class Planet {
             MERCURY(4879),
             VENUS(12104),
             EARTH(12756),
@@ -1511,23 +1381,21 @@ steps:
             URANUS(51118),
             NEPTUNE(49528);
 
-            // Add the instance variable, the constructor and the methods here.
+            // Add the constructor parameter here.
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(Planet.EARTH.getDiameter());
-                System.out.println(Planet.MARS.positionFromSun());
-                for (Planet planet : Planet.values()) {
-                    if (planet.getDiameter() > 100000) {
-                        System.out.println(planet);
-                    }
+      Main.kt: |
+        fun main() {
+            println(Planet.EARTH.diameter)
+            println(Planet.MARS.positionFromSun())
+            for (planet in Planet.values()) {
+                if (planet.diameter > 100000) {
+                    println(planet)
                 }
             }
         }
     solution:
-      Planet.java: |
-        public enum Planet {
+      Planet.kt: |
+        enum class Planet(val diameter: Int) {
             MERCURY(4879),
             VENUS(12104),
             EARTH(12756),
@@ -1537,122 +1405,94 @@ steps:
             URANUS(51118),
             NEPTUNE(49528);
 
-            private int diameter;
-
-            private Planet(int diameter) {
-                this.diameter = diameter;
-            }
-
-            public int getDiameter() {
-                return this.diameter;
-            }
-
-            public int positionFromSun() {
-                return this.ordinal() + 1;
+            fun positionFromSun(): Int {
+                return ordinal + 1
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(Planet.EARTH.getDiameter());
-                System.out.println(Planet.MARS.positionFromSun());
-                for (Planet planet : Planet.values()) {
-                    if (planet.getDiameter() > 100000) {
-                        System.out.println(planet);
-                    }
+      Main.kt: |
+        fun main() {
+            println(Planet.EARTH.diameter)
+            println(Planet.MARS.positionFromSun())
+            for (planet in Planet.values()) {
+                if (planet.diameter > 100000) {
+                    println(planet)
                 }
             }
         }
     hints:
-      - "Like CupSize: `private int diameter;`, then `private Planet(int diameter) { this.diameter = diameter; }`, and a getter."
-      - "`ordinal()` counts from 0 in the order of the constants, and Mercury comes first, so `positionFromSun()` returns `this.ordinal() + 1`."
+      - "Like CupSize: the constructor parameter goes in the header, `Planet(val diameter: Int)`, so each constant's number in parentheses lands in its `diameter` property."
+      - "`ordinal` counts from 0 in the order of the constants, and Mercury comes first, so `positionFromSun()` returns `ordinal + 1`."
     require:
-      - pattern: '\bPlanet\s*\(\s*int\s+\w+\s*\)'
-        message: "Give Planet a constructor, `private Planet(int diameter)`, which the constants call with their values."
-      - pattern: '\bpublic\s+int\s+positionFromSun\s*\(\s*\)'
-        message: "Write the method `public int positionFromSun()`."
+      - pattern: '\bPlanet\s*\(\s*val\s+diameter\s*:\s*Int\s*\)'
+        message: "Give Planet a constructor parameter, `val diameter: Int`, which the constants call with their values."
+      - pattern: '\bfun\s+positionFromSun\s*\(\s*\)\s*:\s*Int'
+        message: "Write the function `fun positionFromSun(): Int`."
     tests:
       - call: |
-          System.out.println(Planet.EARTH.getDiameter());
-          System.out.println(Planet.MARS.positionFromSun());
-          for (Planet planet : Planet.values()) {
-              if (planet.getDiameter() > 100000) {
-                  System.out.println(planet);
+          fun main() {
+              println(Planet.EARTH.diameter)
+              println(Planet.MARS.positionFromSun())
+              for (planet in Planet.values()) {
+                  if (planet.diameter > 100000) {
+                      println(planet)
+                  }
               }
           }
       - call: |
-          System.out.println(Planet.NEPTUNE.positionFromSun() + " " + Planet.MERCURY.positionFromSun());
-          int bigger = 0;
-          for (Planet planet : Planet.values()) {
-              if (planet.getDiameter() > Planet.EARTH.getDiameter()) {
-                  bigger++;
+          fun main() {
+              println("${Planet.NEPTUNE.positionFromSun()} ${Planet.MERCURY.positionFromSun()}")
+              var bigger = 0
+              for (planet in Planet.values()) {
+                  if (planet.diameter > Planet.EARTH.diameter) {
+                      bigger++
+                  }
               }
+              println("$bigger ${Planet.VENUS.diameter} ${Planet.URANUS.positionFromSun()}")
           }
-          System.out.println(bigger + " " + Planet.VENUS.getDiameter() + " " + Planet.URANUS.positionFromSun());
         hidden: true
     more:
       - task: |
-          The café's cup sizes, with a method that gives the next size up. What does this program print?
+          The café's cup sizes, with a function that gives the next size up. What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Collections;
-
-          public class Main {
-              public static void main(String[] args) {
-                  CupSize cup = CupSize.SMALL;
-                  cup = cup.larger();
-                  System.out.println(cup + " " + cup.getPrice());
-                  cup = cup.larger().larger();
-                  System.out.println(cup.name() + " " + (cup == CupSize.LARGE));
-
-                  ArrayList<CupSize> sizes = new ArrayList<>();
-                  sizes.add(CupSize.LARGE);
-                  sizes.add(CupSize.SMALL);
-                  sizes.add(CupSize.MEDIUM);
-                  Collections.sort(sizes);
-                  System.out.println(sizes);
-              }
-          }
-          // ==== CupSize.java ====
-          public enum CupSize {
+          enum class CupSize(val milliliters: Int, val price: Int) {
               SMALL(250, 3),
               MEDIUM(350, 4),
               LARGE(450, 5);
 
-              private int milliliters;
-              private int price;
-
-              private CupSize(int milliliters, int price) {
-                  this.milliliters = milliliters;
-                  this.price = price;
-              }
-
-              public int getPrice() {
-                  return this.price;
-              }
-
-              public CupSize larger() {
-                  CupSize[] sizes = CupSize.values();
-                  if (this.ordinal() + 1 < sizes.length) {
-                      return sizes[this.ordinal() + 1];
+              fun larger(): CupSize {
+                  val sizes = CupSize.values()
+                  if (ordinal + 1 < sizes.size) {
+                      return sizes[ordinal + 1]
                   }
-                  return this;
+                  return this
               }
+          }
+
+          fun main() {
+              var cup = CupSize.SMALL
+              cup = cup.larger()
+              println("$cup ${cup.price}")
+              cup = cup.larger().larger()
+              println("${cup.name} ${cup == CupSize.LARGE}")
+
+              val sizes = mutableListOf(CupSize.LARGE, CupSize.SMALL, CupSize.MEDIUM)
+              sizes.sort()
+              println(sizes)
           }
         hints:
           - "`larger()` returns the constant after this one, or this one when there's none after it. SMALL's next is MEDIUM, which costs 4."
-          - "From MEDIUM, two calls give LARGE and then LARGE again, since there's nothing larger. `Collections.sort` uses the natural order, the order in which the constants are written."
+          - "From MEDIUM, two calls give LARGE and then LARGE again, since there's nothing larger. `sort()` uses the natural order, the order in which the constants are written."
       - task: |
           A cash register gives change in four kinds of US bills: ones, fives, tens and twenties. Write:
 
-          - in `Bill.java`, the enum `Bill`, with the constants `ONE`, `FIVE`, `TEN` and `TWENTY`, in that order, each with its value in dollars, and the method `getDollars()`
-          - in `Main.java`, the method `change(int dollars)`, which returns an `ArrayList<Bill>` that makes up the amount with as few bills as possible: as many twenties as fit, then as many tens as fit in what's left, then fives, then ones
+          - in `Bill.kt`, the enum `Bill`, with the constants `ONE`, `FIVE`, `TEN` and `TWENTY`, in that order, each with its value in dollars
+          - in `Main.kt`, the function `change(dollars: Int)`, which returns a `MutableList<Bill>` that makes up the amount with as few bills as possible: as many twenties as fit, then as many tens as fit in what's left, then fives, then ones
 
           Go through `Bill.values()` backwards with an index loop, as in step 1, so the largest bill comes first. The check runs:
 
           ```java fragment
-          System.out.println(change(68));
-          System.out.println(change(30));
+          println(change(68))
+          println(change(30))
           ```
 
           and expects:
@@ -1662,144 +1502,115 @@ steps:
           [TWENTY, TEN]
           ```
         seed:
-          Bill.java: |
-            public enum Bill {
+          Bill.kt: |
+            enum class Bill {
 
             }
-          Main.java: |
-            import java.util.ArrayList;
-
-            public class Main {
-                public static void main(String[] args) {
-                    System.out.println(change(68));
-                    System.out.println(change(30));
-                }
-
-                // Write the method change here.
+          Main.kt: |
+            fun main() {
+                println(change(68))
+                println(change(30))
             }
+
+            // Write the function change here.
         solution:
-          Bill.java: |
-            public enum Bill {
+          Bill.kt: |
+            enum class Bill(val dollars: Int) {
                 ONE(1),
                 FIVE(5),
                 TEN(10),
-                TWENTY(20);
-
-                private int dollars;
-
-                private Bill(int dollars) {
-                    this.dollars = dollars;
-                }
-
-                public int getDollars() {
-                    return this.dollars;
-                }
+                TWENTY(20)
             }
-          Main.java: |
-            import java.util.ArrayList;
+          Main.kt: |
+            fun main() {
+                println(change(68))
+                println(change(30))
+            }
 
-            public class Main {
-                public static void main(String[] args) {
-                    System.out.println(change(68));
-                    System.out.println(change(30));
-                }
-
-                public static ArrayList<Bill> change(int dollars) {
-                    ArrayList<Bill> bills = new ArrayList<>();
-                    Bill[] kinds = Bill.values();
-                    for (int i = kinds.length - 1; i >= 0; i--) {
-                        while (dollars >= kinds[i].getDollars()) {
-                            bills.add(kinds[i]);
-                            dollars -= kinds[i].getDollars();
-                        }
+            fun change(dollars: Int): MutableList<Bill> {
+                val bills = mutableListOf<Bill>()
+                val kinds = Bill.values()
+                for (i in kinds.size - 1 downTo 0) {
+                    while (dollars >= kinds[i].dollars) {
+                        bills.add(kinds[i])
+                        dollars -= kinds[i].dollars
                     }
-                    return bills;
                 }
+                return bills
             }
         hints:
-          - "The enum is like CupSize with one value: `ONE(1), FIVE(5), TEN(10), TWENTY(20);`, a private `int dollars`, a private constructor and `getDollars()`."
-          - "In `change`, take `Bill[] kinds = Bill.values();` and loop `for (int i = kinds.length - 1; i >= 0; i--)`. Inside it, a `while` loop adds `kinds[i]` to the list and takes its dollars off the amount, as long as the bill still fits."
+          - "The enum is like CupSize with one value: `ONE(1), FIVE(5), TEN(10), TWENTY(20);`, with `val dollars: Int` in the constructor."
+          - "In `change`, take `val kinds = Bill.values()` and loop `for (i in kinds.size - 1 downTo 0)`. Inside it, a `while` loop adds `kinds[i]` to the list and takes its dollars off the amount, as long as the bill still fits."
         require:
-          - pattern: '\benum\s+Bill\b'
-            message: "Write `Bill` as an enum: `public enum Bill { ... }`."
-          - pattern: '\bBill\s*\(\s*int\s+\w+\s*\)'
-            message: "Give Bill a constructor, `private Bill(int dollars)`, which the constants call with their values."
+          - pattern: '\benum\s+class\s+Bill\b'
+            message: "Write `Bill` as an enum: `enum class Bill { ... }`."
+          - pattern: '\bBill\s*\(\s*val\s+\w+\s*:\s*Int\s*\)'
+            message: "Give Bill a constructor parameter, `val dollars: Int`, which the constants call with their values."
           - pattern: '\.values\s*\(\s*\)'
             message: "Go through the bills with `Bill.values()`, largest first."
         tests:
           - call: |
-              System.out.println(change(68));
-              System.out.println(change(30));
+              fun main() {
+                  println(change(68))
+                  println(change(30))
+              }
           - call: |
-              System.out.println(change(0));
-              System.out.println(change(4));
-              System.out.println(change(99).size() + " " + change(50));
-              System.out.println(Bill.TEN.getDollars() + " " + Bill.TWENTY.getDollars() + " " + Bill.values().length);
+              fun main() {
+                  println(change(0))
+                  println(change(4))
+                  println("${change(99).size} ${change(50)}")
+                  println("${Bill.TEN.dollars} ${Bill.TWENTY.dollars} ${Bill.values().size}")
+              }
             hidden: true
           - call: |
-              ArrayList<Bill> bills = change(41);
-              int total = 0;
-              for (Bill bill : bills) {
-                  total += bill.getDollars();
+              fun main() {
+                  val bills = change(41)
+                  var total = 0
+                  for (bill in bills) {
+                      total += bill.dollars
+                  }
+                  println("$bills $total")
+                  println("${change(15)} ${change(125).size}")
               }
-              System.out.println(bills + " " + total);
-              System.out.println(change(15) + " " + change(125).size());
             hidden: true
 
   - id: useful-techniques-iterators
     slug: iterators
     title: "Iterators: removing while going through"
     text: |
-      Module 14 showed that removing from a list inside a for-each loop stops the program. Here it is once more, with a to-do list that should lose its finished tasks:
+      Module 14 showed that removing from a list inside a loop over the values stops the program. Here it is once more, with a to-do list that should lose its finished tasks:
 
       ```java run crash
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> tasks = new ArrayList<>();
-              tasks.add("buy stamps");
-              tasks.add("DONE call the dentist");
-              tasks.add("water the plants");
-              tasks.add("DONE pay the rent");
-              for (String task : tasks) {
-                  if (task.startsWith("DONE")) {
-                      tasks.remove(task);
-                  }
+      fun main() {
+          val tasks = mutableListOf("buy stamps", "DONE call the dentist", "water the plants", "DONE pay the rent")
+          for (task in tasks) {
+              if (task.startsWith("DONE")) {
+                  tasks.remove(task)
               }
-              System.out.println(tasks);
           }
+          println(tasks)
       }
       ```
 
       ```crash
       Exception in thread "main" java.util.ConcurrentModificationException
-      	at Main.main(Main.java:10)
+      	at MainKt.main(Main.kt:4)
       ```
 
-      Module 14's fix was an index loop that goes backwards. That works for a list, which has indexes. An **iterator** is Java's general tool for going through a collection one element at a time, and it can remove the element it's on:
+      Module 14's fix was an index loop that goes backwards. That works for a list, which has indexes. An **iterator** is the general tool for going through a collection one element at a time, and it can remove the element it's on:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Iterator;
+      fun main() {
+          val tasks = mutableListOf("buy stamps", "DONE call the dentist", "water the plants", "DONE pay the rent")
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> tasks = new ArrayList<>();
-              tasks.add("buy stamps");
-              tasks.add("DONE call the dentist");
-              tasks.add("water the plants");
-              tasks.add("DONE pay the rent");
-
-              Iterator<String> iterator = tasks.iterator();
-              while (iterator.hasNext()) {
-                  String task = iterator.next();
-                  if (task.startsWith("DONE")) {
-                      iterator.remove();
-                  }
+          val iterator = tasks.iterator()
+          while (iterator.hasNext()) {
+              val task = iterator.next()
+              if (task.startsWith("DONE")) {
+                  iterator.remove()
               }
-              System.out.println(tasks);
           }
+          println(tasks)
       }
       ```
 
@@ -1807,7 +1618,7 @@ steps:
       [buy stamps, water the plants]
       ```
 
-      - `tasks.iterator()` returns an `Iterator<String>`, which starts in front of the first element. Iterator is in `java.util`, so it needs `import java.util.Iterator;`.
+      - `tasks.iterator()` returns an iterator over the list's Strings, which starts in front of the first element. Its type is `MutableIterator<String>`.
       - `hasNext()` returns `true` while there are elements left.
       - `next()` moves on to the next element and returns it.
       - `remove()` removes the element that `next()` returned last, from the list itself. The iterator knows about the removal, so it carries on correctly with the next element.
@@ -1818,35 +1629,25 @@ steps:
       - Call `remove()` at most once after each `next()`. Before the first `next()`, or twice in a row, it stops the program with an IllegalStateException.
       - Don't change the collection in any other way while the iterator goes through it: only through the iterator's own `remove()`.
 
-      ### Why a for-each loop can't remove
+      ### Why a loop over the values can't remove
 
-      A for-each loop uses an iterator too, one that you don't see. `tasks.remove(task)` removes behind that iterator's back: the list changes, but the loop's iterator isn't told. When the loop asks it for the next element, the iterator notices that the list has changed and stops the program with a ConcurrentModificationException ("concurrent" means at the same time: the list changed while it was being gone through). With the iterator in a variable of your own, you remove through it, and it keeps track.
+      A for loop over the values uses an iterator too, one that you don't see. `tasks.remove(task)` removes behind that iterator's back: the list changes, but the loop's iterator isn't told. When the loop asks it for the next element, the iterator notices that the list has changed and stops the program with a ConcurrentModificationException ("concurrent" means at the same time: the list changed while it was being gone through). With the iterator in a variable of your own, you remove through it, and it keeps track.
 
       ### Collections without indexes
 
-      Every collection has `iterator()`: lists, sets, and a map's `keySet()` and `values()`. A set has no indexes, so module 14's backwards loop can't go through one, but an iterator can:
+      Every mutable collection has `iterator()`: lists, sets, and a map's keys and values. A set has no indexes, so module 14's backwards loop can't go through one, but an iterator can:
 
       ```java run
-      import java.util.HashSet;
-      import java.util.Iterator;
-      import java.util.Set;
+      fun main() {
+          val coupons = mutableSetOf("SPRING-10", "WINTER-15", "SPRING-20", "SUMMER-5")
 
-      public class Main {
-          public static void main(String[] args) {
-              Set<String> coupons = new HashSet<>();
-              coupons.add("SPRING-10");
-              coupons.add("WINTER-15");
-              coupons.add("SPRING-20");
-              coupons.add("SUMMER-5");
-
-              Iterator<String> iterator = coupons.iterator();
-              while (iterator.hasNext()) {
-                  if (iterator.next().startsWith("SPRING")) {
-                      iterator.remove();
-                  }
+          val iterator = coupons.iterator()
+          while (iterator.hasNext()) {
+              if (iterator.next().startsWith("SPRING")) {
+                  iterator.remove()
               }
-              System.out.println(coupons.size() + " " + coupons.contains("SPRING-10") + " " + coupons.contains("SUMMER-5"));
           }
+          println("${coupons.size} ${"SPRING-10" in coupons} ${"SUMMER-5" in coupons}")
       }
       ```
 
@@ -1856,7 +1657,7 @@ steps:
 
       Here `next()` is called right in the `if`'s condition. That's fine: it's still called once in each round.
 
-      Lists and sets also have `removeIf`, which takes a lambda, like module 37's `filter`: `tasks.removeIf(task -> task.startsWith("DONE"));` removes every finished task in one line. An iterator is the tool when the loop does more than remove, for example counts what it removes, adds up the removed values, or stops at the first match.
+      Mutable lists and sets also have `removeAll`, which takes a lambda, like module 37's `filter`: `tasks.removeAll { it.startsWith("DONE") }` removes every finished task in one line. An iterator is the tool when the loop does more than remove, for example counts what it removes, adds up the removed values, or stops at the first match.
 
       **Your turn:** a playlist should lose its short tracks, the ones under 60 seconds. Fill in the blanks: get an iterator from the list, go on while it has elements, take the next one, and remove it when it's short. The program prints:
 
@@ -1864,75 +1665,55 @@ steps:
       [214, 187, 302]
       ```
     fill: |
-      import java.util.ArrayList;
-      import java.util.Iterator;
+      fun main() {
+          val tracks = mutableListOf(214, 45, 187, 30, 302)
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> tracks = new ArrayList<>();
-              tracks.add(214);
-              tracks.add(45);
-              tracks.add(187);
-              tracks.add(30);
-              tracks.add(302);
-
-              Iterator<Integer> iterator = tracks.[[iterator]]();
-              while (iterator.[[hasNext]]()) {
-                  int seconds = iterator.[[next]]();
-                  if (seconds < 60) {
-                      iterator.[[remove]]();
-                  }
+          val iterator = tracks.[[iterator]]()
+          while (iterator.[[hasNext]]()) {
+              val seconds = iterator.[[next]]()
+              if (seconds < 60) {
+                  iterator.[[remove]]()
               }
-              System.out.println(tracks);
           }
+          println(tracks)
       }
     hints:
-      - "The four blanks are, in order: the list's method that gives an iterator, and the iterator's methods that ask whether there's more, take the next element, and remove it."
+      - "The four blanks are, in order: the list's function that gives an iterator, and the iterator's functions that ask whether there's more, take the next element, and remove it."
       - "`tracks.iterator()`, `iterator.hasNext()`, `iterator.next()` and `iterator.remove()`."
     more:
       - task: |
           What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Iterator;
+          fun main() {
+              val queue = mutableListOf("Ada", "Ben", "Cy", "Dee", "Eve")
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> queue = new ArrayList<>();
-                  queue.add("Ada");
-                  queue.add("Ben");
-                  queue.add("Cy");
-                  queue.add("Dee");
-                  queue.add("Eve");
-
-                  Iterator<String> iterator = queue.iterator();
-                  int round = 0;
-                  while (iterator.hasNext()) {
-                      iterator.next();
-                      round++;
-                      if (round % 2 == 0) {
-                          iterator.remove();
-                      }
+              val iterator = queue.iterator()
+              var round = 0
+              while (iterator.hasNext()) {
+                  iterator.next()
+                  round++
+                  if (round % 2 == 0) {
+                      iterator.remove()
                   }
-                  System.out.println(queue + " " + round);
-
-                  Iterator<String> again = queue.iterator();
-                  again.next();
-                  again.next();
-                  again.remove();
-                  System.out.println(queue);
               }
+              println("$queue $round")
+
+              val again = queue.iterator()
+              again.next()
+              again.next()
+              again.remove()
+              println(queue)
           }
         hints:
           - "The first loop goes through all five names, so `round` ends at 5. In rounds 2 and 4, `remove()` removes the name that `next()` returned in that round: Ben and Dee."
           - "The second iterator starts from the front of what's left, Ada, Cy and Eve. After two calls to `next()`, the last one returned is Cy, and that's the one `remove()` removes."
       - task: |
-          A shopping app keeps its coupons in a wallet. `Coupon.java` is ready: a coupon has a code, a discount in percent, and the last day of the month on which it's valid. In `Wallet.java`, write the two missing methods, each with an iterator:
+          A shopping app keeps its coupons in a wallet. `Coupon.kt` is ready: a coupon has a code, a discount in percent, and the last day of the month on which it's valid. In `Wallet.kt`, write the two missing functions, each with an iterator:
 
-          - `removeExpired(int today)`, which removes every coupon whose last day is before `today` (a coupon is still valid on its last day)
-          - `use(String code)`, which removes the first coupon with that code (a wallet can hold two with the same code, and capitals count) and returns its discount, or returns 0 if the wallet has no such coupon
+          - `removeExpired(today: Int)`, which removes every coupon whose last day is before `today` (a coupon is still valid on its last day)
+          - `use(code: String)`, which removes the first coupon with that code (a wallet can hold two with the same code, and capitals count) and returns its discount, or returns 0 if the wallet has no such coupon
 
-          `Main.java` is a test drive, and it prints:
+          `Main.kt` is a test drive, and it prints:
 
           ```
           [BREAD10 (10%), BOOKS15 (15%)]
@@ -1940,206 +1721,146 @@ steps:
           [BREAD10 (10%)]
           ```
         seed:
-          Wallet.java: |
-            import java.util.ArrayList;
-            import java.util.Iterator;
+          Wallet.kt: |
+            class Wallet {
+                private val coupons = mutableListOf<Coupon>()
 
-            public class Wallet {
-                private ArrayList<Coupon> coupons;
-
-                public Wallet() {
-                    this.coupons = new ArrayList<>();
+                fun add(coupon: Coupon) {
+                    coupons.add(coupon)
                 }
 
-                public void add(Coupon coupon) {
-                    this.coupons.add(coupon);
-                }
-
-                public void removeExpired(int today) {
+                fun removeExpired(today: Int) {
 
                 }
 
-                public int use(String code) {
-                    return 0;
+                fun use(code: String): Int {
+                    return 0
                 }
 
-                @Override
-                public String toString() {
-                    return this.coupons.toString();
+                override fun toString(): String {
+                    return coupons.toString()
                 }
             }
-          Coupon.java: |
-            public class Coupon {
-                private String code;
-                private int percent;
-                private int lastDay;
-
-                public Coupon(String code, int percent, int lastDay) {
-                    this.code = code;
-                    this.percent = percent;
-                    this.lastDay = lastDay;
-                }
-
-                public String getCode() {
-                    return this.code;
-                }
-
-                public int getPercent() {
-                    return this.percent;
-                }
-
-                public int getLastDay() {
-                    return this.lastDay;
-                }
-
-                @Override
-                public String toString() {
-                    return this.code + " (" + this.percent + "%)";
+          Coupon.kt: |
+            class Coupon(val code: String, val percent: Int, val lastDay: Int) {
+                override fun toString(): String {
+                    return "$code ($percent%)"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Wallet wallet = new Wallet();
-                    wallet.add(new Coupon("BREAD10", 10, 14));
-                    wallet.add(new Coupon("SHOES25", 25, 3));
-                    wallet.add(new Coupon("BOOKS15", 15, 20));
-                    wallet.add(new Coupon("TEA5", 5, 9));
-                    wallet.removeExpired(10);
-                    System.out.println(wallet);
-                    System.out.println(wallet.use("BOOKS15") + " " + wallet.use("TEA5"));
-                    System.out.println(wallet);
-                }
+          Main.kt: |
+            fun main() {
+                val wallet = Wallet()
+                wallet.add(Coupon("BREAD10", 10, 14))
+                wallet.add(Coupon("SHOES25", 25, 3))
+                wallet.add(Coupon("BOOKS15", 15, 20))
+                wallet.add(Coupon("TEA5", 5, 9))
+                wallet.removeExpired(10)
+                println(wallet)
+                println("${wallet.use("BOOKS15")} ${wallet.use("TEA5")}")
+                println(wallet)
             }
         solution:
-          Wallet.java: |
-            import java.util.ArrayList;
-            import java.util.Iterator;
+          Wallet.kt: |
+            class Wallet {
+                private val coupons = mutableListOf<Coupon>()
 
-            public class Wallet {
-                private ArrayList<Coupon> coupons;
-
-                public Wallet() {
-                    this.coupons = new ArrayList<>();
+                fun add(coupon: Coupon) {
+                    coupons.add(coupon)
                 }
 
-                public void add(Coupon coupon) {
-                    this.coupons.add(coupon);
-                }
-
-                public void removeExpired(int today) {
-                    Iterator<Coupon> iterator = this.coupons.iterator();
+                fun removeExpired(today: Int) {
+                    val iterator = coupons.iterator()
                     while (iterator.hasNext()) {
-                        if (iterator.next().getLastDay() < today) {
-                            iterator.remove();
+                        if (iterator.next().lastDay < today) {
+                            iterator.remove()
                         }
                     }
                 }
 
-                public int use(String code) {
-                    Iterator<Coupon> iterator = this.coupons.iterator();
+                fun use(code: String): Int {
+                    val iterator = coupons.iterator()
                     while (iterator.hasNext()) {
-                        Coupon coupon = iterator.next();
-                        if (coupon.getCode().equals(code)) {
-                            iterator.remove();
-                            return coupon.getPercent();
+                        val coupon = iterator.next()
+                        if (coupon.code == code) {
+                            iterator.remove()
+                            return coupon.percent
                         }
                     }
-                    return 0;
+                    return 0
                 }
 
-                @Override
-                public String toString() {
-                    return this.coupons.toString();
+                override fun toString(): String {
+                    return coupons.toString()
                 }
             }
-          Coupon.java: |
-            public class Coupon {
-                private String code;
-                private int percent;
-                private int lastDay;
-
-                public Coupon(String code, int percent, int lastDay) {
-                    this.code = code;
-                    this.percent = percent;
-                    this.lastDay = lastDay;
-                }
-
-                public String getCode() {
-                    return this.code;
-                }
-
-                public int getPercent() {
-                    return this.percent;
-                }
-
-                public int getLastDay() {
-                    return this.lastDay;
-                }
-
-                @Override
-                public String toString() {
-                    return this.code + " (" + this.percent + "%)";
+          Coupon.kt: |
+            class Coupon(val code: String, val percent: Int, val lastDay: Int) {
+                override fun toString(): String {
+                    return "$code ($percent%)"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Wallet wallet = new Wallet();
-                    wallet.add(new Coupon("BREAD10", 10, 14));
-                    wallet.add(new Coupon("SHOES25", 25, 3));
-                    wallet.add(new Coupon("BOOKS15", 15, 20));
-                    wallet.add(new Coupon("TEA5", 5, 9));
-                    wallet.removeExpired(10);
-                    System.out.println(wallet);
-                    System.out.println(wallet.use("BOOKS15") + " " + wallet.use("TEA5"));
-                    System.out.println(wallet);
-                }
+          Main.kt: |
+            fun main() {
+                val wallet = Wallet()
+                wallet.add(Coupon("BREAD10", 10, 14))
+                wallet.add(Coupon("SHOES25", 25, 3))
+                wallet.add(Coupon("BOOKS15", 15, 20))
+                wallet.add(Coupon("TEA5", 5, 9))
+                wallet.removeExpired(10)
+                println(wallet)
+                println("${wallet.use("BOOKS15")} ${wallet.use("TEA5")}")
+                println(wallet)
             }
         hints:
-          - "Both methods start with `Iterator<Coupon> iterator = this.coupons.iterator();` and a `while (iterator.hasNext())` loop. In `removeExpired`, remove the coupon when its `getLastDay()` is smaller than `today`."
-          - "In `use`, keep the coupon from `next()` in a variable. When its code `equals` the one asked for, call `iterator.remove()` and return the coupon's percent right away. After the loop, nothing matched: return 0."
+          - "Both functions start with `val iterator = coupons.iterator()` and a `while (iterator.hasNext())` loop. In `removeExpired`, remove the coupon when its `lastDay` is smaller than `today`."
+          - "In `use`, keep the coupon from `next()` in a variable. When its code `==` the one asked for, call `iterator.remove()` and return the coupon's percent right away. After the loop, nothing matched: return 0."
         require:
           - pattern: '\.iterator\s*\(\s*\)'
             min: 2
-            message: "Go through the coupons with an iterator in both methods: `this.coupons.iterator()`."
+            message: "Go through the coupons with an iterator in both functions: `coupons.iterator()`."
           - pattern: '\.remove\s*\(\s*\)'
             min: 2
-            message: "Remove the coupons with the iterator's own `remove()`, in both methods."
+            message: "Remove the coupons with the iterator's own `remove()`, in both functions."
         forbid:
-          - pattern: '\bremoveIf\b'
-            message: "`removeIf` would do the loop for you. Use an iterator this time."
+          - pattern: '\bremoveAll\b|\bremoveIf\b'
+            message: "`removeAll` would do the loop for you. Use an iterator this time."
         tests:
           - name: The test drive
           - call: |
-              Wallet wallet = new Wallet();
-              System.out.println(wallet.use("TEA5") + " " + wallet);
-              wallet.removeExpired(31);
-              wallet.add(new Coupon("A1", 5, 1));
-              wallet.add(new Coupon("B2", 10, 2));
-              wallet.add(new Coupon("C3", 15, 3));
-              wallet.removeExpired(2);
-              System.out.println(wallet);
-              wallet.removeExpired(4);
-              System.out.println(wallet + " " + wallet.use("B2"));
-            hidden: true
-          - call: |
-              Wallet wallet = new Wallet();
-              wallet.add(new Coupon("SAME", 10, 30));
-              wallet.add(new Coupon("SAME", 20, 30));
-              wallet.add(new Coupon("OTHER", 30, 30));
-              System.out.println(wallet.use("SAME") + " " + wallet);
-              System.out.println(wallet.use("SAME") + " " + wallet.use("SAME") + " " + wallet.use("other"));
-              wallet.removeExpired(30);
-              System.out.println(wallet);
-            hidden: true
-          - call: |
-              Wallet wallet = new Wallet();
-              for (int day = 1; day <= 3; day++) {
-                  wallet.add(new Coupon("DAY" + day, day * 5, 30));
+              fun main() {
+                  val wallet = Wallet()
+                  println("${wallet.use("TEA5")} $wallet")
+                  wallet.removeExpired(31)
+                  wallet.add(Coupon("A1", 5, 1))
+                  wallet.add(Coupon("B2", 10, 2))
+                  wallet.add(Coupon("C3", 15, 3))
+                  wallet.removeExpired(2)
+                  println(wallet)
+                  wallet.removeExpired(4)
+                  println("$wallet ${wallet.use("B2")}")
               }
-              System.out.println(wallet.use("DAY2") + " " + wallet);
-              System.out.println(wallet.use("DAY2") + " " + wallet.use("DAY3") + " " + wallet);
+            hidden: true
+          - call: |
+              fun main() {
+                  val wallet = Wallet()
+                  wallet.add(Coupon("SAME", 10, 30))
+                  wallet.add(Coupon("SAME", 20, 30))
+                  wallet.add(Coupon("OTHER", 30, 30))
+                  println("${wallet.use("SAME")} $wallet")
+                  println("${wallet.use("SAME")} ${wallet.use("SAME")} ${wallet.use("other")}")
+                  wallet.removeExpired(30)
+                  println(wallet)
+              }
+            hidden: true
+          - call: |
+              fun main() {
+                  val wallet = Wallet()
+                  for (day in 1..3) {
+                      wallet.add(Coupon("DAY$day", day * 5, 30))
+                  }
+                  println("${wallet.use("DAY2")} $wallet")
+                  println("${wallet.use("DAY2")} ${wallet.use("DAY3")} $wallet")
+              }
             hidden: true
 
   - id: useful-techniques-end-of-part-10
@@ -2152,26 +1873,26 @@ steps:
 
       | You want to | Use | Instead of |
       | --- | --- | --- |
-      | count down, or step by more than one | `for (int i = 10; i > 0; i -= 2)` | a counter in a `while` loop |
-      | use the positions of a list's values | `for` over the indexes | a for-each loop |
+      | count down, or step by more than one | `for (i in 10 downTo 1 step 2)` | a counter in a `while` loop |
+      | use the positions of a list's values | `for` over the indexes, `until` or `indices` | a loop over the values |
       | build a text in a loop | `StringBuilder` and `append` | `+=` on a String |
-      | check the form of a string | `matches` and a regular expression | a loop with `charAt` |
+      | check the form of a string | `matches` and a regular expression | a loop with `get` |
       | a value from a fixed set | an enum, compared with `==` | Strings or numbers that stand for the choices |
-      | remove elements while going through a collection | an `Iterator` and its `remove()` | removing inside a for-each loop |
+      | remove elements while going through a collection | an `Iterator` and its `remove()` | removing inside a loop over the values |
 
       The tools work well together. A regex check that a code has the right form can decide which enum constant the code stands for, a StringBuilder can build a report with a line for each constant in `values()`, and an iterator can clear out the objects that a report no longer needs. The challenges of this step do all of that, for the tickets of a music festival.
 
       ### The end of part 10
 
-      This step ends the material of the MOOC's tenth part. Module 37 brought streams: `stream()` and a chain of steps such as `filter`, `map`, `sorted` and `distinct`, ended by `count`, `sum`, `average`, `collect` or `forEach`, with lambda expressions and method references to say what each step does, and `reduce`, `IntStream` and the lines of a file as a stream. Module 38 put objects in order: a natural order with `Comparable` and `compareTo`, and any other order with a `Comparator`, built with `Comparator.comparing`, `thenComparing` and `reversed`. This module added a set of smaller tools: the for loop once more, StringBuilder, regular expressions, enums with fields and methods, and iterators. Part 11 comes next, starting with class diagrams. Part 10 ends with [the MOOC's summary page](https://java-programming.mooc.fi/part-10/4-summary) on its own site.
+      This step ends the material of the MOOC's tenth part. Module 37 brought the collection functions: a chain of steps such as `filter`, `map`, `sorted` and `distinct`, ended by `count`, `sum`, `average` or `forEach`, with lambda expressions and function references to say what each step does, and `fold`, ranges and the lines of a file as a list. Module 38 put objects in order: a natural order with `Comparable` and `compareTo`, and any other order with a `Comparator`, built with `compareBy`, `thenBy` and `reversed`. This module added a set of smaller tools: the for loop once more, StringBuilder, regular expressions, enums with properties and functions, and iterators. Part 11 comes next, starting with class diagrams. Part 10 ends with [the MOOC's summary page](https://java-programming.mooc.fi/part-10/4-summary) on its own site.
 
-      **Your turn:** a music festival sells three kinds of passes. `Pass.java` is ready, with a price for each. A ticket's code is the first letter of its pass's name, a dash and four digits: `D-0412` is a day pass, `W-1001` a weekend pass and `B-0007` a backstage pass. In `Main.java`, write the method `passFor(String code)`, which returns the Pass that a code stands for, or `null` when the code doesn't have that form. Check the form with `matches`, and find the pass by going through `Pass.values()`. The check runs:
+      **Your turn:** a music festival sells three kinds of passes. `Pass.kt` is ready, with a price for each. A ticket's code is the first letter of its pass's name, a dash and four digits: `D-0412` is a day pass, `W-1001` a weekend pass and `B-0007` a backstage pass. Write the function `passFor(code: String)`, which returns the Pass that a code stands for, or `null` when the code doesn't have that form. Check the form with `matches`, and find the pass by going through `Pass.values()`. The check runs:
 
       ```java fragment
-      System.out.println(passFor("W-1001"));
-      System.out.println(passFor("B-0007"));
-      System.out.println(passFor("D-412"));
-      System.out.println(passFor("X-1234"));
+      println(passFor("W-1001"))
+      println(passFor("B-0007"))
+      println(passFor("D-412"))
+      println(passFor("X-1234"))
       ```
 
       and expects:
@@ -2183,76 +1904,52 @@ steps:
       null
       ```
     seed:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(passFor("W-1001"));
-                System.out.println(passFor("B-0007"));
-                System.out.println(passFor("D-412"));
-                System.out.println(passFor("X-1234"));
-            }
-
-            public static Pass passFor(String code) {
-                return null;
-            }
+      Main.kt: |
+        fun main() {
+            println(passFor("W-1001"))
+            println(passFor("B-0007"))
+            println(passFor("D-412"))
+            println(passFor("X-1234"))
         }
-      Pass.java: |
-        public enum Pass {
+
+        fun passFor(code: String): Pass? {
+            return null
+        }
+      Pass.kt: |
+        enum class Pass(val price: Int) {
             DAY(45),
             WEEKEND(110),
-            BACKSTAGE(250);
-
-            private int price;
-
-            private Pass(int price) {
-                this.price = price;
-            }
-
-            public int getPrice() {
-                return this.price;
-            }
+            BACKSTAGE(250)
         }
     solution:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                System.out.println(passFor("W-1001"));
-                System.out.println(passFor("B-0007"));
-                System.out.println(passFor("D-412"));
-                System.out.println(passFor("X-1234"));
-            }
-
-            public static Pass passFor(String code) {
-                if (!code.matches("[DWB]-[0-9]{4}")) {
-                    return null;
-                }
-                for (Pass pass : Pass.values()) {
-                    if (pass.name().charAt(0) == code.charAt(0)) {
-                        return pass;
-                    }
-                }
-                return null;
-            }
+      Main.kt: |
+        fun main() {
+            println(passFor("W-1001"))
+            println(passFor("B-0007"))
+            println(passFor("D-412"))
+            println(passFor("X-1234"))
         }
-      Pass.java: |
-        public enum Pass {
+
+        fun passFor(code: String): Pass? {
+            if (!code.matches(Regex("[DWB]-[0-9]{4}"))) {
+                return null
+            }
+            for (pass in Pass.values()) {
+                if (pass.name[0] == code[0]) {
+                    return pass
+                }
+            }
+            return null
+        }
+      Pass.kt: |
+        enum class Pass(val price: Int) {
             DAY(45),
             WEEKEND(110),
-            BACKSTAGE(250);
-
-            private int price;
-
-            private Pass(int price) {
-                this.price = price;
-            }
-
-            public int getPrice() {
-                return this.price;
-            }
+            BACKSTAGE(250)
         }
     hints:
       - "The form is one of the letters D, W or B, a dash, and four digits: `[DWB]-[0-9]{4}`. When the code doesn't match, return `null` at once."
-      - "Then go through `Pass.values()`, and return the pass whose `name().charAt(0)` equals the code's `charAt(0)`. Both are chars, so compare them with `==`."
+      - "Then go through `Pass.values()`, and return the pass whose `name[0]` equals the code's `code[0]`. Both are chars, so compare them with `==`."
     require:
       - pattern: '\.matches\s*\('
         message: "Check the code's form with `matches`."
@@ -2260,64 +1957,58 @@ steps:
         message: "Find the pass by going through `Pass.values()`."
     tests:
       - call: |
-          System.out.println(passFor("W-1001"));
-          System.out.println(passFor("B-0007"));
-          System.out.println(passFor("D-412"));
-          System.out.println(passFor("X-1234"));
+          fun main() {
+              println(passFor("W-1001"))
+              println(passFor("B-0007"))
+              println(passFor("D-412"))
+              println(passFor("X-1234"))
+          }
       - call: |
-          System.out.println(passFor("D-0412") + " " + passFor("D-0000") + " " + (passFor("B-9999") == Pass.BACKSTAGE));
-          System.out.println(passFor("d-0412") + " " + passFor("W-10010") + " " + passFor("W1001") + " " + passFor("WD-1001") + " " + passFor(""));
+          fun main() {
+              println("${passFor("D-0412")} ${passFor("D-0000")} ${passFor("B-9999") == Pass.BACKSTAGE}")
+              println("${passFor("d-0412")} ${passFor("W-10010")} ${passFor("W1001")} ${passFor("WD-1001")} ${passFor("")}")
+          }
         hidden: true
       - call: |
-          Pass pass = passFor("W-2026");
-          System.out.println(pass.getPrice() + " " + passFor("B-12a4") + " " + passFor(" D-1234"));
+          fun main() {
+              val pass = passFor("W-2026")
+              println("${pass!!.price} ${passFor("B-12a4")} ${passFor(" D-1234")}")
+          }
         hidden: true
     more:
       - task: |
           The festival's passes once more. What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  StringBuilder line = new StringBuilder();
-                  for (Pass pass : Pass.values()) {
-                      line.append(pass.name().charAt(0));
-                  }
-                  System.out.println(line.reverse());
-                  String code = line + "-0042";
-                  System.out.println(code.matches("[A-Z]+-[0-9]{4}") + " " + code.matches("[DWB]-[0-9]+"));
-                  int total = 0;
-                  for (int i = Pass.values().length - 1; i >= 0; i -= 2) {
-                      total += Pass.values()[i].getPrice();
-                  }
-                  System.out.println(total);
-              }
-          }
-          // ==== Pass.java ====
-          public enum Pass {
+          enum class Pass(val price: Int) {
               DAY(45),
               WEEKEND(110),
-              BACKSTAGE(250);
+              BACKSTAGE(250)
+          }
 
-              private int price;
-
-              private Pass(int price) {
-                  this.price = price;
+          fun main() {
+              val line = StringBuilder()
+              for (pass in Pass.values()) {
+                  line.append(pass.name[0])
               }
-
-              public int getPrice() {
-                  return this.price;
+              println(line.reverse())
+              val code = "$line-0042"
+              println("${code.matches(Regex("[A-Z]+-[0-9]{4}"))} ${code.matches(Regex("[DWB]-[0-9]+"))}")
+              var total = 0
+              for (i in Pass.values().size - 1 downTo 0 step 2) {
+                  total += Pass.values()[i].price
               }
+              println(total)
           }
         hints:
           - "The loop appends the first letters of DAY, WEEKEND and BACKSTAGE. `reverse()` turns the builder itself around and returns it, so it's printed reversed, and it stays reversed for the next line."
           - "The code is the three letters, a dash and 0042: `[A-Z]+` allows any number of capital letters, but `[DWB]` is exactly one. The last loop takes indexes 2 and 0, BACKSTAGE and DAY."
       - task: |
-          To end part 10: the festival's box office. `Pass.java` is the one from the first task, and `Ticket.java` is ready: a ticket has the name of its holder and a Pass. One person can hold several tickets. In `BoxOffice.java`, `sell` is ready. Write:
+          To end part 10: the festival's box office. `Pass.kt` is the one from the first task, and `Ticket.kt` is ready: a ticket has the name of its holder and a Pass. One person can hold several tickets. In `BoxOffice.kt`, `sell` is ready. Write:
 
-          - `refund(String holder)`, for a person who can't come after all: it removes every ticket of that holder, with an iterator, and returns the money that goes back, the sum of the prices of the removed tickets' passes (0 when the holder has no tickets)
+          - `refund(holder: String)`, for a person who can't come after all: it removes every ticket of that holder, with an iterator, and returns the money that goes back, the sum of the prices of the removed tickets' passes (0 when the holder has no tickets)
           - `report()`, which returns a String built with a StringBuilder: one line for each pass, in the order of `Pass.values()`, like `DAY: 3 sold, 135 dollars`, with a line break between the lines and none after the last
 
-          `Main.java` is a test drive, and it prints:
+          `Main.kt` is a test drive, and it prints:
 
           ```
           DAY: 3 sold, 135 dollars
@@ -2329,216 +2020,148 @@ steps:
           BACKSTAGE: 0 sold, 0 dollars
           ```
         seed:
-          BoxOffice.java: |
-            import java.util.ArrayList;
-            import java.util.Iterator;
+          BoxOffice.kt: |
+            class BoxOffice {
+                private val tickets = mutableListOf<Ticket>()
 
-            public class BoxOffice {
-                private ArrayList<Ticket> tickets;
-
-                public BoxOffice() {
-                    this.tickets = new ArrayList<>();
+                fun sell(holder: String, pass: Pass) {
+                    tickets.add(Ticket(holder, pass))
                 }
 
-                public void sell(String holder, Pass pass) {
-                    this.tickets.add(new Ticket(holder, pass));
+                fun refund(holder: String): Int {
+                    return 0
                 }
 
-                public int refund(String holder) {
-                    return 0;
-                }
-
-                public String report() {
-                    return "";
+                fun report(): String {
+                    return ""
                 }
             }
-          Ticket.java: |
-            public class Ticket {
-                private String holder;
-                private Pass pass;
-
-                public Ticket(String holder, Pass pass) {
-                    this.holder = holder;
-                    this.pass = pass;
-                }
-
-                public String getHolder() {
-                    return this.holder;
-                }
-
-                public Pass getPass() {
-                    return this.pass;
-                }
-
-                @Override
-                public String toString() {
-                    return this.holder + " (" + this.pass + ")";
+          Ticket.kt: |
+            class Ticket(val holder: String, val pass: Pass) {
+                override fun toString(): String {
+                    return "$holder ($pass)"
                 }
             }
-          Pass.java: |
-            public enum Pass {
+          Pass.kt: |
+            enum class Pass(val price: Int) {
                 DAY(45),
                 WEEKEND(110),
-                BACKSTAGE(250);
-
-                private int price;
-
-                private Pass(int price) {
-                    this.price = price;
-                }
-
-                public int getPrice() {
-                    return this.price;
-                }
+                BACKSTAGE(250)
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    BoxOffice office = new BoxOffice();
-                    office.sell("Ada", Pass.DAY);
-                    office.sell("Ben", Pass.WEEKEND);
-                    office.sell("Ben", Pass.BACKSTAGE);
-                    office.sell("Cy", Pass.DAY);
-                    office.sell("Ben", Pass.DAY);
-                    System.out.println(office.report());
-                    System.out.println("Refunded: " + office.refund("Ben"));
-                    System.out.println(office.report());
-                }
+          Main.kt: |
+            fun main() {
+                val office = BoxOffice()
+                office.sell("Ada", Pass.DAY)
+                office.sell("Ben", Pass.WEEKEND)
+                office.sell("Ben", Pass.BACKSTAGE)
+                office.sell("Cy", Pass.DAY)
+                office.sell("Ben", Pass.DAY)
+                println(office.report())
+                println("Refunded: ${office.refund("Ben")}")
+                println(office.report())
             }
         solution:
-          BoxOffice.java: |
-            import java.util.ArrayList;
-            import java.util.Iterator;
+          BoxOffice.kt: |
+            class BoxOffice {
+                private val tickets = mutableListOf<Ticket>()
 
-            public class BoxOffice {
-                private ArrayList<Ticket> tickets;
-
-                public BoxOffice() {
-                    this.tickets = new ArrayList<>();
+                fun sell(holder: String, pass: Pass) {
+                    tickets.add(Ticket(holder, pass))
                 }
 
-                public void sell(String holder, Pass pass) {
-                    this.tickets.add(new Ticket(holder, pass));
-                }
-
-                public int refund(String holder) {
-                    int money = 0;
-                    Iterator<Ticket> iterator = this.tickets.iterator();
+                fun refund(holder: String): Int {
+                    var money = 0
+                    val iterator = tickets.iterator()
                     while (iterator.hasNext()) {
-                        Ticket ticket = iterator.next();
-                        if (ticket.getHolder().equals(holder)) {
-                            iterator.remove();
-                            money += ticket.getPass().getPrice();
+                        val ticket = iterator.next()
+                        if (ticket.holder == holder) {
+                            iterator.remove()
+                            money += ticket.pass.price
                         }
                     }
-                    return money;
+                    return money
                 }
 
-                public String report() {
-                    StringBuilder report = new StringBuilder();
-                    for (Pass pass : Pass.values()) {
-                        int sold = 0;
-                        for (Ticket ticket : this.tickets) {
-                            if (ticket.getPass() == pass) {
-                                sold++;
+                fun report(): String {
+                    val report = StringBuilder()
+                    for (pass in Pass.values()) {
+                        var sold = 0
+                        for (ticket in tickets) {
+                            if (ticket.pass == pass) {
+                                sold++
                             }
                         }
-                        if (report.length() > 0) {
-                            report.append("\n");
+                        if (report.length > 0) {
+                            report.append("\n")
                         }
-                        report.append(pass).append(": ").append(sold).append(" sold, ").append(sold * pass.getPrice()).append(" dollars");
+                        report.append(pass).append(": ").append(sold).append(" sold, ").append(sold * pass.price).append(" dollars")
                     }
-                    return report.toString();
+                    return report.toString()
                 }
             }
-          Ticket.java: |
-            public class Ticket {
-                private String holder;
-                private Pass pass;
-
-                public Ticket(String holder, Pass pass) {
-                    this.holder = holder;
-                    this.pass = pass;
-                }
-
-                public String getHolder() {
-                    return this.holder;
-                }
-
-                public Pass getPass() {
-                    return this.pass;
-                }
-
-                @Override
-                public String toString() {
-                    return this.holder + " (" + this.pass + ")";
+          Ticket.kt: |
+            class Ticket(val holder: String, val pass: Pass) {
+                override fun toString(): String {
+                    return "$holder ($pass)"
                 }
             }
-          Pass.java: |
-            public enum Pass {
+          Pass.kt: |
+            enum class Pass(val price: Int) {
                 DAY(45),
                 WEEKEND(110),
-                BACKSTAGE(250);
-
-                private int price;
-
-                private Pass(int price) {
-                    this.price = price;
-                }
-
-                public int getPrice() {
-                    return this.price;
-                }
+                BACKSTAGE(250)
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    BoxOffice office = new BoxOffice();
-                    office.sell("Ada", Pass.DAY);
-                    office.sell("Ben", Pass.WEEKEND);
-                    office.sell("Ben", Pass.BACKSTAGE);
-                    office.sell("Cy", Pass.DAY);
-                    office.sell("Ben", Pass.DAY);
-                    System.out.println(office.report());
-                    System.out.println("Refunded: " + office.refund("Ben"));
-                    System.out.println(office.report());
-                }
+          Main.kt: |
+            fun main() {
+                val office = BoxOffice()
+                office.sell("Ada", Pass.DAY)
+                office.sell("Ben", Pass.WEEKEND)
+                office.sell("Ben", Pass.BACKSTAGE)
+                office.sell("Cy", Pass.DAY)
+                office.sell("Ben", Pass.DAY)
+                println(office.report())
+                println("Refunded: ${office.refund("Ben")}")
+                println(office.report())
             }
         hints:
-          - "`refund` is step 7's loop: an iterator over `this.tickets`. Keep the ticket from `next()` in a variable, since you need both its holder and its pass. When the holder `equals` the name asked for, call `iterator.remove()` and add `ticket.getPass().getPrice()` to the money. Return the money after the loop."
-          - "`report` makes one StringBuilder, and for each pass in `Pass.values()` counts the tickets of that pass with a for-each loop. Before every line but the first (when `report.length() > 0`), append `\"\\n\"`; then append the pass, the count and `count * pass.getPrice()` with the words in between."
+          - "`refund` is step 7's loop: an iterator over `tickets`. Keep the ticket from `next()` in a variable, since you need both its holder and its pass. When the holder `==` the name asked for, call `iterator.remove()` and add `ticket.pass.price` to the money. Return the money after the loop."
+          - "`report` makes one StringBuilder, and for each pass in `Pass.values()` counts the tickets of that pass with a loop over the values. Before every line but the first (when `report.length > 0`), append `\"\\n\"`; then append the pass, the count and `count * pass.price` with the words in between."
         require:
           - pattern: '\.iterator\s*\(\s*\)'
-            message: "Remove the refunded tickets with an iterator: `this.tickets.iterator()`."
-          - pattern: '\bnew\s+StringBuilder\s*\('
+            message: "Remove the refunded tickets with an iterator: `tickets.iterator()`."
+          - pattern: '\bStringBuilder\s*\('
             message: "Build the report in a `StringBuilder`."
           - pattern: '\bPass\s*\.\s*values\s*\(\s*\)'
             message: "Go through the passes with `Pass.values()`, so the report has a line for each one, in the enum's order."
         forbid:
-          - pattern: '\bremoveIf\b'
-            message: "`removeIf` would do the loop for you. Use an iterator this time."
-          - pattern: '\bclass\s+BoxOffice\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Ticket\b'
+          - pattern: '\bremoveAll\b|\bremoveIf\b'
+            message: "`removeAll` would do the loop for you. Use an iterator this time."
+          - pattern: '\bclass\s+BoxOffice\b[\s\S]*\bprintln\b[\s\S]*\bclass\s+Ticket\b'
             message: "BoxOffice doesn't print. `report` returns the text, and `main` prints it."
         tests:
           - name: The test drive
           - call: |
-              BoxOffice office = new BoxOffice();
-              System.out.println(office.report());
-              System.out.println(office.refund("Kai"));
-              office.sell("Kai", Pass.BACKSTAGE);
-              office.sell("Lin", Pass.BACKSTAGE);
-              office.sell("Kai", Pass.WEEKEND);
-              office.sell("Mo", Pass.DAY);
-              System.out.println(office.refund("Zed") + " " + office.refund("Kai") + " " + office.refund("Kai"));
-              System.out.println(office.report());
+              fun main() {
+                  val office = BoxOffice()
+                  println(office.report())
+                  println(office.refund("Kai"))
+                  office.sell("Kai", Pass.BACKSTAGE)
+                  office.sell("Lin", Pass.BACKSTAGE)
+                  office.sell("Kai", Pass.WEEKEND)
+                  office.sell("Mo", Pass.DAY)
+                  println("${office.refund("Zed")} ${office.refund("Kai")} ${office.refund("Kai")}")
+                  println(office.report())
+              }
             hidden: true
           - call: |
-              BoxOffice office = new BoxOffice();
-              for (int i = 0; i < 10; i++) {
-                  office.sell("Fan " + (i % 4), Pass.values()[i % 3]);
+              fun main() {
+                  val office = BoxOffice()
+                  for (i in 0 until 10) {
+                      office.sell("Fan ${i % 4}", Pass.values()[i % 3])
+                  }
+                  println(office.report())
+                  println("${office.refund("Fan 2")} ${office.refund("Fan 2")}")
+                  office.sell("Late", Pass.WEEKEND)
+                  println(office.report())
               }
-              System.out.println(office.report());
-              System.out.println(office.refund("Fan 2") + " " + office.refund("Fan 2"));
-              office.sell("Late", Pass.WEEKEND);
-              System.out.println(office.report());
             hidden: true
