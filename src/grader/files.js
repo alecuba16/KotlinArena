@@ -18,8 +18,9 @@
 //
 // Main.java stays at the top, in the default package, since the site runs the class Main.
 
-/** A file marker line: `// ==== Name.java ====`, or `// ==== folder/sub/Name.java ====`. */
-export const FILE_MARK = /^\/\/ ={4} ((?:[A-Za-z_$][\w$]*\/)*[A-Za-z_$][\w$]*\.java) ={4}[ \t]*$/;
+/** A file marker line: `// ==== Name.java ====` or `// ==== Name.kt ====` (a program's files can
+ * keep their Java-era .java names or use Kotlin's .kt), or `// ==== folder/sub/Name.kt ====`. */
+export const FILE_MARK = /^\/\/ ={4} ((?:[A-Za-z_$][\w$]*\/)*[A-Za-z_$][\w$]*\.(?:java|kt)) ={4}[ \t]*$/;
 
 /** The files of a program: [{ path, text }], Main.java first when there's no marker before it. */
 export function splitFiles(code) {
@@ -44,7 +45,7 @@ export function splitFiles(code) {
 /** The one string for a set of files (the reverse of splitFiles). With several files every one,
  * the first too, gets its marker, so even an empty file keeps its place. */
 export function joinFiles(files) {
-  if (files.length === 1 && files[0].path === "Main.java") return files[0].text;
+  if (files.length === 1 && (files[0].path === "Main.java" || files[0].path === "Main.kt")) return files[0].text;
   return files.map((f) => `// ==== ${f.path} ====\n` + String(f.text).replace(/\n*$/, "\n")).join("\n");
 }
 

@@ -236,7 +236,8 @@ function kotlinBatch(files, libraries, id) {
 function runBatch(b) {
   for (const job of b.values()) {
     for (const f of job.files) {
-      // The file-map keys keep .java names (the renderer and grader key on them); the compiler sees .kt.
+      // The file-map keys keep their names (.java from the Java era, .kt from the translation);
+      // the compiler sees .kt either way.
       const target = path.join(job.dir, "src", f.path.replace(/\.java$/, ".kt"));
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, f.text);
@@ -434,11 +435,11 @@ const indentProblems = (text) => {
  * whose names are Java names in lower case. Main.java stays at the top: the site runs Main.
  */
 function pathProblem(p) {
-  if (!/^(?:[a-z][a-z0-9_]*\/)*[A-Z][A-Za-z0-9]*\.java$/.test(p)) return "isn't a Java file name (like Person.java, or library/domain/Book.java for a class in the package library.domain)";
+  if (!/^(?:[a-z][a-z0-9_]*\/)*[A-Z][A-Za-z0-9]*\.(?:java|kt)$/.test(p)) return "isn't a Java or Kotlin file name (like Person.kt, or library/domain/Book.kt for a class in the package library.domain)";
   const reserved = folderOf(p).split("/").find((d) => RESERVED_WORDS.has(d));
   if (reserved) return `is in a folder named ${reserved}, a word Java reserves, so it can't be a package name`;
-  if (baseName(p) === "Main.java" && p !== "Main.java") return "must be at the top, not in a folder: the site runs the class Main, which is in no package";
-  return null;
+  if (baseName(p) !== "Main.java" && baseName(p) !== "Main.kt") return null;
+  return p === "Main.java" || p === "Main.kt" ? null : "must be at the top, not in a folder: the site runs the program's main, which is in no package";
 }
 
 /**
@@ -459,7 +460,7 @@ function packageProblems(files) {
 }
 
 /** The file names and package lines of a lesson example of several files (one that must compile and run). */
-const fileProblems = (files) => [...files.flatMap((f) => (f.path === "Main.java" || !pathProblem(f.path) ? [] : [`"${f.path}" ${pathProblem(f.path)}`])), ...packageProblems(files)];
+const fileProblems = (files) => [...files.flatMap((f) => (f.path === "Main.java" || f.path === "Main.kt" || !pathProblem(f.path) ? [] : [`"${f.path}" ${pathProblem(f.path)}`])), ...packageProblems(files)];
 
 /**
  * A program given in YAML: text (Main.java), or a map of file names to their text, such as
@@ -477,12 +478,13 @@ function codeOf(where, value, { packages = false } = {}) {
   for (const f of files) {
     const problem = pathProblem(f.path);
     if (problem) errors.push(`${where}: "${f.path}" ${problem}`);
-    const cls = /^\s*public\s+(?:final\s+|abstract\s+)?(?:class|interface|record|enum)\s+(\w+)/m.exec(f.text)?.[1];
-    if (cls && `${cls}.java` !== baseName(f.path)) errors.push(`${where}: ${f.path} holds public class ${cls}, which must be in ${folderOf(f.path)}${cls}.java`);
+    const cls = /^\s*(?:@\w+\s+)*(?:public\s+)?(?:final\s+|abstract\s+|open\s+|sealed\s+|data\s+)?(?:class|interface|object|enum\s+class|record|enum)\s+(\w+)/m.exec(f.text)?.[1];
+    // The class and its file name must agree, as in Kotlin (Lamp goes in Lamp.kt).
+    if (cls && `${cls}.java` !== baseName(f.path) && `${cls}.kt` !== baseName(f.path)) errors.push(`${where}: ${f.path} holds class ${cls}, which must be in ${folderOf(f.path)}${cls}.kt`);
   }
   if (packages) for (const m of packageProblems(files)) errors.push(`${where}: ${m}`);
-  // A program runs from Main, except one of classes and their JUnit tests, which the tests run.
-  if (!files.some((f) => f.path === "Main.java") && !(usesJUnit(files) && testClassesOf(files).length)) errors.push(`${where}: a program of several files needs a Main.java (or a JUnit test class)`);
+  // A program runs from Main (Main.java or Main.kt), except one of classes and their JUnit tests, which the tests run.
+  if (!files.some((f) => f.path === "Main.java" || f.path === "Main.kt") && !(usesJUnit(files) && testClassesOf(files).length)) errors.push(`${where}: a program of several files needs a Main.kt (or a JUnit test class)`);
   return joinFiles(files);
 }
 

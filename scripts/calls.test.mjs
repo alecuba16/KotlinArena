@@ -9,7 +9,7 @@ import { buildSync } from "esbuild";
 const bundle = buildSync({ entryPoints: [new URL("../src/grader/calls.ts", import.meta.url).pathname], bundle: true, format: "esm", platform: "node", write: false, logLevel: "silent" });
 const { explainCalls } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString("base64")}`);
 
-const MAIN = "public class Main {\n    public static void main(String[] args) {\n    }\n}\n";
+const MAIN = "fun main() {\n}\n";
 
 /** The learner's files as the grader joins them: Main.java, then each { path: text }. */
 const source = (files) => ["// ==== Main.java ====\n" + MAIN, ...Object.entries(files).map(([path, text]) => `// ==== ${path} ====\n${text}`)].join("\n");
@@ -17,7 +17,7 @@ const item = (body, pub = "public ") => ({ "shop/model/Item.java": `package shop
 
 /** What the grader says when the check program's line with `call` gets javac's `message`. */
 function explain(files, call, code, message) {
-  const d = { kind: "error", code, file: "ArenaCheck.java", line: 9, column: 1, message };
+  const d = { kind: "error", code, file: "ArenaCheck.kt", line: 9, column: 1, message };
   const [said, ...more] = explainCalls([d], [{ from: 9, to: 9 }], [{ call }], source(files));
   assert.equal(more.length, 0);
   assert.ok(said.startsWith(`The check runs \`${call}\`, but `), said);

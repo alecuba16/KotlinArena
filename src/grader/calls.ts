@@ -174,5 +174,5 @@ export function explainCalls(diags: Diagnostic[], ranges: Range[], tests: { call
 
 /** Leaves the check program out of a stack trace: the learner only needs their own lines. */
 export function withoutCheckFrames(stderr: string): string {
-  return stderr.replace(/^\s+at ArenaCheck\.main\(ArenaCheck\.java:\d+\)\n?/gm, "");
+  return stderr.replace(/^\s+at ArenaCheck(\$Companion)?\.main\(ArenaCheck(\.java|\.kt|-Kt\.class):\d+\)\n?/gm, "");
 }
