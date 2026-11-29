@@ -62,7 +62,7 @@ export const folderOf = (path) => String(path).slice(0, String(path).length - ba
 export const packageOfPath = (path) => folderOf(path).replace(/\/$/, "").replace(/\//g, ".");
 
 /** The class a file is named after, with its package: library.domain.Book for library/domain/Book.java. */
-export const classOfPath = (path) => String(path).replace(/\.java$/, "").replace(/\//g, ".");
+export const classOfPath = (path) => String(path).replace(/\.(?:java|kt)$/, "").replace(/\//g, ".");
 
 /** Java's reserved words (with true, false and null), which can't name a package, a class or a variable. */
 export const RESERVED_WORDS = new Set(

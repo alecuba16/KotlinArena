@@ -186,7 +186,7 @@ export function checkImports(files = []) {
     const code = stripForRules(String(f.text));
     const pkg = declaredPackage(code);
     if (pkg === "") for (const m of code.matchAll(/\b(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)/g)) inNoPackage.add(m[1]);
-    const name = baseName(f.path).replace(/\.java$/, "");
+    const name = baseName(f.path).replace(/\.(?:java|kt)$/, "");
     if (!pkg || !new RegExp(`\\b(?:(?:public|final|abstract|sealed|non-sealed|strictfp|open|data|value|inner)\\s+)*(?:class|interface|object|enum\\s+class|record)\\s+${name.replace(/\$/g, "\\$")}\\b`).test(code)) continue;
     found.set(name, found.has(name) ? null : `${pkg}.${name}`);
   }
