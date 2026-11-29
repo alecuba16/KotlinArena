@@ -40,10 +40,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:3: error: inferred type is Any but String was expected
+      Main.kt:3:25: error: initializer type mismatch: expected 'String', actual 'Any'.
           val content: String = box.getContent()
-                                ^
-      1 error
+                              ^
       ```
 
       You know there's a String in the box, but the compiler only knows that `getContent()` returns an Any. A cast, `box.getContent() as String`, would make it compile (module 36). But nothing stops other code from putting a number into that box, and then the cast fails while the program runs, with a ClassCastException.
@@ -317,13 +316,22 @@ steps:
           val screws = Box(250)
           val paint: Box<String> = screws
       }
+      // ==== Box.java ====
+      class Box<T>(private var content: T) {
+          fun getContent(): T {
+              return content
+          }
+
+          fun setContent(content: T) {
+              this.content = content
+          }
+      }
       ```
 
       ```javac
-      Main.kt:3: error: type mismatch: inferred type is Box<Int> but Box<String> was expected
+      Main.kt:3:28: error: initializer type mismatch: expected 'Box<String>', actual 'Box<Int>'.
           val paint: Box<String> = screws
                                  ^
-      1 error
       ```
 
       The Java way, `List<Integer>` for a list of whole numbers and `List<Double>` for one of decimals, kept the two apart so the compiler couldn't convert between them. The Kotlin way, full types everywhere, keeps the compiler's checks and gives the whole numbers and the decimals the same treatment: `Box(12)` and `Box(2.0)` are just a `Box<Int>` and a `Box<Double>`.
@@ -873,7 +881,7 @@ steps:
           - "The header is `class Podium<T>`, with `private val places = mutableListOf<T>()` and an Int that counts the finishers."
           - "`finish` adds the competitor only while the list has fewer than 3, and counts every finisher. Place 1 is at index 0, so `getPlace` returns `places[place - 1]`, or `null` when the place is past the end of the list."
         require:
-          - pattern: (?:Mutable)?List\s*<\s*\w+\s*>
+          - pattern: (?:[Mm]utable)?[Ll]ist(?:Of)?\s*<\s*\w+\s*>
             message: "Keep the podium's competitors in a `MutableList<T>`."
         tests:
           - call: |
@@ -1074,7 +1082,7 @@ steps:
       - "The header is `class Between(private val min: Int, private val max: Int) : Rule<Int>`, with the two values as constructor properties."
       - "With T chosen as Int, the function to write is `override fun allows(value: Int): Boolean`. The body is `return value >= min && value <= max`."
     require:
-      - pattern: class\s+Between\s*:\s*Rule\s*<\s*Int\s*>
+      - pattern: class\s+Between\s*\([^)]*\)\s*:\s*Rule\s*<\s*Int\s*>
         message: "Write the header as `class Between(private val min: Int, private val max: Int) : Rule<Int>`."
     tests:
       - call: |
@@ -1255,7 +1263,7 @@ steps:
         require:
           - pattern: class\s+AllOf\s*<\s*(\w+)\s*>\s*:\s*Rule\s*<\s*\1\s*>
             message: "Write the header as `class AllOf<T> : Rule<T>`, so that AllOf stays generic."
-          - pattern: (?:Mutable)?List\s*<\s*Rule\s*<\s*\w+\s*>\s*>
+          - pattern: (?:[Mm]utable)?[Ll]ist(?:Of)?\s*<\s*Rule\s*<\s*\w+\s*>\s*>
             message: "Keep the rules in a `MutableList<Rule<T>>`."
         tests:
           - call: |
@@ -1380,13 +1388,12 @@ steps:
       ```
 
       ```javac
-      Main.kt:4: error: type mismatch: inferred type is String but Int was expected
+      Main.kt:3:22: error: argument type mismatch: actual type is 'String', but 'Int' was expected.
           coins.setContent("a lot")
-                        ^
-      Main.kt:5: error: type mismatch: inferred type is Int but String was expected
+                           ^^^^^^^
+      Main.kt:4:23: error: initializer type mismatch: expected 'String', actual 'Int'.
           val count: String = coins.getContent()
-                               ^
-      2 errors
+                            ^
       ```
 
       With step 1's ObjectBox, the compiler would accept the first line, and the second too once it had a cast, `coins.getContent() as String`. Neither mistake would be caught before the program ran. The cast fails with a ClassCastException when the box still holds 340, and a String put into a box of coins goes unnoticed until some code takes it out as an Int, maybe much later and in a different place. With a type parameter, the compiler finds both before the program ever runs, and points at the very lines. That's the main reason type parameters exist.
@@ -1411,10 +1418,9 @@ steps:
       ```
 
       ```javac
-      Box.java:6: error: unresolved reference: length
-          return content.length
-                        ^
-      1 error
+      Box.kt:3:24: error: unresolved reference 'length'.
+              return content.length
+                             ^^^^^^
       ```
 
       This box happens to hold a String, but another Box could hold an Int, which has no `length`. So inside a generic class, a value of type T can do only what every object can: the functions of Any, such as `toString()` and `equals`. That's why History, Rotation and OneOf work for any type: they store values, hand them back, print them and compare them with `equals`, and that's all. (Kotlin can also promise more about T, as in `<T : Comparable<T>>`, a type parameter that must be Comparable. That's called a **bounded type parameter**. You saw one in module 38's long error message; this course doesn't need them.)
