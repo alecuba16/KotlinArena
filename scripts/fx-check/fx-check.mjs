@@ -188,13 +188,13 @@ function compileAll(programs, tmp, jars) {
       which.push(p.group === "content" ? "kt" : "java");
     }
   });
-  for (const [kind, script, cp] of [
-    ["kt", join(ROOT, "scripts", "content", "KotlinCompile.java"), ["-cp", KOTLIN_CP, STDLIB_JAR]],
+  for (const [kind, script, extra] of [
+    ["kt", join(ROOT, "scripts", "content", "KotlinCompile.java"), [STDLIB_JAR]],
     ["java", join(ROOT, "scripts", "content", "JavaCheck.java"), []],
   ]) {
     const mine = jobs.filter((_, i) => which[i] === kind);
     if (!mine.length) continue;
-    const r = spawnSync(bin("java"), ["-XX:-UsePerfData", ...cp, script, join(tmp, "jobs"), ...mine], { env, encoding: "utf8", maxBuffer: 64 << 20 });
+    const r = spawnSync(bin("java"), ["-XX:-UsePerfData", "-cp", KOTLIN_CP, script, join(tmp, "jobs"), ...extra, ...mine], { env, encoding: "utf8", maxBuffer: 64 << 20 });
     if (r.status !== 0) throw new Error(`fx-check: the ${kind === "kt" ? "Kotlin" : "javac"} compile batch failed:\n${r.stdout}${r.stderr}`);
   }
   programs.forEach((p, i) => {
