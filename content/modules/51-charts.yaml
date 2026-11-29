@@ -141,6 +141,8 @@ steps:
       Busiest month: Mar
       ```
     fill: |
+      import java.io.File
+
       fun main() {
           val lines = File("loans.tsv").readLines()
           var busiest = ""
@@ -150,7 +152,7 @@ steps:
               if (parts[1] == "-") {
                   println("${parts[0]}: closed")
               } else {
-                  val loans = parts[1].[[toInt‖toInt()]]
+                  val loans = parts[1].[[toInt()‖toInt]]
                   println("${parts[0]}: $loans")
                   if (loans > most) {
                       most = loans
@@ -294,7 +296,7 @@ steps:
               var skipped = 0
               for (i in 1 until rows.size) {
                   val parts = rows[i].split(",")
-                  if (parts.size < 2 || parts[1] == "-") {
+                  if (parts.size < 2 || parts[1] == "-" || parts[1] == "") {
                       skipped++
                   } else {
                       cups.add(parts[1].toInt())
@@ -306,7 +308,7 @@ steps:
           }
         hints:
           - "The loop starts at index 1, so the header `day,cups` isn't one of the rows it reads. A row with `-` is skipped."
-          - "Kotlin's `split` keeps the empty value at the end, so `\"Thu,\"` splits into two pieces and the second is the empty string, whose `toInt()` would throw. The check `parts.size < 2` guards rows that are only a name, and the last line splits the header, which has two values."
+          - "Kotlin's `split` keeps the empty value at the end, so `\"Thu,\"` splits into two pieces and the second is the empty string, whose `toInt()` would throw. The check `parts.size < 2 || parts[1] == \"\"` guards rows that are only a name and rows whose value is empty, and the last line splits the header, which has two values."
 
   - id: charts-line-chart
     slug: line-chart
@@ -541,6 +543,10 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
       - "NumberAxis's four-argument constructor takes the label, the lower bound, the upper bound and the tick unit, all but the label as doubles: how far apart are the months' ticks? Which chart class draws points joined by a line, which class is one point, and how does a series get into the chart's list?"
       - "`NumberAxis(\"Month\", 1.0, 12.0, 1.0)` has a tick every 1. The chart is a `LineChart`, made with its two axes. A point is an `XYChart.Data`, and the series shows only once it's added to the chart's list: `chart.getData().add(series)`."
@@ -621,6 +627,10 @@ steps:
                   stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         solution: |
           import java.io.File
           import javafx.application.Application
@@ -655,6 +665,10 @@ steps:
                   stage.setTitle("Rain")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "The name is `lines[0]`, and line 1 is the header, so the rows of data start at index 2."
@@ -727,6 +741,10 @@ steps:
                   stage.setTitle("Herbs")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "The series holds the point objects themselves, so `first.setYValue(5)` changes the first point of the series. `getXValue()` and `getYValue()` give a point's x and y."
@@ -851,7 +869,7 @@ steps:
                           series.setName(plant)
                           byPlant[plant] = series
                       }
-                      series!!.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toInt()))
+                      series.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toInt()))
                   }
               }
 
@@ -872,7 +890,7 @@ steps:
       }
       ```
 
-      - The map's values are series. `byPlant[plant]` returns `null` for a plant that has no series yet, and then the program makes one, names it and puts it in the map. Kotlin wants you to say that a value may be null (module 30 explained nullable types): `var series = byPlant[plant]` gives a nullable series, so `series!!` asserts that it isn't null after the `if`. Module 33 gave each new key its own list the same way ("A list as a value").
+      - The map's values are series. `byPlant[plant]` returns `null` for a plant that has no series yet, and then the program makes one, names it and puts it in the map. Kotlin wants you to say that a value may be null (module 30 explained nullable types): `var series = byPlant[plant]` gives a nullable series, and after the `if` has made one, Kotlin's smart cast knows it isn't null, so `series` is enough. Module 33 gave each new key its own list the same way ("A list as a value").
       - The series go to the chart in the **sorted** order of their names. A HashMap's order isn't one you choose (module 31), so a program that added them in the map's order would have a legend in an order nobody decided, and the checks compare the series in order. Sorted names give a fixed order: bean, pea, tomato.
       - Each series gets its points in the order of the rows, and the file goes week by week, so every series goes from the smallest x up. Keep it that way: the window as text lists the points in the order they were added, and so do the checks. If a file isn't in order, sort the rows first.
 
@@ -918,6 +936,10 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     solution: |
       import java.io.File
       import javafx.application.Application
@@ -949,7 +971,7 @@ steps:
                           series.setName(runner)
                           byRunner[runner] = series
                       }
-                      series!!.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toDouble()))
+                      series.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toDouble()))
                   }
               }
               val runners = byRunner.keys.toMutableList()
@@ -963,8 +985,12 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
-      - "Keep a `MutableMap<String, XYChart.Series<Number, Number>>` from each runner's name to the runner's series. For a row with a number, get the runner's series from the map, and make it (named, and put in the map) when it's `null`. A series out of the map is nullable, so `series!!` says it isn't null once the `if` has made one."
+      - "Keep a `MutableMap<String, XYChart.Series<Number, Number>>` from each runner's name to the runner's series. For a row with a number, get the runner's series from the map, and make it (named, and put in the map) when it's `null`. A series out of the map is nullable, but after the `if` has made one, Kotlin's smart cast knows it isn't null, so `series` is enough."
       - "After the loop, copy the names into a list, `byRunner.keys.toMutableList()`, sort it with `sort()`, and add each runner's series to `chart.getData()` in that order."
     tests:
       - files:
@@ -1022,7 +1048,7 @@ steps:
                           byTree[parts[1]] = series
                       }
                       if (parts[2] != "-") {
-                          series!!.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toInt()))
+                          series.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toInt()))
                       }
                   }
                   val trees = byTree.keys.toMutableList()
@@ -1037,6 +1063,10 @@ steps:
                   stage.setTitle("Park")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "This program makes a tree's series before it checks for `-`, so every tree that has a row gets a series, even one without a single number."
@@ -1070,6 +1100,10 @@ steps:
                   stage.setTitle("Pools")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         solution: |
           import java.io.File
@@ -1113,6 +1147,10 @@ steps:
                   stage.setTitle("Pools")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "Split the header with `split(\"\\t\")`: its values from index 1 on are the pools' names. Make a series for each, in a list, before you read the rows."
@@ -1211,6 +1249,11 @@ steps:
               return series
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+
       // ==== Cooling.kt ====
       class Cooling {
 
@@ -1361,6 +1404,10 @@ steps:
                   return start + speed * t - 5 * t * t
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         solution: |
           import java.io.File
           import javafx.application.Application
@@ -1408,6 +1455,10 @@ steps:
                   return start + speed * t - 5 * t * t
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         hints:
           - "A `while` loop fits: start with `var t = 0.0`, and as long as `height(t) >= 0`, add the point `(t, height(t))` and add 0.25 to `t`."
           - "`setCreateSymbols(false)` and `setLegendVisible(false)` are methods of the chart; the labels are set on the two `NumberAxis` objects."
@@ -1450,6 +1501,10 @@ steps:
                   stage.setTitle("Squares")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "`i` is an Int and so is `2`, so `i / 2` is integer division: 0, 0, 1, 1, 2. The loop still adds five points."
@@ -1573,7 +1628,7 @@ steps:
               var month = 0
               debt.getData().add(XYChart.Data<Number, Number>(month, owed))
               while (owed > 0) {
-                  owed = max(0, owed - perMonth)
+                  owed = maxOf(0, owed - perMonth)
                   month++
                   debt.getData().add(XYChart.Data<Number, Number>(month, owed))
               }
@@ -1627,6 +1682,10 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
       - "Which value turns snapping on? Which method of the slider gives its value as a property that a listener can go on, and which function of a Number gives an Int?"
       - "A slider snaps to its ticks when `setSnapToTicks` is given `true`. The listener goes on the slider's value as a property, `valueProperty()`, and the new value is a Number: `toInt()` gives it as an Int."
@@ -1666,6 +1725,10 @@ steps:
                   stage.setTitle("Volume")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "The value is a double, and the listener gets Numbers that print as doubles do: `5.0`, not `5`. A value above the max is kept at the max."
@@ -1714,6 +1777,10 @@ steps:
                   stage.setTitle("Phone plans")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         solution: |
           import javafx.application.Application
@@ -1769,6 +1836,10 @@ steps:
                       plan.getData().add(XYChart.Data<Number, Number>(gb, perGb * gb))
                   }
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "Write a function `fill(plan: XYChart.Series<Number, Number>, perGb: Int)` that clears the series and adds the 11 points. Call it in `start` with 3, before adding Plan B to the chart."
@@ -2035,6 +2106,10 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
       - "What kind of axis holds text values, and which chart class draws bars? The chart's first type is the type of its x values."
       - "The axis of text values is a `CategoryAxis`, and the chart a `BarChart`. The genres are text, so the x type is `String`."
@@ -2183,6 +2258,10 @@ steps:
                   stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         solution: |
           import java.io.File
           import javafx.application.Application
@@ -2225,6 +2304,10 @@ steps:
                   stage.setTitle("Cinema")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "This is step 3's bakery chart with categories: a series per column of the header (from index 1), and in each row, column `c` goes to the series at index `c - 1`, as the point `(parts[0], tickets)`."
@@ -2366,7 +2449,7 @@ steps:
               fun upperBound(values: List<Int>, tick: Int): Int {
                   var max = 0
                   for (value in values) {
-                      max = max(max, value)
+                      max = maxOf(max, value)
                   }
                   var upper = tick
                   while (upper < max) {
@@ -2428,6 +2511,10 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     solution: |
       import java.io.File
       import javafx.application.Application
@@ -2461,6 +2548,10 @@ steps:
               stage.setTitle("Parcels")
               stage.show()
           }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
       }
     hints:
       - "The y axis is made by `NumberAxis(\"On time (%)\", 95.0, 100.0, 1.0)`: the numbers are the lower bound, the upper bound and the tick unit."
@@ -2516,7 +2607,7 @@ steps:
                     fun upperBound(values: List<Int>, tick: Int): Int {
                         var max = 0
                         for (value in values) {
-                            max = max(max, value)
+                            max = maxOf(max, value)
                         }
                         var upper = tick
                         while (upper < max) {
@@ -2540,7 +2631,7 @@ steps:
                     fun upperBound(values: List<Int>, tick: Int): Int {
                         var max = 0
                         for (value in values) {
-                            max = max(max, value)
+                            max = maxOf(max, value)
                         }
                         var upper = tick
                         while (upper < max) {
@@ -2617,6 +2708,10 @@ steps:
                     stage.show()
                 }
             }
+
+            fun main() {
+                Application.launch(Main::class.java)
+            }
           Bounds.kt: |
             class Bounds {
 
@@ -2624,7 +2719,7 @@ steps:
                     fun upperBound(values: List<Int>, tick: Int): Int {
                         var max = 0
                         for (value in values) {
-                            max = max(max, value)
+                            max = maxOf(max, value)
                         }
                         var upper = tick
                         while (upper < max) {
@@ -2674,7 +2769,7 @@ steps:
                     }
                     var max = 0
                     for (count in votes) {
-                        max = max(max, count)
+                        max = maxOf(max, count)
                     }
                     val tick = Bounds.niceTick(max)
 
@@ -2696,6 +2791,10 @@ steps:
                     stage.show()
                 }
             }
+
+            fun main() {
+                Application.launch(Main::class.java)
+            }
           Bounds.kt: |
             class Bounds {
 
@@ -2703,7 +2802,7 @@ steps:
                     fun upperBound(values: List<Int>, tick: Int): Int {
                         var max = 0
                         for (value in values) {
-                            max = max(max, value)
+                            max = maxOf(max, value)
                         }
                         var upper = tick
                         while (upper < max) {
@@ -2819,6 +2918,11 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+
       // ==== Meter.kt ====
       class Meter {
 
@@ -2886,6 +2990,10 @@ steps:
               stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     solution: |
       import java.io.File
       import javafx.application.Application
@@ -2938,6 +3046,10 @@ steps:
               stage.setTitle("Mountain hut")
               stage.show()
           }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
       }
     hints:
       - "Keep two maps from the day to its lowest and its highest reading so far. For each row whose temperature isn't exactly `\"-\"`, update a day's lowest when the map has no value for the day yet or the reading is lower, and the highest the same way."
@@ -3016,6 +3128,10 @@ steps:
                   stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         hints:
           - "The list `days` keeps each day once, in the order it first appears in the rows: Tue, Mon, Wed. The map only holds the totals."
           - "Tuesday's `-` adds nothing, so its total stays 4. Monday's rows add up to 8."
@@ -3058,6 +3174,10 @@ steps:
                   stage.setTitle("My chart")
                   stage.show()
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         solution: |
           import java.io.File
@@ -3125,6 +3245,10 @@ steps:
                   chart.getData().add(series)
                   return chart
               }
+          }
+
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "The two kinds of chart have different types (`BarChart<String, Number>` and `LineChart<Number, Number>`), so a function for each keeps them apart. Both are nodes that a Scene can hold."
