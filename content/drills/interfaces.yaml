@@ -4,402 +4,356 @@ drills:
     after: promise
     classes: |
       interface Switchable {
-          void turnOn();
-          void turnOff();
-          boolean isOn();
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
       }
 
-      class Humidifier implements Switchable {
-          private int water;
-          private boolean on;
+      class Humidifier : Switchable {
+          var on = false
+              private set
+          private var water = 0
 
-          public void fill(int liters) {
-              this.water += liters;
+          fun fill(liters: Int) {
+              water += liters
           }
 
-          @Override
-          public void turnOn() {
-              if (this.water > 0) {
-                  this.on = true;
+          override fun turnOn() {
+              if (water > 0) {
+                  on = true
               }
           }
 
-          @Override
-          public void turnOff() {
-              this.on = false;
+          override fun turnOff() {
+              on = false
           }
 
-          @Override
-          public boolean isOn() {
-              return this.on;
+          override fun isOn(): Boolean {
+              return on
           }
       }
     body: |
-      Humidifier humidifier = new Humidifier();
-      humidifier.turnOn();
-      boolean first = humidifier.isOn();
-      humidifier.fill(2);
-      humidifier.turnOn();
-      System.out.println(first + " " + humidifier.isOn());
+      val humidifier = Humidifier()
+      humidifier.turnOn()
+      val first = humidifier.isOn
+      humidifier.fill(2)
+      humidifier.turnOn()
+      println("$first ${humidifier.isOn}")
     why: "The interface only lists the headers: what `turnOn` does is up to Humidifier. Its `turnOn` does nothing while there's no water, so `first` is `false`. After `fill(2)`, the second `turnOn` switches it on."
 
   - type: predict
     after: variable-type
     classes: |
       interface Switchable {
-          void turnOn();
-          void turnOff();
-          boolean isOn();
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
       }
 
       interface Chargeable {
-          int batteryPercent();
-          void charge(int minutes);
+          fun batteryPercent(): Int
+          fun charge(minutes: Int)
       }
 
-      class Drone implements Switchable, Chargeable {
-          private boolean on;
-          private int battery;
+      class Drone(private var battery: Int) : Switchable, Chargeable {
+          var on = false
+              private set
 
-          public Drone(int battery) {
-              this.battery = battery;
+          override fun turnOn() {
+              on = true
           }
 
-          @Override
-          public void turnOn() {
-              this.on = true;
+          override fun turnOff() {
+              on = false
           }
 
-          @Override
-          public void turnOff() {
-              this.on = false;
+          override fun isOn(): Boolean {
+              return on
           }
 
-          @Override
-          public boolean isOn() {
-              return this.on;
+          override fun batteryPercent(): Int {
+              return battery
           }
 
-          @Override
-          public int batteryPercent() {
-              return this.battery;
-          }
-
-          @Override
-          public void charge(int minutes) {
-              this.battery += minutes;
+          override fun charge(minutes: Int) {
+              battery += minutes
           }
       }
     body: |
-      Drone drone = new Drone(40);
-      Switchable power = drone;
-      Chargeable battery = drone;
-      power.turnOn();
-      battery.charge(15);
-      System.out.println(drone.isOn() + " " + drone.batteryPercent() + " " + battery.batteryPercent());
-    why: "`power` and `battery` aren't copies: all three variables refer to the one Drone object. Through `power` only Switchable's methods can be called, and through `battery` only Chargeable's, but both change the same drone. It's on, with 40 + 15 = 55 percent, whichever variable you ask."
+      val drone = Drone(40)
+      val power: Switchable = drone
+      val battery: Chargeable = drone
+      power.turnOn()
+      battery.charge(15)
+      println("${drone.isOn} ${drone.batteryPercent()} ${battery.batteryPercent()}")
+    why: "`power` and `battery` aren't copies: all three variables refer to the one Drone object. Through `power` only Switchable's functions can be called, and through `battery` only Chargeable's, but both change the same drone. It's on, with 40 + 15 = 55 percent, whichever variable you ask."
 
   - type: predict
     after: return-and-lists
     classes: |
       interface Priced {
-          int price();
+          fun price(): Int
       }
 
-      class Magnet implements Priced {
-          @Override
-          public int price() {
-              return 4;
+      class Magnet : Priced {
+          override fun price(): Int {
+              return 4
           }
       }
 
-      class Mug implements Priced {
-          private boolean large;
-
-          public Mug(boolean large) {
-              this.large = large;
-          }
-
-          @Override
-          public int price() {
-              if (this.large) {
-                  return 12;
+      class Mug(private val large: Boolean) : Priced {
+          override fun price(): Int {
+              if (large) {
+                  return 12
               }
-              return 9;
+              return 9
           }
       }
     pre: |
-      public static Priced dearest(ArrayList<Priced> items) {
-          Priced best = items.get(0);
-          for (Priced item : items) {
+      fun dearest(items: List<Priced>): Priced {
+          var best = items[0]
+          for (item in items) {
               if (item.price() > best.price()) {
-                  best = item;
+                  best = item
               }
           }
-          return best;
+          return best
       }
     body: |
-      ArrayList<Priced> basket = new ArrayList<>();
-      basket.add(new Magnet());
-      basket.add(new Mug(false));
-      basket.add(new Magnet());
-      basket.add(new Mug(true));
-      int total = 0;
-      for (Priced item : basket) {
-          total += item.price();
+      val basket = mutableListOf<Priced>()
+      basket.add(Magnet())
+      basket.add(Mug(false))
+      basket.add(Magnet())
+      basket.add(Mug(true))
+      var total = 0
+      for (item in basket) {
+          total += item.price()
       }
-      System.out.println(total + " " + dearest(basket).price());
+      println("$total ${dearest(basket).price()}")
     why: "Each item in the list runs its own class's `price`: 4 for a magnet, 9 for a small mug and 12 for a large one, so the total is 4 + 9 + 4 + 12 = 29. `dearest` returns a Priced, the large mug, and its price is 12."
 
   - type: predict
     after: list-interface
     pre: |
-      public static void addStop(List<String> route, String stop) {
-          route.add(stop);
+      fun addStop(route: MutableList<String>, stop: String) {
+          route.add(stop)
       }
     body: |
-      ArrayList<String> stops = new ArrayList<>();
-      stops.add("Harbor");
-      List<String> same = stops;
-      addStop(same, "Mill");
-      List<String> copy = new ArrayList<>(stops);
-      addStop(copy, "Depot");
-      System.out.println(stops.size() + " " + copy.size() + " " + stops);
-    why: "`same` is a second name for the list in `stops`, and `addStop` gets that same list, so Mill goes into `stops`. `new ArrayList<>(stops)` makes a separate list, so Depot goes only into `copy`. A List variable or parameter doesn't copy anything: it's just another way to refer to the ArrayList."
+      val stops = mutableListOf("Harbor")
+      val same: MutableList<String> = stops
+      addStop(same, "Mill")
+      val copy = stops.toMutableList()
+      addStop(copy, "Depot")
+      println("${stops.size} ${copy.size} $stops")
+    why: "`same` is a second name for the list in `stops`, and `addStop` gets that same list, so Mill goes into `stops`. `toMutableList()` makes a separate list, so Depot goes only into `copy`. A list variable or parameter doesn't copy anything: it's just another way to refer to the same list object."
 
   - type: predict
     after: set-interface
     body: |
-      Set<String> tags = new HashSet<>();
-      String[] words = {"garden", "light", "Garden", "light", "garden"};
-      for (String word : words) {
-          tags.add(word);
+      val tags = mutableSetOf<String>()
+      val words = listOf("garden", "light", "Garden", "light", "garden")
+      for (word in words) {
+          tags.add(word)
       }
-      System.out.println(tags.size() + " " + tags.contains("GARDEN") + " " + tags.add("light"));
+      println("${tags.size} ${"GARDEN" in tags} ${tags.add("light")}")
     why: "A set keeps each value once, but `garden` and `Garden` are different Strings, so the set holds three: garden, light and Garden. `GARDEN` isn't one of them. `add` returns `false` when the value is there already, and light is."
 
   - type: fill
     after: promise
-    prompt: "Fill in the blank, a word, so that the dehumidifier keeps Switchable's promise."
+    prompt: "Fill in the blank, a symbol, so that the dehumidifier keeps Switchable's promise."
     classes: |
       interface Switchable {
-          void turnOn();
-          void turnOff();
-          boolean isOn();
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
       }
 
-      class Dehumidifier [[implements]] Switchable {
-          private boolean on;
+      class Dehumidifier [[:]] Switchable {
+          var on = false
+              private set
 
-          @Override
-          public void turnOn() {
-              this.on = true;
+          override fun turnOn() {
+              on = true
           }
 
-          @Override
-          public void turnOff() {
-              this.on = false;
+          override fun turnOff() {
+              on = false
           }
 
-          @Override
-          public boolean isOn() {
-              return this.on;
+          override fun isOn(): Boolean {
+              return on
           }
       }
     body: |
-      Switchable device = new Dehumidifier();
-      device.turnOn();
-      System.out.println(device.isOn());
-    why: "A class *implements* an interface: `class Dehumidifier implements Switchable`. `extends` is for a superclass. With an interface after `extends`, javac says `no interface expected here`."
+      val device: Switchable = Dehumidifier()
+      device.turnOn()
+      println(device.isOn)
+    why: "A class *implements* an interface, and Kotlin writes that with the same colon as for a superclass: `class Dehumidifier : Switchable`. There are no parentheses after an interface's name, and there is no `implements` keyword at all."
 
   - type: fill
     after: collection-interface
     prompt: "Fill in the blank, a type, so that `average` accepts both the list and the set."
     pre: |
-      public static int average([[Collection]]<Integer> numbers) {
-          int sum = 0;
-          for (int number : numbers) {
-              sum += number;
+      fun average(numbers: [[Collection]]<Int>): Int {
+          var sum = 0
+          for (number in numbers) {
+              sum += number
           }
-          return sum / numbers.size();
+          return sum / numbers.size
       }
     body: |
-      List<Integer> list = new ArrayList<>();
-      list.add(10);
-      list.add(20);
-      list.add(20);
-      Set<Integer> set = new HashSet<>(list);
-      System.out.println(average(list) + " " + average(set));
-    why: "List and Set both extend Collection, so a `Collection<Integer>` parameter takes either. With `List<Integer>`, the call with the set wouldn't compile, and with `Set<Integer>`, the call with the list. The list averages 50 / 3, which is 16 in int division, and the set, which keeps 20 once, averages 30 / 2 = 15."
+      val list = mutableListOf(10, 20, 20)
+      val set = list.toSet()
+      println("${average(list)} ${average(set)}")
+    why: "List and Set both sit under Collection, so a `Collection<Int>` parameter takes either. With `List<Int>`, the call with the set wouldn't compile, and with `Set<Int>`, the call with the list. The list averages 50 / 3, which is 16 in Int division, and the set, which keeps 20 once, averages 30 / 2 = 15."
 
   - type: bug
     after: promise
     prompt: "The program should print `true`. Which line is wrong?"
     classes: |
       interface Switchable {
-          void turnOn();
-          void turnOff();
-          boolean isOn();
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
       }
 
-      class Fountain implements Switchable {
-          private boolean on;
+      class Fountain : Switchable {
+          var on = false
+              private set
 
-          @Override
-          public void turnOn() {
-              this.on = true;
+          override fun turnOn() {
+              on = true
           }
 
-          @Override
-          void turnOff() { // BUG
-              this.on = false;
+          fun turnOff() { // BUG
+              on = false
           }
 
-          @Override
-          public boolean isOn() {
-              return this.on;
+          override fun isOn(): Boolean {
+              return on
           }
       }
     body: |
-      Fountain fountain = new Fountain();
-      fountain.turnOn();
-      System.out.println(fountain.isOn());
-    fix: "public void turnOff() {"
-    why: "The methods an interface lists are public, and a class may not make them less visible, so this doesn't compile: javac says `attempting to assign weaker access privileges; was public`. Every method that implements an interface's method is written with `public`."
+      val fountain = Fountain()
+      fountain.turnOn()
+      println(fountain.isOn)
+    fix: 'override fun turnOff() {'
+    why: "The functions an interface lists are there to be overridden, and Kotlin doesn't allow a class to quietly hide one behind its own function with the same name: the compiler says `turnOff hides member of supertype and needs override`. Every function that implements an interface's function is written with `override`."
 
   - type: bug
     after: parameter-type
     prompt: "`printLine` should print any priced thing, and `main` should stay as it is. Which line is wrong?"
     classes: |
       interface Priced {
-          String label();
-          int price();
+          fun label(): String
+          fun price(): Int
       }
 
-      class Product implements Priced {
-          private String name;
-          private int dollars;
-
-          public Product(String name, int dollars) {
-              this.name = name;
-              this.dollars = dollars;
+      class Product(private val name: String, private val dollars: Int) : Priced {
+          override fun label(): String {
+              return name
           }
 
-          @Override
-          public String label() {
-              return this.name;
-          }
-
-          @Override
-          public int price() {
-              return this.dollars;
+          override fun price(): Int {
+              return dollars
           }
       }
 
-      class Repair implements Priced {
-          private int minutes;
-
-          public Repair(int minutes) {
-              this.minutes = minutes;
+      class Repair(private val minutes: Int) : Priced {
+          override fun label(): String {
+              return "Repair, $minutes minutes"
           }
 
-          @Override
-          public String label() {
-              return "Repair, " + this.minutes + " minutes";
-          }
-
-          @Override
-          public int price() {
-              return 2 * this.minutes;
+          override fun price(): Int {
+              return 2 * minutes
           }
       }
     pre: |
-      public static void printLine(Product item) { // BUG
-          System.out.println(item.label() + ": " + item.price() + " dollars");
+      fun printLine(item: Product) { // BUG
+          println("${item.label()}: ${item.price()} dollars")
       }
     body: |
-      printLine(new Product("Watch strap", 12));
-      printLine(new Repair(25));
-    fix: "public static void printLine(Priced item) {"
-    why: "A Repair isn't a Product, so `printLine(new Repair(25))` doesn't compile. The method uses only `label()` and `price()`, which every Priced has, so its parameter can be a Priced, and then it accepts products, repairs, and any class that implements Priced later."
+      printLine(Product("Watch strap", 12))
+      printLine(Repair(25))
+    fix: 'fun printLine(item: Priced) {'
+    why: "A Repair isn't a Product, so `printLine(Repair(25))` doesn't compile. The function uses only `label()` and `price()`, which every Priced has, so its parameter can be a Priced, and then it accepts products, repairs, and any class that implements Priced later."
 
   - type: bug
     after: set-interface
     prompt: "The program should print how many different devices reported in: `3 devices`. The loop and the last line should stay as they are. Which line is wrong?"
     body: |
-      String[] reports = {"heater", "fan", "heater", "lamp", "fan"};
-      List<String> devices = new ArrayList<>(); // BUG
-      for (String device : reports) {
-          devices.add(device);
+      val reports = listOf("heater", "fan", "heater", "lamp", "fan")
+      val devices = mutableListOf<String>() // BUG
+      for (device in reports) {
+          devices.add(device)
       }
-      System.out.println(devices.size() + " devices");
-    fix: "Set<String> devices = new HashSet<>();"
-    why: "A list keeps every report, repeats too, so its size is 5. A set keeps each value once: with `Set<String> devices = new HashSet<>();`, the second heater and the second fan change nothing, and the size is 3."
+      println("${devices.size} devices")
+    fix: 'val devices = mutableSetOf<String>()'
+    why: "A list keeps every report, repeats too, so its size is 5. A set keeps each value once: with `mutableSetOf<String>()`, the second heater and the second fan change nothing, and the size is 3."
 
   - type: compiles
     after: variable-type
     classes: |
       interface Chargeable {
-          int batteryPercent();
-          void charge(int minutes);
+          fun batteryPercent(): Int
+          fun charge(minutes: Int)
       }
     body: |
-      Chargeable gadget = new Chargeable();
-      gadget.charge(10);
-      System.out.println(gadget.batteryPercent());
-    why: "No. An interface has no code to run, so there are no objects of it: javac says `Chargeable is abstract; cannot be instantiated`. A Chargeable variable refers to an object of some class that implements Chargeable."
+      val gadget = Chargeable()
+      gadget.charge(10)
+      println(gadget.batteryPercent())
+    why: "No. An interface has no code to run, so there are no objects of it: the compiler says `interface Chargeable does not have constructors`. A Chargeable variable refers to an object of some class that implements Chargeable."
 
   - type: compiles
     after: collection-interface
     body: |
-      Set<String> tags = new HashSet<>();
-      tags.add("garden");
-      Collection<String> all = tags;
-      List<String> sorted = new ArrayList<>(all);
-      System.out.println(sorted.size());
-    why: "Yes. A HashSet is a Set, and every Set is a Collection, so `all` can refer to it. `new ArrayList<>(...)` takes any Collection, and makes a list of its values."
+      val tags = mutableSetOf("garden")
+      val all: Collection<String> = tags
+      val sorted = all.toList().sorted()
+      println(sorted.size)
+    why: "Yes. A set is a Set, and every Set is a Collection, so `all` can refer to it. `toList()` makes a list of any Collection's values, and `sorted()` sorts it."
 
   - type: choice
     after: several
-    prompt: "A robot mower is an Appliance, and it can also be switched on and charged. Appliance is a class; Switchable and Chargeable are interfaces. Which header compiles?"
+    prompt: "A robot mower is an Appliance, and it can also be switched on and charged. Appliance is an open class; Switchable and Chargeable are interfaces. Which header compiles?"
     choices:
-      - "`public class RobotMower implements Switchable, Chargeable extends Appliance`"
-      - "`public class RobotMower extends Appliance implements Switchable, Chargeable`"
-      - "`public class RobotMower extends Appliance, Switchable, Chargeable`"
-      - "`public class RobotMower implements Appliance, Switchable, Chargeable`"
+      - "`class RobotMower : Switchable, Chargeable, Appliance`"
+      - '`class RobotMower : Appliance(), Switchable, Chargeable`'
+      - "`class RobotMower : Appliance(), Switchable, Chargeable()`"
+      - "`class RobotMower(Switchable, Chargeable) : Appliance()`"
     answer: 2
-    why: "`extends` comes first, with the one superclass, and then `implements`, with the interfaces separated by commas. A class can't extend an interface, and it can't implement a class."
+    why: "After the colon comes the one superclass first, with parentheses for its constructor call, and then the interfaces, separated by commas, without parentheses. Interfaces never take constructor arguments."
 
   - type: choice
     after: collection-interface
-    prompt: "A method should accept an `ArrayList<String>`, a `HashSet<String>` and a map's `keySet()`. Which parameter type fits all three?"
+    prompt: "A function should accept a `MutableList<String>`, a set and a map's `keys`. Which parameter type fits all three?"
     choices:
       - "`List<String>`"
       - "`Set<String>`"
       - "`Collection<String>`"
-      - "`ArrayList<String>`"
+      - "`MutableList<String>`"
     answer: 3
-    why: "An ArrayList is a List, and a HashSet and a `keySet()` are Sets. List and Set both extend Collection, so only `Collection<String>` accepts all three. Inside the method, a for-each loop goes through any of them."
+    why: "A MutableList is a List, and a set and a `keys` are Sets. List and Set both sit under Collection, so only `Collection<String>` accepts all three. Inside the function, a for loop goes through any of them."
 
   - type: boss
     after: list-interface
     prompt: |
-      The app warns about devices that need charging. `Chargeable.java`, `Laptop.java` and `Headphones.java` are ready. In `Main.java`, write two methods:
+      The app warns about devices that need charging. `Chargeable.kt`, `Laptop.kt` and `Headphones.kt` are ready. In `Main.kt`, write two functions:
 
-      - `needCharging(List<Chargeable> devices, int limit)`, which returns a new list of the devices whose battery is below `limit`, in the same order
-      - `chargeAll(List<Chargeable> devices, int minutes)`, which charges every device in the list for that many minutes
+      - `needCharging(devices: List<Chargeable>, limit: Int)`, which returns a new list of the devices whose battery is below `limit`, in the same order
+      - `chargeAll(devices: List<Chargeable>, minutes: Int)`, which charges every device in the list for that many minutes
 
       The check runs:
 
       ```java fragment
-      List<Chargeable> devices = new ArrayList<>();
-      devices.add(new Laptop(20));
-      devices.add(new Headphones(80));
-      devices.add(new Headphones(10));
-      List<Chargeable> low = needCharging(devices, 50);
-      System.out.println(low);
-      chargeAll(low, 5);
-      System.out.println(devices);
+      val devices = mutableListOf<Chargeable>()
+      devices.add(Laptop(20))
+      devices.add(Headphones(80))
+      devices.add(Headphones(10))
+      val low = needCharging(devices, 50)
+      println(low)
+      chargeAll(low, 5)
+      println(devices)
       ```
 
       and expects:
@@ -409,205 +363,165 @@ drills:
       [Laptop 25%, Headphones 80%, Headphones 35%]
       ```
     seed:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Main {
-            public static void main(String[] args) {
-                List<Chargeable> devices = new ArrayList<>();
-                devices.add(new Laptop(20));
-                devices.add(new Headphones(80));
-                devices.add(new Headphones(10));
-                List<Chargeable> low = needCharging(devices, 50);
-                System.out.println(low);
-                chargeAll(low, 5);
-                System.out.println(devices);
-            }
-
-            // Write the methods needCharging and chargeAll here.
+      Main.kt: |
+        fun main() {
+            val devices = mutableListOf<Chargeable>()
+            devices.add(Laptop(20))
+            devices.add(Headphones(80))
+            devices.add(Headphones(10))
+            val low = needCharging(devices, 50)
+            println(low)
+            chargeAll(low, 5)
+            println(devices)
         }
-      Chargeable.java: |
-        public interface Chargeable {
-            int batteryPercent();
-            void charge(int minutes);
+
+        // Write the functions needCharging and chargeAll here.
+      Chargeable.kt: |
+        interface Chargeable {
+            fun batteryPercent(): Int
+            fun charge(minutes: Int)
         }
-      Laptop.java: |
-        public class Laptop implements Chargeable {
-            private int battery;
-
-            public Laptop(int battery) {
-                this.battery = battery;
+      Laptop.kt: |
+        class Laptop(private var battery: Int) : Chargeable {
+            override fun batteryPercent(): Int {
+                return battery
             }
 
-            @Override
-            public int batteryPercent() {
-                return this.battery;
-            }
-
-            @Override
-            public void charge(int minutes) {
-                this.battery += minutes;
-                if (this.battery > 100) {
-                    this.battery = 100;
+            override fun charge(minutes: Int) {
+                battery += minutes
+                if (battery > 100) {
+                    battery = 100
                 }
             }
 
-            @Override
-            public String toString() {
-                return "Laptop " + this.battery + "%";
+            override fun toString(): String {
+                return "Laptop $battery%"
             }
         }
-      Headphones.java: |
-        public class Headphones implements Chargeable {
-            private int battery;
-
-            public Headphones(int battery) {
-                this.battery = battery;
+      Headphones.kt: |
+        class Headphones(private var battery: Int) : Chargeable {
+            override fun batteryPercent(): Int {
+                return battery
             }
 
-            @Override
-            public int batteryPercent() {
-                return this.battery;
-            }
-
-            @Override
-            public void charge(int minutes) {
-                this.battery += 5 * minutes;
-                if (this.battery > 100) {
-                    this.battery = 100;
+            override fun charge(minutes: Int) {
+                battery += 5 * minutes
+                if (battery > 100) {
+                    battery = 100
                 }
             }
 
-            @Override
-            public String toString() {
-                return "Headphones " + this.battery + "%";
+            override fun toString(): String {
+                return "Headphones $battery%"
             }
         }
     solution:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.List;
+      Main.kt: |
+        fun main() {
+            val devices = mutableListOf<Chargeable>()
+            devices.add(Laptop(20))
+            devices.add(Headphones(80))
+            devices.add(Headphones(10))
+            val low = needCharging(devices, 50)
+            println(low)
+            chargeAll(low, 5)
+            println(devices)
+        }
 
-        public class Main {
-            public static void main(String[] args) {
-                List<Chargeable> devices = new ArrayList<>();
-                devices.add(new Laptop(20));
-                devices.add(new Headphones(80));
-                devices.add(new Headphones(10));
-                List<Chargeable> low = needCharging(devices, 50);
-                System.out.println(low);
-                chargeAll(low, 5);
-                System.out.println(devices);
-            }
-
-            public static List<Chargeable> needCharging(List<Chargeable> devices, int limit) {
-                List<Chargeable> low = new ArrayList<>();
-                for (Chargeable device : devices) {
-                    if (device.batteryPercent() < limit) {
-                        low.add(device);
-                    }
+        fun needCharging(devices: List<Chargeable>, limit: Int): List<Chargeable> {
+            val low = mutableListOf<Chargeable>()
+            for (device in devices) {
+                if (device.batteryPercent() < limit) {
+                    low.add(device)
                 }
-                return low;
             }
+            return low
+        }
 
-            public static void chargeAll(List<Chargeable> devices, int minutes) {
-                for (Chargeable device : devices) {
-                    device.charge(minutes);
-                }
+        fun chargeAll(devices: List<Chargeable>, minutes: Int) {
+            for (device in devices) {
+                device.charge(minutes)
             }
         }
-      Chargeable.java: |
-        public interface Chargeable {
-            int batteryPercent();
-            void charge(int minutes);
+      Chargeable.kt: |
+        interface Chargeable {
+            fun batteryPercent(): Int
+            fun charge(minutes: Int)
         }
-      Laptop.java: |
-        public class Laptop implements Chargeable {
-            private int battery;
-
-            public Laptop(int battery) {
-                this.battery = battery;
+      Laptop.kt: |
+        class Laptop(private var battery: Int) : Chargeable {
+            override fun batteryPercent(): Int {
+                return battery
             }
 
-            @Override
-            public int batteryPercent() {
-                return this.battery;
-            }
-
-            @Override
-            public void charge(int minutes) {
-                this.battery += minutes;
-                if (this.battery > 100) {
-                    this.battery = 100;
+            override fun charge(minutes: Int) {
+                battery += minutes
+                if (battery > 100) {
+                    battery = 100
                 }
             }
 
-            @Override
-            public String toString() {
-                return "Laptop " + this.battery + "%";
+            override fun toString(): String {
+                return "Laptop $battery%"
             }
         }
-      Headphones.java: |
-        public class Headphones implements Chargeable {
-            private int battery;
-
-            public Headphones(int battery) {
-                this.battery = battery;
+      Headphones.kt: |
+        class Headphones(private var battery: Int) : Chargeable {
+            override fun batteryPercent(): Int {
+                return battery
             }
 
-            @Override
-            public int batteryPercent() {
-                return this.battery;
-            }
-
-            @Override
-            public void charge(int minutes) {
-                this.battery += 5 * minutes;
-                if (this.battery > 100) {
-                    this.battery = 100;
+            override fun charge(minutes: Int) {
+                battery += 5 * minutes
+                if (battery > 100) {
+                    battery = 100
                 }
             }
 
-            @Override
-            public String toString() {
-                return "Headphones " + this.battery + "%";
+            override fun toString(): String {
+                return "Headphones $battery%"
             }
         }
     hints:
-      - "`needCharging` makes a new `List<Chargeable>`, goes through `devices` with a for-each loop, adds each device whose `batteryPercent()` is below `limit`, and returns the new list."
+      - "`needCharging` makes a new mutable list, goes through `devices` with a for loop, adds each device whose `batteryPercent()` is below `limit`, and returns the new list."
       - "`chargeAll` calls `charge(minutes)` on every device; each object runs its own `charge`. The new list holds the same objects as `devices`, not copies, so charging the low ones shows up in `devices` too."
     require:
-      - pattern: \bpublic\s+static\s+List<Chargeable>\s+needCharging\s*\(\s*List<Chargeable>\s+\w+\s*,\s*int\s+\w+\s*\)
-        message: "Write the method as `public static List<Chargeable> needCharging(List<Chargeable> devices, int limit)`."
-      - pattern: \bpublic\s+static\s+void\s+chargeAll\s*\(\s*List<Chargeable>\s+\w+\s*,\s*int\s+\w+\s*\)
-        message: "Write the method as `public static void chargeAll(List<Chargeable> devices, int minutes)`."
+      - pattern: \bfun\s+needCharging\s*\(\s*\w+\s*:\s*List\s*<\s*Chargeable\s*>\s*,\s*\w+\s*:\s*Int\s*\)\s*:\s*List\s*<\s*Chargeable\s*>
+        message: 'Write the function as `fun needCharging(devices: List<Chargeable>, limit: Int): List<Chargeable>`.'
+      - pattern: \bfun\s+chargeAll\s*\(\s*\w+\s*:\s*List\s*<\s*Chargeable\s*>\s*,\s*\w+\s*:\s*Int\s*\)
+        message: 'Write the function as `fun chargeAll(devices: List<Chargeable>, minutes: Int)`.'
     tests:
       - call: |
-          List<Chargeable> devices = new ArrayList<>();
-          devices.add(new Laptop(20));
-          devices.add(new Headphones(80));
-          devices.add(new Headphones(10));
-          List<Chargeable> low = needCharging(devices, 50);
-          System.out.println(low);
-          chargeAll(low, 5);
-          System.out.println(devices);
+          fun main() {
+              val devices = mutableListOf<Chargeable>()
+              devices.add(Laptop(20))
+              devices.add(Headphones(80))
+              devices.add(Headphones(10))
+              val low = needCharging(devices, 50)
+              println(low)
+              chargeAll(low, 5)
+              println(devices)
+          }
       - call: |
-          List<Chargeable> none = new ArrayList<>();
-          System.out.println(needCharging(none, 100));
-          chargeAll(none, 10);
-          List<Chargeable> devices = new ArrayList<>();
-          devices.add(new Headphones(49));
-          devices.add(new Laptop(50));
-          devices.add(new Laptop(51));
-          System.out.println(needCharging(devices, 50) + " " + needCharging(devices, 0).size() + " " + devices.size());
+          fun main() {
+              val none = mutableListOf<Chargeable>()
+              println(needCharging(none, 100))
+              chargeAll(none, 10)
+              val devices = mutableListOf<Chargeable>()
+              devices.add(Headphones(49))
+              devices.add(Laptop(50))
+              devices.add(Laptop(51))
+              println("${needCharging(devices, 50)} ${needCharging(devices, 0).size} ${devices.size}")
+          }
         hidden: true
       - call: |
-          List<Chargeable> devices = new ArrayList<>();
-          devices.add(new Laptop(95));
-          devices.add(new Headphones(0));
-          chargeAll(devices, 3);
-          System.out.println(devices);
-          chargeAll(devices, 30);
-          System.out.println(devices + " " + needCharging(devices, 101).size());
+          fun main() {
+              val devices = mutableListOf<Chargeable>()
+              devices.add(Laptop(95))
+              devices.add(Headphones(0))
+              chargeAll(devices, 3)
+              println(devices)
+              chargeAll(devices, 30)
+              println("$devices ${needCharging(devices, 101).size}")
+          }
         hidden: true
