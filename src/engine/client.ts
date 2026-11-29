@@ -212,7 +212,7 @@ function startRunWorker(): RunWorker {
   rw.worker.onerror = (e) => {
     rw.failed = e.message || "the runner stopped unexpectedly";
   };
-  rw.worker.postMessage({ type: "init", base: engineBase(), manifest: runnerManifest, modules: runnerModules, jdkZip });
+  rw.worker.postMessage({ type: "init", base: engineBase(), manifest: runnerManifest, modules: runnerModules, jdkZip, kotlinEngine: kotlinEngineOn() });
   return rw;
 }
 

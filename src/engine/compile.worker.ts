@@ -175,6 +175,19 @@ self.onmessage = async (e: MessageEvent) => {
   const msg = e.data;
   if (msg.type === "init") {
     kotlinEngine = !!msg.kotlinEngine;
+    if (kotlinEngine) {
+      // Flag on: only minikotlin is downloaded and started; javac, the runner wasm and the JDK
+      // stay untouched (the Kotlin run path never uses them).
+      if (!readyKt)
+        readyKt = initKotlin(msg.base).then(async () => {
+          const m = await fetchManifest(new URL("manifest.json", msg.base).href);
+          post({ type: "ready", runnerModules: null, manifest: m, jdkZip: null });
+        }).catch((err: any) => {
+          readyKt = null;
+          post({ type: "error", message: String(err?.message ?? err) });
+        });
+      return;
+    }
     if (!readyPromise) {
       failed = false;
       readyPromise = init(msg.base).catch((err) => {
@@ -185,11 +198,6 @@ self.onmessage = async (e: MessageEvent) => {
       });
       readyPromise.catch(() => {});
     }
-    if (kotlinEngine && !readyKt)
-      readyKt = initKotlin(msg.base).catch((err: any) => {
-        readyKt = null;
-        post({ type: "error", message: String(err?.message ?? err) });
-      });
     return;
   }
   if (msg.type === "compile") {

@@ -6,6 +6,7 @@
 // @ts-ignore - plain JavaScript module without types
 import { createRunner as createRunnerJs } from "../../engine/dist/runner/runner-host.mjs";
 import { fetchCached, libraryClasses, type Manifest } from "./manifest";
+import { kotlinRuntime, vfsReadAll, vfsReset, vfsSeed, type KotlinRuntime } from "./minikotlin";
 import type { RunInput, RunResult } from "./types";
 import { textOrBytes } from "../grader/assets";
 
@@ -13,10 +14,85 @@ import { textOrBytes } from "../grader/assets";
 const createRunner = createRunnerJs as (options: { fetchAsset: (name: string) => Promise<Uint8Array>; modules?: Record<string, WebAssembly.Module> }) => Promise<any>;
 const post = (msg: unknown) => (self as unknown as Worker).postMessage(msg);
 
+/** Runs one compiled Kotlin program (classes = [{ path: "main.wasm", bytes }]) against
+ * minikotlin's runtime glue. Streams output as it is printed (same messages as the Java path),
+ * drains coroutines, and reports the VFS contents as the test's files. */
+async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunInput): Promise<RunResult> {
+  const rt = ktRuntime!;
+  const io = rt.io;
+  // Per-test state: the VFS must not leak between cases in this worker (R1).
+  vfsReset(io);
+  vfsSeed(io, t.files ?? {});
+  // stdin is stored but unreachable: no stdin import exists in the ABI yet (see the swap plan R3).
+  if (t.stdin) io.jsIoFileWriteText(io.jsIoFileNew(".stdin"), t.stdin);
+  const stdinFile = t.stdin ? ".stdin" : null;
+  let memory: WebAssembly.Memory | null = null;
+  let inst: WebAssembly.Instance | null = null;
+  let stdout = "";
+  let stderr = "";
+  let output = "";
+  let truncated = false;
+  let pendingTimers = 0;
+  const emit = (stream: "stdout" | "stderr", text: string) => {
+    if (truncated) return;
+    const room = KT_OUTPUT_LIMIT - output.length;
+    const part = text.length > room ? text.slice(0, room) : text;
+    truncated = part.length < text.length;
+    if (stream === "stdout") stdout += part;
+    else stderr += part;
+    output += part;
+    if (part) post({ type: "output", index: current, stream, text: part });
+  };
+  const env = rt.makeHostEnv({
+    getMemory: () => memory,
+    write: (s: string) => emit("stdout", String(s)),
+    getResume: () => (inst?.exports as any)?.__co_resume,
+    onTimerScheduled: () => pendingTimers++,
+    onTimerFired: () => pendingTimers--,
+  });
+  Object.assign(env, ktModules!.math);
+  Object.assign(env, ktModules!.char);
+  const wasm = classes.find((c) => c.path.endsWith(".wasm"))?.bytes;
+  if (!wasm) return { stdout, stderr, output, exitCode: null, timedOut: false, truncated, ms: 0, files: {}, internalError: "no main.wasm to run" };
+  try {
+    const compiled = await WebAssembly.compile(wasm as Uint8Array<ArrayBuffer>);
+    inst = (await WebAssembly.instantiate(compiled, { env: env as Record<string, any> })) as unknown as WebAssembly.Instance;
+    memory = (inst.exports as any).memory;
+    (inst.exports as any).__mk_init?.();
+    (inst.exports as any).main?.();
+    // Coroutine drain: a test is done only once every timer/fetch callback has fired and no new
+    // one was scheduled; bounded so a program that keeps scheduling can't hang the worker past
+    // the page's kill timer.
+    const drainStart = performance.now();
+    while (pendingTimers > 0 && performance.now() - drainStart < 30000) await new Promise((r) => setTimeout(r, 10));
+  } catch (err: any) {
+    // Traps cross the boundary as opaque WebAssembly.Exception; the message is useless to a
+    // learner, so it becomes one fixed sentence (friendly messages are M4's job).
+    emit("stderr", "The program stopped with an error (uncaught exception).\n");
+  }
+  // .stdin is this host's bookkeeping, not program output; the grader compares all files.
+  if (stdinFile) io.jsIoFileDelete(io.jsIoFileNew(stdinFile));
+  const files = vfsReadAll(io);
+  return { stdout, stderr, output, exitCode: stderr ? 1 : 0, timedOut: false, truncated, ms: 0, files };
+}
+
+/** The run case being worked on, for output messages routed with its index. */
+let current = 0;
+
 let runnerPromise: Promise<any> | null = null;
 let assetBase = "";
 let assetManifest: Manifest | null = null;
 const libraryCache = new Map<string, Promise<{ path: string; bytes: Uint8Array }[]>>();
+
+// Kotlin mode (kotlin-engine flag): the classes are one main.wasm from the compile worker, and
+// the "runner" is this file itself instantiating it against minikotlin's runtime glue.
+let kotlinMode = false;
+let ktRuntime: KotlinRuntime | null = null;
+let ktModules: { math: Record<string, unknown>; char: Record<string, unknown> } | null = null;
+let ktBytes: Record<string, Uint8Array> = {};
+// The pending-timer counter mirrors studio.js's drain: a resumed continuation can schedule more
+// timers, so a test is done only once the count has fallen back to zero.
+const KT_OUTPUT_LIMIT = 64 * 1024;
 
 /** A library's class files (such as JUnit's): from the archive the page sent, or the engine cache. */
 function library(name: string, archive?: Uint8Array) {
@@ -31,9 +107,29 @@ function library(name: string, archive?: Uint8Array) {
 self.onmessage = async (e: MessageEvent) => {
   const msg = e.data;
   if (msg.type === "init") {
-    const { base, manifest, modules, jdkZip } = msg as { base: string; manifest: Manifest; modules: Record<string, WebAssembly.Module> | null; jdkZip: Uint8Array | null };
+    const { base, manifest, modules, jdkZip, kotlinEngine } = msg as { base: string; manifest: Manifest; modules: Record<string, WebAssembly.Module> | null; jdkZip: Uint8Array | null; kotlinEngine?: boolean };
+    kotlinMode = !!kotlinEngine;
     assetBase = base;
     assetManifest = manifest;
+    if (kotlinMode) {
+      // Only the two small runtime wasm modules are needed (the compile worker already compiled
+      // the program); the javac/runner/JDK downloads belong to the Java path alone.
+      const files = ["kotlin_math_rt.wasm", "kotlin_char_rt.wasm"];
+      (async () => {
+        try {
+          const rt = await kotlinRuntime();
+          ktRuntime = rt;
+          ktBytes = Object.fromEntries(
+            await Promise.all(files.map(async (f) => [f, await fetchCached(base, manifest, f, () => {})] as const)),
+          ) as Record<string, Uint8Array>;
+          ktModules = { math: await rt.makeMathImports(ktBytes["kotlin_math_rt.wasm"]), char: await rt.makeCharImports(ktBytes["kotlin_char_rt.wasm"]) };
+          post({ type: "ready" });
+        } catch (err: any) {
+          post({ type: "fatal", message: String(err?.message ?? err) });
+        }
+      })();
+      return;
+    }
     // The JDK image comes from the page when it has one (no Cache Storage round trip, and no
     // download when the browser can't cache); the wasm modules come compiled.
     const fetchAsset = (name: string) => (name === "jdk.zip" && jdkZip ? Promise.resolve(jdkZip) : fetchCached(base, manifest, name, () => {}));
@@ -48,21 +144,33 @@ self.onmessage = async (e: MessageEvent) => {
   const { mainClass, inputs, first, libraries = [], archives = {} } = msg as { classes: { path: string; bytes: Uint8Array }[]; mainClass: string; inputs: RunInput[]; first: number; libraries?: string[]; archives?: Record<string, Uint8Array> };
   let classes = msg.classes as { path: string; bytes: Uint8Array }[];
   let runner: any;
-  try {
-    if (!runnerPromise) throw new Error("the runner wasn't started");
-    runner = await runnerPromise;
-    // The program's own classes win over a library's, as on a class path: the runner keeps the
-    // last class it's given for a name, so the library's go first.
-    for (const name of libraries) classes = [...(await library(name, archives[name])), ...classes];
-  } catch (err: any) {
-    post({ type: "fatal", message: String(err?.message ?? err) });
-    return;
+  if (kotlinMode) {
+    if (!ktRuntime || !ktModules) {
+      post({ type: "fatal", message: "the Kotlin runner wasn't started" });
+      return;
+    }
+  } else {
+    try {
+      if (!runnerPromise) throw new Error("the runner wasn't started");
+      runner = await runnerPromise;
+      // The program's own classes win over a library's, as on a class path: the runner keeps the
+      // last class it's given for a name, so the library's go first.
+      for (const name of libraries) classes = [...(await library(name, archives[name])), ...classes];
+    } catch (err: any) {
+      post({ type: "fatal", message: String(err?.message ?? err) });
+      return;
+    }
   }
   for (let i = first; i < inputs.length; i++) {
+    current = i;
     post({ type: "start", index: i });
     const t = performance.now();
     let result: RunResult;
-    try {
+    if (kotlinMode) {
+      result = await runKotlin(classes, inputs[i]);
+      result.ms = performance.now() - t;
+    } else {
+      try {
       const r = await runner.run({
         classes,
         mainClass,
@@ -77,6 +185,7 @@ self.onmessage = async (e: MessageEvent) => {
       result = { stdout: r.stdout, stderr: r.stderr, output: r.output ?? r.stdout + r.stderr, exitCode: r.exitCode, timedOut: false, truncated: !!r.outputTruncated, ms: r.durationMs ?? performance.now() - t, files, internalError: r.error ? String(r.error) : undefined };
     } catch (err: any) {
       result = { stdout: "", stderr: "", output: "", exitCode: null, timedOut: false, truncated: false, ms: performance.now() - t, files: {}, internalError: String(err?.message ?? err) };
+    }
     }
     post({ type: "result", index: i, result });
   }

@@ -3,6 +3,23 @@
 // Everything here runs only while the kotlin-engine flag is on (compile.worker.ts).
 
 import type { Diagnostic, SourceFile } from "./types";
+import { textOrBytes } from "../grader/assets";
+
+// Structural shape of the vendored js-runtime.mjs pieces the run path uses. The module itself is
+// plain JavaScript (no types), dynamically imported only while the kotlin-engine flag is on.
+export type IoRuntime = {
+  jsIoFileNew(path: string): unknown;
+  jsIoFilePath(file: unknown): string;
+  jsIoFileExists(file: unknown): number;
+  jsIoFileIsDirectory(file: unknown): number;
+  jsIoFileDelete(file: unknown): void;
+  jsIoFileListChildren(file: unknown): unknown[];
+  jsIoFileReadText(file: unknown): string;
+  jsIoFileWriteText(file: unknown, text: string): void;
+  jsIoFileReadBytes(file: unknown): Uint8Array;
+  jsIoFileMkdirs(file: unknown): void;
+  jsIoListAll(): string[];
+};
 
 // One line of the concatenated source: which file it came from and its line there, or null for a
 // line the concatenation itself added (an hoisted import, a blank separator).
@@ -54,9 +71,7 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   return { source: out.join("\n") + "\n", lineMap, filename: files.length > 1 ? "program.kt" : (files[0]?.path ?? "program.kt") };
 }
 
-// minikotlin's errors as the site's diagnostics: a parser error carries a real line and column,
-// a semantic one has neither (line 0, column 0), so a line that maps nowhere keeps the message
-// alone rather than a wrong position.
+// Parser errors carry a real line/column; semantic ones carry neither (0/0).
 export function toDiagnostics(
   errors: { message: string; line: number; col: number }[],
   lineMap: ConcatLine[],
@@ -77,4 +92,91 @@ export function toDiagnostics(
       formatted: e.message,
     };
   });
+}
+// ---- run path (run.worker's Kotlin mode) -------------------------------------
+// Everything below runs only under the kotlin-engine flag. The glue modules are plain vendored
+// JavaScript; this dynamic import is what Vite code-splits, so flag-off learners never download
+// them. Once loaded, the modules stay: the per-test VFS reset (below) replaces re-importing them,
+// which cannot isolate anyway (host-imports.mjs statically binds js-runtime.mjs, so every
+// query-string realm still shares one VFS) and costs ~1 ms per fresh import vs ~0.1 ms per reset.
+
+/** The whole minikotlin runtime glue: env bridge plus the shared js-runtime (VFS) module. */
+export type KotlinRuntime = {
+  makeHostEnv(options: Record<string, unknown>): Record<string, unknown>;
+  makeMathImports(bytes: Uint8Array): Promise<Record<string, unknown>>;
+  makeCharImports(bytes: Uint8Array): Promise<Record<string, unknown>>;
+  io: IoRuntime;
+};
+
+let runtimePromise: Promise<KotlinRuntime> | null = null;
+
+/** Loads the vendored runtime glue once (flag path only). */
+export function kotlinRuntime(): Promise<KotlinRuntime> {
+  if (!runtimePromise) {
+    runtimePromise = (async () => {
+      const host = await import("../../engine/dist/minikotlin/host-imports.mjs");
+      const math = await import("../../engine/dist/minikotlin/math-runtime.mjs");
+      const char = await import("../../engine/dist/minikotlin/char-runtime.mjs");
+      const io = (await import("../../engine/dist/minikotlin/js-runtime.mjs")) as unknown as IoRuntime;
+      const h = host as unknown as KotlinRuntime;
+      return {
+        makeHostEnv: h.makeHostEnv,
+        makeMathImports: (b: Uint8Array) => math.makeMathImports(b) as Promise<Record<string, unknown>>,
+        makeCharImports: (b: Uint8Array) => char.makeCharImports(b) as Promise<Record<string, unknown>>,
+        io,
+      };
+    })() as Promise<KotlinRuntime>;
+  }
+  return runtimePromise;
+}
+
+/**
+ * Clears the runtime's module-global VFS (js-runtime.mjs's vfsFiles/vfsDirs) between two tests in
+ * one worker, using only the module's public exports. jsIoListAll (the vendored patch) is needed
+ * here: VFS paths are stored as given, so a program that wrote "out.txt" (relative) is invisible
+ * to a directory walk from "/", and a "/"-walk reset would silently leave such files behind.
+ * R1 probe (abi/r1-probe.mjs): contamination is real without this; reset costs ~0.09 ms.
+ */
+export function vfsReset(io: IoRuntime) {
+  for (const path of io.jsIoListAll()) io.jsIoFileDelete(io.jsIoFileNew(path));
+}
+
+/**
+ * Seeds the test's given files into the VFS (plain text via writeText; binary content such as a
+ * PNG through readBytes' inverse, so byte round-trips survive). Returns the paths seeded.
+ */
+export function vfsSeed(io: IoRuntime, files: Record<string, string | Uint8Array>): string[] {
+  const seeded: string[] = [];
+  for (const [name, content] of Object.entries(files)) {
+    // jsIoFileMkdirs marks the path itself as a directory, so only the file's PARENT may go
+    // through it; mkdirs on the file's own path would make it read back as a dir.
+    const parent = name.replace(/\\/g, "/").split("/").slice(0, -1).join("/");
+    if (parent) io.jsIoFileMkdirs(io.jsIoFileNew(parent));
+    const file = io.jsIoFileNew(name);
+    if (typeof content === "string") io.jsIoFileWriteText(file, content);
+    else io.jsIoFileWriteText(file, String.fromCharCode(...bytesWindow(content)));
+    seeded.push(io.jsIoFilePath(file));
+  }
+  return seeded;
+}
+
+/** The VFS is text-only, so bytes are stored as latin-1 chars; window to avoid spread limits. */
+function bytesWindow(bytes: Uint8Array): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < bytes.length; i += 4096) out.push(...bytes.subarray(i, i + 4096));
+  return out;
+}
+
+/**
+ * Reads every file the program left in the VFS: the grader expects "all files in the working
+ * folder" (types.ts). jsIoListAll covers relative-path files a "/" walk can't see (the same
+ * reason the vendored patch exists); non-text content round-trips as bytes via readBytes.
+ */
+export function vfsReadAll(io: IoRuntime): Record<string, string | Uint8Array> {
+  const files: Record<string, string | Uint8Array> = {};
+  for (const path of io.jsIoListAll()) {
+    const bytes = io.jsIoFileReadBytes(io.jsIoFileNew(path));
+    files[path.replace(/^\//, "")] = textOrBytes(bytes);
+  }
+  return files;
 }
