@@ -5,24 +5,19 @@ steps:
     slug: while-and-break
     title: while (true) and break
     text: |
-      A **loop** runs the same lines again and again. The simplest loop in Java is `while (true)`: the block after it repeats forever, until a `break` inside it ends the loop.
+      A **loop** runs the same lines again and again. The simplest endless loop in Kotlin is `while (true)`: the block after it repeats forever, until a `break` inside it ends the loop.
 
       ```java run
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              while (true) {
-                  System.out.println("Type a word (end stops):");
-                  String word = scanner.nextLine();
-                  if (word.equals("end")) {
-                      break;
-                  }
-                  System.out.println("You typed " + word);
+      fun main() {
+          while (true) {
+              println("Type a word (end stops):")
+              val word = readln()
+              if (word == "end") {
+                  break
               }
-              System.out.println("Bye!");
+              println("You typed $word")
           }
+          println("Bye!")
       }
       ```
 
@@ -43,7 +38,9 @@ steps:
 
       Each time round, the loop asks, reads a word and checks it. For `cat` and `dog` it prints the word and starts again from the top. For `end`, `break` jumps straight out of the loop, to the first line after its closing `}`.
 
-      A `while (true)` loop needs a way out. Here the input is the way out: if it never contains `end`, the loop keeps reading until the input runs out, and the program crashes with a `NoSuchElementException` ("No line found"): it asked for more input than it was given. A loop that doesn't read anything and has no `break` would never stop at all; on this site such a program is stopped after 10 seconds, with a note that it probably has an endless loop.
+      In Kotlin two texts can be compared with `==`: it checks whether the contents match, not whether they're the same object. So `word == "end"` is the natural way to test a string here.
+
+      A `while (true)` loop needs a way out. Here the input is the way out: if it never contains `end`, the loop keeps reading until the input runs out, and `readln()` throws an error ("there is no more input left"): it asked for more input than it was given. A loop that doesn't read anything and has no `break` would never stop at all; on this site such a program is stopped after 10 seconds, with a note that it probably has an endless loop.
 
       **Your turn:** fill in the blanks, so the loop keeps reading until the password is `open sesame`. For the input `abracadabra` and then `open sesame` the program prints:
 
@@ -52,20 +49,15 @@ steps:
       The door opens!
       ```
     fill: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              while ([[true]]) {
-                  String attempt = scanner.nextLine();
-                  if (attempt.equals("open sesame")) {
-                      [[break]];
-                  }
-                  System.out.println("The door stays shut.");
+      fun main() {
+          while ([[true]]) {
+              val attempt = readln()
+              if (attempt == "open sesame") {
+                  [[break]]
               }
-              System.out.println("The door opens!");
+              println("The door stays shut.")
           }
+          println("The door opens!")
       }
     hints:
       - The loop repeats forever until something stops it, so its condition is always true.
@@ -92,29 +84,19 @@ steps:
           Back on the ground floor
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  while (true) {
-                      int floor = Integer.valueOf(scanner.nextLine());
-                      if (floor == 0) {
-                          break;
-                      }
-                      System.out.println("Going to floor " + floor);
+          fun main() {
+              while (true) {
+                  val floor = readln().toInt()
+                  if (floor == 0) {
+                      break
                   }
-                  System.out.println("Back on the ground floor");
+                  println("Going to floor $floor")
               }
+              println("Back on the ground floor")
           }
         hints:
           - Read the number inside the loop, so each round reads a new one.
@@ -122,7 +104,7 @@ steps:
         require:
           - pattern: while\s*\(\s*true\s*\)
             message: "Use a `while (true)` loop."
-          - pattern: \bbreak\s*;
+          - pattern: \bbreak\b
             message: "Leave the loop with `break`."
         tests:
           - stdin: |
@@ -146,35 +128,25 @@ steps:
           Sensor error
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  while (true) {
-                      int reading = Integer.valueOf(scanner.nextLine());
-                      if (reading < -50 || reading > 60) {
-                          System.out.println("Sensor error");
-                          break;
-                      }
-                      System.out.println("Reading: " + reading);
+          fun main() {
+              while (true) {
+                  val reading = readln().toInt()
+                  if (reading < -50 || reading > 60) {
+                      println("Sensor error")
+                      break
                   }
+                  println("Reading: $reading")
               }
           }
         hints:
           - "A broken reading is `reading < -50 || reading > 60`."
           - "In that case print `Sensor error` and then `break`, both inside the `if`."
         require:
-          - pattern: \bbreak\s*;
+          - pattern: \bbreak\b
             message: "Leave the loop with `break`."
         tests:
           - stdin: |
@@ -197,22 +169,17 @@ steps:
       `break` leaves the loop. Its partner `continue` only skips the rest of this round: the loop goes straight back to its start and carries on. It's handy for skipping input that shouldn't be handled:
 
       ```java run
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              while (true) {
-                  int number = Integer.valueOf(scanner.nextLine());
-                  if (number == 0) {
-                      break;
-                  }
-                  if (number % 2 != 0) {
-                      System.out.println(number + " is odd, skipped");
-                      continue;
-                  }
-                  System.out.println("Half of " + number + " is " + number / 2);
+      fun main() {
+          while (true) {
+              val number = readln().toInt()
+              if (number == 0) {
+                  break
               }
+              if (number % 2 != 0) {
+                  println("$number is odd, skipped")
+                  continue
+              }
+              println("Half of $number is ${number / 2}")
           }
       }
       ```
@@ -242,38 +209,28 @@ steps:
       Score: 70
       ```
     seed: |
-      import java.util.Scanner;
+      fun main() {
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-
-          }
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              while (true) {
-                  int score = Integer.valueOf(scanner.nextLine());
-                  if (score == -1) {
-                      break;
-                  }
-                  if (score > 100) {
-                      System.out.println("Invalid score");
-                      continue;
-                  }
-                  System.out.println("Score: " + score);
+      fun main() {
+          while (true) {
+              val score = readln().toInt()
+              if (score == -1) {
+                  break
               }
+              if (score > 100) {
+                  println("Invalid score")
+                  continue
+              }
+              println("Score: $score")
           }
       }
     hints:
       - "First check for `-1` and `break`. Then check for a score over 100."
-      - "Inside the second `if`: print `Invalid score`, then `continue;`"
+      - "Inside the second `if`: print `Invalid score`, then `continue`"
     require:
-      - pattern: \bcontinue\s*;
+      - pattern: \bcontinue\b
         message: "Skip invalid scores with `continue`."
     tests:
       - stdin: |
@@ -300,37 +257,27 @@ steps:
           16
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  while (true) {
-                      int number = Integer.valueOf(scanner.nextLine());
-                      if (number == 0) {
-                          break;
-                      }
-                      if (number < 0) {
-                          continue;
-                      }
-                      System.out.println(number * number);
+          fun main() {
+              while (true) {
+                  val number = readln().toInt()
+                  if (number == 0) {
+                      break
                   }
+                  if (number < 0) {
+                      continue
+                  }
+                  println(number * number)
               }
           }
         hints:
-          - "The negative case only needs `continue;`: nothing is printed."
+          - "The negative case only needs `continue`: nothing is printed."
           - The square is the number times itself.
         require:
-          - pattern: \bcontinue\s*;
+          - pattern: \bcontinue\b
             message: "Skip negative numbers with `continue`."
         tests:
           - stdin: |
@@ -357,38 +304,28 @@ steps:
           In 10 years: 17
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  while (true) {
-                      int age = Integer.valueOf(scanner.nextLine());
-                      if (age == 0) {
-                          break;
-                      }
-                      if (age < 1 || age > 120) {
-                          System.out.println("Not a real age");
-                          continue;
-                      }
-                      System.out.println("In 10 years: " + (age + 10));
+          fun main() {
+              while (true) {
+                  val age = readln().toInt()
+                  if (age == 0) {
+                      break
                   }
+                  if (age < 1 || age > 120) {
+                      println("Not a real age")
+                      continue
+                  }
+                  println("In 10 years: ${age + 10}")
               }
           }
         hints:
           - "Check for 0 first, so it stops the loop instead of counting as \"not a real age\"."
-          - "Put `age + 10` in parentheses inside the print line, so it's added before it's joined to the text."
+          - "In `\"In 10 years: ${age + 10}\"` the braces make the addition happen before the text is joined."
         require:
-          - pattern: \bcontinue\s*;
+          - pattern: \bcontinue\b
             message: "Skip the ages that aren't real with `continue`."
         tests:
           - stdin: |
@@ -414,21 +351,16 @@ steps:
       To count something in a loop, create a **counter** before the loop, starting at 0, and add one to it inside the loop each time the thing happens. After the loop, the counter holds the total.
 
       ```java run
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int count = 0;
-              while (true) {
-                  String word = scanner.nextLine();
-                  if (word.equals("end")) {
-                      break;
-                  }
-                  count++;
+      fun main() {
+          var count = 0
+          while (true) {
+              val word = readln()
+              if (word == "end") {
+                  break
               }
-              System.out.println("Words: " + count);
+              count++
           }
+          println("Words: $count")
       }
       ```
 
@@ -443,7 +375,7 @@ steps:
       Words: 3
       ```
 
-      `count++` is Java's shorthand for `count = count + 1`. There's also `count--`, which takes one away.
+      `count++` is Kotlin's shorthand for `count = count + 1`. There's also `count--`, which takes one away.
 
       ### Where the counter goes
 
@@ -455,42 +387,32 @@ steps:
       Words: 3
       ```
     seed: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              while (true) {
-                  int count = 0;
-                  String word = scanner.nextLine();
-                  if (word.equals("end")) {
-                      System.out.println("Words: " + count);
-                      break;
-                  }
-                  count++;
+      fun main() {
+          while (true) {
+              var count = 0
+              val word = readln()
+              if (word == "end") {
+                  println("Words: $count")
+                  break
               }
+              count++
           }
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int count = 0;
-              while (true) {
-                  String word = scanner.nextLine();
-                  if (word.equals("end")) {
-                      System.out.println("Words: " + count);
-                      break;
-                  }
-                  count++;
+      fun main() {
+          var count = 0
+          while (true) {
+              val word = readln()
+              if (word == "end") {
+                  println("Words: $count")
+                  break
               }
+              count++
           }
       }
     hints:
-      - "`int count = 0;` runs every time the loop comes round, so the counter keeps going back to 0."
-      - "Move `int count = 0;` above the `while` line."
+      - "`var count = 0` runs every time the loop comes round, so the counter keeps going back to 0."
+      - "Move `var count = 0` above the `while` line."
     tests:
       - stdin: |
           red
@@ -515,30 +437,20 @@ steps:
           You needed 3 guesses
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int guesses = 0;
-                  while (true) {
-                      int guess = Integer.valueOf(scanner.nextLine());
-                      guesses++;
-                      if (guess == 42) {
-                          break;
-                      }
+          fun main() {
+              var guesses = 0
+              while (true) {
+                  val guess = readln().toInt()
+                  guesses++
+                  if (guess == 42) {
+                      break
                   }
-                  System.out.println("You needed " + guesses + " guesses");
               }
+              println("You needed $guesses guesses")
           }
         hints:
           - The right guess counts too, so add one to the counter before checking whether it's right.
@@ -567,32 +479,22 @@ steps:
           Frost days: 2
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int frostDays = 0;
-                  while (true) {
-                      int temperature = Integer.valueOf(scanner.nextLine());
-                      if (temperature == -99) {
-                          break;
-                      }
-                      if (temperature < 0) {
-                          frostDays++;
-                      }
+          fun main() {
+              var frostDays = 0
+              while (true) {
+                  val temperature = readln().toInt()
+                  if (temperature == -99) {
+                      break
                   }
-                  System.out.println("Frost days: " + frostDays);
+                  if (temperature < 0) {
+                      frostDays++
+                  }
               }
+              println("Frost days: $frostDays")
           }
         hints:
           - Count only when the temperature is below 0, so `frostDays++` goes inside an `if`.
@@ -620,21 +522,16 @@ steps:
       Summing works like counting, but instead of adding one each time, the loop adds the value it read. The sum starts at 0 before the loop:
 
       ```java run
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int total = 0;
-              while (true) {
-                  int price = Integer.valueOf(scanner.nextLine());
-                  if (price == 0) {
-                      break;
-                  }
-                  total += price;
+      fun main() {
+          var total = 0
+          while (true) {
+              val price = readln().toInt()
+              if (price == 0) {
+                  break
               }
-              System.out.println("To pay: " + total);
+              total += price
           }
+          println("To pay: $total")
       }
       ```
 
@@ -659,33 +556,23 @@ steps:
       Total: 23 km
       ```
     seed: |
-      import java.util.Scanner;
+      fun main() {
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-
-          }
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int total = 0;
-              while (true) {
-                  int run = Integer.valueOf(scanner.nextLine());
-                  if (run == 0) {
-                      break;
-                  }
-                  total += run;
+      fun main() {
+          var total = 0
+          while (true) {
+              val run = readln().toInt()
+              if (run == 0) {
+                  break
               }
-              System.out.println("Total: " + total + " km");
+              total += run
           }
+          println("Total: $total km")
       }
     hints:
-      - "`int total = 0;` before the loop; `total += run;` inside it."
+      - "`var total = 0` before the loop; `total += run` inside it."
       - Print the total after the loop.
     tests:
       - stdin: |
@@ -707,32 +594,22 @@ steps:
           3 donations, 75 in total
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int count = 0;
-                  int total = 0;
-                  while (true) {
-                      int donation = Integer.valueOf(scanner.nextLine());
-                      if (donation == 0) {
-                          break;
-                      }
-                      count++;
-                      total += donation;
+          fun main() {
+              var count = 0
+              var total = 0
+              while (true) {
+                  val donation = readln().toInt()
+                  if (donation == 0) {
+                      break
                   }
-                  System.out.println(count + " donations, " + total + " in total");
+                  count++
+                  total += donation
               }
+              println("$count donations, $total in total")
           }
         hints:
           - Two variables before the loop, a count and a total.
@@ -757,40 +634,30 @@ steps:
           Spending: 55
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int income = 0;
-                  int spending = 0;
-                  while (true) {
-                      int amount = Integer.valueOf(scanner.nextLine());
-                      if (amount == 0) {
-                          break;
-                      }
-                      if (amount > 0) {
-                          income += amount;
-                      } else {
-                          spending -= amount;
-                      }
+          fun main() {
+              var income = 0
+              var spending = 0
+              while (true) {
+                  val amount = readln().toInt()
+                  if (amount == 0) {
+                      break
                   }
-                  System.out.println("Income: " + income);
-                  System.out.println("Spending: " + spending);
+                  if (amount > 0) {
+                      income += amount
+                  } else {
+                      spending -= amount
+                  }
               }
+              println("Income: $income")
+              println("Spending: $spending")
           }
         hints:
           - Two sums, and an `if` decides which one each amount goes to.
-          - "Spending is negative, so subtract it to get a positive sum: `spending -= amount;`"
+          - "Spending is negative, so subtract it to get a positive sum: `spending -= amount`"
         tests:
           - stdin: |
               500
@@ -817,27 +684,22 @@ steps:
       An average needs both a sum and a count: it's the sum divided by the count. The loop collects the two, and the average is calculated **after** the loop, once all the numbers are in:
 
       ```java run
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int count = 0;
-              int sum = 0;
-              while (true) {
-                  int number = Integer.valueOf(scanner.nextLine());
-                  if (number == 0) {
-                      break;
-                  }
-                  count++;
-                  sum += number;
+      fun main() {
+          var count = 0
+          var sum = 0
+          while (true) {
+              val number = readln().toInt()
+              if (number == 0) {
+                  break
               }
-              if (count == 0) {
-                  System.out.println("No numbers");
-              } else {
-                  double average = (double) sum / count;
-                  System.out.println("Average: " + average);
-              }
+              count++
+              sum += number
+          }
+          if (count == 0) {
+              println("No numbers")
+          } else {
+              val average = sum.toDouble() / count
+              println("Average: $average")
           }
       }
       ```
@@ -855,7 +717,7 @@ steps:
 
       Two details matter:
 
-      - `(double) sum / count` turns the sum into a `double` before dividing, so the decimals are kept (module 4 showed why).
+      - `sum.toDouble() / count` turns the sum into a `Double` before dividing, so the decimals are kept (module 4 showed why).
       - With no numbers at all, `count` is 0, and there's no average to show. The `if` checks for that before dividing.
 
       **Your turn:** read ratings from 1 to 5 until `0` (there's always at least one rating), and print their average. For the input `4`, `5`, `3` and `0` the program prints:
@@ -864,37 +726,27 @@ steps:
       Average rating: 4.0
       ```
     seed: |
-      import java.util.Scanner;
+      fun main() {
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-
-          }
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int count = 0;
-              int sum = 0;
-              while (true) {
-                  int rating = Integer.valueOf(scanner.nextLine());
-                  if (rating == 0) {
-                      break;
-                  }
-                  count++;
-                  sum += rating;
+      fun main() {
+          var count = 0
+          var sum = 0
+          while (true) {
+              val rating = readln().toInt()
+              if (rating == 0) {
+                  break
               }
-              double average = (double) sum / count;
-              System.out.println("Average rating: " + average);
+              count++
+              sum += rating
           }
+          val average = sum.toDouble() / count
+          println("Average rating: $average")
       }
     hints:
       - A count and a sum in the loop, like the donations challenge.
-      - "After the loop: `double average = (double) sum / count;`"
+      - "After the loop: `val average = sum.toDouble() / count`"
     tests:
       - stdin: |
           4
@@ -918,37 +770,27 @@ steps:
           Average of warm days: 9.5
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int count = 0;
-                  int sum = 0;
-                  while (true) {
-                      int temperature = Integer.valueOf(scanner.nextLine());
-                      if (temperature == -999) {
-                          break;
-                      }
-                      if (temperature > 0) {
-                          count++;
-                          sum += temperature;
-                      }
+          fun main() {
+              var count = 0
+              var sum = 0
+              while (true) {
+                  val temperature = readln().toInt()
+                  if (temperature == -999) {
+                      break
                   }
-                  if (count == 0) {
-                      System.out.println("No warm days");
-                  } else {
-                      System.out.println("Average of warm days: " + (double) sum / count);
+                  if (temperature > 0) {
+                      count++
+                      sum += temperature
                   }
+              }
+              if (count == 0) {
+                  println("No warm days")
+              } else {
+                  println("Average of warm days: ${sum.toDouble() / count}")
               }
           }
         hints:
@@ -976,39 +818,29 @@ steps:
           75.0% said yes
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int answers = 0;
-                  int yes = 0;
-                  while (true) {
-                      String answer = scanner.nextLine();
-                      if (answer.equals("stop")) {
-                          break;
-                      }
-                      answers++;
-                      if (answer.equals("yes")) {
-                          yes++;
-                      }
+          fun main() {
+              var answers = 0
+              var yes = 0
+              while (true) {
+                  val answer = readln()
+                  if (answer == "stop") {
+                      break
                   }
-                  double percentage = 100.0 * yes / answers;
-                  System.out.println(percentage + "% said yes");
+                  answers++
+                  if (answer == "yes") {
+                      yes++
+                  }
               }
+              val percentage = 100.0 * yes / answers
+              println("$percentage% said yes")
           }
         hints:
           - Two counters, all answers and the yes answers.
-          - "`100.0 * yes / answers` starts with a `double`, so the division keeps its decimals."
+          - "`100.0 * yes / answers` starts with a `Double`, so the division keeps its decimals."
         tests:
           - stdin: |
               yes
