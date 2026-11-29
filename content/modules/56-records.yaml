@@ -535,6 +535,27 @@ steps:
       - check a value and throw an exception (module 42) when it's wrong, so that no Reading with an impossible temperature can ever exist;
       - change a property before the object is handed out: `station = station.trim()` gives the property a tidied value, and that's the value the Reading keeps. That's why `"  Oulu "` comes out as `Oulu`. (The properties are declared `var` here, so the init block may reassign them.)
 
+      The tidy-up only works because the property is a `var`. A `val` is fixed once it has its value, so an init block can't set it again:
+
+      ```java error
+      fun main() {
+          println(Reading("Oulu", -4.5))
+      }
+      // ==== Reading.kt ====
+      data class Reading(val station: String, val celsius: Double) {
+          init {
+              station = station.trim()
+          }
+      }
+      ```
+
+      ```javac
+      Reading.kt:3:9: error: 'val' cannot be reassigned.
+              station = station.trim()
+              ^^^^^^^
+      1 error
+      ```
+
       Note that the check happens when the object is made, not when it's used: the constructor of `wrong` throws, so the second `println` never runs.
 
       ### The long form
@@ -1107,7 +1128,30 @@ steps:
 
       - **Change.** Its `val` properties are fixed when it's made. Anything whose values change over time, such as a counter, a bank account's balance or a shopping cart that items are added to, needs a normal class.
       - **Hide a value or keep one of its own.** Every property in the header is public, and properties outside the header don't take part in `equals`, `hashCode`, `toString` or `copy` (the last step showed that).
-      - **Inherit.** A data class can't extend another class (in Kotlin every class has exactly one superclass, and a data class's is already fixed). A data class can **implement interfaces**, though, as a normal class does (module 35), and that includes Comparable.
+      - **Inherit.** A data class is final, so no class can extend it, just like a normal class that isn't `open`:
+
+      ```java error
+      fun main() {
+          println(Tram("7A", 22))
+      }
+      // ==== Vehicle.kt ====
+      data class Vehicle(val line: String, val stops: Int)
+      // ==== Tram.kt ====
+      class Tram(line: String, stops: Int) : Vehicle(line, stops) {
+          override fun toString(): String {
+              return "Tram($line, $stops)"
+          }
+      }
+      ```
+
+      ```javac
+      Tram.kt:2:40: error: this type is final, so it cannot be extended.
+      class Tram(line: String, stops: Int) : Vehicle(line, stops) {
+                                         ^^^^^^^
+      1 error
+      ```
+
+      The compiler stops at `Vehicle`'s name in the supertype list: a data class is final without saying so. (A data class can extend an `open` class itself, but it can't be extended.) A data class can **implement interfaces**, though, as a normal class does (module 35), and that includes Comparable.
 
       One more thing to know: a data class is only as fixed as its properties. A property that's an `ArrayList` can't be swapped for another list, but the list itself can still get new elements, through the property. Data classes work best with properties that don't change either: numbers, Strings and other data classes.
 
