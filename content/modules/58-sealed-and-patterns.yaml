@@ -77,10 +77,9 @@ steps:
       ```
 
       ```javac
-      main.kt:6:21: error: unresolved reference: length
+      Main.kt:6:23: error: unresolved reference 'length' on receiver of type 'Any'.
               println(value.length)
-                          ^
-      1 error
+                            ^^^^^^
       ```
 
       In the else block, `value` is merely an Any again, and an Any has no `length`.
@@ -305,7 +304,7 @@ steps:
               println(chen.equals(ChatUser("Chen", "044 555 0102")))
               println(ChatUser("C", "044 555 0101").equals(chen))
               val stranger: Any? = ChatUser("Dora", "045 000 1111")
-              println(stranger.equals(ChatUser("Dee", "045 000 1111")))
+              println(stranger == ChatUser("Dee", "045 000 1111"))
             hidden: true
       - task: |
           In a chat, `@Aino` in a text message mentions Aino. Write the function `mentions(chat: List<ChatMessage>, name: String)` in `Main.kt`. It prints each text message whose text contains `@` and the name, as `sender: text`, in the chat's order, and returns how many it printed. Other kinds of message are skipped. Write the test as one condition: an `is` test, `&&`, and a check that uses the smart cast. The check runs:
@@ -610,7 +609,7 @@ steps:
                 val today = ArrayList<Payment>()
                 today.add(Cash(450))
                 today.add(BankCard("4921", 1250))
-                today.add(Voucher("SPRING10", 1000))
+                // Add the voucher SPRING10 worth 1000 cents to the list.
                 for (payment in today) {
                     println(payment.receipt())
                 }
@@ -649,7 +648,7 @@ steps:
                 }
             }
         hints:
-          - "There's nothing to fix. Press Run, read the output, and notice that Kotlin needed no change to Payment."
+          - 'Add the voucher with `today.add(Voucher("SPRING10", 1000))`, and change nothing else: Kotlin needed no change to Payment.'
           - "The one thing that will have to notice Voucher is any when that covers Payment completely. That's the next step."
         require:
           - pattern: \bclass\s+Voucher\b[^{]*:\s*Payment\b
@@ -819,10 +818,9 @@ steps:
       ```
 
       ```javac
-      main.kt:7:14: error: when expression must be exhaustive, add necessary 'is MobilePay' branch
+      Main.kt:6:12: error: 'when' expression must be exhaustive. Add the 'is MobilePay' branch or an 'else' branch.
           return when (payment) {
-                   ^
-      1 error
+                 ^^^^
       ```
 
       In a large program, the compiler points at every when that needs a branch for the new type, and names it. With an `else` in them, the program would compile, and every mobile payment would quietly get whatever the else gives. So with sealed types, leave `else` out.
@@ -1276,13 +1274,15 @@ steps:
       }
 
       fun note(order: Order): String {
-          return when (order.payment) {
+          return when (val payment = order.payment) {
               is Voucher -> {
-                  val (item, (code, cents)) = order
+                  val (item, _) = order
+                  val (code, cents) = payment
                   item + " paid with voucher " + code
               }
               is BankCard -> {
-                  val (item, (digits, cents)) = order
+                  val (item, _) = order
+                  val (digits, cents) = payment
                   item + " paid with card " + digits
               }
               else -> {
@@ -1306,7 +1306,7 @@ steps:
       bun paid
       ```
 
-      Here the when chooses by `order.payment`, so its own smart casts and destructurings work on the payment, while `order` is taken apart too. The `else` branch is needed, because the when covers `order.payment`, and Cash isn't covered by an `is` branch of its own.
+      Here the when keeps its subject in a local variable, `when (val payment = order.payment)`, so its smart casts and destructurings work on `payment`, while `order` is taken apart too: `val (item, _) = order` takes the Order apart, and after `is Voucher`, `val (code, cents) = payment` takes the payment apart, in two steps rather than one nested pair. The `else` branch is needed, because the when covers `order.payment`, and Cash isn't covered by an `is` branch of its own.
 
       ### Data classes that hold their own kind
 
