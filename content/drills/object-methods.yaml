@@ -25,8 +25,9 @@ drills:
   - type: predict
     after: getters
     classes: |
-      class Runner(private val name: String) {
-          private var laps = 0
+      class Runner(val name: String) {
+          var laps = 0
+              private set
 
           fun lap() {
               laps++
@@ -75,10 +76,6 @@ drills:
           private val event = event
           private val price = 0
 
-          init {
-              this.price = price
-          }
-
           override fun toString(): String {
               return "$event: $price euros"
           }
@@ -86,7 +83,7 @@ drills:
     body: |
       val ticket = Ticket("Concert", 35)
       println(ticket)
-    why: "`this.event = event` (written as a property with its value from the parameter) sets the ticket's event, but `private val price = 0` gives the ticket's own `price` a value that ignores the parameter, and it can never change afterwards, because a `val` is read-only. The ticket prints 0 euros. In Java the same trap was `price = price;`, where both names meant the parameter; in Kotlin the property is fixed at its declaration, so the parameter has to be used right there."
+    why: "`private val event = event` uses the parameter, so the ticket's event is `Concert`. But `private val price = 0` gives the ticket's own `price` a value that ignores the parameter, and a `val` can never be changed afterwards. The parameter is simply never used, and the ticket prints 0 euros. In Kotlin the property is fixed at its declaration, so the parameter has to be used right there: `private val price = price`."
 
   - type: predict
     after: a-class-that-remembers
@@ -114,7 +111,7 @@ drills:
   - type: fill
     after: getters
     classes: |
-      class Album(val title: String, val tracks: Int)
+      class Album([[val]] title: String, private val tracks: Int)
 
     body: |
       val album = Album("Blue Hours", 10)
@@ -162,7 +159,8 @@ drills:
     prompt: "`isFull()` is right: the canoe seats 3 people. The program should print `3`. Which line is wrong?"
     classes: |
       class Canoe {
-          private var people = 0
+          var people = 0
+              private set
 
           fun isFull(): Boolean {
               return people == 3
