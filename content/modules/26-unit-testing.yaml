@@ -57,16 +57,18 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.ArithmeticException: / by zero
-      	at AppleTree.percentRipe(AppleTree.kt:14)
-      	at Orchard.printReport(Orchard.kt:16)
-      	at MainKt.main(Main.kt:5)
+      	at AppleTree.percentRipe(AppleTree.kt:3)
+      	at Orchard.printReport(Orchard.kt:10)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
       ```
 
       Read it from the top, one line at a time:
 
-      - `at AppleTree.percentRipe(AppleTree.kt:14)`: the division on line 14 of `AppleTree.kt`, in the function `percentRipe`, divided by zero.
-      - `at Orchard.printReport(Orchard.kt:16)`: `percentRipe` was called by the orchard's `printReport`, on line 16 of `Orchard.kt`.
-      - `at MainKt.main(Main.kt:5)`: and `printReport` was called on line 5 of `main`. (Top-level functions live in a file's own class behind the scenes, which is why the trace says `MainKt`.)
+      - `at AppleTree.percentRipe(AppleTree.kt:3)`: the division on line 3 of `AppleTree.kt`, in the function `percentRipe`, divided by zero.
+      - `at Orchard.printReport(Orchard.kt:10)`: `percentRipe` was called by the orchard's `printReport`, on line 10 of `Orchard.kt`.
+      - `at MainKt.main(Main.kt:6)`: and `printReport` was called on line 6 of `main`. (Top-level functions live in a file's own class behind the scenes, which is why the trace says `MainKt`.)
+      - `at MainKt.main(Main.kt)`: the last line is how Kotlin starts a `fun main` that takes no parameters: the machine calls a second `main` behind the scenes. You can ignore it.
 
       Each line is a function that was still running, waiting for the function above it to return. The trace doesn't say which tree it was, but the output does: Old Gala was printed, so the crash came with the next tree, the sapling, which has no apples yet. A tree without apples is a real thing, so the fix belongs in `percentRipe`: return 0 when `apples` is 0, before dividing.
 
@@ -88,9 +90,10 @@ steps:
       **Your turn:** a pantry keeps supplies of food, and `gramsOf` tells how many grams of a food there are. The program crashes:
 
       ```crash
-      Exception in thread "main" java.lang.NullPointerException: gramsOf must not be called on a missing supply: find returned null
-      	at Pantry.gramsOf(Pantry.kt:24)
-      	at MainKt.main(Main.kt:5)
+      Exception in thread "main" java.lang.NullPointerException
+      	at Pantry.gramsOf(Pantry.kt:18)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
       ```
 
       `find` returns `null` when the pantry has no supply of that food, and `gramsOf` reads `grams` from what it got. Change `gramsOf` in `Pantry.kt` so it returns 0 for a food that isn't in the pantry. `Main.kt` is ready, and with it the program prints:
@@ -761,7 +764,7 @@ steps:
       GarageTest: 3 tests
         fullGarageTakesNoMoreCars: FAILED
           java.lang.AssertionError: expected:<0> but was:<-1>
-          at GarageTest.fullGarageTakesNoMoreCars(GarageTest.kt:27)
+          at GarageTest.fullGarageTakesNoMoreCars(GarageTest.kt:24)
         newGarageHasEverySpotFree: passed
         parkingTakesOneSpot: passed
       2 of 3 tests passed
@@ -770,7 +773,7 @@ steps:
       The failed test has two more lines:
 
       - `java.lang.AssertionError: expected:<0> but was:<-1>`: an assertion failed. The test expected 0 free spots, and the garage said -1: it let a third car into two spots.
-      - `at GarageTest.fullGarageTakesNoMoreCars(GarageTest.kt:27)`: the line of the test where it failed.
+      - `at GarageTest.fullGarageTakesNoMoreCars(GarageTest.kt:24)`: the line of the test where it failed.
 
       The test's name tells what went wrong before you read any further: a full garage took one more car. So the place to look is `park`. The other two tests still pass. Each test checks one thing, so a failure points at one thing.
 
@@ -1092,7 +1095,7 @@ steps:
                 }
             }
           Treadmill.java: |
-            class Treadmill(private var speed: Int) {
+            class Treadmill(var speed: Int) {
                 fun faster() {
                     if (speed < 12) {
                         speed++
@@ -1128,7 +1131,7 @@ steps:
                 }
             }
           Treadmill.java: |
-            class Treadmill(private var speed: Int) {
+            class Treadmill(var speed: Int) {
                 fun faster() {
                     if (speed < 12) {
                         speed++
@@ -1155,7 +1158,7 @@ steps:
             outcome: fail
             replace:
               Treadmill.java: |
-                class Treadmill(private var speed: Int) {
+                class Treadmill(var speed: Int) {
                     fun faster() {
                         if (speed < 12) {
                             speed++
@@ -1172,7 +1175,7 @@ steps:
             hidden: true
             replace:
               Treadmill.java: |
-                class Treadmill(private var speed: Int) {
+                class Treadmill(var speed: Int) {
                     fun faster() {
                         if (speed < 12) {
                             speed += 2
@@ -1280,7 +1283,7 @@ steps:
         carGetsASpotInAnEmptyGarage: passed
         fullGarageSaysNo: FAILED
           java.lang.AssertionError
-          at GarageTest.fullGarageSaysNo(GarageTest.kt:24)
+          at GarageTest.fullGarageSaysNo(GarageTest.kt:23)
         lastFreeSpotCanBeTaken: passed
         oneCarInThreeSpotsIsAThirdFull: passed
       3 of 4 tests passed
@@ -1558,7 +1561,7 @@ steps:
                         for (star in stars) {
                             sum += star
                         }
-                        return sum.toDouble() / stars.size
+                        return (sum / stars.size).toDouble()
                     }
                 }
           - name: Reviews with a bug when there are none
@@ -1843,7 +1846,7 @@ steps:
       CountdownTest: 1 test
         startsWithItsSeconds: FAILED
           java.lang.AssertionError: expected:<90> but was:<0>
-          at CountdownTest.startsWithItsSeconds(CountdownTest.kt:9)
+          at CountdownTest.startsWithItsSeconds(CountdownTest.kt:8)
       0 of 1 test passed
       ```
 
@@ -1922,7 +1925,7 @@ steps:
         startsWithItsSeconds: passed
         stopsAtZero: FAILED
           java.lang.AssertionError: expected:<0> but was:<-1>
-          at CountdownTest.stopsAtZero(CountdownTest.kt:24)
+          at CountdownTest.stopsAtZero(CountdownTest.kt:23)
         tickTakesOneSecond: passed
       2 of 3 tests passed
       ```
