@@ -20,7 +20,7 @@ export const ALLOWED_HOSTS = [
   // The course this site follows, and the site's own pages.
   'java-programming.mooc.fi',
   'mooc.fi',
-  'javaarena.com',
+  'alecuba16.github.io',
   'antonyperez0.github.io',
   // The other Arena sites, linked from the header and the footer.
   'cpparena.com',
