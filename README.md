@@ -174,6 +174,8 @@ All scripts, and what each CI job does, are in [`docs/development.md`](docs/deve
 
 ## Quality gates
 
+The site is published at **https://alecuba16.github.io/KotlinArena/**
+
 [`deploy.yml`](.github/workflows/deploy.yml) builds and tests every pull request, and publishes to GitHub Pages when one merges into `main`. The site is published only after the build and every check job pass:
 
 - **Content build**: every solution, example and drill compiles and runs on the reference JDK.
