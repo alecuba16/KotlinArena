@@ -81,7 +81,7 @@ steps:
 
       In a challenge, each file has a tab of its own, and a file in a folder shows its folders above its name, in small letters: `quiz/domain/` over `Question.kt`. The compiler's messages name a file by its path, such as `quiz/domain/Question.kt`.
 
-      **Your turn:** a shoe store's program keeps its classes in the package `shoestore.domain`. `Main.kt` is ready: it uses the class `Shoe` by its full name. In `shoestore/domain/Shoe.kt`, start with the package line, and then write the class `Shoe`, with:
+      **Your turn:** a shoe store's program keeps its classes in the package `shoestore.domain`. `Main.kt` is ready: it imports the class `Shoe` and uses it. In `shoestore/domain/Shoe.kt`, start with the package line, and then write the class `Shoe`, with:
 
       - a primary constructor `Shoe(model: String, size: Int)`
       - `getSize()`, which returns the size
@@ -98,8 +98,10 @@ steps:
       shoestore/domain/Shoe.kt: |
         // Write the package line first, then the class Shoe.
       Main.java: |
+        import shoestore.domain.Shoe
+
         fun main() {
-            val shoe = shoestore.domain.Shoe("Trail runner", 42)
+            val shoe = Shoe("Trail runner", 42)
             println(shoe)
             println(shoe.getSize())
             println(shoe::class.qualifiedName)
@@ -118,8 +120,10 @@ steps:
             }
         }
       Main.java: |
+        import shoestore.domain.Shoe
+
         fun main() {
-            val shoe = shoestore.domain.Shoe("Trail runner", 42)
+            val shoe = Shoe("Trail runner", 42)
             println(shoe)
             println(shoe.getSize())
             println(shoe::class.qualifiedName)
@@ -408,10 +412,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:4:5: error: unresolved reference: Scorer
+      Main.kt:5:18: error: unresolved reference 'Scorer'.
           val scorer = Scorer()
-                       ^
-      1 error
+                       ^^^^^^
       ```
 
       `unresolved reference` with the name `Scorer` is the message for a name that the compiler doesn't know in that file. For a class of your own program, the fix is usually an import (or the full name).
@@ -775,15 +778,14 @@ steps:
       ```
 
       ```javac
-      Main.kt:3:29: error: cannot access '<init>': it is private in 'Question'
+      Main.kt:4:18: error: cannot access 'constructor(prompt: String, answer: String, points: Int): Question': it is private in 'quiz.domain.Question'.
           val planet = Question("Which planet is the largest?", "Jupiter", 2)
-                                  ^
-      1 error
+                       ^^^^^^^^
       ```
 
-      The message names the constructor by `<init>`, and the fix is taking `private` away, so the constructor is public like the rest. The same rule holds for a private function:
+      The message names the constructor by its full signature, and the fix is taking `private` away, so the constructor is public like the rest. The same rule holds for a private function:
 
-      - A `private fun getPoints()` in Question gives, from `Main.kt`, `cannot access 'getPoints': it is private in 'Question'`.
+      - A `private fun getPoints()` in Question gives, from `Main.kt`, `cannot access 'fun getPoints(): Int': it is private in 'quiz.domain.Question'.`
 
       So a class that other files use is `public`, and so are the constructors and functions they call. Properties stay `private`, as always.
 
@@ -1025,7 +1027,7 @@ steps:
             println("${pretzels.getName()}: ${pretzels.getCount()} left, ${pretzels.getPrice()} cents")
         }
     hints:
-      - "The compiler's first message is about the constructor: `cannot access '<init>': it is private in 'Snack'`. Take `private` away from the constructor and run again: then it gets to `getName`."
+      - "The compiler's first message is about the constructor: `cannot access 'constructor(name: String, price: Int, count: Int): Snack': it is private in 'vending.domain.Snack'.` Take `private` away from the constructor and run again: then it gets to `getName`."
       - "Take `private` away from `getName` too. Leave `refill` as it is, `internal`: Main doesn't call it."
     forbid:
       - pattern: \b(?:public|private|protected)\s+fun\s+refill\b
@@ -1041,7 +1043,7 @@ steps:
         hidden: true
     more:
       - task: |
-          The vending company's machines get screens that scroll ads, and the ad screens get a package of their own, `vending.ads`. `Screen`, in `vending.domain`, is ready: it keeps the text it shows in `text`, which is protected, for its subclasses. A new Screen shows an empty text, `getText()` returns the text, and `clear()` empties it.
+          The vending company's machines get screens that scroll ads, and the ad screens get a package of their own, `vending.ads`. `Screen`, in `vending.domain`, is ready: it keeps the text it shows in `text`, which is protected, for its subclasses. A new Screen shows an empty text, `currentText()` returns the text, and `clear()` empties it.
 
           In `vending/ads/AdScreen.kt`, write the class `AdScreen`, which extends `Screen` (import it). It has:
 
@@ -1054,7 +1056,7 @@ steps:
           val screen = AdScreen("Cold drinks! ")
           println(screen.scroll())
           println(screen.scroll())
-          println("Screen: ${screen.getText()}")
+          println("Screen: ${screen.currentText()}")
           ```
 
           and expects:
@@ -1075,7 +1077,7 @@ steps:
             open class Screen {
                 protected var text = ""
 
-                fun getText(): String {
+                fun currentText(): String {
                     return text
                 }
 
@@ -1090,7 +1092,7 @@ steps:
                 val screen = AdScreen("Cold drinks! ")
                 println(screen.scroll())
                 println(screen.scroll())
-                println("Screen: ${screen.getText()}")
+                println("Screen: ${screen.currentText()}")
             }
         solution:
           vending/ads/AdScreen.java: |
@@ -1117,7 +1119,7 @@ steps:
             open class Screen {
                 protected var text = ""
 
-                fun getText(): String {
+                fun currentText(): String {
                     return text
                 }
 
@@ -1132,29 +1134,29 @@ steps:
                 val screen = AdScreen("Cold drinks! ")
                 println(screen.scroll())
                 println(screen.scroll())
-                println("Screen: ${screen.getText()}")
+                println("Screen: ${screen.currentText()}")
             }
         hints:
           - "After the package line comes `import vending.domain.Screen`, and then `class AdScreen(text: String) : Screen() {`. `text` is Screen's protected property: AdScreen may read and change it although it's in another package, because it's a subclass. The constructor puts the text there."
           - "In `scroll()`, `this.text.substring(1)` is the text without its first character, and `this.text[0]` is that character. Join them in the other order, keep the result in `this.text` and return it. Check `this.text.isEmpty()` first: an empty text has no first character."
         require:
-          - pattern: \bclass\s+AdScreen\s*:\s*Screen\s*\(
+          - pattern: \bclass\s+AdScreen\s*\([^)]*\)\s*:\s*Screen\s*\(
             message: "Write the header as `class AdScreen(text: String) : Screen()`, after importing Screen."
         tests:
           - call: |
               val screen = AdScreen("Cold drinks! ")
               println(screen.scroll())
               println(screen.scroll())
-              println("Screen: ${screen.getText()}")
+              println("Screen: ${screen.currentText()}")
           - call: |
               val screen = AdScreen("abc")
-              println("${screen.getText()} ${screen.scroll()} ${screen.scroll()} ${screen.scroll()} ${screen.getText()}")
+              println("${screen.currentText()} ${screen.scroll()} ${screen.scroll()} ${screen.scroll()} ${screen.currentText()}")
               screen.clear()
-              println("[${screen.scroll()}] [${screen.getText()}]")
+              println("[${screen.scroll()}] [${screen.currentText()}]")
               val blank = AdScreen("")
               println("[${blank.scroll()}]")
               val one = AdScreen("X")
-              println("${one.scroll()}${one.scroll()}${one.getText()}")
+              println("${one.scroll()}${one.scroll()}${one.currentText()}")
             hidden: true
       - task: |
           A laundromat's program has three classes that use `Machine`, which is in the package `laundromat.domain`:
@@ -1163,7 +1165,7 @@ steps:
           - `Dryer`, a subclass of Machine in the package `laundromat.dryers`, changes `minutesLeft` directly, to add time to a running cycle
           - `Main`, in the default package, creates machines and calls `start` and `pass`
 
-          In `Machine.kt`, the class and `toString` are as they should be, but the rest has no words of access yet. Give each property, the constructor and each function the most restricted level that still fits the story: `private` for what only Machine itself uses, `protected` for what a subclass needs, `internal` for what only the program's own service code needs, and `public` (nothing written) for what Main uses. Change only `Machine.kt`. The program should print:
+          In `Machine.kt`, the class and `toString` are as they should be (`Machine` is `open`, since Dryer extends it), but the rest has no words of access yet. Give each property, the constructor and each function the most restricted level that still fits the story: `private` for what only Machine itself uses, `protected` for what a subclass needs, `internal` for what only the program's own service code needs, and `public` (nothing written) for what Main uses. Change only `Machine.kt`. The program should print:
 
           ```
           Machine 4: 25 minutes left
@@ -1174,7 +1176,7 @@ steps:
           laundromat/domain/Machine.java: |
             package laundromat.domain
 
-            class Machine {
+            open class Machine {
                 val number: Int
                 var minutesLeft: Int
 
@@ -1247,7 +1249,7 @@ steps:
           laundromat/domain/Machine.java: |
             package laundromat.domain
 
-            class Machine {
+            open class Machine {
                 private val number: Int
                 protected var minutesLeft: Int
 
@@ -2806,7 +2808,7 @@ steps:
           // ==== tailor/domain/Garment.kt ====
           package tailor.domain
 
-          class Garment(private val customer: String, private val item: String, val number: Int) {
+          class Garment(private val customer: String, private val item: String, private val number: Int) {
               fun getCustomer(): String {
                   return customer
               }
