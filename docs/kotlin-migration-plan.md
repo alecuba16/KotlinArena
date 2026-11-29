@@ -43,5 +43,15 @@ GUI modules (48-53) and any drill using JavaFX must wait on the engine research 
 
 ## Proof commands per block
 
-- `node scripts/build-content.mjs` (schema + build)
+IMPORTANT dependency: `scripts/build-content.mjs` compiles every ```java run/main/error block with the reference JDK, so translated Kotlin code FAILS the current build. Until the pipeline gains a Kotlin checker (see kotlin-engine-research.md), per-block proof is:
+
+- `node -e "require('yaml').parse(...)"` or any YAML parse: file still valid YAML, same step/challenge counts
 - `grep -rn "System.out.println\|public class Main" content/<block files>` returns nothing
+- keep the fence language as ```java for now: the app's renderer keys on it (scripts/build-content.mjs:553). A ```kotlin fence needs renderer changes; that is coordinator's call, not per-block.
+
+Full `node scripts/build-content.mjs` only valid once engine work lands.
+
+## Status
+
+- Pilot done: content/modules/01-printing.yaml translated to idiomatic Kotlin (top-level fun main, println, no semicolons), same ids/slugs/challenge counts, zero leftover Java strings. Use it as the reference example for every other block.
+- Blocks B-H and I pending: ~140k lines remaining. Worker spawn from this lane was blocked (recursive spawning disabled), so the coordinator must spawn block workers directly.
