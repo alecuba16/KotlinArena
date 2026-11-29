@@ -1224,7 +1224,45 @@ steps:
       Check the voucher BIG50 by hand
       ```
 
-      In a when, an `if` inside the branch can use the variables the same way.
+      In a when, an `if` inside the branch can use the variables the same way. The branch takes the payment apart first, and the `if` then splits the vouchers, so a big voucher stops at the if:
+
+      ```java run
+      fun main() {
+          val today: Array<Payment> = arrayOf(Voucher("SPRING10", 1000), Cash(450), Voucher("BIG50", 5000))
+          for (payment in today) {
+              println(describe(payment))
+          }
+      }
+
+      fun describe(payment: Payment): String {
+          return when (payment) {
+              is Voucher -> {
+                  val (code, cents) = payment
+                  if (cents >= 5000) {
+                      "Check the voucher " + code + " by hand"
+                  } else {
+                      "Voucher " + code
+                  }
+              }
+              is Cash -> "Cash"
+              is BankCard -> {
+                  val (digits, cents) = payment
+                  "Card " + digits
+              }
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      Voucher SPRING10
+      Cash
+      Check the voucher BIG50 by hand
+      ```
 
       ### Patterns inside patterns
 
