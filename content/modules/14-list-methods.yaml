@@ -1,25 +1,18 @@
 id: list-methods
-summary: More ways to work with lists. The for-each loop, totals, true-or-false flags and joined text, searching with contains and indexOf, removing values (and the Integer trap), lists as method parameters, why two variables can share one list, and a summary of the list methods.
+summary: More ways to work with lists. The for-each loop, totals, true-or-false flags and joined text, searching with contains and indexOf, removing values, lists as function parameters, why two variables can share one list, and a summary of the list functions.
 steps:
   - id: list-methods-for-each
     slug: for-each
     title: The for-each loop
     text: |
-      The last module went through lists with an index: `for (int i = 0; i < list.size(); i++)` and `list.get(i)`. When you just want every value, from the first to the last, Java has a shorter loop, the **for-each** loop:
+      The last module went through lists with an index: `for (i in 0 until list.size)` and `list.get(i)`. When you just want every value, from the first to the last, Kotlin has a shorter loop, the **for-each** loop:
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val planets = mutableListOf("Mercury", "Venus", "Earth")
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> planets = new ArrayList<>();
-              planets.add("Mercury");
-              planets.add("Venus");
-              planets.add("Earth");
-
-              for (String planet : planets) {
-                  System.out.println(planet + " orbits the Sun");
-              }
+          for (planet in planets) {
+              println("$planet orbits the Sun")
           }
       }
       ```
@@ -30,18 +23,18 @@ steps:
       Earth orbits the Sun
       ```
 
-      Read `for (String planet : planets)` as "for each String `planet` in `planets`".
+      Read `for (planet in planets)` as "for each value `planet` in `planets`".
 
       - The loop runs once for each value in the list. In each round, `planet` holds the next value: first `"Mercury"`, then `"Venus"`, then `"Earth"`.
-      - The type before the name is the type of the list's values. For an `ArrayList<Integer>`, write `for (int number : numbers)`: each `Integer` comes out as a plain `int`.
+      - The compiler works out the type of `planet` from the list: for a `MutableList<Int>`, each value comes out as an `Int`.
       - You pick the name. The singular of the list's name, like `planet` for `planets`, reads well.
 
-      The same loop with an index needs a counter, a condition, `size()` and `get`:
+      The same loop with an index needs a range, `size` and `get`:
 
       ```java fragment
-      for (int i = 0; i < planets.size(); i++) {
-          String planet = planets.get(i);
-          System.out.println(planet + " orbits the Sun");
+      for (i in 0 until planets.size) {
+          val planet = planets.get(i)
+          println("$planet orbits the Sun")
       }
       ```
 
@@ -55,7 +48,7 @@ steps:
 
       For everything else, such as printing, adding up or counting, the for-each loop is shorter, and there's no index to get wrong.
 
-      A quick way to see a whole list at once: `System.out.println(planets)` prints `[Mercury, Venus, Earth]`, the values in square brackets. It's handy for checking your work.
+      A quick way to see a whole list at once: `println(planets)` prints `[Mercury, Venus, Earth]`, the values in square brackets. It's handy for checking your work.
 
       **Your turn:** fill in the blanks, so the for-each loop prints every task on the list. The program prints:
 
@@ -65,23 +58,16 @@ steps:
       - buy stamps
       ```
     fill: |
-      import java.util.ArrayList;
+      fun main() {
+          val tasks = mutableListOf("water the plants", "call the dentist", "buy stamps")
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> tasks = new ArrayList<>();
-              tasks.add("water the plants");
-              tasks.add("call the dentist");
-              tasks.add("buy stamps");
-
-              for ([[String task]] : [[tasks]]) {
-                  System.out.println("- " + task);
-              }
+          for ([[task]] in [[tasks]]) {
+              println("- $task")
           }
       }
     hints:
-      - "The first blank is the loop variable: its type and its name. The print line calls it `task`."
-      - "`for (String task : tasks)`: the list goes after the colon."
+      - "The first blank is the loop variable: its name. The print line calls it `task`."
+      - "`for (task in tasks)`: the list goes after `in`."
     more:
       - task: |
           Read the ingredients of a recipe until the line `end`, adding each one to the list `ingredients`. Then use a for-each loop to print `You need: ` and each ingredient, in order, and finally `Happy cooking!`. For the input `flour`, `butter`, `two eggs` and `end` the program prints:
@@ -93,44 +79,32 @@ steps:
           Happy cooking!
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val ingredients = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> ingredients = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> ingredients = new ArrayList<>();
-                  while (true) {
-                      String line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      ingredients.add(line);
+          fun main() {
+              val ingredients = mutableListOf<String>()
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-
-                  for (String ingredient : ingredients) {
-                      System.out.println("You need: " + ingredient);
-                  }
-                  System.out.println("Happy cooking!");
+                  ingredients.add(line)
               }
+
+              for (ingredient in ingredients) {
+                  println("You need: $ingredient")
+              }
+              println("Happy cooking!")
           }
         hints:
           - "First a `while (true)` loop that reads a line, stops with `break` at `end`, and otherwise adds the line to `ingredients`."
-          - "After it: `for (String ingredient : ingredients) { ... }`, and `Happy cooking!` after that loop."
+          - "After it: `for (ingredient in ingredients) { ... }`, and `Happy cooking!` after that loop."
         require:
-          - pattern: 'for\s*\(\s*\w+\s+\w+\s*:'
-            message: "Print the ingredients with a for-each loop: `for (String ingredient : ingredients)`."
+          - pattern: 'for\s*\(\s*\w+\s+in\s+ingredients'
+            message: "Print the ingredients with a for-each loop: `for (ingredient in ingredients)`."
         tests:
           - stdin: |
               flour
@@ -155,45 +129,33 @@ steps:
           Unpacked: books
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val box = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> box = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val box = mutableListOf<String>()
+              while (true) {
+                  val item = readln()
+                  if (item == "close") {
+                      break
+                  }
+                  box.add(item)
+              }
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> box = new ArrayList<>();
-                  while (true) {
-                      String item = scanner.nextLine();
-                      if (item.equals("close")) {
-                          break;
-                      }
-                      box.add(item);
-                  }
-
-                  for (String item : box) {
-                      System.out.println("Packed: " + item);
-                  }
-                  for (int i = box.size() - 1; i >= 0; i--) {
-                      System.out.println("Unpacked: " + box.get(i));
-                  }
+              for (item in box) {
+                  println("Packed: $item")
+              }
+              for (i in box.size - 1 downTo 0) {
+                  println("Unpacked: ${box.get(i)}")
               }
           }
         hints:
           - "The for-each loop does the packing. A for-each loop can only go forwards, so unpacking needs an index."
-          - "The last index is `box.size() - 1`: `for (int i = box.size() - 1; i >= 0; i--)`, with `box.get(i)` inside."
+          - "The last index is `box.size - 1`: `for (i in box.size - 1 downTo 0)`, with `box.get(i)` inside."
         require:
-          - pattern: 'for\s*\(\s*\w+\s+\w+\s*:'
+          - pattern: 'for\s*\(\s*\w+\s+in\s+box'
             message: "Print the packed items with a for-each loop."
           - pattern: \.get\s*\(
             message: "Unpack with an index loop that counts down and uses `get`."
@@ -222,17 +184,14 @@ steps:
       In the last module you added up a list with an index loop. With a for-each loop it's shorter, because there's no index to keep track of:
 
       ```java main
-      ArrayList<Integer> pages = new ArrayList<>();
-      pages.add(12);
-      pages.add(30);
-      pages.add(18);
+      val pages = mutableListOf(12, 30, 18)
 
-      int total = 0;
-      for (int count : pages) {
-          total += count;
+      var total = 0
+      for (count in pages) {
+          total += count
       }
-      System.out.println("Pages read: " + total);
-      System.out.println("Per day: " + (double) total / pages.size());
+      println("Pages read: $total")
+      println("Per day: ${total.toDouble() / pages.size}")
       ```
 
       ```output
@@ -244,26 +203,22 @@ steps:
 
       ### Does every value pass? A flag
 
-      Some questions are about the whole list: is every value valid? Is any value negative? A `boolean` variable answers them. It's called a **flag**: it starts with the answer that holds until some value proves otherwise, and the loop changes it when a value does.
+      Some questions are about the whole list: is every value valid? Is any value negative? A `Boolean` variable answers them. It's called a **flag**: it starts with the answer that holds until some value proves otherwise, and the loop changes it when a value does.
 
       ```java main
-      ArrayList<Integer> ages = new ArrayList<>();
-      ages.add(19);
-      ages.add(23);
-      ages.add(17);
-      ages.add(30);
+      val ages = mutableListOf(19, 23, 17, 30)
 
-      boolean allAdults = true;
-      for (int age : ages) {
+      var allAdults = true
+      for (age in ages) {
           if (age < 18) {
-              allAdults = false;
+              allAdults = false
           }
       }
 
       if (allAdults) {
-          System.out.println("Everyone is 18 or over");
+          println("Everyone is 18 or over")
       } else {
-          System.out.println("Someone is under 18");
+          println("Someone is under 18")
       }
       ```
 
@@ -271,7 +226,7 @@ steps:
       Someone is under 18
       ```
 
-      One age under 18 is enough to make the flag `false`, and nothing sets it back to `true`. That's why the `if` in the loop has no `else`: with `else { allAdults = true; }`, only the last age would decide, and here the 30 would hide the 17.
+      One age under 18 is enough to make the flag `false`, and nothing sets it back to `true`. That's why the `if` in the loop has no `else`: with `else { allAdults = true }`, only the last age would decide, and here the 30 would hide the 17.
 
       For "is there any ...?", turn it around: start the flag at `false`, and set it to `true` when a value matches.
 
@@ -280,19 +235,16 @@ steps:
       Text can be built in a loop, as in module 11: start from `""` and add each value with `+=`. To put a separator between the values, but not in front of the first one, check whether the text is still empty:
 
       ```java main
-      ArrayList<String> stops = new ArrayList<>();
-      stops.add("Home");
-      stops.add("Park");
-      stops.add("School");
+      val stops = mutableListOf("Home", "Park", "School")
 
-      String route = "";
-      for (String stop : stops) {
-          if (!route.equals("")) {
-              route += " > ";
+      var route = ""
+      for (stop in stops) {
+          if (route != "") {
+              route += " > "
           }
-          route += stop;
+          route += stop
       }
-      System.out.println(route);
+      println(route)
       ```
 
       ```output
@@ -308,64 +260,52 @@ steps:
       Ready to go
       ```
     seed: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<Integer> parcels = new ArrayList<>();
-              while (true) {
-                  int weight = Integer.valueOf(scanner.nextLine());
-                  if (weight == 0) {
-                      break;
-                  }
-                  parcels.add(weight);
+      fun main() {
+          val parcels = mutableListOf<Int>()
+          while (true) {
+              val weight = readln().toInt()
+              if (weight == 0) {
+                  break
               }
-
-              // Add up the weights and check every parcel here.
+              parcels.add(weight)
           }
+
+          // Add up the weights and check every parcel here.
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
+      fun main() {
+          val parcels = mutableListOf<Int>()
+          while (true) {
+              val weight = readln().toInt()
+              if (weight == 0) {
+                  break
+              }
+              parcels.add(weight)
+          }
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<Integer> parcels = new ArrayList<>();
-              while (true) {
-                  int weight = Integer.valueOf(scanner.nextLine());
-                  if (weight == 0) {
-                      break;
-                  }
-                  parcels.add(weight);
+          var total = 0
+          var allLight = true
+          for (weight in parcels) {
+              total += weight
+              if (weight > 25) {
+                  allLight = false
               }
-
-              int total = 0;
-              boolean allLight = true;
-              for (int weight : parcels) {
-                  total += weight;
-                  if (weight > 25) {
-                      allLight = false;
-                  }
-              }
-              System.out.println("Total: " + total + " kg");
-              if (allLight && total <= 100) {
-                  System.out.println("Ready to go");
-              } else {
-                  System.out.println("Repack the van");
-              }
+          }
+          println("Total: $total kg")
+          if (allLight && total <= 100) {
+              println("Ready to go")
+          } else {
+              println("Repack the van")
           }
       }
     hints:
-      - "Before the loop: `int total = 0;` and `boolean allLight = true;`. Inside it, add the weight, and set the flag to `false` when the weight is over 25."
+      - "Before the loop: `var total = 0` and `var allLight = true`. Inside it, add the weight, and set the flag to `false` when the weight is over 25."
       - "After the loop, both rules at once: `if (allLight && total <= 100)`."
     require:
-      - pattern: 'for\s*\(\s*\w+\s+\w+\s*:'
+      - pattern: 'for\s*\(\s*\w+\s+in\s+parcels'
         message: "Go through the parcels with a for-each loop."
-      - pattern: \bboolean\b
-        message: "Keep the answer to \"is every parcel light enough?\" in a `boolean` flag."
+      - pattern: \bBoolean\b|\bvar\s+\w+\s*=\s*true
+        message: "Keep the answer to \"is every parcel light enough?\" in a `Boolean` flag."
     tests:
       - stdin: |
           20
@@ -398,49 +338,37 @@ steps:
           4 + 7 + 2 = 13
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val numbers = mutableListOf<Int>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> numbers = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> numbers = new ArrayList<>();
-                  while (true) {
-                      int number = Integer.valueOf(scanner.nextLine());
-                      if (number == 0) {
-                          break;
-                      }
-                      numbers.add(number);
+          fun main() {
+              val numbers = mutableListOf<Int>()
+              while (true) {
+                  val number = readln().toInt()
+                  if (number == 0) {
+                      break
                   }
-
-                  String line = "";
-                  int sum = 0;
-                  for (int number : numbers) {
-                      if (!line.equals("")) {
-                          line += " + ";
-                      }
-                      line += number;
-                      sum += number;
-                  }
-                  System.out.println(line + " = " + sum);
+                  numbers.add(number)
               }
+
+              var line = ""
+              var sum = 0
+              for (number in numbers) {
+                  if (line != "") {
+                      line += " + "
+                  }
+                  line += number
+                  sum += number
+              }
+              println("$line = $sum")
           }
         hints:
           - "Two things to keep while going through the list: the text so far (starting at `\"\"`) and the sum (starting at 0)."
           - "As with the route in the lesson: add `\" + \"` only when the text isn't empty any more, then add the number."
         require:
-          - pattern: 'for\s*\(\s*\w+\s+\w+\s*:'
+          - pattern: 'for\s*\(\s*\w+\s+in\s+numbers'
             message: "Build the line with a for-each loop."
         tests:
           - stdin: |
@@ -468,47 +396,35 @@ steps:
 
           Two guests are `Ada and Ben`, and a single guest is just the name.
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val guests = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> guests = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> guests = new ArrayList<>();
-                  while (true) {
-                      String name = scanner.nextLine();
-                      if (name.equals("end")) {
-                          break;
-                      }
-                      guests.add(name);
+          fun main() {
+              val guests = mutableListOf<String>()
+              while (true) {
+                  val name = readln()
+                  if (name == "end") {
+                      break
                   }
-
-                  String line = "";
-                  for (int i = 0; i < guests.size(); i++) {
-                      if (i == guests.size() - 1 && i > 0) {
-                          line += " and ";
-                      } else if (i > 0) {
-                          line += ", ";
-                      }
-                      line += guests.get(i);
-                  }
-                  System.out.println("Guests: " + line);
+                  guests.add(name)
               }
+
+              var line = ""
+              for (i in 0 until guests.size) {
+                  if (i == guests.size - 1 && i > 0) {
+                      line += " and "
+                  } else if (i > 0) {
+                      line += ", "
+                  }
+                  line += guests.get(i)
+              }
+              println("Guests: $line")
           }
         hints:
           - "What goes in front of a name depends on where it is: nothing for the first, ` and ` for the last, `, ` for the others. That's a job for an index loop."
-          - "The last index is `guests.size() - 1`. Check for it first, and only when `i > 0`, so a single guest gets nothing in front."
+          - "The last index is `guests.size - 1`. Check for it first, and only when `i > 0`, so a single guest gets nothing in front."
         tests:
           - stdin: |
               Ada
@@ -536,22 +452,18 @@ steps:
     slug: contains-and-index-of
     title: contains and indexOf
     text: |
-      The last module searched a list with a loop. Two list methods do that searching for you:
+      The last module searched a list with a loop. Two list functions do that searching for you:
 
       - `list.contains(value)` is `true` when the value is in the list, and `false` when it isn't.
       - `list.indexOf(value)` gives the index of the value, or `-1` when it isn't in the list. If the value is there more than once, you get the first index.
 
       ```java main
-      ArrayList<String> colors = new ArrayList<>();
-      colors.add("red");
-      colors.add("green");
-      colors.add("blue");
-      colors.add("green");
+      val colors = mutableListOf("red", "green", "blue", "green")
 
-      System.out.println(colors.contains("blue"));
-      System.out.println(colors.contains("pink"));
-      System.out.println(colors.indexOf("green"));
-      System.out.println(colors.indexOf("pink"));
+      println(colors.contains("blue"))
+      println(colors.contains("pink"))
+      println(colors.indexOf("green"))
+      println(colors.indexOf("pink"))
       ```
 
       ```output
@@ -561,30 +473,27 @@ steps:
       -1
       ```
 
-      Both compare with `equals`, the way you compare Strings yourself, so they also find text the user typed in. The comparison is exact: `"Green"` with a capital G is not in this list.
+      Both compare with `==`, the way you compare values yourself, so they also find text the user typed in. The comparison is exact: `"Green"` with a capital G is not in this list.
 
       They work on number lists too: `numbers.contains(7)` and `numbers.indexOf(7)` look for the value 7.
 
       ### Searching in an if
 
-      `contains` gives a `boolean`, so the call can be the condition of an `if`. With `indexOf`, check for -1 before you use the index:
+      `contains` gives a `Boolean`, so the call can be the condition of an `if`. With `indexOf`, check for -1 before you use the index:
 
       ```java main
-      ArrayList<String> queue = new ArrayList<>();
-      queue.add("Ines");
-      queue.add("Tomas");
-      queue.add("Yuki");
+      val queue = mutableListOf("Ines", "Tomas", "Yuki")
 
       if (queue.contains("Tomas")) {
-          System.out.println("Tomas is in the queue");
+          println("Tomas is in the queue")
       }
 
-      String name = "Yuki";
-      int index = queue.indexOf(name);
+      val name = "Yuki"
+      val index = queue.indexOf(name)
       if (index == -1) {
-          System.out.println(name + " is not in the queue");
+          println("$name is not in the queue")
       } else {
-          System.out.println(name + " has " + index + " people ahead");
+          println("$name has $index people ahead")
       }
       ```
 
@@ -595,33 +504,24 @@ steps:
 
       Yuki is at index 2, and the index is exactly the number of people before her.
 
-      **Your turn:** the program reads a seat and says whether it's taken. Fill in the blank with the right list method. For the input `B4` it prints:
+      **Your turn:** the program reads a seat and says whether it's taken. Fill in the blank with the right list function. For the input `B4` it prints:
 
       ```
       Seat B4 is taken
       ```
     fill: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
+      fun main() {
+          val taken = mutableListOf("A1", "A2", "B4")
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> taken = new ArrayList<>();
-              taken.add("A1");
-              taken.add("A2");
-              taken.add("B4");
-
-              String seat = scanner.nextLine();
-              if (taken.[[contains]](seat)) {
-                  System.out.println("Seat " + seat + " is taken");
-              } else {
-                  System.out.println("Seat " + seat + " is free");
-              }
+          val seat = readln()
+          if (taken.[[contains]](seat)) {
+              println("Seat $seat is taken")
+          } else {
+              println("Seat $seat is free")
           }
       }
     hints:
-      - "The method that answers `true` or `false` to \"is this value in the list?\""
+      - "The function that answers `true` or `false` to \"is this value in the list?\""
       - "`taken.contains(seat)`"
     tests:
       - stdin: B4
@@ -639,47 +539,27 @@ steps:
 
           and for the input `Otto` it prints `Otto is not in the results`.
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val finishers = mutableListOf("Mona", "Raj", "Kim", "Lea")
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> finishers = new ArrayList<>();
-                  finishers.add("Mona");
-                  finishers.add("Raj");
-                  finishers.add("Kim");
-                  finishers.add("Lea");
+              val name = readln()
 
-                  String name = scanner.nextLine();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val finishers = mutableListOf("Mona", "Raj", "Kim", "Lea")
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> finishers = new ArrayList<>();
-                  finishers.add("Mona");
-                  finishers.add("Raj");
-                  finishers.add("Kim");
-                  finishers.add("Lea");
-
-                  String name = scanner.nextLine();
-                  int index = finishers.indexOf(name);
-                  if (index == -1) {
-                      System.out.println(name + " is not in the results");
-                  } else {
-                      System.out.println(name + " finished in place " + (index + 1));
-                  }
+              val name = readln()
+              val index = finishers.indexOf(name)
+              if (index == -1) {
+                  println("$name is not in the results")
+              } else {
+                  println("$name finished in place ${index + 1}")
               }
           }
         hints:
-          - "`int index = finishers.indexOf(name);` and then an `if` on `index == -1`."
-          - "Indexes start at 0 and places at 1, so the place is `index + 1`. Put it in parentheses in the print line."
+          - "`val index = finishers.indexOf(name)` and then an `if` on `index == -1`."
+          - "Indexes start at 0 and places at 1, so the place is `index + 1`. Put it in braces in the print line."
         require:
           - pattern: \.indexOf\s*\(
             message: "Find the runner with `indexOf`."
@@ -704,42 +584,30 @@ steps:
           3 different guests
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val guests = mutableListOf<String>()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> guests = new ArrayList<>();
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> guests = new ArrayList<>();
-                  while (true) {
-                      String name = scanner.nextLine();
-                      if (name.equals("done")) {
-                          break;
-                      }
-                      if (!guests.contains(name)) {
-                          guests.add(name);
-                      }
+          fun main() {
+              val guests = mutableListOf<String>()
+              while (true) {
+                  val name = readln()
+                  if (name == "done") {
+                      break
                   }
-
-                  for (String guest : guests) {
-                      System.out.println(guest);
+                  if (!guests.contains(name)) {
+                      guests.add(name)
                   }
-                  System.out.println(guests.size() + " different guests");
               }
+
+              for (guest in guests) {
+                  println(guest)
+              }
+              println("${guests.size} different guests")
           }
         hints:
-          - "In the reading loop: `if (!guests.contains(name)) { guests.add(name); }`. The `!` turns \"contains\" into \"doesn't contain\"."
+          - "In the reading loop: `if (!guests.contains(name)) { guests.add(name) }`. The `!` turns \"contains\" into \"doesn't contain\"."
           - "The number of different guests is the size of the list."
         require:
           - pattern: \.contains\s*\(
@@ -772,27 +640,23 @@ steps:
     slug: removing-values
     title: Removing values
     text: |
-      `remove` takes a value out of a list. It comes in two kinds:
+      `remove` takes a value out of a list, and `removeAt` takes one out by its place:
 
-      - `list.remove(index)` removes the value at that index.
+      - `list.removeAt(index)` removes the value at that index.
       - `list.remove(value)` removes the first copy of that value. If the value isn't in the list, nothing happens.
 
       When a value is removed, the list gets one shorter, and every value after it moves down one place: its index goes down by 1.
 
       ```java main
-      ArrayList<String> queue = new ArrayList<>();
-      queue.add("Ana");
-      queue.add("Ben");
-      queue.add("Cai");
-      queue.add("Dee");
+      val queue = mutableListOf("Ana", "Ben", "Cai", "Dee")
 
-      queue.remove(0);
-      System.out.println(queue);
-      System.out.println("First now: " + queue.get(0));
+      queue.removeAt(0)
+      println(queue)
+      println("First now: ${queue.get(0)}")
 
-      queue.remove("Dee");
-      System.out.println(queue);
-      System.out.println("Size: " + queue.size());
+      queue.remove("Dee")
+      println(queue)
+      println("Size: ${queue.size}")
       ```
 
       ```output
@@ -802,22 +666,18 @@ steps:
       Size: 2
       ```
 
-      ### The trap in number lists
+      ### No trap in number lists
 
-      In a list of numbers, `numbers.remove(3)` could mean "remove index 3" or "remove the value 3". Java always picks the index: an `int` in the parentheses is an index. To remove a value, give `remove` an `Integer`, with `Integer.valueOf`:
+      In Kotlin the two removals have different names, so there's nothing to mix up: `removeAt` is always the index, and `remove` is always the value, in a list of strings or of numbers alike.
 
       ```java main
-      ArrayList<Integer> numbers = new ArrayList<>();
-      numbers.add(8);
-      numbers.add(3);
-      numbers.add(5);
-      numbers.add(9);
+      val numbers = mutableListOf(8, 3, 5, 9)
 
-      numbers.remove(3);
-      System.out.println(numbers);
+      numbers.removeAt(3)
+      println(numbers)
 
-      numbers.remove(Integer.valueOf(3));
-      System.out.println(numbers);
+      numbers.remove(3)
+      println(numbers)
       ```
 
       ```output
@@ -825,62 +685,50 @@ steps:
       [8, 5]
       ```
 
-      `numbers.remove(3)` removed the value at index 3, the 9. `Integer.valueOf(3)` is the number 3 as an `Integer`, the type of the list's values, so the second call looks for the value 3. (You've used `Integer.valueOf` on typed text; given an `int`, it works too.) `contains` and `indexOf` have no index kind, so `numbers.contains(3)` always looks for the value.
+      `numbers.removeAt(3)` removed the value at index 3, the 9. `numbers.remove(3)` looks for the value 3 wherever it is. (Java uses one name, `remove`, for both, which is where its famous number-list trap comes from. Kotlin's two names sidestep it.)
 
       ### Don't remove inside a for-each
 
       A for-each loop doesn't allow its list to grow or shrink while it runs. When it moves on to the next value, it notices that the size changed and stops the program:
 
       ```java run crash
-      import java.util.ArrayList;
+      fun main() {
+          val readings = mutableListOf(12, -1, 15, 9)
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> readings = new ArrayList<>();
-              readings.add(12);
-              readings.add(-1);
-              readings.add(15);
-              readings.add(9);
-
-              for (int reading : readings) {
-                  if (reading < 0) {
-                      readings.remove(Integer.valueOf(reading));
-                  }
+          for (reading in readings) {
+              if (reading < 0) {
+                  readings.remove(reading)
               }
-              System.out.println(readings);
           }
+          println(readings)
       }
       ```
 
       ```crash
       Exception in thread "main" java.util.ConcurrentModificationException
-      	at Main.main(Main.java:11)
+      	at MainKt.main(Main.kt:4)
       ```
 
-      Line 11 is the for-each line: "concurrent modification" means the list was changed while the loop was going through it. (Adding to the list inside the loop does the same. A removal in the second-to-last round goes unnoticed: the loop just ends early and never looks at the last value, which is no better.)
+      Line 4 is the for-each line: "concurrent modification" means the list was changed while the loop was going through it. (Adding to the list inside the loop does the same. A removal in the second-to-last round goes unnoticed: the loop just ends early and never looks at the last value, which is no better.)
 
       To remove values while going through a list, use an index loop that goes **backwards**:
 
       ```java main
-      ArrayList<Integer> readings = new ArrayList<>();
-      readings.add(12);
-      readings.add(-1);
-      readings.add(-4);
-      readings.add(9);
+      val readings = mutableListOf(12, -1, -4, 9)
 
-      for (int i = readings.size() - 1; i >= 0; i--) {
+      for (i in readings.size - 1 downTo 0) {
           if (readings.get(i) < 0) {
-              readings.remove(i);
+              readings.removeAt(i)
           }
       }
-      System.out.println(readings);
+      println(readings)
       ```
 
       ```output
       [12, 9]
       ```
 
-      Going from the end, a removal only moves values you've already checked. Going forwards with `i++`, the value after a removed one would move into its place, and the loop would step right past it: here the -4 would be skipped.
+      Going from the end, a removal only moves values you've already checked. Going forwards, the value after a removed one would move into its place, and the loop would step right past it: here the -4 would be skipped.
 
       **Your turn:** the program reads prices until `0`, and should remove every price above 50 from the list. It crashes, because it removes inside a for-each loop. Rewrite the removing loop as an index loop that goes backwards. For the input 20, 75, 35, 60, 90 and 10 it prints:
 
@@ -888,58 +736,46 @@ steps:
       Within budget: [20, 35, 10]
       ```
     seed: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<Integer> prices = new ArrayList<>();
-              while (true) {
-                  int price = Integer.valueOf(scanner.nextLine());
-                  if (price == 0) {
-                      break;
-                  }
-                  prices.add(price);
+      fun main() {
+          val prices = mutableListOf<Int>()
+          while (true) {
+              val price = readln().toInt()
+              if (price == 0) {
+                  break
               }
-
-              for (int price : prices) {
-                  if (price > 50) {
-                      prices.remove(Integer.valueOf(price));
-                  }
-              }
-              System.out.println("Within budget: " + prices);
+              prices.add(price)
           }
+
+          for (price in prices) {
+              if (price > 50) {
+                  prices.remove(price)
+              }
+          }
+          println("Within budget: $prices")
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<Integer> prices = new ArrayList<>();
-              while (true) {
-                  int price = Integer.valueOf(scanner.nextLine());
-                  if (price == 0) {
-                      break;
-                  }
-                  prices.add(price);
+      fun main() {
+          val prices = mutableListOf<Int>()
+          while (true) {
+              val price = readln().toInt()
+              if (price == 0) {
+                  break
               }
-
-              for (int i = prices.size() - 1; i >= 0; i--) {
-                  if (prices.get(i) > 50) {
-                      prices.remove(i);
-                  }
-              }
-              System.out.println("Within budget: " + prices);
+              prices.add(price)
           }
+
+          for (i in prices.size - 1 downTo 0) {
+              if (prices.get(i) > 50) {
+                  prices.removeAt(i)
+              }
+          }
+          println("Within budget: $prices")
       }
     hints:
-      - "Start at the last index and count down: `for (int i = prices.size() - 1; i >= 0; i--)`."
-      - "Inside, check `prices.get(i) > 50` and remove with `prices.remove(i);`. Here `i` is an index, which is just what you want."
+      - "Start at the last index and count down: `for (i in prices.size - 1 downTo 0)`."
+      - "Inside, check `prices.get(i) > 50` and remove with `prices.removeAt(i)`. Here `i` is an index, and `removeAt` is the one that takes an index."
     forbid:
-      - pattern: 'for\s*\(\s*\w+\s+\w+\s*:'
+      - pattern: 'for\s*\(\s*\w+\s+in\s+prices'
         message: "Don't remove inside a for-each loop over the same list: use an index loop that goes backwards."
     tests:
       - stdin: |
@@ -968,29 +804,21 @@ steps:
         hidden: true
     more:
       - task: |
-          What does this program print? Check each `remove`: is it given an index or a value?
+          What does this program print? Check each removal: is it given an index or a value?
         predict: |
-          import java.util.ArrayList;
+          fun main() {
+              val numbers = mutableListOf(4, 2, 0, 1)
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> numbers = new ArrayList<>();
-                  numbers.add(4);
-                  numbers.add(2);
-                  numbers.add(0);
-                  numbers.add(1);
-
-                  numbers.remove(1);
-                  System.out.println(numbers);
-                  numbers.remove(Integer.valueOf(1));
-                  System.out.println(numbers);
-                  numbers.remove(0);
-                  System.out.println(numbers);
-              }
+              numbers.removeAt(1)
+              println(numbers)
+              numbers.remove(1)
+              println(numbers)
+              numbers.removeAt(0)
+              println(numbers)
           }
         hints:
-          - "`numbers.remove(1)` gets an `int`, so it removes index 1: the 2."
-          - "`Integer.valueOf(1)` removes the value 1. Then `remove(0)` is an index again, so it removes the first value, 4."
+          - "`numbers.removeAt(1)` removes the value at index 1: the 2."
+          - "`numbers.remove(1)` removes the value 1. Then `removeAt(0)` is an index again, so it removes the first value, 4."
       - task: |
           The list `taken` holds the numbers of the taken spots in a parking garage. Read the spot numbers of cars that leave until `0`, and remove each one from the list by its value. Then print what's still taken. For the input `3` and `25` the program prints:
 
@@ -998,48 +826,26 @@ steps:
           Still taken: [12, 7, 1]
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val taken = mutableListOf(12, 3, 7, 25, 1)
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> taken = new ArrayList<>();
-                  taken.add(12);
-                  taken.add(3);
-                  taken.add(7);
-                  taken.add(25);
-                  taken.add(1);
-
-              }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          fun main() {
+              val taken = mutableListOf(12, 3, 7, 25, 1)
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> taken = new ArrayList<>();
-                  taken.add(12);
-                  taken.add(3);
-                  taken.add(7);
-                  taken.add(25);
-                  taken.add(1);
-
-                  while (true) {
-                      int spot = Integer.valueOf(scanner.nextLine());
-                      if (spot == 0) {
-                          break;
-                      }
-                      taken.remove(Integer.valueOf(spot));
+              while (true) {
+                  val spot = readln().toInt()
+                  if (spot == 0) {
+                      break
                   }
-                  System.out.println("Still taken: " + taken);
+                  taken.remove(spot)
               }
+              println("Still taken: $taken")
           }
         hints:
           - "A reading loop that stops at 0, and removes each spot it reads."
-          - "`taken.remove(spot)` with an `int` would remove an index. Remove the value: `taken.remove(Integer.valueOf(spot));`"
+          - "Remove by value: `taken.remove(spot)`."
         require:
           - pattern: \.remove\s*\(
             message: "Take each spot out of the list with `remove`."
@@ -1065,40 +871,31 @@ steps:
     slug: lists-as-parameters
     title: Lists as parameters
     text: |
-      A list can be a method's parameter, like any other value. The parameter's type is the list's whole type, such as `ArrayList<String>`:
+      A list can be a function's parameter, like any other value. The parameter's type is the list's whole type, such as `MutableList<String>`:
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val guests = mutableListOf("Mira", "Oskar")
+          printInvitations(guests)
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> guests = new ArrayList<>();
-              guests.add("Mira");
-              guests.add("Oskar");
-              printInvitations(guests);
+          val scores = mutableListOf(34, 52, 41)
+          println("Best score: ${highest(scores)}")
+      }
 
-              ArrayList<Integer> scores = new ArrayList<>();
-              scores.add(34);
-              scores.add(52);
-              scores.add(41);
-              System.out.println("Best score: " + highest(scores));
+      fun printInvitations(names: MutableList<String>) {
+          for (name in names) {
+              println("Dear $name, you're invited!")
           }
+      }
 
-          public static void printInvitations(ArrayList<String> names) {
-              for (String name : names) {
-                  System.out.println("Dear " + name + ", you're invited!");
+      fun highest(numbers: MutableList<Int>): Int {
+          var best = numbers.get(0)
+          for (number in numbers) {
+              if (number > best) {
+                  best = number
               }
           }
-
-          public static int highest(ArrayList<Integer> numbers) {
-              int best = numbers.get(0);
-              for (int number : numbers) {
-                  if (number > best) {
-                      best = number;
-                  }
-              }
-              return best;
-          }
+          return best
       }
       ```
 
@@ -1108,32 +905,25 @@ steps:
       Best score: 52
       ```
 
-      - The one `import java.util.ArrayList;` at the top of the file covers every method in it.
-      - The call gives the list by its name: `printInvitations(guests)`. As with any parameter, the names in the call and in the method don't have to match.
-      - A method can return something worked out from the list: a sum, a count, the largest value. (`highest` expects at least one value: on an empty list, `numbers.get(0)` crashes.)
+      - The functions sit next to `main`, at the top level of the file. Each one is a whole function in itself, with its own parameters.
+      - The call gives the list by its name: `printInvitations(guests)`. As with any parameter, the names in the call and in the function don't have to match.
+      - A function can return something worked out from the list: a sum, a count, the largest value. (`highest` expects at least one value: on an empty list, `numbers.get(0)` crashes.)
 
-      A method can also build a new list and return it. Its return type is then the list's type:
+      A function can also build a new list and return it. Its return type is then the list's type:
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val scores = mutableListOf(7, 12, 9)
+          println(withBonus(scores, 5))
+          println(scores)
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> scores = new ArrayList<>();
-              scores.add(7);
-              scores.add(12);
-              scores.add(9);
-              System.out.println(withBonus(scores, 5));
-              System.out.println(scores);
+      fun withBonus(scores: MutableList<Int>, bonus: Int): MutableList<Int> {
+          val result = mutableListOf<Int>()
+          for (score in scores) {
+              result.add(score + bonus)
           }
-
-          public static ArrayList<Integer> withBonus(ArrayList<Integer> scores, int bonus) {
-              ArrayList<Integer> result = new ArrayList<>();
-              for (int score : scores) {
-                  result.add(score + bonus);
-              }
-              return result;
-          }
+          return result
       }
       ```
 
@@ -1142,88 +932,63 @@ steps:
       [7, 12, 9]
       ```
 
-      The original list is left as it was: the method only read it, and put the new values in a list of its own.
+      The original list is left as it was: the function only read it, and put the new values in a list of its own.
 
       ### Challenges that pass a list
 
-      The checks in this step build a list, fill it, and call your method with it, just as `main` does above.
+      The checks in this step build a list, fill it, and call your function with it, just as `main` does above.
 
-      **Your turn:** write a method `groupPrice(ArrayList<Integer> ages)` that returns what a group pays for museum tickets: 12 for each person aged 12 or over, 5 for each child from 3 to 11, and nothing for a child under 3. The check builds a list of the ages 34, 8, 2 and 40, and prints what `groupPrice` returns:
+      **Your turn:** write a function `groupPrice(ages: MutableList<Int>): Int` that returns what a group pays for museum tickets: 12 for each person aged 12 or over, 5 for each child from 3 to 11, and nothing for a child under 3. The check builds a list of the ages 34, 8, 2 and 40, and prints what `groupPrice` returns:
 
       ```
       29
       ```
     seed: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> ages = new ArrayList<>();
-              ages.add(34);
-              ages.add(8);
-              ages.add(2);
-              ages.add(40);
-              System.out.println(groupPrice(ages));
-          }
-
-          // Write the groupPrice method here.
+      fun main() {
+          val ages = mutableListOf(34, 8, 2, 40)
+          println(groupPrice(ages))
       }
+
+      // Write the groupPrice function here.
     solution: |
-      import java.util.ArrayList;
+      fun main() {
+          val ages = mutableListOf(34, 8, 2, 40)
+          println(groupPrice(ages))
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> ages = new ArrayList<>();
-              ages.add(34);
-              ages.add(8);
-              ages.add(2);
-              ages.add(40);
-              System.out.println(groupPrice(ages));
-          }
-
-          public static int groupPrice(ArrayList<Integer> ages) {
-              int price = 0;
-              for (int age : ages) {
-                  if (age >= 12) {
-                      price += 12;
-                  } else if (age >= 3) {
-                      price += 5;
-                  }
+      fun groupPrice(ages: MutableList<Int>): Int {
+          var price = 0
+          for (age in ages) {
+              if (age >= 12) {
+                  price += 12
+              } else if (age >= 3) {
+                  price += 5
               }
-              return price;
           }
+          return price
       }
     hints:
-      - "The method starts `public static int groupPrice(ArrayList<Integer> ages) {`."
+      - "The function starts `fun groupPrice(ages: MutableList<Int>): Int {`."
       - "Start a total at 0. In a for-each loop over the ages, add 12 when `age >= 12`, else 5 when `age >= 3`, and nothing otherwise. Return the total after the loop."
     tests:
       - call: |
-          ArrayList<Integer> ages = new ArrayList<>();
-          ages.add(34);
-          ages.add(8);
-          ages.add(2);
-          ages.add(40);
-          System.out.println(groupPrice(ages));
+          val ages = mutableListOf(34, 8, 2, 40)
+          println(groupPrice(ages))
       - call: |
-          ArrayList<Integer> ages = new ArrayList<>();
-          System.out.println(groupPrice(ages));
+          val ages = mutableListOf<Int>()
+          println(groupPrice(ages))
         hidden: true
       - call: |
-          ArrayList<Integer> ages = new ArrayList<>();
-          ages.add(3);
-          ages.add(11);
-          ages.add(12);
-          ages.add(2);
-          System.out.println(groupPrice(ages));
+          val ages = mutableListOf(3, 11, 12, 2)
+          println(groupPrice(ages))
         hidden: true
       - call: |
-          ArrayList<Integer> ages = new ArrayList<>();
-          ages.add(70);
-          System.out.println(groupPrice(ages));
+          val ages = mutableListOf(70)
+          println(groupPrice(ages))
         hidden: true
     more:
       - task: |
-          Write a method `printNumbered(ArrayList<String> items)` that prints the items one per line, each with its number in front: `1. ` for the first, `2. ` for the second, and so on. The check builds a list of `oats`, `pears` and `honey`, and calls `printNumbered(items);`:
+          Write a function `printNumbered(items: MutableList<String>)` that prints the items one per line, each with its number in front: `1. ` for the first, `2. ` for the second, and so on. The check builds a list of `oats`, `pears` and `honey`, and calls `printNumbered(items)`:
 
           ```
           1. oats
@@ -1231,147 +996,98 @@ steps:
           3. honey
           ```
         seed: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> items = new ArrayList<>();
-                  items.add("oats");
-                  items.add("pears");
-                  items.add("honey");
-                  printNumbered(items);
-              }
-
-              // Write the printNumbered method here.
+          fun main() {
+              val items = mutableListOf("oats", "pears", "honey")
+              printNumbered(items)
           }
+
+          // Write the printNumbered function here.
         solution: |
-          import java.util.ArrayList;
+          fun main() {
+              val items = mutableListOf("oats", "pears", "honey")
+              printNumbered(items)
+          }
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> items = new ArrayList<>();
-                  items.add("oats");
-                  items.add("pears");
-                  items.add("honey");
-                  printNumbered(items);
-              }
-
-              public static void printNumbered(ArrayList<String> items) {
-                  for (int i = 0; i < items.size(); i++) {
-                      System.out.println((i + 1) + ". " + items.get(i));
-                  }
+          fun printNumbered(items: MutableList<String>) {
+              for (i in 0 until items.size) {
+                  println("${i + 1}. ${items.get(i)}")
               }
           }
         hints:
-          - "The method is `void`: `public static void printNumbered(ArrayList<String> items) {`."
-          - "The number is the index plus one, so an index loop fits: `(i + 1) + \". \" + items.get(i)`."
+          - "The function returns nothing: `fun printNumbered(items: MutableList<String>) {`."
+          - "The number is the index plus one, so an index loop fits: `\"${i + 1}. ${items.get(i)}\"`."
         tests:
           - call: |
-              ArrayList<String> items = new ArrayList<>();
-              items.add("oats");
-              items.add("pears");
-              items.add("honey");
-              printNumbered(items);
+              val items = mutableListOf("oats", "pears", "honey")
+              printNumbered(items)
           - call: |
-              ArrayList<String> items = new ArrayList<>();
-              items.add("rice");
-              printNumbered(items);
+              val items = mutableListOf("rice")
+              printNumbered(items)
             hidden: true
           - call: |
-              ArrayList<String> items = new ArrayList<>();
-              items.add("salt");
-              items.add("tea");
-              items.add("jam");
-              items.add("figs");
-              printNumbered(items);
+              val items = mutableListOf("salt", "tea", "jam", "figs")
+              printNumbered(items)
             hidden: true
       - task: |
-          Write a method `onlyEven(ArrayList<Integer> numbers)` that returns a new list with just the even values of `numbers`, in the same order. The original list stays as it was. The check builds a list of 4, 7, 12 and 9, and prints what `onlyEven` returns:
+          Write a function `onlyEven(numbers: MutableList<Int>): MutableList<Int>` that returns a new list with just the even values of `numbers`, in the same order. The original list stays as it was. The check builds a list of 4, 7, 12 and 9, and prints what `onlyEven` returns:
 
           ```
           [4, 12]
           ```
         seed: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> numbers = new ArrayList<>();
-                  numbers.add(4);
-                  numbers.add(7);
-                  numbers.add(12);
-                  numbers.add(9);
-                  System.out.println(onlyEven(numbers));
-              }
-
-              // Write the onlyEven method here.
+          fun main() {
+              val numbers = mutableListOf(4, 7, 12, 9)
+              println(onlyEven(numbers))
           }
+
+          // Write the onlyEven function here.
         solution: |
-          import java.util.ArrayList;
+          fun main() {
+              val numbers = mutableListOf(4, 7, 12, 9)
+              println(onlyEven(numbers))
+          }
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> numbers = new ArrayList<>();
-                  numbers.add(4);
-                  numbers.add(7);
-                  numbers.add(12);
-                  numbers.add(9);
-                  System.out.println(onlyEven(numbers));
-              }
-
-              public static ArrayList<Integer> onlyEven(ArrayList<Integer> numbers) {
-                  ArrayList<Integer> evens = new ArrayList<>();
-                  for (int number : numbers) {
-                      if (number % 2 == 0) {
-                          evens.add(number);
-                      }
+          fun onlyEven(numbers: MutableList<Int>): MutableList<Int> {
+              val evens = mutableListOf<Int>()
+              for (number in numbers) {
+                  if (number % 2 == 0) {
+                      evens.add(number)
                   }
-                  return evens;
               }
+              return evens
           }
         hints:
-          - "The return type is a list: `public static ArrayList<Integer> onlyEven(ArrayList<Integer> numbers) {`."
+          - "The return type is a list: `fun onlyEven(numbers: MutableList<Int>): MutableList<Int> {`."
           - "Make a new empty list, add each number where `number % 2 == 0`, and return the new list."
         tests:
           - call: |
-              ArrayList<Integer> numbers = new ArrayList<>();
-              numbers.add(4);
-              numbers.add(7);
-              numbers.add(12);
-              numbers.add(9);
-              System.out.println(onlyEven(numbers));
+              val numbers = mutableListOf(4, 7, 12, 9)
+              println(onlyEven(numbers))
           - call: |
-              ArrayList<Integer> numbers = new ArrayList<>();
-              numbers.add(-2);
-              numbers.add(-3);
-              numbers.add(0);
-              numbers.add(8);
-              System.out.println(onlyEven(numbers));
-              System.out.println(numbers);
+              val numbers = mutableListOf(-2, -3, 0, 8)
+              println(onlyEven(numbers))
+              println(numbers)
             hidden: true
           - call: |
-              ArrayList<Integer> numbers = new ArrayList<>();
-              numbers.add(1);
-              numbers.add(3);
-              System.out.println(onlyEven(numbers));
-              System.out.println(numbers);
+              val numbers = mutableListOf(1, 3)
+              println(onlyEven(numbers))
+              println(numbers)
             hidden: true
 
   - id: list-methods-references
     slug: same-list-two-names
     title: One list, two names
     text: |
-      Module 10 showed that a method gets a copy of an `int` argument, so changing the parameter doesn't change the caller's variable. Lists behave differently, and here's why.
+      Module 10 showed that a function gets a copy of an `Int` argument, so changing the parameter doesn't change the caller's variable. Lists behave differently, and here's why.
 
-      A list variable doesn't hold the list's values. It holds a **reference**: a note of where the list is in the computer's memory. `new ArrayList<>()` makes the list, and the variable remembers where it is. Copying the variable copies the note, not the list:
+      A list variable doesn't hold the list's values. It holds a **reference**: a note of where the list is in the computer's memory. `mutableListOf` makes the list, and the variable remembers where it is. Copying the variable copies the note, not the list:
 
       ```java main
-      ArrayList<String> mine = new ArrayList<>();
-      mine.add("tea");
-      ArrayList<String> yours = mine;
-      yours.add("coffee");
-      System.out.println(mine);
-      System.out.println(yours);
+      val mine = mutableListOf("tea")
+      val yours = mine
+      yours.add("coffee")
+      println(mine)
+      println(yours)
       ```
 
       ```output
@@ -1381,26 +1097,20 @@ steps:
 
       There's only one list here, with two names. Adding through `yours` changes the list `mine` refers to, because it's the same list.
 
-      ### A method can change the caller's list
+      ### A function can change the caller's list
 
-      A list parameter works the same way. The method gets a copy of the reference, and it leads to the caller's own list. Whatever the method does to that list, the caller sees:
+      A list parameter works the same way. The function gets a copy of the reference, and it leads to the caller's own list. Whatever the function does to that list, the caller sees:
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val prices = mutableListOf(10, 25)
+          raiseAll(prices, 2)
+          println(prices)
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Integer> prices = new ArrayList<>();
-              prices.add(10);
-              prices.add(25);
-              raiseAll(prices, 2);
-              System.out.println(prices);
-          }
-
-          public static void raiseAll(ArrayList<Integer> list, int amount) {
-              for (int i = 0; i < list.size(); i++) {
-                  list.set(i, list.get(i) + amount);
-              }
+      fun raiseAll(list: MutableList<Int>, amount: Int) {
+          for (i in 0 until list.size) {
+              list.set(i, list.get(i) + amount)
           }
       }
       ```
@@ -1409,19 +1119,18 @@ steps:
       [12, 27]
       ```
 
-      `list.set(index, value)` puts a new value at an index, in place of the old one. `raiseAll` returns nothing, and still `main`'s list changed. That's handy when changing the list is the method's job. When it isn't, it's a nasty surprise, so a method that only needs to read a list (like `groupPrice` in the last step) should leave it alone.
+      `list.set(index, value)` puts a new value at an index, in place of the old one. `raiseAll` returns nothing, and still `main`'s list changed. That's handy when changing the list is the function's job. When it isn't, it's a nasty surprise, so a function that only needs to read a list (like `groupPrice` in the last step) should leave it alone.
 
       ### A real copy
 
-      For a second, separate list, make a new list from the old one: `new ArrayList<>(original)` creates a new list with the same values in the same order.
+      For a second, separate list, make a new list from the old one: `original.toMutableList()` creates a new list with the same values in the same order.
 
       ```java main
-      ArrayList<String> original = new ArrayList<>();
-      original.add("tea");
-      ArrayList<String> copy = new ArrayList<>(original);
-      copy.add("coffee");
-      System.out.println(original);
-      System.out.println(copy);
+      val original = mutableListOf("tea")
+      val copy = original.toMutableList()
+      copy.add("coffee")
+      println(original)
+      println(copy)
       ```
 
       ```output
@@ -1433,99 +1142,68 @@ steps:
 
       **Your turn:** what does this program print? Count how many lists there really are.
     predict: |
-      import java.util.ArrayList;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> plan = new ArrayList<>();
-              plan.add("swim");
-              plan.add("run");
-              ArrayList<String> other = plan;
-              ArrayList<String> backup = new ArrayList<>(plan);
-              other.add("bike");
-              backup.remove(0);
-              System.out.println(plan);
-              System.out.println(other);
-              System.out.println(backup);
-          }
+      fun main() {
+          val plan = mutableListOf("swim", "run")
+          val other = plan
+          val backup = plan.toMutableList()
+          other.add("bike")
+          backup.removeAt(0)
+          println(plan)
+          println(other)
+          println(backup)
       }
     hints:
-      - "`other = plan` gives the one list a second name. `new ArrayList<>(plan)` makes a separate list with `swim` and `run`."
+      - "`other = plan` gives the one list a second name. `plan.toMutableList()` makes a separate list with `swim` and `run`."
       - "Adding `bike` through `other` changes `plan` too. Removing index 0 from `backup` changes only the copy."
     more:
       - task: |
-          Write a method `capAt(ArrayList<Integer> levels, int max)` that changes the list itself: every value above `max` becomes `max`. It returns nothing. The check builds a list of 40, 120, 75 and 101, calls `capAt(levels, 100);`, and then prints the list:
+          Write a function `capAt(levels: MutableList<Int>, max: Int)` that changes the list itself: every value above `max` becomes `max`. It returns nothing. The check builds a list of 40, 120, 75 and 101, calls `capAt(levels, 100)`, and then prints the list:
 
           ```
           [40, 100, 75, 100]
           ```
         seed: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> levels = new ArrayList<>();
-                  levels.add(40);
-                  levels.add(120);
-                  levels.add(75);
-                  levels.add(101);
-                  capAt(levels, 100);
-                  System.out.println(levels);
-              }
-
-              // Write the capAt method here.
+          fun main() {
+              val levels = mutableListOf(40, 120, 75, 101)
+              capAt(levels, 100)
+              println(levels)
           }
+
+          // Write the capAt function here.
         solution: |
-          import java.util.ArrayList;
+          fun main() {
+              val levels = mutableListOf(40, 120, 75, 101)
+              capAt(levels, 100)
+              println(levels)
+          }
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Integer> levels = new ArrayList<>();
-                  levels.add(40);
-                  levels.add(120);
-                  levels.add(75);
-                  levels.add(101);
-                  capAt(levels, 100);
-                  System.out.println(levels);
-              }
-
-              public static void capAt(ArrayList<Integer> levels, int max) {
-                  for (int i = 0; i < levels.size(); i++) {
-                      if (levels.get(i) > max) {
-                          levels.set(i, max);
-                      }
+          fun capAt(levels: MutableList<Int>, max: Int) {
+              for (i in 0 until levels.size) {
+                  if (levels.get(i) > max) {
+                      levels.set(i, max)
                   }
               }
           }
         hints:
-          - "The method is `void`: it changes the caller's list, so there's nothing to return."
-          - "An index loop, and inside it `if (levels.get(i) > max) { levels.set(i, max); }`."
+          - "The function returns nothing: it changes the caller's list, so there's nothing to return."
+          - "An index loop, and inside it `if (levels.get(i) > max) { levels.set(i, max) }`."
         require:
           - pattern: \.set\s*\(
             message: "Replace a value in the list with `set(index, value)`."
         tests:
           - call: |
-              ArrayList<Integer> levels = new ArrayList<>();
-              levels.add(40);
-              levels.add(120);
-              levels.add(75);
-              levels.add(101);
-              capAt(levels, 100);
-              System.out.println(levels);
+              val levels = mutableListOf(40, 120, 75, 101)
+              capAt(levels, 100)
+              println(levels)
           - call: |
-              ArrayList<Integer> levels = new ArrayList<>();
-              levels.add(5);
-              capAt(levels, 10);
-              System.out.println(levels);
+              val levels = mutableListOf(5)
+              capAt(levels, 10)
+              println(levels)
             hidden: true
           - call: |
-              ArrayList<Integer> levels = new ArrayList<>();
-              levels.add(3);
-              levels.add(0);
-              levels.add(8);
-              levels.add(-2);
-              capAt(levels, 0);
-              System.out.println(levels);
+              val levels = mutableListOf(3, 0, 8, -2)
+              capAt(levels, 0)
+              println(levels)
             hidden: true
       - task: |
           The program reads scores until the line `end`, keeps the list as it was in `before`, and then doubles every score. But `Before:` shows the doubled scores too. Fix the line that makes `before`, so it holds a real copy. For the input 3, 5 and 8 the program prints:
@@ -1535,59 +1213,47 @@ steps:
           After: [6, 10, 16]
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> scores = new ArrayList<>();
-                  while (true) {
-                      String line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      scores.add(Integer.valueOf(line));
+          fun main() {
+              val scores = mutableListOf<Int>()
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-
-                  ArrayList<Integer> before = scores;
-                  for (int i = 0; i < scores.size(); i++) {
-                      scores.set(i, scores.get(i) * 2);
-                  }
-                  System.out.println("Before: " + before);
-                  System.out.println("After: " + scores);
+                  scores.add(line.toInt())
               }
+
+              val before = scores
+              for (i in 0 until scores.size) {
+                  scores.set(i, scores.get(i) * 2)
+              }
+              println("Before: $before")
+              println("After: $scores")
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<Integer> scores = new ArrayList<>();
-                  while (true) {
-                      String line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      scores.add(Integer.valueOf(line));
+          fun main() {
+              val scores = mutableListOf<Int>()
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-
-                  ArrayList<Integer> before = new ArrayList<>(scores);
-                  for (int i = 0; i < scores.size(); i++) {
-                      scores.set(i, scores.get(i) * 2);
-                  }
-                  System.out.println("Before: " + before);
-                  System.out.println("After: " + scores);
+                  scores.add(line.toInt())
               }
+
+              val before = scores.toMutableList()
+              for (i in 0 until scores.size) {
+                  scores.set(i, scores.get(i) * 2)
+              }
+              println("Before: $before")
+              println("After: $scores")
           }
         hints:
           - "`before = scores` gives the same list a second name, so doubling the scores shows up through both names."
-          - "Make a new list with the same values: `ArrayList<Integer> before = new ArrayList<>(scores);`"
+          - "Make a new list with the same values: `val before = scores.toMutableList()`"
         require:
-          - pattern: new\s+ArrayList\s*<[^>]*>\s*\(\s*scores\s*\)
-            message: "Make `before` a copy of the list: `new ArrayList<>(scores)`."
+          - pattern: scores\s*\.\s*toMutableList\s*\(
+            message: "Make `before` a copy of the list: `scores.toMutableList()`."
         tests:
           - stdin: |
               3
@@ -1610,37 +1276,37 @@ steps:
     slug: list-toolbox
     title: The list toolbox
     text: |
-      Here are the list methods from this module and the last one. Three of them are new: `add(index, value)`, `isEmpty()` and `clear()`.
+      Here are the list functions from this module and the last one. Three of them are new: `add(index, value)`, `isEmpty()` and `clear()`.
 
-      | Method | What it does |
+      | Function | What it does |
       |---|---|
       | `add(value)` | Adds the value to the end of the list. |
       | `add(index, value)` | Puts the value at the index. The values from there on move up one place. |
       | `get(index)` | Gives the value at the index. |
       | `set(index, value)` | Replaces the value at the index. |
-      | `size()` | Gives the number of values. |
-      | `remove(index)` | Removes the value at the index. Later values move down one place. |
-      | `remove(value)` | Removes the first copy of the value, if there is one. For numbers: `remove(Integer.valueOf(n))`. |
+      | `size` | Gives the number of values. |
+      | `removeAt(index)` | Removes the value at the index. Later values move down one place. |
+      | `remove(value)` | Removes the first copy of the value, if there is one. |
       | `contains(value)` | `true` when the value is in the list. |
       | `indexOf(value)` | The index of the first copy of the value, or -1. |
       | `isEmpty()` | `true` when the list has no values. |
       | `clear()` | Removes every value. |
 
-      The methods that take an index crash with an `IndexOutOfBoundsException` when there's no such index. `add(index, value)` also accepts `size()` as the index, which adds to the end.
+      The functions that take an index crash with an `IndexOutOfBoundsException` when there's no such index. `add(index, value)` also accepts `size` as the index, which adds to the end.
 
       The three new ones at work:
 
       ```java main
-      ArrayList<String> line = new ArrayList<>();
-      System.out.println(line.isEmpty());
-      line.add("Bea");
-      line.add("Carl");
-      line.add(0, "Abe");
-      line.add(2, "Bill");
-      System.out.println(line);
-      line.clear();
-      System.out.println(line.isEmpty());
-      System.out.println(line.size());
+      val line = mutableListOf<String>()
+      println(line.isEmpty())
+      line.add("Bea")
+      line.add("Carl")
+      line.add(0, "Abe")
+      line.add(2, "Bill")
+      println(line)
+      line.clear()
+      println(line.isEmpty())
+      println(line.size)
       ```
 
       ```output
@@ -1650,13 +1316,13 @@ steps:
       0
       ```
 
-      `isEmpty()` says the same as `size() == 0`, but reads more like what you mean.
+      `isEmpty()` says the same as `size == 0`, but reads more like what you mean.
 
       ### A program driven by commands
 
       Many programs are a loop that reads a command, does what it says, and goes round again until the user quits. A list makes a good memory for such a program: the last challenge of this module is a shopping list you run by typing commands.
 
-      That's the end of the MOOC's section on lists. Next come arrays: another way to keep many values, with a size that's fixed when the array is made.
+      That's the end of the section on lists. Next come arrays: another way to keep many values, with a size that's fixed when the array is made.
 
       **Your turn:** fill in the blanks, so an urgent case goes to the front of the waiting list, and the program then empties the list and checks that it's empty. The program prints:
 
@@ -1665,20 +1331,14 @@ steps:
       Nobody is waiting
       ```
     fill: |
-      import java.util.ArrayList;
+      fun main() {
+          val waiting = mutableListOf("Lotta", "Sven")
+          waiting.add([[0]], "Urgent case")
+          println(waiting)
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<String> waiting = new ArrayList<>();
-              waiting.add("Lotta");
-              waiting.add("Sven");
-              waiting.add([[0]], "Urgent case");
-              System.out.println(waiting);
-
-              waiting.[[clear]]();
-              if (waiting.[[isEmpty]]()) {
-                  System.out.println("Nobody is waiting");
-              }
+          waiting.[[clear]]()
+          if (waiting.[[isEmpty]]()) {
+              println("Nobody is waiting")
           }
       }
     hints:
@@ -1686,78 +1346,58 @@ steps:
       - "`clear()` removes every value, and `isEmpty()` tells whether any are left."
     more:
       - task: |
-          A phone keeps a list of recently used apps, the most recent first. Write a method `markUsed(ArrayList<String> recent, String app)` that moves `app` to the front of the list: if it's already in the list, it's taken out of its old place first, so it's never in the list twice. The check builds a list of `maps`, `mail` and `camera`, calls `markUsed` with `camera` and then with `notes`, and prints the list after each call:
+          A phone keeps a list of recently used apps, the most recent first. Write a function `markUsed(recent: MutableList<String>, app: String)` that moves `app` to the front of the list: if it's already in the list, it's taken out of its old place first, so it's never in the list twice. The check builds a list of `maps`, `mail` and `camera`, calls `markUsed` with `camera` and then with `notes`, and prints the list after each call:
 
           ```
           [camera, maps, mail]
           [notes, camera, maps, mail]
           ```
         seed: |
-          import java.util.ArrayList;
-
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> recent = new ArrayList<>();
-                  recent.add("maps");
-                  recent.add("mail");
-                  recent.add("camera");
-                  markUsed(recent, "camera");
-                  System.out.println(recent);
-              }
-
-              // Write the markUsed method here.
+          fun main() {
+              val recent = mutableListOf("maps", "mail", "camera")
+              markUsed(recent, "camera")
+              println(recent)
           }
+
+          // Write the markUsed function here.
         solution: |
-          import java.util.ArrayList;
+          fun main() {
+              val recent = mutableListOf("maps", "mail", "camera")
+              markUsed(recent, "camera")
+              println(recent)
+          }
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> recent = new ArrayList<>();
-                  recent.add("maps");
-                  recent.add("mail");
-                  recent.add("camera");
-                  markUsed(recent, "camera");
-                  System.out.println(recent);
+          fun markUsed(recent: MutableList<String>, app: String) {
+              if (recent.contains(app)) {
+                  recent.remove(app)
               }
-
-              public static void markUsed(ArrayList<String> recent, String app) {
-                  if (recent.contains(app)) {
-                      recent.remove(app);
-                  }
-                  recent.add(0, app);
-              }
+              recent.add(0, app)
           }
         hints:
           - "`recent.remove(app)` takes out the first copy of the app, and does nothing if it isn't there."
-          - "Then `recent.add(0, app);` puts it at the front. The method is `void`: it changes the caller's list."
+          - "Then `recent.add(0, app)` puts it at the front. The function returns nothing: it changes the caller's list."
         require:
           - pattern: \.add\s*\(\s*0\s*,
             message: "Put the app at the front with `add(0, app)`."
         tests:
           - call: |
-              ArrayList<String> recent = new ArrayList<>();
-              recent.add("maps");
-              recent.add("mail");
-              recent.add("camera");
-              markUsed(recent, "camera");
-              System.out.println(recent);
-              markUsed(recent, "notes");
-              System.out.println(recent);
+              val recent = mutableListOf("maps", "mail", "camera")
+              markUsed(recent, "camera")
+              println(recent)
+              markUsed(recent, "notes")
+              println(recent)
           - call: |
-              ArrayList<String> recent = new ArrayList<>();
-              markUsed(recent, "clock");
-              markUsed(recent, "clock");
-              System.out.println(recent);
+              val recent = mutableListOf<String>()
+              markUsed(recent, "clock")
+              markUsed(recent, "clock")
+              println(recent)
             hidden: true
           - call: |
-              ArrayList<String> recent = new ArrayList<>();
-              recent.add("chat");
-              recent.add("music");
-              recent.add("photos");
-              markUsed(recent, "music");
-              System.out.println(recent);
-              markUsed(recent, "chat");
-              System.out.println(recent);
+              val recent = mutableListOf("chat", "music", "photos")
+              markUsed(recent, "music")
+              println(recent)
+              markUsed(recent, "chat")
+              println(recent)
             hidden: true
       - task: |
           Write a shopping list program that reads commands until `quit`. The commands `add` and `remove` are followed by a line with an item.
@@ -1779,69 +1419,57 @@ steps:
           Bye!
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> items = new ArrayList<>();
-                  while (true) {
-                      String command = scanner.nextLine();
-                      if (command.equals("quit")) {
-                          System.out.println("Bye!");
-                          break;
-                      }
-                      // Handle add, remove and show here.
+          fun main() {
+              val items = mutableListOf<String>()
+              while (true) {
+                  val command = readln()
+                  if (command == "quit") {
+                      println("Bye!")
+                      break
                   }
+                  // Handle add, remove and show here.
               }
           }
         solution: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  ArrayList<String> items = new ArrayList<>();
-                  while (true) {
-                      String command = scanner.nextLine();
-                      if (command.equals("quit")) {
-                          System.out.println("Bye!");
-                          break;
+          fun main() {
+              val items = mutableListOf<String>()
+              while (true) {
+                  val command = readln()
+                  if (command == "quit") {
+                      println("Bye!")
+                      break
+                  }
+                  if (command == "add") {
+                      val item = readln()
+                      if (items.contains(item)) {
+                          println("$item is already on the list")
+                      } else {
+                          items.add(item)
+                          println("Added $item")
                       }
-                      if (command.equals("add")) {
-                          String item = scanner.nextLine();
-                          if (items.contains(item)) {
-                              System.out.println(item + " is already on the list");
-                          } else {
-                              items.add(item);
-                              System.out.println("Added " + item);
-                          }
-                      } else if (command.equals("remove")) {
-                          String item = scanner.nextLine();
-                          if (items.contains(item)) {
-                              items.remove(item);
-                              System.out.println("Removed " + item);
-                          } else {
-                              System.out.println(item + " is not on the list");
-                          }
-                      } else if (command.equals("show")) {
-                          if (items.isEmpty()) {
-                              System.out.println("The list is empty");
-                          }
-                          for (String item : items) {
-                              System.out.println("- " + item);
-                          }
+                  } else if (command == "remove") {
+                      val item = readln()
+                      if (items.contains(item)) {
+                          items.remove(item)
+                          println("Removed $item")
+                      } else {
+                          println("$item is not on the list")
+                      }
+                  } else if (command == "show") {
+                      if (items.isEmpty()) {
+                          println("The list is empty")
+                      }
+                      for (item in items) {
+                          println("- $item")
                       }
                   }
               }
           }
         hints:
-          - "One `if` per command. For `add` and `remove`, read the item with another `scanner.nextLine()` inside that branch."
+          - "One `if` per command. For `add` and `remove`, read the item with another `readln()` inside that branch."
           - "`items.contains(item)` decides between the two messages of `add`, and of `remove`. For `show`, `items.isEmpty()` tells when to print `The list is empty`."
         require:
-          - pattern: 'for\s*\(\s*\w+\s+\w+\s*:'
+          - pattern: 'for\s*\(\s*\w+\s+in\s+items'
             message: "Print the items for `show` with a for-each loop."
         tests:
           - stdin: |
