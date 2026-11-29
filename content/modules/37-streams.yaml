@@ -300,25 +300,7 @@ steps:
       Emma
       ```
 
-      But it can't change them. Counting with a variable of your own inside `forEach` doesn't compile:
-
-      ```java error
-      fun main() {
-          val titles = mutableListOf("Beloved", "Emma")
-          var count = 0
-          titles.forEach { title -> count++ }
-          println(count)
-      }
-      ```
-
-      ```javac
-      Main.kt:4: error: capturing a var that is modified inside the lambda is not supported: a lambda can't reassign a variable of its function.
-          titles.forEach { title -> count++ }
-                                ^
-      1 error
-      ```
-
-      A lambda may use only variables that are never changed after they get their value, such as `maxLength` above (`val`, in other words). That's no loss: the chain's way to count is `filter` and `count`, as in step 1, with no variable of your own.
+      Java draws a line Kotlin doesn't: a Java lambda may touch only variables that never change after their first value, *effectively final* in Java's words, so counting with a variable of your own inside `forEach` doesn't even compile there. A Kotlin lambda may change such a variable, so that compiler error has no Kotlin form to show. The habit is still a `val`, like `maxLength` above, and no variable of your own: the chain's way to count is `filter` and `count`, as in step 1.
 
       A lambda must answer the kind of value its step expects. This one given to `filter` prints instead of answering, so it doesn't compile:
 
@@ -460,7 +442,7 @@ steps:
                   .count()
           }
         hints:
-          - "The compiler says the lambda given to `forEach` can't reassign `count`: a lambda may use a `val`, but it can't change a `var` of its function. The chain can count by itself."
+          - "Counting with `forEach` needs a variable and an `if` inside the lambda: wordy, and it reads like a loop in disguise. The chain can count by itself."
           - "Let `filter` keep the titles for which `title.startsWith(start)` is true, and return what `count()` gives: `return titles.filter { title -> title.startsWith(start) }.count()`"
         require:
           - pattern: \.filter\s*\{
