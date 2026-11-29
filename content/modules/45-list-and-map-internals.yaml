@@ -41,7 +41,8 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
-      	at MainKt.main(Main.kt:7)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
       ```
 
       A list can't work like that: it has to take a new element whenever you call `add`. Two tricks make that possible.
@@ -82,7 +83,10 @@ steps:
 
       ```java run
       fun main() {
-          var songs = arrayOf("Morning Rain", "Night Train", "Paper Boats")
+          var songs: Array<String?> = arrayOfNulls<String>(3)
+          songs[0] = "Morning Rain"
+          songs[1] = "Night Train"
+          songs[2] = "Paper Boats"
           println(songs.contentToString())
 
           val bigger = arrayOfNulls<String>(songs.size * 2)
@@ -101,7 +105,7 @@ steps:
       [Morning Rain, Night Train, Paper Boats, Slow River, null, null]
       ```
 
-      - `songs = bigger` makes the variable `songs` refer to the new array. Nothing refers to the old array of three any more, so the program can't reach it, and the garbage collector may free its memory (module 22).
+      - `songs = bigger` makes the variable `songs` refer to the new array. Nothing refers to the old array of three places any more, so the program can't reach it, and the garbage collector may free its memory (module 22).
       - The new array is twice as long as the old one: room for three more songs before the next copy is needed.
       - Kotlin has a ready-made way to do the same: `songs.copyOf(6)` creates the new array and copies the values for you. This module writes the loop out, to show the work it does.
 
@@ -117,14 +121,17 @@ steps:
       ```
     fill: |
       fun main() {
-          var patterns = arrayOf("garter", "rib", "cable")
+          var patterns: Array<String?> = arrayOfNulls<String>(3)
+          patterns[0] = "garter"
+          patterns[1] = "rib"
+          patterns[2] = "cable"
           patterns = twiceAsLong(patterns)
           patterns[3] = "lace"
           println(patterns.contentToString())
           println(patterns.size)
       }
 
-      fun twiceAsLong(items: Array<String>): Array<String?> {
+      fun twiceAsLong(items: Array<String?>): Array<String?> {
           val newLength = [[items.size * 2‖2 * items.size]]
           val bigger = arrayOfNulls<String>(newLength)
           for (i in items.indices) {
@@ -677,13 +684,14 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 3 out of bounds for size 3
-      	at Playlist.get(Playlist.kt:20)
-      	at MainKt.main(Main.kt:6)
+      	at Playlist.get(Playlist.kt:23)
+      	at MainKt.main(Main.kt:7)
+      	at MainKt.main(Main.kt)
       ```
 
       - The good indexes are 0 to `size - 1`. Anything below 0, or at `size` or above, is refused, even when the array happens to have a place there.
       - The message says what went wrong in the list's own terms: its size, not the size of an array nobody can see.
-      - The stack trace shows both functions: the exception was thrown in `Playlist.get`, on line 20 of Playlist.kt, which `main` called on line 6. (In Kotlin the file that holds top-level `main` is compiled as `MainKt`, as module 15's crash blocks show.)
+      - The stack trace shows both functions: the exception was thrown in `Playlist.get`, on line 23 of Playlist.kt, which `main` called on line 7. (In Kotlin the file that holds top-level `main` is compiled as `MainKt`, as module 15's crash blocks show.)
       - `songs[index]!!` tells the compiler "this place holds a song, not null": the array's type says its places can be empty, and the check above is what makes it true here.
 
       ### indexOf and contains
@@ -1473,10 +1481,12 @@ steps:
               list.add("Blues")
               list.add("Carol")
               list.add("Bolero")
-              for (i in 0 until list.size()) {
+              var i = 0
+              while (i < list.size()) {
                   if (list.get(i).startsWith("B")) {
                       list.removeAt(i)
                   }
+                  i++
               }
               println(list)
               println(list.size())
@@ -1533,8 +1543,8 @@ steps:
               }
           }
         hints:
-          - "When `i` is 1, Ballad is removed, and every song after it moves one place to the left: Blues is now at index 1. The loop then goes on with `i` = 2."
-          - "Write the list down after each removal and follow `i`. Blues is never looked at, and the loop stops when `i` reaches the new size."
+          - "When `i` is 1, Ballad is removed, and every song after it moves one place to the left: Blues is now at index 1. The loop then looks at `i` = 2, which is Carol."
+          - "Write the list down after each removal and follow `i`: it goes up by one every round, while every removal makes the list one shorter. Blues is never looked at, and the loop stops when `i` reaches the new size."
       - task: |
           A Kotlin list's `add(index, element)` inserts an element at an index, and moves the ones from that index on one place to the right. Add the same to `Itinerary.kt`: write `add(index: Int, stop: String)`.
 
@@ -1762,7 +1772,9 @@ steps:
       ```
 
       ```javac
-      SimpleList.kt:2:37: error: cannot use 'T' as reified type parameter. Use a class instead.
+      SimpleList.kt:2:50: error: cannot use 'T' as reified type parameter. Use a class instead.
+          private var values: Array<T?> = arrayOfNulls<T>(4)
+                                                       ^
       ```
 
       An array knows the type of its elements while the program runs: an array created as `arrayOfNulls<String>(4)` stays an array of Strings. So to create an array, Kotlin must know the element type at that moment. Type parameters don't last that long. The Kotlin compiler uses T to check the code, and then the type argument is gone: the running program doesn't know whether a SimpleList was made for Strings or for Ints. `arrayOfNulls<T>(4)` asks for exactly that missing knowledge, because `arrayOfNulls` is a function with a reified type parameter, a type it can act on while the program runs. T can't be reified, so it can't be used there.
@@ -1938,7 +1950,7 @@ steps:
               values = bigger
           }
 
-          fun [[T]] get(index: Int): T {
+          fun get(index: Int): [[T]] {
               if (index < 0 || index >= size) {
                   throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
               }
@@ -1965,12 +1977,12 @@ steps:
               println("${scores.remove(9)} ${scores.indexOf(5)}")
           }
           // ==== SimpleList.kt ====
-          class SimpleList<Int> {
+          class SimpleList<T> {
               @Suppress("UNCHECKED_CAST")
-              private var values: Array<Int?> = arrayOfNulls<Any>(4) as Array<Int?>
+              private var values: Array<T?> = arrayOfNulls<Any>(4) as Array<T?>
               private var size = 0
 
-              fun add(value: Int) {
+              fun add(value: T) {
                   if (size == values.size) {
                       grow()
                   }
@@ -1980,7 +1992,7 @@ steps:
 
               @Suppress("UNCHECKED_CAST")
               private fun grow() {
-                  val bigger = arrayOfNulls<Any>(values.size * 2) as Array<Int?>
+                  val bigger = arrayOfNulls<Any>(values.size * 2) as Array<T?>
                   for (i in 0 until size) {
                       bigger[i] = values[i]
                   }
@@ -1989,14 +2001,14 @@ steps:
 
               fun size() = size
 
-              fun get(index: Int): Int {
+              fun get(index: Int): T {
                   if (index < 0 || index >= size) {
                       throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
                   }
                   return values[index]!!
               }
 
-              fun indexOf(value: Int): Int {
+              fun indexOf(value: T): Int {
                   for (i in 0 until size) {
                       if (values[i] == value) {
                           return i
@@ -2005,7 +2017,7 @@ steps:
                   return -1
               }
 
-              fun removeAt(index: Int): Int {
+              fun removeAt(index: Int): T {
                   val removed = get(index)
                   for (i in index until size - 1) {
                       values[i] = values[i + 1]
@@ -2015,7 +2027,7 @@ steps:
                   return removed
               }
 
-              fun remove(value: Int): Boolean {
+              fun remove(value: T): Boolean {
                   val index = indexOf(value)
                   if (index < 0) {
                       return false
@@ -2712,7 +2724,7 @@ steps:
               println(extensions.keys())
               println("${extensions.containsKey("Elif")} ${extensions.containsKey("Frank")}")
           - call: |
-              val map = SimpleMap<Int, String>()
+              val map = SimpleMap<Int, String?>()
               println("${map.keys()} ${map.containsKey(3)}")
               val keys = intArrayOf(17, 3, -9, 8, 11, 0, 24)
               for (key in keys) {
