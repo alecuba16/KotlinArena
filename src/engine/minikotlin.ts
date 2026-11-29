@@ -19,6 +19,7 @@ export type IoRuntime = {
   jsIoFileReadBytes(file: unknown): Uint8Array;
   jsIoFileMkdirs(file: unknown): void;
   jsIoListAll(): string[];
+  jsIoListDirs(): string[];
 };
 
 // One line of the concatenated source: which file it came from and its line there, or null for a
@@ -139,6 +140,9 @@ export function kotlinRuntime(): Promise<KotlinRuntime> {
  */
 export function vfsReset(io: IoRuntime) {
   for (const path of io.jsIoListAll()) io.jsIoFileDelete(io.jsIoFileNew(path));
+  // Empty directories are not graded content but a stale File(dir).exists() would read true in
+  // the next test, so the directory set goes too (it has no other listing API; see the patch).
+  for (const dir of io.jsIoListDirs()) io.jsIoFileDelete(io.jsIoFileNew(dir));
 }
 
 /**

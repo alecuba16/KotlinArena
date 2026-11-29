@@ -979,6 +979,12 @@ export function jsIoListAll() {
   return [...vfsFiles.keys()];
 }
 
+// KOTLINARENA PATCH: the directory set that goes with jsIoListAll. The host resets both between
+// test cases; empty directories are not graded content, so listing them all is all it needs.
+export function jsIoListDirs() {
+  return [...vfsDirs];
+}
+
 export function jsIoTextLinesArray(text) {
   const arr = [];
   for (const line of ioSplitLines(text)) arr.push(line);
