@@ -1,7 +1,7 @@
 id: calculator
 title: A calculator
 after: sealed-and-patterns
-summary: "A calculator you type into, line by line. Split the text into tokens, build a tree of records that knows times comes before plus, add parentheses, minus signs and variables, and answer bad input with a message that says what's wrong and where."
+summary: "A calculator you type into, line by line. Split the text into tokens, build a tree of data classes that knows times comes before plus, add parentheses, minus signs and variables, and answer bad input with a message that says what's wrong and where."
 intro: |
   A calculator that reads what you type, such as `rate * (hours - 0.5)`, has a harder job than it looks. The line is only text: the program has to find the numbers and symbols in it, know that `*` comes before `-` unless parentheses say otherwise, remember names, and say clearly what's wrong when the text isn't a calculation. In this project you build that calculator, one line at a time.
 
@@ -33,15 +33,15 @@ intro: |
 
   ### How it works
 
-  The calculator works in three stages. The first two are how javac reads your code too:
+  The calculator works in three stages. The first two are how the Kotlin compiler reads your code too:
 
   1. The **lexer** splits the text into **tokens**: `rate`, `*`, `(`, `hours`, `-`, `0.5`, `)`. Each token knows its column, so a message can point at it.
-  2. The **parser** builds a **tree** from the tokens, as records. In the tree of `2 + 3 * 4`, the multiplication sits under the addition, so it's calculated first.
-  3. The **calculator** evaluates the tree with a switch over record patterns, as in the last challenge of module 58. There the tree was written by hand; here the parser builds it from text.
+  2. The **parser** builds a **tree** from the tokens, as data classes. In the tree of `2 + 3 * 4`, the multiplication sits under the addition, so it's calculated first.
+  3. The **calculator** evaluates the tree with a `when` over its types, as in the last challenge of module 58. There the tree was written by hand; here the parser builds it from text.
 
   ### What you need
 
-  Everything up to module 58: strings and `charAt` (module 16), lists (module 13), classes and objects (modules 17 to 19), hash maps (module 31), exceptions (module 42), recursion (module 55), records (module 56), switch expressions (module 57), and sealed interfaces with record patterns (module 58). The few library methods the project needs beyond these, such as `Character.isDigit`, are explained where they're used.
+  Everything up to module 58: strings and character access (module 16), lists (module 13), classes and objects (modules 17 to 19), maps (module 31), exceptions (module 42), recursion (module 55), data classes (module 56), when expressions (module 57), and sealed interfaces with smart casts (module 58). The few library functions the project needs beyond these, such as `c.isDigit()`, are explained where they're used.
 
   ### The milestones
 
@@ -52,144 +52,122 @@ intro: |
   5. Variables: saving values under names.
   6. Clear error messages for bad input.
 
-  Calculations use `double`, so `7 / 2` is 3.5, and a whole number is shown without `.0`.
+  Calculations use `Double`, so `7 / 2` is 3.5, and a whole number is shown without `.0`.
 seed:
   Main.java: |
-    import java.util.Scanner;
-
-    public class Main {
-        public static void main(String[] args) {
-            Scanner scanner = new Scanner(System.in);
-            while (scanner.hasNextLine()) {
-                String line = scanner.nextLine();
-                System.out.println(Lexer.tokenize(line));
-            }
+    fun main() {
+        while (true) {
+            val line = readlnOrNull() ?: break
+            println(Lexer.tokenize(line))
         }
     }
   Lexer.java: |
-    import java.util.ArrayList;
-    import java.util.List;
-
-    public class Lexer {
-        public static List<Token> tokenize(String line) {
-            List<Token> tokens = new ArrayList<>();
-            return tokens;
+    object Lexer {
+        fun tokenize(line: String): MutableList<Token> {
+            val tokens = mutableListOf<Token>()
+            return tokens
         }
     }
   Token.java: |
-    public sealed interface Token permits NumberToken, SymbolToken {
-    }
+    sealed interface Token
   NumberToken.java: |
-    public record NumberToken(double value, int column) implements Token {
-    }
+    data class NumberToken(val value: Double, val column: Int) : Token
   SymbolToken.java: |
-    public record SymbolToken(char symbol, int column) implements Token {
-    }
+    data class SymbolToken(val symbol: Char, val column: Int) : Token
 milestones:
   - id: tokens
     title: "Tokens"
     task: |
       A calculator can't work with `12 + 3.5` as one piece of text. Its first job is to split the line into **tokens**: the numbers and the symbols. Each token also keeps its **column**, the place in the line where it starts, counted from 1, so that error messages can point at it in the last milestone.
 
-      The token types are ready. `Token.java` is a sealed interface, and `NumberToken.java` and `SymbolToken.java` are its two records. In `Lexer.java`, write `tokenize(String line)`. It goes through the line one character at a time and returns the tokens in a list, in order:
+      The token types are ready. `Token.java` is a sealed interface, and `NumberToken.java` and `SymbolToken.java` are its two data classes. In `Lexer.java`, write `tokenize(line: String)`. It goes through the line one character at a time and returns the tokens in a list, in order:
 
       - A space is skipped.
-      - A digit or a `.` starts a number, which goes on as long as digits and dots follow. `Double.parseDouble` turns the number's text into a double, and it becomes a `NumberToken` with the column of its first character.
+      - A digit or a `.` starts a number, which goes on as long as digits and dots follow. `text.toDouble()` turns the number's text into a Double, and it becomes a `NumberToken` with the column of its first character.
       - `+`, `-`, `*` and `/` each become a `SymbolToken`.
       - For any other character, throw an `IllegalArgumentException`. The last milestone gives it a proper message.
 
-      `Character.isDigit(c)` is true when the character `c` is a digit, such as 0 to 9. `main` is ready: it prints the tokens of each line it reads. The check runs:
+      `c.isDigit()` is true when the character `c` is a digit, such as 0 to 9. `main` is ready: it prints the tokens of each line it reads. The check runs:
 
       ```java fragment
-      System.out.println(Lexer.tokenize("12 + 3.5"));
+      println(Lexer.tokenize("12 + 3.5"))
       ```
 
-      and expects this (a record's `toString` shows the values of its parts):
+      and expects this (a data class's `toString` shows the names and values of its properties):
 
       ```
-      [NumberToken[value=12.0, column=1], SymbolToken[symbol=+, column=4], NumberToken[value=3.5, column=6]]
+      [NumberToken(value=12.0, column=1), SymbolToken(symbol=+, column=4), NumberToken(value=3.5, column=6)]
       ```
     hints:
-      - "Use an index `i` and a `while (i < line.length())` loop rather than a for loop: a number takes several characters, so each step moves `i` on by as many characters as it used."
-      - "For a number: remember `int start = i;`, move `i` on while it points at a digit or a dot (check `i < line.length()` first), and then `line.substring(start, i)` is the number's text. Its column is `start + 1`."
+      - "Use an index `i` and a `while (i < line.length)` loop rather than a for loop: a number takes several characters, so each step moves `i` on by as many characters as it used."
+      - "For a number: remember `val start = i`, move `i` on while it points at a digit or a dot (check `i < line.length` first), and then `line.substring(start, i)` is the number's text. Its column is `start + 1`."
       - "`\"+-*/\".indexOf(c) >= 0` is true when `c` is one of the four symbols."
     require:
-      - pattern: "\\bnew\\s+NumberToken\\s*\\("
-        message: "Put each number in the list as a `new NumberToken(value, column)`."
-      - pattern: "\\bnew\\s+SymbolToken\\s*\\("
-        message: "Put each symbol in the list as a `new SymbolToken(symbol, column)`."
+      - pattern: "\\bNumberToken\\s*\\("
+        message: "Put each number in the list as a `NumberToken(value, column)`."
+      - pattern: "\\bSymbolToken\\s*\\("
+        message: "Put each symbol in the list as a `SymbolToken(symbol, column)`."
     tests:
       - name: "Tokens of a sum"
         call: |
-          System.out.println(Lexer.tokenize("12 + 3.5"));
+          println(Lexer.tokenize("12 + 3.5"))
       - name: "Tokens without spaces"
         call: |
-          System.out.println(Lexer.tokenize("7*8/2-1"));
+          println(Lexer.tokenize("7*8/2-1"))
       - name: "Extra spaces, decimals and an empty line"
         call: |
-          System.out.println(Lexer.tokenize("  100 /  4 "));
-          System.out.println(Lexer.tokenize("0.25-.5"));
-          System.out.println(Lexer.tokenize(""));
+          println(Lexer.tokenize("  100 /  4 "))
+          println(Lexer.tokenize("0.25-.5"))
+          println(Lexer.tokenize(""))
         hidden: true
     solution:
       Main.java: |
-        import java.util.Scanner;
-
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                while (scanner.hasNextLine()) {
-                    String line = scanner.nextLine();
-                    System.out.println(Lexer.tokenize(line));
-                }
+        fun main() {
+            while (true) {
+                val line = readlnOrNull() ?: break
+                println(Lexer.tokenize(line))
             }
         }
       Lexer.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Lexer {
-            public static List<Token> tokenize(String line) {
-                List<Token> tokens = new ArrayList<>();
-                int i = 0;
-                while (i < line.length()) {
-                    char c = line.charAt(i);
+        object Lexer {
+            fun tokenize(line: String): MutableList<Token> {
+                val tokens = mutableListOf<Token>()
+                var i = 0
+                while (i < line.length) {
+                    val c = line[i]
                     if (c == ' ') {
-                        i++;
-                    } else if (Character.isDigit(c) || c == '.') {
-                        int start = i;
-                        while (i < line.length() && (Character.isDigit(line.charAt(i)) || line.charAt(i) == '.')) {
-                            i++;
+                        i++
+                    } else if (c.isDigit() || c == '.') {
+                        val start = i
+                        while (i < line.length && (line[i].isDigit() || line[i] == '.')) {
+                            i++
                         }
-                        double value = Double.parseDouble(line.substring(start, i));
-                        tokens.add(new NumberToken(value, start + 1));
+                        val value = line.substring(start, i).toDouble()
+                        tokens.add(NumberToken(value, start + 1))
                     } else if ("+-*/".indexOf(c) >= 0) {
-                        tokens.add(new SymbolToken(c, i + 1));
-                        i++;
+                        tokens.add(SymbolToken(c, i + 1))
+                        i++
                     } else {
-                        throw new IllegalArgumentException("unexpected character " + c);
+                        throw IllegalArgumentException("unexpected character $c")
                     }
                 }
-                return tokens;
+                return tokens
             }
         }
       Token.java: |
-        public sealed interface Token permits NumberToken, SymbolToken {
-        }
+        sealed interface Token
       NumberToken.java: |
-        public record NumberToken(double value, int column) implements Token {
-        }
+        data class NumberToken(val value: Double, val column: Int) : Token
       SymbolToken.java: |
-        public record SymbolToken(char symbol, int column) implements Token {
-        }
+        data class SymbolToken(val symbol: Char, val column: Int) : Token
   - id: left-to-right
     title: "Left to right"
     task: |
       Now the calculator calculates. `Calculator.java` is new. Its `format` is ready: it turns a result into text without `.0` on whole numbers, so 15.0 becomes `15` and 3.5 stays `3.5`.
 
-      1. In `Calculator.java`, write a method `apply(char operator, double left, double right)` with a switch expression: it returns `left + right` for `'+'`, `left - right` for `'-'`, and so on for `*` and `/`.
-      2. Write `calculate(String line)`. It splits the line into tokens and works through them **from left to right**: the first number, then an operator and a number, again and again, using `apply` each time. It returns the result as text, made by `format`. For now, `2 + 3 * 4` gives 20, as (2 + 3) * 4 is. The next milestone teaches the calculator that multiplication comes first.
-      3. Change `main`: it creates one `Calculator`, and prints what `calculate` returns for each line it reads. It skips blank lines: `line.trim().isEmpty()` is true for a line with nothing but spaces.
+      1. In `Calculator.java`, write a function `apply(operator: Char, left: Double, right: Double)` with a `when`: it returns `left + right` for `'+'`, `left - right` for `'-'`, and so on for `*` and `/`.
+      2. Write `calculate(line: String)`. It splits the line into tokens and works through them **from left to right**: the first number, then an operator and a number, again and again, using `apply` each time. It returns the result as text, made by `format`. For now, `2 + 3 * 4` gives 20, as (2 + 3) * 4 is. The next milestone teaches the calculator that multiplication comes first.
+      3. Change `main`: it creates one `Calculator`, and prints what `calculate` returns for each line it reads. It skips blank lines: `line.isBlank()` is true for a line with nothing but spaces.
 
       You may assume for now that every line is a correct calculation of numbers and the four operators. With the input:
 
@@ -210,33 +188,33 @@ milestones:
       ```
     files:
       Calculator.java: |
-        import java.util.List;
+        class Calculator {
 
-        public class Calculator {
-
-            public String calculate(String line) {
-                List<Token> tokens = Lexer.tokenize(line);
-                return "";
+            fun calculate(line: String): String {
+                val tokens = Lexer.tokenize(line)
+                return ""
             }
 
-            // 15 becomes "15", 3.5 stays "3.5"
-            public static String format(double value) {
-                if (value == Math.floor(value) && Math.abs(value) < 1e15) {
-                    return String.valueOf((long) value);
+            companion object {
+                // 15 becomes "15", 3.5 stays "3.5"
+                fun format(value: Double): String {
+                    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) {
+                        return value.toLong().toString()
+                    }
+                    return value.toString()
                 }
-                return String.valueOf(value);
             }
         }
     hints:
-      - "The numbers are at the indexes 0, 2, 4 and so on, and the operators at 1, 3, 5. Start `double result` with the number at index 0, then loop over the operators with `i += 2` and do `result = apply(symbol, result, the number after it)`."
-      - "A token is a NumberToken or a SymbolToken. `if (tokens.get(i) instanceof NumberToken number)` checks which and gives you `number.value()` in the same step."
-      - "A switch expression on a char: `return switch (operator) { case '+' -> left + right; ... default -> left / right; };`"
+      - "The numbers are at the indexes 0, 2, 4 and so on, and the operators at 1, 3, 5. Start `var result = numberAt(tokens, 0)`, then loop over the operators with `i += 2` and do `result = apply(symbol, result, the number after it)`."
+      - "A token is a NumberToken or a SymbolToken. `val token = tokens[i]; if (token is NumberToken)` checks which, and after `is` you can read `token.value` right away: Kotlin knows the type (a smart cast)."
+      - "A when on a Char: `return when (operator) { '+' -> left + right; ... else -> left / right }`."
     require:
-      - pattern: "\\bswitch\\s*\\("
-        message: "Choose the calculation in `apply` with a switch expression."
+      - pattern: "\\bwhen\\s*\\("
+        message: "Choose the calculation in `apply` with a `when`."
       - pattern: "\\bapply\\s*\\("
         min: 2
-        message: "Write the method `apply(char operator, double left, double right)` and use it in `calculate`."
+        message: "Write the function `apply(operator: Char, left: Double, right: Double)` and use it in `calculate`."
     tests:
       - name: "Four calculations"
         stdin: |
@@ -257,98 +235,89 @@ milestones:
         hidden: true
     solution:
       Main.java: |
-        import java.util.Scanner;
-
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                Calculator calculator = new Calculator();
-                while (scanner.hasNextLine()) {
-                    String line = scanner.nextLine();
-                    if (!line.trim().isEmpty()) {
-                        System.out.println(calculator.calculate(line));
-                    }
+        fun main() {
+            val calculator = Calculator()
+            while (true) {
+                val line = readlnOrNull() ?: break
+                if (!line.isBlank()) {
+                    println(calculator.calculate(line))
                 }
             }
         }
       Lexer.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Lexer {
-            public static List<Token> tokenize(String line) {
-                List<Token> tokens = new ArrayList<>();
-                int i = 0;
-                while (i < line.length()) {
-                    char c = line.charAt(i);
+        object Lexer {
+            fun tokenize(line: String): MutableList<Token> {
+                val tokens = mutableListOf<Token>()
+                var i = 0
+                while (i < line.length) {
+                    val c = line[i]
                     if (c == ' ') {
-                        i++;
-                    } else if (Character.isDigit(c) || c == '.') {
-                        int start = i;
-                        while (i < line.length() && (Character.isDigit(line.charAt(i)) || line.charAt(i) == '.')) {
-                            i++;
+                        i++
+                    } else if (c.isDigit() || c == '.') {
+                        val start = i
+                        while (i < line.length && (line[i].isDigit() || line[i] == '.')) {
+                            i++
                         }
-                        double value = Double.parseDouble(line.substring(start, i));
-                        tokens.add(new NumberToken(value, start + 1));
+                        val value = line.substring(start, i).toDouble()
+                        tokens.add(NumberToken(value, start + 1))
                     } else if ("+-*/".indexOf(c) >= 0) {
-                        tokens.add(new SymbolToken(c, i + 1));
-                        i++;
+                        tokens.add(SymbolToken(c, i + 1))
+                        i++
                     } else {
-                        throw new IllegalArgumentException("unexpected character " + c);
+                        throw IllegalArgumentException("unexpected character $c")
                     }
                 }
-                return tokens;
+                return tokens
             }
         }
       Token.java: |
-        public sealed interface Token permits NumberToken, SymbolToken {
-        }
+        sealed interface Token
       NumberToken.java: |
-        public record NumberToken(double value, int column) implements Token {
-        }
+        data class NumberToken(val value: Double, val column: Int) : Token
       SymbolToken.java: |
-        public record SymbolToken(char symbol, int column) implements Token {
-        }
+        data class SymbolToken(val symbol: Char, val column: Int) : Token
       Calculator.java: |
-        import java.util.List;
+        class Calculator {
 
-        public class Calculator {
-
-            public String calculate(String line) {
-                List<Token> tokens = Lexer.tokenize(line);
-                double result = numberAt(tokens, 0);
-                int i = 1;
-                while (i + 1 < tokens.size()) {
-                    if (tokens.get(i) instanceof SymbolToken operator) {
-                        result = apply(operator.symbol(), result, numberAt(tokens, i + 1));
+            fun calculate(line: String): String {
+                val tokens = Lexer.tokenize(line)
+                var result = numberAt(tokens, 0)
+                var i = 1
+                while (i + 1 < tokens.size) {
+                    val token = tokens[i]
+                    if (token is SymbolToken) {
+                        result = apply(token.symbol, result, numberAt(tokens, i + 1))
                     }
-                    i += 2;
+                    i += 2
                 }
-                return format(result);
+                return format(result)
             }
 
-            private double numberAt(List<Token> tokens, int index) {
-                if (tokens.get(index) instanceof NumberToken number) {
-                    return number.value();
+            private fun numberAt(tokens: List<Token>, index: Int): Double {
+                val token = tokens[index]
+                if (token is NumberToken) {
+                    return token.value
                 }
-                throw new IllegalArgumentException("expected a number");
+                throw IllegalArgumentException("expected a number")
             }
 
-            private double apply(char operator, double left, double right) {
-                return switch (operator) {
-                    case '+' -> left + right;
-                    case '-' -> left - right;
-                    case '*' -> left * right;
-                    default -> left / right;
-                };
+            private fun apply(operator: Char, left: Double, right: Double): Double {
+                return when (operator) {
+                    '+' -> left + right
+                    '-' -> left - right
+                    '*' -> left * right
+                    else -> left / right
+                }
             }
 
-            // 15 becomes "15", 3.5 stays "3.5"
-            public static String format(double value) {
-                if (value == Math.floor(value) && Math.abs(value) < 1e15) {
-                    return String.valueOf((long) value);
+            companion object {
+                // 15 becomes "15", 3.5 stays "3.5"
+                fun format(value: Double): String {
+                    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) {
+                        return value.toLong().toString()
+                    }
+                    return value.toString()
                 }
-                return String.valueOf(value);
             }
         }
   - id: precedence
@@ -357,15 +326,15 @@ milestones:
     task: |
       In math, `2 + 3 * 4` is 14, because `*` and `/` come before `+` and `-`. Going from left to right can't do that. So the calculator first builds a **tree** of the expression, and then calculates the tree.
 
-      Three new files hold the tree: `Expr.java` is a sealed interface, and its records are `Literal(double value)` for a number and `Operation(char operator, Expr left, Expr right)`. The tree of `2 + 3 * 4` is:
+      Three new files hold the tree: `Expr.java` is a sealed interface, and its data classes are `Literal(value: Double)` for a number and `Operation(operator: Char, left: Expr, right: Expr)`. The tree of `2 + 3 * 4` is:
 
       ```java fragment
-      new Operation('+', new Literal(2), new Operation('*', new Literal(3), new Literal(4)))
+      Operation('+', Literal(2.0), Operation('*', Literal(3.0), Literal(4.0)))
       ```
 
-      `Parser.java` is new too. It reads the tokens with `next`, the index of the next token, and has one method per level:
+      `Parser.java` is new too. It reads the tokens with `next`, the index of the next token, and has one function per level:
 
-      - `expression()` reads a term. Then, as long as the next token is `+` or `-`, it steps past that operator, reads another term, and joins the two: `result = new Operation(operator, result, term())`.
+      - `expression()` reads a term. Then, as long as the next token is `+` or `-`, it steps past that operator, reads another term, and joins the two: `result = Operation(operator, result, term())`.
       - `term()` does the same one level lower: numbers joined by `*` and `/`.
       - `number()` and `nextSymbol()` are ready.
 
@@ -373,8 +342,8 @@ milestones:
 
       Then in `Calculator.java`:
 
-      - Write `eval(Expr expr)`, which returns the value of a tree, with a switch over record patterns. An operation's value is `apply` on its operator and the values of its two parts.
-      - Change `calculate` so that it returns `format(eval(new Parser(tokens).parse()))`. The left-to-right loop isn't needed any more: delete it, and any helper method only it used.
+      - Write `eval(expr: Expr)`, which returns the value of a tree, with a `when` over the kinds of Expr. An operation's value is `apply` on its operator and the values of its two parts.
+      - Change `calculate` so that it returns `format(eval(Parser(tokens).parse()))`. The left-to-right loop isn't needed any more: delete it, and any helper function only it used.
 
       With the input:
 
@@ -393,68 +362,58 @@ milestones:
       ```
     files:
       Expr.java: |
-        public sealed interface Expr permits Literal, Operation {
-        }
+        sealed interface Expr
       Literal.java: |
-        public record Literal(double value) implements Expr {
-        }
+        data class Literal(val value: Double) : Expr
       Operation.java: |
-        public record Operation(char operator, Expr left, Expr right) implements Expr {
-        }
+        data class Operation(val operator: Char, val left: Expr, val right: Expr) : Expr
       Parser.java: |
-        import java.util.List;
+        class Parser(private val tokens: List<Token>) {
+            private var next = 0
 
-        public class Parser {
-            private List<Token> tokens;
-            private int next;
-
-            public Parser(List<Token> tokens) {
-                this.tokens = tokens;
-                this.next = 0;
-            }
-
-            public Expr parse() {
-                return expression();
+            fun parse(): Expr {
+                return expression()
             }
 
             // terms joined by + and -
-            private Expr expression() {
-                return term();
+            private fun expression(): Expr {
+                return term()
             }
 
             // numbers joined by * and /
-            private Expr term() {
-                return number();
+            private fun term(): Expr {
+                return number()
             }
 
-            private Expr number() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NumberToken number) {
-                    this.next++;
-                    return new Literal(number.value());
+            private fun number(): Expr {
+                if (next < tokens.size && tokens[next] is NumberToken) {
+                    val number = tokens[next] as NumberToken
+                    next++
+                    return Literal(number.value)
                 }
-                throw new IllegalArgumentException("expected a number");
+                throw IllegalArgumentException("expected a number")
             }
 
             // the symbol of the next token, or a space when the next token isn't a symbol
-            private char nextSymbol() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof SymbolToken token) {
-                    return token.symbol();
+            private fun nextSymbol(): Char {
+                if (next < tokens.size && tokens[next] is SymbolToken) {
+                    return (tokens[next] as SymbolToken).symbol
                 }
-                return ' ';
+                return ' '
             }
         }
     hints:
-      - "In `expression()`: `Expr result = term();`, then `while (nextSymbol() == '+' || nextSymbol() == '-')`. Inside, remember `char operator = nextSymbol();`, step past it with `this.next++`, and join `result` with the next term."
+      - "In `expression()`: `var result = term()`, then `while (nextSymbol() == '+' || nextSymbol() == '-')`. Inside, remember `val operator = nextSymbol()`, step past it with `next++`, and join `result` with the next term."
       - "`term()` is `expression()` with `number()` in place of `term()`, and `*` and `/` in place of `+` and `-`."
-      - "In eval: `case Literal(double value) -> value;` and `case Operation(char operator, Expr left, Expr right) -> apply(operator, eval(left), eval(right));`"
+      - "In eval: `is Literal -> expr.value` and `is Operation -> apply(expr.operator, eval(expr.left), eval(expr.right))`. A branch for every kind of Expr, and the `when` needs no `else`."
     require:
-      - pattern: "\\bcase\\s+Literal\\s*\\("
-        message: "Give eval a case with a record pattern for a Literal: `case Literal(double value) -> ...`."
-      - pattern: "\\bcase\\s+Operation\\s*\\("
-        message: "Give eval a case with a record pattern for an Operation: `case Operation(char operator, Expr left, Expr right) -> ...`."
-      - pattern: "\\bnew\\s+Operation\\s*\\("
+      - pattern: "\\bis\\s+Literal\\b"
+        message: "Give eval a branch for a Literal: `is Literal -> ...`."
+      - pattern: "\\bis\\s+Operation\\b"
+        message: "Give eval a branch for an Operation: `is Operation -> ...`."
+      - pattern: "\\bOperation\\s*\\("
         min: 2
-        message: "Build the tree in Parser: `expression()` and `term()` each create a `new Operation(...)`."
+        message: "Build the tree in Parser: `expression()` and `term()` each create an `Operation(...)`."
     tests:
       - name: "Times before plus"
         stdin: |
@@ -463,7 +422,7 @@ milestones:
           8 / 4 / 2
       - name: "The tree of 2 + 3 * 4"
         call: |
-          System.out.println(new Parser(Lexer.tokenize("2 + 3 * 4")).parse());
+          println(Parser(Lexer.tokenize("2 + 3 * 4")).parse())
       - name: "Mixed operators"
         stdin: |
           1 + 2 * 3 - 4 / 8
@@ -473,155 +432,136 @@ milestones:
         hidden: true
       - name: "The tree of 9 - 3 - 2 * 5"
         call: |
-          System.out.println(new Parser(Lexer.tokenize("9 - 3 - 2 * 5")).parse());
+          println(Parser(Lexer.tokenize("9 - 3 - 2 * 5")).parse())
         hidden: true
     solution:
       Main.java: |
-        import java.util.Scanner;
-
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                Calculator calculator = new Calculator();
-                while (scanner.hasNextLine()) {
-                    String line = scanner.nextLine();
-                    if (!line.trim().isEmpty()) {
-                        System.out.println(calculator.calculate(line));
-                    }
+        fun main() {
+            val calculator = Calculator()
+            while (true) {
+                val line = readlnOrNull() ?: break
+                if (!line.isBlank()) {
+                    println(calculator.calculate(line))
                 }
             }
         }
       Lexer.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Lexer {
-            public static List<Token> tokenize(String line) {
-                List<Token> tokens = new ArrayList<>();
-                int i = 0;
-                while (i < line.length()) {
-                    char c = line.charAt(i);
+        object Lexer {
+            fun tokenize(line: String): MutableList<Token> {
+                val tokens = mutableListOf<Token>()
+                var i = 0
+                while (i < line.length) {
+                    val c = line[i]
                     if (c == ' ') {
-                        i++;
-                    } else if (Character.isDigit(c) || c == '.') {
-                        int start = i;
-                        while (i < line.length() && (Character.isDigit(line.charAt(i)) || line.charAt(i) == '.')) {
-                            i++;
+                        i++
+                    } else if (c.isDigit() || c == '.') {
+                        val start = i
+                        while (i < line.length && (line[i].isDigit() || line[i] == '.')) {
+                            i++
                         }
-                        double value = Double.parseDouble(line.substring(start, i));
-                        tokens.add(new NumberToken(value, start + 1));
+                        val value = line.substring(start, i).toDouble()
+                        tokens.add(NumberToken(value, start + 1))
                     } else if ("+-*/".indexOf(c) >= 0) {
-                        tokens.add(new SymbolToken(c, i + 1));
-                        i++;
+                        tokens.add(SymbolToken(c, i + 1))
+                        i++
                     } else {
-                        throw new IllegalArgumentException("unexpected character " + c);
+                        throw IllegalArgumentException("unexpected character $c")
                     }
                 }
-                return tokens;
+                return tokens
             }
         }
       Token.java: |
-        public sealed interface Token permits NumberToken, SymbolToken {
-        }
+        sealed interface Token
       NumberToken.java: |
-        public record NumberToken(double value, int column) implements Token {
-        }
+        data class NumberToken(val value: Double, val column: Int) : Token
       SymbolToken.java: |
-        public record SymbolToken(char symbol, int column) implements Token {
-        }
+        data class SymbolToken(val symbol: Char, val column: Int) : Token
       Calculator.java: |
-        public class Calculator {
+        class Calculator {
 
-            public String calculate(String line) {
-                Expr expr = new Parser(Lexer.tokenize(line)).parse();
-                return format(eval(expr));
+            fun calculate(line: String): String {
+                val expr = Parser(Lexer.tokenize(line)).parse()
+                return format(eval(expr))
             }
 
-            private double eval(Expr expr) {
-                return switch (expr) {
-                    case Literal(double value) -> value;
-                    case Operation(char operator, Expr left, Expr right) -> apply(operator, eval(left), eval(right));
-                };
-            }
-
-            private double apply(char operator, double left, double right) {
-                return switch (operator) {
-                    case '+' -> left + right;
-                    case '-' -> left - right;
-                    case '*' -> left * right;
-                    default -> left / right;
-                };
-            }
-
-            // 15 becomes "15", 3.5 stays "3.5"
-            public static String format(double value) {
-                if (value == Math.floor(value) && Math.abs(value) < 1e15) {
-                    return String.valueOf((long) value);
+            private fun eval(expr: Expr): Double {
+                return when (expr) {
+                    is Literal -> expr.value
+                    is Operation -> apply(expr.operator, eval(expr.left), eval(expr.right))
                 }
-                return String.valueOf(value);
+            }
+
+            private fun apply(operator: Char, left: Double, right: Double): Double {
+                return when (operator) {
+                    '+' -> left + right
+                    '-' -> left - right
+                    '*' -> left * right
+                    else -> left / right
+                }
+            }
+
+            companion object {
+                // 15 becomes "15", 3.5 stays "3.5"
+                fun format(value: Double): String {
+                    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) {
+                        return value.toLong().toString()
+                    }
+                    return value.toString()
+                }
             }
         }
       Expr.java: |
-        public sealed interface Expr permits Literal, Operation {
-        }
+        sealed interface Expr
       Literal.java: |
-        public record Literal(double value) implements Expr {
-        }
+        data class Literal(val value: Double) : Expr
       Operation.java: |
-        public record Operation(char operator, Expr left, Expr right) implements Expr {
-        }
+        data class Operation(val operator: Char, val left: Expr, val right: Expr) : Expr
       Parser.java: |
-        import java.util.List;
+        class Parser(private val tokens: List<Token>) {
+            private var next = 0
 
-        public class Parser {
-            private List<Token> tokens;
-            private int next;
-
-            public Parser(List<Token> tokens) {
-                this.tokens = tokens;
-                this.next = 0;
-            }
-
-            public Expr parse() {
-                return expression();
+            fun parse(): Expr {
+                return expression()
             }
 
             // terms joined by + and -
-            private Expr expression() {
-                Expr result = term();
+            private fun expression(): Expr {
+                var result = term()
                 while (nextSymbol() == '+' || nextSymbol() == '-') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, term());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, term())
                 }
-                return result;
+                return result
             }
 
             // numbers joined by * and /
-            private Expr term() {
-                Expr result = number();
+            private fun term(): Expr {
+                var result = number()
                 while (nextSymbol() == '*' || nextSymbol() == '/') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, number());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, number())
                 }
-                return result;
+                return result
             }
 
-            private Expr number() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NumberToken number) {
-                    this.next++;
-                    return new Literal(number.value());
+            private fun number(): Expr {
+                if (next < tokens.size && tokens[next] is NumberToken) {
+                    val number = tokens[next] as NumberToken
+                    next++
+                    return Literal(number.value)
                 }
-                throw new IllegalArgumentException("expected a number");
+                throw IllegalArgumentException("expected a number")
             }
 
             // the symbol of the next token, or a space when the next token isn't a symbol
-            private char nextSymbol() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof SymbolToken token) {
-                    return token.symbol();
+            private fun nextSymbol(): Char {
+                if (next < tokens.size && tokens[next] is SymbolToken) {
+                    return (tokens[next] as SymbolToken).symbol
                 }
-                return ' ';
+                return ' '
             }
         }
   - id: parentheses
@@ -630,10 +570,10 @@ milestones:
       Parentheses say what is calculated first: `(2 + 3) * 4` is 20. And a minus sign can stand in front of a number or a parenthesis: `-5`, `2 - -3`, `-(2 + 3)`.
 
       - In `Lexer.java`, `(` and `)` become SymbolTokens too.
-      - `Negate.java` is new: the record `Negate(Expr inner)` is a part of the tree with a minus in front. The program doesn't compile when this milestone starts: javac says that Negate isn't allowed to implement Expr. Add it to Expr's `permits` list. Then javac says that the switch in `eval` doesn't cover all possible input values: give it a case for Negate, whose value is minus the value of `inner`.
+      - `Negate.java` is new: the data class `Negate(inner: Expr)` is a part of the tree with a minus in front. The program doesn't compile when this milestone starts: the Kotlin compiler says that eval's `when` doesn't cover every kind of Expr, because Negate now implements the sealed interface Expr. Give the `when` a branch for Negate, whose value is minus the value of `inner`. (Kotlin has no `permits` list: any class in the same module may implement a sealed interface, so only the `when` complains.)
       - In `Parser.java`, rename `number()` to `factor()` (term() calls it), and teach it two more things before it looks for a number:
         - `(`: step past it, read a whole `expression()`, and then a `)` must come: step past that too. The expression inside is the factor's tree. If the `)` is missing, throw an IllegalArgumentException for now.
-        - `-`: step past it and return `new Negate(factor())`, the factor after it with a minus in front.
+        - `-`: step past it and return `Negate(factor())`, the factor after it with a minus in front.
 
       The parser now calls itself in a circle: `expression()` calls `term()`, `term()` calls `factor()`, and `factor()` calls `expression()` for the part in parentheses. That's recursion, as in module 55, and a number is its base case.
 
@@ -654,17 +594,16 @@ milestones:
       ```
     files:
       Negate.java: |
-        public record Negate(Expr inner) implements Expr {
-        }
+        data class Negate(val inner: Expr) : Expr
     hints:
-      - "For `(`: `if (nextSymbol() == '(') { this.next++; Expr inside = expression(); ... }`. After the expression, `nextSymbol()` must be `')'`: step past it with `this.next++` and `return inside;`."
-      - "The minus in front: `if (nextSymbol() == '-') { this.next++; return new Negate(factor()); }`. Calling `factor()` again lets `- -3` and `-(2 + 3)` work too."
-      - "In eval: `case Negate(Expr inner) -> -eval(inner);`"
+      - "For `(`: `if (nextSymbol() == '(') { next++; val inside = expression(); ... }`. After the expression, `nextSymbol()` must be `')'`: step past it with `next++` and `return inside`."
+      - "The minus in front: `if (nextSymbol() == '-') { next++; return Negate(factor()) }`. Calling `factor()` again lets `- -3` and `-(2 + 3)` work too."
+      - "In eval: `is Negate -> -eval(expr.inner)`."
     require:
-      - pattern: "\\bcase\\s+Negate\\s*\\("
-        message: "Give eval a case with a record pattern for Negate: `case Negate(Expr inner) -> ...`."
-      - pattern: "\\bnew\\s+Negate\\s*\\("
-        message: "In the parser, a minus in front of a factor becomes a `new Negate(...)`."
+      - pattern: "\\bis\\s+Negate\\b"
+        message: "Give eval a branch for Negate: `is Negate -> ...`."
+      - pattern: "\\bNegate\\s*\\("
+        message: "In the parser, a minus in front of a factor becomes a `Negate(...)`."
     tests:
       - name: "Parentheses first"
         stdin: |
@@ -679,7 +618,7 @@ milestones:
           6 / -4
       - name: "The tree of -(1 + 2)"
         call: |
-          System.out.println(new Parser(Lexer.tokenize("-(1 + 2)")).parse());
+          println(Parser(Lexer.tokenize("-(1 + 2)")).parse())
       - name: "Deep parentheses"
         stdin: |
           ((7))
@@ -689,185 +628,165 @@ milestones:
         hidden: true
       - name: "Tokens of parentheses"
         call: |
-          System.out.println(Lexer.tokenize("(1)"));
-          System.out.println(Lexer.tokenize("-(2)*3"));
+          println(Lexer.tokenize("(1)"))
+          println(Lexer.tokenize("-(2)*3"))
         hidden: true
     solution:
       Main.java: |
-        import java.util.Scanner;
-
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                Calculator calculator = new Calculator();
-                while (scanner.hasNextLine()) {
-                    String line = scanner.nextLine();
-                    if (!line.trim().isEmpty()) {
-                        System.out.println(calculator.calculate(line));
-                    }
+        fun main() {
+            val calculator = Calculator()
+            while (true) {
+                val line = readlnOrNull() ?: break
+                if (!line.isBlank()) {
+                    println(calculator.calculate(line))
                 }
             }
         }
       Lexer.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Lexer {
-            public static List<Token> tokenize(String line) {
-                List<Token> tokens = new ArrayList<>();
-                int i = 0;
-                while (i < line.length()) {
-                    char c = line.charAt(i);
+        object Lexer {
+            fun tokenize(line: String): MutableList<Token> {
+                val tokens = mutableListOf<Token>()
+                var i = 0
+                while (i < line.length) {
+                    val c = line[i]
                     if (c == ' ') {
-                        i++;
-                    } else if (Character.isDigit(c) || c == '.') {
-                        int start = i;
-                        while (i < line.length() && (Character.isDigit(line.charAt(i)) || line.charAt(i) == '.')) {
-                            i++;
+                        i++
+                    } else if (c.isDigit() || c == '.') {
+                        val start = i
+                        while (i < line.length && (line[i].isDigit() || line[i] == '.')) {
+                            i++
                         }
-                        double value = Double.parseDouble(line.substring(start, i));
-                        tokens.add(new NumberToken(value, start + 1));
+                        val value = line.substring(start, i).toDouble()
+                        tokens.add(NumberToken(value, start + 1))
                     } else if ("+-*/()".indexOf(c) >= 0) {
-                        tokens.add(new SymbolToken(c, i + 1));
-                        i++;
+                        tokens.add(SymbolToken(c, i + 1))
+                        i++
                     } else {
-                        throw new IllegalArgumentException("unexpected character " + c);
+                        throw IllegalArgumentException("unexpected character $c")
                     }
                 }
-                return tokens;
+                return tokens
             }
         }
       Token.java: |
-        public sealed interface Token permits NumberToken, SymbolToken {
-        }
+        sealed interface Token
       NumberToken.java: |
-        public record NumberToken(double value, int column) implements Token {
-        }
+        data class NumberToken(val value: Double, val column: Int) : Token
       SymbolToken.java: |
-        public record SymbolToken(char symbol, int column) implements Token {
-        }
+        data class SymbolToken(val symbol: Char, val column: Int) : Token
       Calculator.java: |
-        public class Calculator {
+        class Calculator {
 
-            public String calculate(String line) {
-                Expr expr = new Parser(Lexer.tokenize(line)).parse();
-                return format(eval(expr));
+            fun calculate(line: String): String {
+                val expr = Parser(Lexer.tokenize(line)).parse()
+                return format(eval(expr))
             }
 
-            private double eval(Expr expr) {
-                return switch (expr) {
-                    case Literal(double value) -> value;
-                    case Negate(Expr inner) -> -eval(inner);
-                    case Operation(char operator, Expr left, Expr right) -> apply(operator, eval(left), eval(right));
-                };
-            }
-
-            private double apply(char operator, double left, double right) {
-                return switch (operator) {
-                    case '+' -> left + right;
-                    case '-' -> left - right;
-                    case '*' -> left * right;
-                    default -> left / right;
-                };
-            }
-
-            // 15 becomes "15", 3.5 stays "3.5"
-            public static String format(double value) {
-                if (value == Math.floor(value) && Math.abs(value) < 1e15) {
-                    return String.valueOf((long) value);
+            private fun eval(expr: Expr): Double {
+                return when (expr) {
+                    is Literal -> expr.value
+                    is Negate -> -eval(expr.inner)
+                    is Operation -> apply(expr.operator, eval(expr.left), eval(expr.right))
                 }
-                return String.valueOf(value);
+            }
+
+            private fun apply(operator: Char, left: Double, right: Double): Double {
+                return when (operator) {
+                    '+' -> left + right
+                    '-' -> left - right
+                    '*' -> left * right
+                    else -> left / right
+                }
+            }
+
+            companion object {
+                // 15 becomes "15", 3.5 stays "3.5"
+                fun format(value: Double): String {
+                    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) {
+                        return value.toLong().toString()
+                    }
+                    return value.toString()
+                }
             }
         }
       Expr.java: |
-        public sealed interface Expr permits Literal, Operation, Negate {
-        }
+        sealed interface Expr
       Literal.java: |
-        public record Literal(double value) implements Expr {
-        }
+        data class Literal(val value: Double) : Expr
       Operation.java: |
-        public record Operation(char operator, Expr left, Expr right) implements Expr {
-        }
+        data class Operation(val operator: Char, val left: Expr, val right: Expr) : Expr
       Parser.java: |
-        import java.util.List;
+        class Parser(private val tokens: List<Token>) {
+            private var next = 0
 
-        public class Parser {
-            private List<Token> tokens;
-            private int next;
-
-            public Parser(List<Token> tokens) {
-                this.tokens = tokens;
-                this.next = 0;
-            }
-
-            public Expr parse() {
-                return expression();
+            fun parse(): Expr {
+                return expression()
             }
 
             // terms joined by + and -
-            private Expr expression() {
-                Expr result = term();
+            private fun expression(): Expr {
+                var result = term()
                 while (nextSymbol() == '+' || nextSymbol() == '-') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, term());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, term())
                 }
-                return result;
+                return result
             }
 
             // factors joined by * and /
-            private Expr term() {
-                Expr result = factor();
+            private fun term(): Expr {
+                var result = factor()
                 while (nextSymbol() == '*' || nextSymbol() == '/') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, factor());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, factor())
                 }
-                return result;
+                return result
             }
 
             // a number, an expression in parentheses, or a factor with a minus in front
-            private Expr factor() {
+            private fun factor(): Expr {
                 if (nextSymbol() == '(') {
-                    this.next++;
-                    Expr inside = expression();
+                    next++
+                    val inside = expression()
                     if (nextSymbol() != ')') {
-                        throw new IllegalArgumentException("expected )");
+                        throw IllegalArgumentException("expected )")
                     }
-                    this.next++;
-                    return inside;
+                    next++
+                    return inside
                 }
                 if (nextSymbol() == '-') {
-                    this.next++;
-                    return new Negate(factor());
+                    next++
+                    return Negate(factor())
                 }
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NumberToken number) {
-                    this.next++;
-                    return new Literal(number.value());
+                if (next < tokens.size && tokens[next] is NumberToken) {
+                    val number = tokens[next] as NumberToken
+                    next++
+                    return Literal(number.value)
                 }
-                throw new IllegalArgumentException("expected a number");
+                throw IllegalArgumentException("expected a number")
             }
 
             // the symbol of the next token, or a space when the next token isn't a symbol
-            private char nextSymbol() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof SymbolToken token) {
-                    return token.symbol();
+            private fun nextSymbol(): Char {
+                if (next < tokens.size && tokens[next] is SymbolToken) {
+                    return (tokens[next] as SymbolToken).symbol
                 }
-                return ' ';
+                return ' '
             }
         }
       Negate.java: |
-        public record Negate(Expr inner) implements Expr {
-        }
+        data class Negate(val inner: Expr) : Expr
   - id: variables
     title: "Variables"
     task: |
       A line such as `rate = 12.5` saves a value under a name, and later lines can use the name: `rate * 8`.
 
-      - **Tokens.** `NameToken.java` is new: `NameToken(String name, int column)`. Add it to Token's `permits` list. In `Lexer.java`, a letter starts a name, which goes on as long as letters and digits follow, so `side2` is one name. `Character.isLetter(c)` is true for a letter, and `Character.isLetterOrDigit(c)` for a letter or a digit. `=` becomes a SymbolToken.
-      - **The tree.** `Variable.java` is new: `Variable(String name)`. Add it to Expr's `permits` list. In `factor()`, a NameToken becomes a Variable.
-      - **The values.** Calculator keeps them in a field, a map (a `HashMap<String, Double>`) created in a constructor, so that each line can use what the lines before it saved.
-      - **Saving.** In `calculate`: when the first token is a name and the second is `=`, the tokens after them are an expression. Calculate it, save the value under the name, and return the name, ` = ` and the value, such as `pay = 80`. A name can get a new value, and its expression can use the old one: `x = x * 3`. `tokens.subList(2, tokens.size())` gives the tokens from index 2 on. Any other line is calculated as before.
+      - **Tokens.** `NameToken.java` is new: `NameToken(name: String, column: Int)`. It implements the sealed interface Token like the other two. In `Lexer.java`, a letter starts a name, which goes on as long as letters and digits follow, so `side2` is one name. `c.isLetter()` is true for a letter, and `c.isLetterOrDigit()` for a letter or a digit. `=` becomes a SymbolToken.
+      - **The tree.** `Variable.java` is new: `Variable(name: String)`. It implements Expr like the other parts of the tree. In `factor()`, a NameToken becomes a Variable.
+      - **The values.** Calculator keeps them in a property, a map (a `MutableMap<String, Double>`) created when the Calculator is made, so that each line can use what the lines before it saved.
+      - **Saving.** In `calculate`: when the first token is a name and the second is `=`, the tokens after them are an expression. Calculate it, save the value under the name, and return the name, ` = ` and the value, such as `pay = 80`. A name can get a new value, and its expression can use the old one: `x = x * 3`. `tokens.subList(2, tokens.size)` gives the tokens from index 2 on. Any other line is calculated as before.
       - **Using.** In `eval`, a Variable's value is the one saved under its name. For a name that has no value yet, throw an IllegalArgumentException for now.
 
       Names are case sensitive: `Total` and `total` are two variables. With the input:
@@ -891,20 +810,18 @@ milestones:
       ```
     files:
       NameToken.java: |
-        public record NameToken(String name, int column) implements Token {
-        }
+        data class NameToken(val name: String, val column: Int) : Token
       Variable.java: |
-        public record Variable(String name) implements Expr {
-        }
+        data class Variable(val name: String) : Expr
     hints:
-      - "To check the first two tokens at once: `tokens.size() >= 2 && tokens.get(0) instanceof NameToken name && tokens.get(1) instanceof SymbolToken equals && equals.symbol() == '='`."
-      - "The parser doesn't need to know about `=`: give it only the tokens after it, `new Parser(tokens.subList(2, tokens.size())).parse()`."
-      - "In eval, `case Variable(String name) -> valueOf(name);` can call a method of your own that checks `this.variables.containsKey(name)` and returns `this.variables.get(name)`."
+      - "To check the first two tokens at once: `tokens.size >= 2 && tokens[0] is NameToken && tokens[1] is SymbolToken && (tokens[1] as SymbolToken).symbol == '='`."
+      - "The parser doesn't need to know about `=`: give it only the tokens after it, `Parser(tokens.subList(2, tokens.size)).parse()`."
+      - "In eval, `is Variable -> valueOf(expr.name)` can call a function of your own that checks `name in variables` and returns `variables[name]`."
     require:
-      - pattern: "\\b(Hash)?Map\\s*<\\s*String\\s*,\\s*Double\\s*>"
-        message: "Keep the values in a map (a `HashMap<String, Double>`), with the names as keys."
-      - pattern: "\\bcase\\s+Variable\\s*\\("
-        message: "Give eval a case with a record pattern for a Variable: `case Variable(String name) -> ...`."
+      - pattern: "\\b(Mutable)?Map\\s*<\\s*String\\s*,\\s*Double\\s*>"
+        message: "Keep the values in a map (a `MutableMap<String, Double>`), with the names as keys."
+      - pattern: "\\bis\\s+Variable\\b"
+        message: "Give eval a branch for a Variable: `is Variable -> ...`."
     tests:
       - name: "Pay for a shift"
         stdin: |
@@ -920,7 +837,7 @@ milestones:
           x + 1
       - name: "Tokens of a name"
         call: |
-          System.out.println(Lexer.tokenize("side2 = 4"));
+          println(Lexer.tokenize("side2 = 4"))
       - name: "An area"
         stdin: |
           width = 3
@@ -938,209 +855,183 @@ milestones:
         hidden: true
     solution:
       Main.java: |
-        import java.util.Scanner;
-
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                Calculator calculator = new Calculator();
-                while (scanner.hasNextLine()) {
-                    String line = scanner.nextLine();
-                    if (!line.trim().isEmpty()) {
-                        System.out.println(calculator.calculate(line));
-                    }
+        fun main() {
+            val calculator = Calculator()
+            while (true) {
+                val line = readlnOrNull() ?: break
+                if (!line.isBlank()) {
+                    println(calculator.calculate(line))
                 }
             }
         }
       Lexer.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Lexer {
-            public static List<Token> tokenize(String line) {
-                List<Token> tokens = new ArrayList<>();
-                int i = 0;
-                while (i < line.length()) {
-                    char c = line.charAt(i);
+        object Lexer {
+            fun tokenize(line: String): MutableList<Token> {
+                val tokens = mutableListOf<Token>()
+                var i = 0
+                while (i < line.length) {
+                    val c = line[i]
                     if (c == ' ') {
-                        i++;
-                    } else if (Character.isDigit(c) || c == '.') {
-                        int start = i;
-                        while (i < line.length() && (Character.isDigit(line.charAt(i)) || line.charAt(i) == '.')) {
-                            i++;
+                        i++
+                    } else if (c.isDigit() || c == '.') {
+                        val start = i
+                        while (i < line.length && (line[i].isDigit() || line[i] == '.')) {
+                            i++
                         }
-                        double value = Double.parseDouble(line.substring(start, i));
-                        tokens.add(new NumberToken(value, start + 1));
-                    } else if (Character.isLetter(c)) {
-                        int start = i;
-                        while (i < line.length() && Character.isLetterOrDigit(line.charAt(i))) {
-                            i++;
+                        val value = line.substring(start, i).toDouble()
+                        tokens.add(NumberToken(value, start + 1))
+                    } else if (c.isLetter()) {
+                        val start = i
+                        while (i < line.length && line[i].isLetterOrDigit()) {
+                            i++
                         }
-                        tokens.add(new NameToken(line.substring(start, i), start + 1));
+                        tokens.add(NameToken(line.substring(start, i), start + 1))
                     } else if ("+-*/()=".indexOf(c) >= 0) {
-                        tokens.add(new SymbolToken(c, i + 1));
-                        i++;
+                        tokens.add(SymbolToken(c, i + 1))
+                        i++
                     } else {
-                        throw new IllegalArgumentException("unexpected character " + c);
+                        throw IllegalArgumentException("unexpected character $c")
                     }
                 }
-                return tokens;
+                return tokens
             }
         }
       Token.java: |
-        public sealed interface Token permits NumberToken, SymbolToken, NameToken {
-        }
+        sealed interface Token
       NumberToken.java: |
-        public record NumberToken(double value, int column) implements Token {
-        }
+        data class NumberToken(val value: Double, val column: Int) : Token
       SymbolToken.java: |
-        public record SymbolToken(char symbol, int column) implements Token {
-        }
+        data class SymbolToken(val symbol: Char, val column: Int) : Token
       Calculator.java: |
-        import java.util.HashMap;
-        import java.util.List;
+        class Calculator {
+            private val variables = mutableMapOf<String, Double>()
 
-        public class Calculator {
-            private HashMap<String, Double> variables;
-
-            public Calculator() {
-                this.variables = new HashMap<>();
-            }
-
-            public String calculate(String line) {
-                List<Token> tokens = Lexer.tokenize(line);
-                if (tokens.size() >= 2 && tokens.get(0) instanceof NameToken name && tokens.get(1) instanceof SymbolToken equals && equals.symbol() == '=') {
-                    double value = eval(new Parser(tokens.subList(2, tokens.size())).parse());
-                    this.variables.put(name.name(), value);
-                    return name.name() + " = " + format(value);
+            fun calculate(line: String): String {
+                val tokens = Lexer.tokenize(line)
+                if (tokens.size >= 2 && tokens[0] is NameToken && tokens[1] is SymbolToken &&
+                    (tokens[1] as SymbolToken).symbol == '=') {
+                    val name = tokens[0] as NameToken
+                    val value = eval(Parser(tokens.subList(2, tokens.size)).parse())
+                    variables[name.name] = value
+                    return "${name.name} = ${format(value)}"
                 }
-                Expr expr = new Parser(tokens).parse();
-                return format(eval(expr));
+                val expr = Parser(tokens).parse()
+                return format(eval(expr))
             }
 
-            private double eval(Expr expr) {
-                return switch (expr) {
-                    case Literal(double value) -> value;
-                    case Variable(String name) -> valueOf(name);
-                    case Negate(Expr inner) -> -eval(inner);
-                    case Operation(char operator, Expr left, Expr right) -> apply(operator, eval(left), eval(right));
-                };
-            }
-
-            private double valueOf(String name) {
-                if (!this.variables.containsKey(name)) {
-                    throw new IllegalArgumentException("unknown variable " + name);
+            private fun eval(expr: Expr): Double {
+                return when (expr) {
+                    is Literal -> expr.value
+                    is Variable -> valueOf(expr.name)
+                    is Negate -> -eval(expr.inner)
+                    is Operation -> apply(expr.operator, eval(expr.left), eval(expr.right))
                 }
-                return this.variables.get(name);
             }
 
-            private double apply(char operator, double left, double right) {
-                return switch (operator) {
-                    case '+' -> left + right;
-                    case '-' -> left - right;
-                    case '*' -> left * right;
-                    default -> left / right;
-                };
-            }
-
-            // 15 becomes "15", 3.5 stays "3.5"
-            public static String format(double value) {
-                if (value == Math.floor(value) && Math.abs(value) < 1e15) {
-                    return String.valueOf((long) value);
+            private fun valueOf(name: String): Double {
+                if (name !in variables) {
+                    throw IllegalArgumentException("unknown variable $name")
                 }
-                return String.valueOf(value);
+                return variables[name]!!
+            }
+
+            private fun apply(operator: Char, left: Double, right: Double): Double {
+                return when (operator) {
+                    '+' -> left + right
+                    '-' -> left - right
+                    '*' -> left * right
+                    else -> left / right
+                }
+            }
+
+            companion object {
+                // 15 becomes "15", 3.5 stays "3.5"
+                fun format(value: Double): String {
+                    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) {
+                        return value.toLong().toString()
+                    }
+                    return value.toString()
+                }
             }
         }
       Expr.java: |
-        public sealed interface Expr permits Literal, Operation, Negate, Variable {
-        }
+        sealed interface Expr
       Literal.java: |
-        public record Literal(double value) implements Expr {
-        }
+        data class Literal(val value: Double) : Expr
       Operation.java: |
-        public record Operation(char operator, Expr left, Expr right) implements Expr {
-        }
+        data class Operation(val operator: Char, val left: Expr, val right: Expr) : Expr
       Parser.java: |
-        import java.util.List;
+        class Parser(private val tokens: List<Token>) {
+            private var next = 0
 
-        public class Parser {
-            private List<Token> tokens;
-            private int next;
-
-            public Parser(List<Token> tokens) {
-                this.tokens = tokens;
-                this.next = 0;
-            }
-
-            public Expr parse() {
-                return expression();
+            fun parse(): Expr {
+                return expression()
             }
 
             // terms joined by + and -
-            private Expr expression() {
-                Expr result = term();
+            private fun expression(): Expr {
+                var result = term()
                 while (nextSymbol() == '+' || nextSymbol() == '-') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, term());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, term())
                 }
-                return result;
+                return result
             }
 
             // factors joined by * and /
-            private Expr term() {
-                Expr result = factor();
+            private fun term(): Expr {
+                var result = factor()
                 while (nextSymbol() == '*' || nextSymbol() == '/') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, factor());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, factor())
                 }
-                return result;
+                return result
             }
 
             // a number, a name, an expression in parentheses, or a factor with a minus in front
-            private Expr factor() {
+            private fun factor(): Expr {
                 if (nextSymbol() == '(') {
-                    this.next++;
-                    Expr inside = expression();
+                    next++
+                    val inside = expression()
                     if (nextSymbol() != ')') {
-                        throw new IllegalArgumentException("expected )");
+                        throw IllegalArgumentException("expected )")
                     }
-                    this.next++;
-                    return inside;
+                    next++
+                    return inside
                 }
                 if (nextSymbol() == '-') {
-                    this.next++;
-                    return new Negate(factor());
+                    next++
+                    return Negate(factor())
                 }
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NumberToken number) {
-                    this.next++;
-                    return new Literal(number.value());
+                if (next < tokens.size && tokens[next] is NumberToken) {
+                    val number = tokens[next] as NumberToken
+                    next++
+                    return Literal(number.value)
                 }
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NameToken name) {
-                    this.next++;
-                    return new Variable(name.name());
+                if (next < tokens.size && tokens[next] is NameToken) {
+                    val name = tokens[next] as NameToken
+                    next++
+                    return Variable(name.name)
                 }
-                throw new IllegalArgumentException("expected a number");
+                throw IllegalArgumentException("expected a number")
             }
 
             // the symbol of the next token, or a space when the next token isn't a symbol
-            private char nextSymbol() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof SymbolToken token) {
-                    return token.symbol();
+            private fun nextSymbol(): Char {
+                if (next < tokens.size && tokens[next] is SymbolToken) {
+                    return (tokens[next] as SymbolToken).symbol
                 }
-                return ' ';
+                return ' '
             }
         }
       Negate.java: |
-        public record Negate(Expr inner) implements Expr {
-        }
+        data class Negate(val inner: Expr) : Expr
       NameToken.java: |
-        public record NameToken(String name, int column) implements Token {
-        }
+        data class NameToken(val name: String, val column: Int) : Token
       Variable.java: |
-        public record Variable(String name) implements Expr {
-        }
+        data class Variable(val name: String) : Expr
   - id: errors
     title: "Clear error messages"
     task: |
@@ -1149,14 +1040,14 @@ milestones:
       `CalcException.java` is new: an unchecked exception that carries a message. Throw it instead of IllegalArgumentException, everywhere, with exactly these messages (the numbers and texts in them are examples):
 
       - `unexpected character # at column 5`: the lexer meets a character that can't be part of any token.
-      - `bad number 1.2.3 at column 1`: `Double.parseDouble` can't read a number's text. It throws a NumberFormatException then: catch it in the lexer.
+      - `bad number 1.2.3 at column 1`: `toDouble()` can't read a number's text. It throws a NumberFormatException then: catch it in the lexer.
       - `expected a number at column 5`: `factor()` finds no number, name, `(` or `-`. When the line has ended, it's `expected a number at the end`. This also holds for `x =`, which is a save with nothing after the `=`.
       - `expected ) at column 8`, or `expected ) at the end`: a parenthesis isn't closed.
       - `expected an operator at column 3`: `parse()` has read a whole expression, but there are tokens left, as in `2 3`. Make `parse()` check for that.
       - `division by zero`: the right side of a `/` is 0.
       - `unknown variable cost`: a name without a value.
 
-      The column is the column of the token where the problem is. To ask any token for its column, add the method `int column();` to the Token interface: each of the three records already has a method of that name, so they implement it as they are.
+      The column is the column of the token where the problem is. To ask any token for its column, give the Token interface a `column` property: each of the three data classes already has a property of that name, so they provide it as they are.
 
       `main` catches CalcException, prints `Error: ` and the message, and goes on with the next line. A line with an error saves nothing. With the input:
 
@@ -1179,28 +1070,23 @@ milestones:
       ```
     files:
       CalcException.java: |
-        public class CalcException extends RuntimeException {
-
-            public CalcException(String message) {
-                super(message);
-            }
-        }
+        class CalcException(message: String) : RuntimeException(message)
     hints:
-      - "A helper in Parser saves writing the same thing three times: `where()` returns `\"at column \" + this.tokens.get(this.next).column()` when there's a next token, and `\"at the end\"` when there isn't."
-      - "Division by zero: in apply's switch, the case for `/` becomes a block, `{ if (right == 0) { throw new CalcException(\"division by zero\"); } yield left / right; }`."
-      - "CalcException extends RuntimeException, so the methods that throw it don't need `throws`. The try and catch go around the line in `main` that calls `calculate`, inside the loop."
+      - "A helper in Parser saves writing the same thing three times: `where()` returns `\"at column \" + tokens[next].column` when there's a next token, and `\"at the end\"` when there isn't."
+      - "Division by zero: in apply's when, the branch for `/` becomes a block, `else -> { if (right == 0.0) { throw CalcException(\"division by zero\") }; left / right }`."
+      - "CalcException extends RuntimeException, so the functions that throw it need no `throws`. The try and catch go around the line in `main` that calls `calculate`, inside the loop."
     require:
-      - pattern: "\\bcatch\\s*\\(\\s*CalcException\\b"
-        message: "Catch the CalcException in `main`: `catch (CalcException e)`."
-      - pattern: "\\bnew\\s+CalcException\\s*\\("
+      - pattern: "\\bcatch\\s*\\(\\s*[a-zA-Z]*\\s*:\\s*CalcException\\b"
+        message: "Catch the CalcException in `main`: `catch (e: CalcException)`."
+      - pattern: "\\bCalcException\\s*\\("
         min: 4
         message: "Make a CalcException for each kind of mistake: in the lexer, the parser and the calculator."
-      - pattern: "\\bcatch\\s*\\(\\s*NumberFormatException\\b"
-        message: "Catch the NumberFormatException of `Double.parseDouble` in the lexer, and throw a CalcException with the bad number instead."
+      - pattern: "\\bcatch\\s*\\(\\s*[a-zA-Z]*\\s*:\\s*NumberFormatException\\b"
+        message: "Catch the NumberFormatException of `toDouble()` in the lexer, and throw a CalcException with the bad number instead."
     forbid:
       - pattern: "\\bIllegalArgumentException\\b"
         message: "Throw a CalcException instead of an IllegalArgumentException."
-      - pattern: "\\bcatch\\s*\\(\\s*(Exception|RuntimeException)\\b"
+      - pattern: "\\bcatch\\s*\\(\\s*[a-zA-Z]*\\s*:\\s*(Exception|RuntimeException)\\b"
         message: "Catch only the exceptions you expect: CalcException in `main`, NumberFormatException in the lexer."
     tests:
       - name: "Clear messages"
@@ -1241,239 +1127,209 @@ milestones:
         hidden: true
     solution:
       Main.java: |
-        import java.util.Scanner;
-
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                Calculator calculator = new Calculator();
-                while (scanner.hasNextLine()) {
-                    String line = scanner.nextLine();
-                    if (!line.trim().isEmpty()) {
-                        try {
-                            System.out.println(calculator.calculate(line));
-                        } catch (CalcException e) {
-                            System.out.println("Error: " + e.getMessage());
-                        }
+        fun main() {
+            val calculator = Calculator()
+            while (true) {
+                val line = readlnOrNull() ?: break
+                if (!line.isBlank()) {
+                    try {
+                        println(calculator.calculate(line))
+                    } catch (e: CalcException) {
+                        println("Error: ${e.message}")
                     }
                 }
             }
         }
       Lexer.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Lexer {
-            public static List<Token> tokenize(String line) {
-                List<Token> tokens = new ArrayList<>();
-                int i = 0;
-                while (i < line.length()) {
-                    char c = line.charAt(i);
+        object Lexer {
+            fun tokenize(line: String): MutableList<Token> {
+                val tokens = mutableListOf<Token>()
+                var i = 0
+                while (i < line.length) {
+                    val c = line[i]
                     if (c == ' ') {
-                        i++;
-                    } else if (Character.isDigit(c) || c == '.') {
-                        int start = i;
-                        while (i < line.length() && (Character.isDigit(line.charAt(i)) || line.charAt(i) == '.')) {
-                            i++;
+                        i++
+                    } else if (c.isDigit() || c == '.') {
+                        val start = i
+                        while (i < line.length && (line[i].isDigit() || line[i] == '.')) {
+                            i++
                         }
-                        String text = line.substring(start, i);
+                        val text = line.substring(start, i)
                         try {
-                            tokens.add(new NumberToken(Double.parseDouble(text), start + 1));
-                        } catch (NumberFormatException e) {
-                            throw new CalcException("bad number " + text + " at column " + (start + 1));
+                            tokens.add(NumberToken(text.toDouble(), start + 1))
+                        } catch (e: NumberFormatException) {
+                            throw CalcException("bad number $text at column ${start + 1}")
                         }
-                    } else if (Character.isLetter(c)) {
-                        int start = i;
-                        while (i < line.length() && Character.isLetterOrDigit(line.charAt(i))) {
-                            i++;
+                    } else if (c.isLetter()) {
+                        val start = i
+                        while (i < line.length && line[i].isLetterOrDigit()) {
+                            i++
                         }
-                        tokens.add(new NameToken(line.substring(start, i), start + 1));
+                        tokens.add(NameToken(line.substring(start, i), start + 1))
                     } else if ("+-*/()=".indexOf(c) >= 0) {
-                        tokens.add(new SymbolToken(c, i + 1));
-                        i++;
+                        tokens.add(SymbolToken(c, i + 1))
+                        i++
                     } else {
-                        throw new CalcException("unexpected character " + c + " at column " + (i + 1));
+                        throw CalcException("unexpected character $c at column ${i + 1}")
                     }
                 }
-                return tokens;
+                return tokens
             }
         }
       Token.java: |
-        public sealed interface Token permits NumberToken, SymbolToken, NameToken {
-            int column();
+        sealed interface Token {
+            val column: Int
         }
       NumberToken.java: |
-        public record NumberToken(double value, int column) implements Token {
-        }
+        data class NumberToken(val value: Double, override val column: Int) : Token
       SymbolToken.java: |
-        public record SymbolToken(char symbol, int column) implements Token {
-        }
+        data class SymbolToken(val symbol: Char, override val column: Int) : Token
       Calculator.java: |
-        import java.util.HashMap;
-        import java.util.List;
+        class Calculator {
+            private val variables = mutableMapOf<String, Double>()
 
-        public class Calculator {
-            private HashMap<String, Double> variables;
-
-            public Calculator() {
-                this.variables = new HashMap<>();
-            }
-
-            public String calculate(String line) {
-                List<Token> tokens = Lexer.tokenize(line);
-                if (tokens.size() >= 2 && tokens.get(0) instanceof NameToken name && tokens.get(1) instanceof SymbolToken equals && equals.symbol() == '=') {
-                    double value = eval(new Parser(tokens.subList(2, tokens.size())).parse());
-                    this.variables.put(name.name(), value);
-                    return name.name() + " = " + format(value);
+            fun calculate(line: String): String {
+                val tokens = Lexer.tokenize(line)
+                if (tokens.size >= 2 && tokens[0] is NameToken && tokens[1] is SymbolToken &&
+                    (tokens[1] as SymbolToken).symbol == '=') {
+                    val name = tokens[0] as NameToken
+                    val value = eval(Parser(tokens.subList(2, tokens.size)).parse())
+                    variables[name.name] = value
+                    return "${name.name} = ${format(value)}"
                 }
-                Expr expr = new Parser(tokens).parse();
-                return format(eval(expr));
+                val expr = Parser(tokens).parse()
+                return format(eval(expr))
             }
 
-            private double eval(Expr expr) {
-                return switch (expr) {
-                    case Literal(double value) -> value;
-                    case Variable(String name) -> valueOf(name);
-                    case Negate(Expr inner) -> -eval(inner);
-                    case Operation(char operator, Expr left, Expr right) -> apply(operator, eval(left), eval(right));
-                };
-            }
-
-            private double valueOf(String name) {
-                if (!this.variables.containsKey(name)) {
-                    throw new CalcException("unknown variable " + name);
+            private fun eval(expr: Expr): Double {
+                return when (expr) {
+                    is Literal -> expr.value
+                    is Variable -> valueOf(expr.name)
+                    is Negate -> -eval(expr.inner)
+                    is Operation -> apply(expr.operator, eval(expr.left), eval(expr.right))
                 }
-                return this.variables.get(name);
             }
 
-            private double apply(char operator, double left, double right) {
-                return switch (operator) {
-                    case '+' -> left + right;
-                    case '-' -> left - right;
-                    case '*' -> left * right;
-                    default -> {
-                        if (right == 0) {
-                            throw new CalcException("division by zero");
+            private fun valueOf(name: String): Double {
+                if (name !in variables) {
+                    throw CalcException("unknown variable $name")
+                }
+                return variables[name]!!
+            }
+
+            private fun apply(operator: Char, left: Double, right: Double): Double {
+                return when (operator) {
+                    '+' -> left + right
+                    '-' -> left - right
+                    '*' -> left * right
+                    else -> {
+                        if (right == 0.0) {
+                            throw CalcException("division by zero")
                         }
-                        yield left / right;
+                        left / right
                     }
-                };
+                }
             }
 
-            // 15 becomes "15", 3.5 stays "3.5"
-            public static String format(double value) {
-                if (value == Math.floor(value) && Math.abs(value) < 1e15) {
-                    return String.valueOf((long) value);
+            companion object {
+                // 15 becomes "15", 3.5 stays "3.5"
+                fun format(value: Double): String {
+                    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e15) {
+                        return value.toLong().toString()
+                    }
+                    return value.toString()
                 }
-                return String.valueOf(value);
             }
         }
       Expr.java: |
-        public sealed interface Expr permits Literal, Operation, Negate, Variable {
-        }
+        sealed interface Expr
       Literal.java: |
-        public record Literal(double value) implements Expr {
-        }
+        data class Literal(val value: Double) : Expr
       Operation.java: |
-        public record Operation(char operator, Expr left, Expr right) implements Expr {
-        }
+        data class Operation(val operator: Char, val left: Expr, val right: Expr) : Expr
       Parser.java: |
-        import java.util.List;
+        class Parser(private val tokens: List<Token>) {
+            private var next = 0
 
-        public class Parser {
-            private List<Token> tokens;
-            private int next;
-
-            public Parser(List<Token> tokens) {
-                this.tokens = tokens;
-                this.next = 0;
-            }
-
-            public Expr parse() {
-                Expr result = expression();
-                if (this.next < this.tokens.size()) {
-                    throw new CalcException("expected an operator " + where());
+            fun parse(): Expr {
+                val result = expression()
+                if (next < tokens.size) {
+                    throw CalcException("expected an operator ${where()}")
                 }
-                return result;
+                return result
             }
 
             // terms joined by + and -
-            private Expr expression() {
-                Expr result = term();
+            private fun expression(): Expr {
+                var result = term()
                 while (nextSymbol() == '+' || nextSymbol() == '-') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, term());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, term())
                 }
-                return result;
+                return result
             }
 
             // factors joined by * and /
-            private Expr term() {
-                Expr result = factor();
+            private fun term(): Expr {
+                var result = factor()
                 while (nextSymbol() == '*' || nextSymbol() == '/') {
-                    char operator = nextSymbol();
-                    this.next++;
-                    result = new Operation(operator, result, factor());
+                    val operator = nextSymbol()
+                    next++
+                    result = Operation(operator, result, factor())
                 }
-                return result;
+                return result
             }
 
             // a number, a name, an expression in parentheses, or a factor with a minus in front
-            private Expr factor() {
+            private fun factor(): Expr {
                 if (nextSymbol() == '(') {
-                    this.next++;
-                    Expr inside = expression();
+                    next++
+                    val inside = expression()
                     if (nextSymbol() != ')') {
-                        throw new CalcException("expected ) " + where());
+                        throw CalcException("expected ) ${where()}")
                     }
-                    this.next++;
-                    return inside;
+                    next++
+                    return inside
                 }
                 if (nextSymbol() == '-') {
-                    this.next++;
-                    return new Negate(factor());
+                    next++
+                    return Negate(factor())
                 }
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NumberToken number) {
-                    this.next++;
-                    return new Literal(number.value());
+                if (next < tokens.size && tokens[next] is NumberToken) {
+                    val number = tokens[next] as NumberToken
+                    next++
+                    return Literal(number.value)
                 }
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof NameToken name) {
-                    this.next++;
-                    return new Variable(name.name());
+                if (next < tokens.size && tokens[next] is NameToken) {
+                    val name = tokens[next] as NameToken
+                    next++
+                    return Variable(name.name)
                 }
-                throw new CalcException("expected a number " + where());
+                throw CalcException("expected a number ${where()}")
             }
 
             // the symbol of the next token, or a space when the next token isn't a symbol
-            private char nextSymbol() {
-                if (this.next < this.tokens.size() && this.tokens.get(this.next) instanceof SymbolToken token) {
-                    return token.symbol();
+            private fun nextSymbol(): Char {
+                if (next < tokens.size && tokens[next] is SymbolToken) {
+                    return (tokens[next] as SymbolToken).symbol
                 }
-                return ' ';
+                return ' '
             }
 
             // where the next token is, for an error message
-            private String where() {
-                if (this.next < this.tokens.size()) {
-                    return "at column " + this.tokens.get(this.next).column();
+            private fun where(): String {
+                if (next < tokens.size) {
+                    return "at column ${tokens[next].column}"
                 }
-                return "at the end";
+                return "at the end"
             }
         }
       Negate.java: |
-        public record Negate(Expr inner) implements Expr {
-        }
+        data class Negate(val inner: Expr) : Expr
       NameToken.java: |
-        public record NameToken(String name, int column) implements Token {
-        }
+        data class NameToken(val name: String, override val column: Int) : Token
       Variable.java: |
-        public record Variable(String name) implements Expr {
-        }
+        data class Variable(val name: String) : Expr
       CalcException.java: |
-        public class CalcException extends RuntimeException {
-
-            public CalcException(String message) {
-                super(message);
-            }
-        }
+        class CalcException(message: String) : RuntimeException(message)
