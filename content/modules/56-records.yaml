@@ -1,134 +1,113 @@
 id: records
-summary: An extra module, not part of the MOOC. Records, Java's short way to write a class that only holds values (Java 16 and later). Declaring a record and reading its components, the equals, hashCode and toString Java writes for it, records as HashMap keys and in a HashSet, compact constructors that check or tidy the values, methods and static factories in a record, and when a class is the better choice.
+summary: An extra module, not part of the MOOC. Data classes, Kotlin's short way to write a class that only holds values. Declaring a data class and reading its properties, the equals, hashCode and toString Kotlin writes for it, data classes as HashMap keys and in a HashSet, init blocks that check or tidy the values, methods and companion object factories in a data class, `copy` and destructuring, and when a normal class is the better choice.
 steps:
   - id: records-declaring
     slug: declaring-a-record
-    title: Declaring a record
+    title: Declaring a data class
     text: |
-      This module is an extra: the MOOC doesn't cover it. Many classes you've written only hold a few values that never change after the object is made: a place on a map, an amount of money, an entry in a timetable. For each, you wrote instance variables, a constructor, getters, a `toString`, and for HashMap keys an `equals` and a `hashCode` too. A **record**, part of Java since Java 16, declares such a class in one line, and Java writes all of those parts for you. Records are common in newer Java code, so they're worth being able to read and write.
+      This module is an extra: the MOOC doesn't cover it. Many classes you've written only hold a few values that never change after the object is made: a place on a map, an amount of money, an entry in a timetable. For each, you wrote instance variables, a constructor, getters, a `toString`, and for HashMap keys an `equals` and a `hashCode` too. A **data class** declares such a class in one line, and Kotlin writes all of those parts for you. Data classes are common in Kotlin code, so they're worth being able to read and write.
 
       ### A timetable entry as a class
 
       A station's departure board shows, for each train, its name, where it's going and its platform. As a class in the style of the course, that's:
 
       ```java fragment
-      public class Departure {
-          private final String train;
-          private final String destination;
-          private final int platform;
-
-          public Departure(String train, String destination, int platform) {
-              this.train = train;
-              this.destination = destination;
-              this.platform = platform;
+      class Departure(private val train: String, private val destination: String, private val platform: Int) {
+          fun getTrain(): String {
+              return this.train
           }
 
-          public String getTrain() {
-              return this.train;
+          fun getDestination(): String {
+              return this.destination
           }
 
-          public String getDestination() {
-              return this.destination;
-          }
-
-          public int getPlatform() {
-              return this.platform;
+          fun getPlatform(): Int {
+              return this.platform
           }
       }
       ```
 
-      Twenty-odd lines, and there's still no `toString`, `equals` or `hashCode`.
+      Fifteen-odd lines, and there's still no `toString`, `equals` or `hashCode`.
 
-      ### The same as a record
+      ### The same as a data class
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Departure express = new Departure("IC 27", "Tampere", 8);
-              System.out.println(express.train() + " to " + express.destination() + ", platform " + express.platform());
-              System.out.println(express);
-          }
+      fun main() {
+          val express = Departure("IC 27", "Tampere", 8)
+          println("${express.train} to ${express.destination}, platform ${express.platform}")
+          println(express)
       }
-      // ==== Departure.java ====
-      public record Departure(String train, String destination, int platform) {
-      }
+      // ==== Departure.kt ====
+      data class Departure(val train: String, val destination: String, val platform: Int)
       ```
 
       ```output
       IC 27 to Tampere, platform 8
-      Departure[train=IC 27, destination=Tampere, platform=8]
+      Departure(train=IC 27, destination=Tampere, platform=8)
       ```
 
-      The word `record` takes the place of `class`, and after the name, in parentheses, come the record's **components**: the values each Departure holds, written like a constructor's parameters. From that one line, Java makes a class with:
+      The words `data class` take the place of `class`, and after the name, in parentheses, come the data class's **properties**: the values each Departure holds, written in the primary constructor (module 51). From that one line, Kotlin makes a class with:
 
-      - a `private final` instance variable for each component;
-      - a constructor that takes the components in the same order, `new Departure("IC 27", "Tampere", 8)`, and stores them;
-      - an **accessor** method for each component, named exactly like the component: `train()`, `destination()`, `platform()`. There's no `get` in front;
-      - a `toString` that shows the record's name and each component with its value, in brackets: `Departure[train=IC 27, destination=Tampere, platform=8]`;
-      - an `equals` and a `hashCode` that use the components (the next step).
+      - a `val` property for each component, readable everywhere as `train`, `destination`, `platform`;
+      - a constructor that takes the properties in the same order, `Departure("IC 27", "Tampere", 8)`, and stores them (in Kotlin you don't write `new`);
+      - a `toString` that shows the class's name and each property with its value, in parentheses: `Departure(train=IC 27, destination=Tampere, platform=8)`;
+      - an `equals` and a `hashCode` that use the properties (the next step);
+      - a `copy` method and destructuring, which steps 4 and 5 show.
 
-      The braces after the header hold the record's body. It's empty here; step 4 puts methods in it. A public record goes in a file of its name, `Departure.java`, just like a public class.
+      A public data class goes in a file of its name, `Departure.kt`, just like any other class.
 
-      ### No getters, no setters
+      ### No getters
 
-      The accessors are named after the components, so a getter's name doesn't compile:
+      The properties are read directly, so a getter's name doesn't compile:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              Departure express = new Departure("IC 27", "Tampere", 8);
-              System.out.println(express.getPlatform());
-          }
+      fun main() {
+          val express = Departure("IC 27", "Tampere", 8)
+          println(express.getPlatform())
       }
-      // ==== Departure.java ====
-      public record Departure(String train, String destination, int platform) {
-      }
+      // ==== Departure.kt ====
+      data class Departure(val train: String, val destination: String, val platform: Int)
       ```
 
       ```javac
-      Main.java:4: error: cannot find symbol
-              System.out.println(express.getPlatform());
-                                        ^
-        symbol:   method getPlatform()
-        location: variable express of type Departure
+      Main.kt:3:5: error: unresolved reference: getPlatform
+          println(express.getPlatform())
+                 ^
       1 error
       ```
 
-      There are no setters either, and the instance variables are `final`: once a record is made, its values stay as they are, like a String's characters. When a train moves to another platform, the program makes a new Departure (step 4 shows a neat way to do that).
+      The properties are `val`, so nothing can assign them either: once a Departure is made, its values stay as they are, like a String's characters. When a train moves to another platform, the program makes a new Departure (step 4 shows a neat way to do that: `copy`).
 
-      **Your turn:** a city map app marks places with pins, each at a column `x` and a row `y` of the map. Fill in the blanks: the word that makes `Pin` a record, its second component, the record's name after `new`, and the accessor that reads the bakery's column. The program prints:
+      **Your turn:** a city map app marks places with pins, each at a column `x` and a row `y` of the map. Fill in the blanks: the words that make `Pin` a data class, its second property, the class's name in the constructor call, and the property that reads the bakery's column. The program prints:
 
       ```
       Bakery at 3, 5
       Library at 8, 1
       ```
     fill: |
-      public class Main {
-          public static void main(String[] args) {
-              Pin bakery = new [[Pin]](3, 5);
-              Pin library = new Pin(8, 1);
-              System.out.println("Bakery at " + bakery.[[x]]() + ", " + bakery.y());
-              System.out.println("Library at " + library.x() + ", " + library.y());
-          }
+      fun main() {
+          val bakery = [[Pin]](3, 5)
+          val library = Pin(8, 1)
+          println("Bakery at ${bakery.[[x]]}, ${bakery.y}")
+          println("Library at ${library.x}, ${library.y}")
       }
-      // ==== Pin.java ====
-      public [[record]] Pin(int x, int [[y]]) {
-      }
+      // ==== Pin.kt ====
+      [[data class]] Pin(val x: Int, val [[y]]: Int)
     hints:
-      - "A record is declared like a class, with `record` in place of `class`, and its components in parentheses after the name: `public record Pin(int x, int y)`."
-      - "The accessor of the component `x` is `x()`, with no `get` in front. A record is created with `new` and its name, like any object."
+      - "A data class is declared with `data class` in place of `class`, and its properties in parentheses after the name: `data class Pin(val x: Int, val y: Int)`."
+      - "Each property is read by its name, with no `get` in front and no parentheses. A data class is created by its name, like any object in Kotlin (no `new`)."
     tests:
       - expect: |
           Bakery at 3, 5
           Library at 8, 1
     more:
       - task: |
-          A weather service keeps temperature readings, each with the station's name and the temperature in degrees Celsius. `Reading` is a record, in `Reading.java`. In `Main.java`, write the method `report(Reading reading)`, which prints one line: the station, a colon, the temperature, the word `degrees` and a comma, and then `below freezing` when it's under 0, `at freezing` when it's exactly 0, and `above freezing` otherwise. Read the values with the record's accessors. The check runs:
+          A weather service keeps temperature readings, each with the station's name and the temperature in degrees Celsius. `Reading` is a data class, in `Reading.kt`. In `Main.kt`, write the function `report(reading: Reading)`, which prints one line: the station, a colon, the temperature, the word `degrees` and a comma, and then `below freezing` when it's under 0, `at freezing` when it's exactly 0, and `above freezing` otherwise. Read the values with the data class's properties. The check runs:
 
           ```java fragment
-          report(new Reading("Oulu", -4.5));
-          report(new Reading("Turku", 0.0));
-          report(new Reading("Helsinki", 3.2));
+          report(Reading("Oulu", -4.5))
+          report(Reading("Turku", 0.0))
+          report(Reading("Helsinki", 3.2))
           ```
 
           and expects:
@@ -139,111 +118,98 @@ steps:
           Helsinki: 3.2 degrees, above freezing
           ```
         seed:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    report(new Reading("Oulu", -4.5));
-                    report(new Reading("Turku", 0.0));
-                    report(new Reading("Helsinki", 3.2));
-                }
-
-                public static void report(Reading reading) {
-
-                }
+          Main.kt: |
+            fun main() {
+                report(Reading("Oulu", -4.5))
+                report(Reading("Turku", 0.0))
+                report(Reading("Helsinki", 3.2))
             }
-          Reading.java: |
-            public record Reading(String station, double celsius) {
+
+            fun report(reading: Reading) {
+
             }
+          Reading.kt: |
+            data class Reading(val station: String, val celsius: Double)
         solution:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    report(new Reading("Oulu", -4.5));
-                    report(new Reading("Turku", 0.0));
-                    report(new Reading("Helsinki", 3.2));
-                }
+          Main.kt: |
+            fun main() {
+                report(Reading("Oulu", -4.5))
+                report(Reading("Turku", 0.0))
+                report(Reading("Helsinki", 3.2))
+            }
 
-                public static void report(Reading reading) {
-                    String feel = "above freezing";
-                    if (reading.celsius() < 0) {
-                        feel = "below freezing";
-                    } else if (reading.celsius() == 0) {
-                        feel = "at freezing";
-                    }
-                    System.out.println(reading.station() + ": " + reading.celsius() + " degrees, " + feel);
+            fun report(reading: Reading) {
+                var feel = "above freezing"
+                if (reading.celsius < 0) {
+                    feel = "below freezing"
+                } else if (reading.celsius == 0.0) {
+                    feel = "at freezing"
                 }
+                println("${reading.station}: ${reading.celsius} degrees, $feel")
             }
-          Reading.java: |
-            public record Reading(String station, double celsius) {
-            }
+          Reading.kt: |
+            data class Reading(val station: String, val celsius: Double)
         hints:
-          - "The accessors are `reading.station()` and `reading.celsius()`. They're methods, so they need the parentheses."
-          - "Choose the words first with an if, else if and else on `reading.celsius()`, then print the line: `reading.station() + \": \" + reading.celsius() + \" degrees, \" + feel`."
+          - "The properties are `reading.station` and `reading.celsius`. They're properties, so no parentheses."
+          - "Choose the words first with an if, else if and else on `reading.celsius`, then print the line: `\"${reading.station}: ${reading.celsius} degrees, $feel\"`."
         require:
-          - pattern: \.celsius\s*\(\s*\)
-            message: "Read the temperature with the accessor `celsius()`."
-          - pattern: \.station\s*\(\s*\)
-            message: "Read the station's name with the accessor `station()`."
+          - pattern: \.celsius\b
+            message: "Read the temperature with the property `celsius`."
+          - pattern: \.station\b
+            message: "Read the station's name with the property `station`."
         tests:
           - call: |
-              report(new Reading("Oulu", -4.5));
-              report(new Reading("Turku", 0.0));
-              report(new Reading("Helsinki", 3.2));
+              report(Reading("Oulu", -4.5))
+              report(Reading("Turku", 0.0))
+              report(Reading("Helsinki", 3.2))
           - call: |
-              report(new Reading("Inari", -31.0));
-              report(new Reading("Vaasa", 0.0));
-              report(new Reading("Pori", 17.25));
-              report(new Reading("Kemi", -0.5));
+              report(Reading("Inari", -31.0))
+              report(Reading("Vaasa", 0.0))
+              report(Reading("Pori", 17.25))
+              report(Reading("Kemi", -0.5))
             hidden: true
       - task: |
-          A record can have another record as a component. A map app's `Cafe` holds its name, its `Pin` and its rating. What does this program print?
+          A data class can have another data class as a property. A map app's `Cafe` holds its name, its `Pin` and its rating. What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  Cafe corner = new Cafe("Blue Door", new Pin(2, 7), 4.5);
-                  System.out.println(corner);
-                  System.out.println(corner.pin());
-                  System.out.println(corner.name().length() + corner.pin().y());
-              }
+          fun main() {
+              val corner = Cafe("Blue Door", Pin(2, 7), 4.5)
+              println(corner)
+              println(corner.pin)
+              println(corner.name.length + corner.pin.y)
           }
-          // ==== Pin.java ====
-          public record Pin(int x, int y) {
-          }
-          // ==== Cafe.java ====
-          public record Cafe(String name, Pin pin, double rating) {
-          }
+          // ==== Pin.kt ====
+          data class Pin(val x: Int, val y: Int)
+          // ==== Cafe.kt ====
+          data class Cafe(val name: String, val pin: Pin, val rating: Double)
         hints:
-          - "A record's `toString` writes the record's name, then each component as `name=value` in square brackets. A component that is itself a record is written with its own `toString`."
-          - "A String component is written without quotes. `\"Blue Door\".length()` is 9 (the space counts), and the pin's `y()` is 7, two ints that add up."
+          - "A data class's `toString` writes the class's name, then each property as `name=value` in parentheses. A property that is itself a data class is written with its own `toString`."
+          - "A String property is written without quotes. `\"Blue Door\".length` is 9 (the space counts), and the pin's `y` is 7, two ints that add up."
 
   - id: records-equality
     slug: equals-and-hashcode
-    title: Records as keys
+    title: Data classes as keys
     text: |
-      In module 32, a class needed its own `equals` and `hashCode` before a HashMap could find its objects as keys. A record has both from the start, written by Java from the components.
+      In module 32, a class needed its own `equals` and `hashCode` before a HashMap could find its objects as keys. A data class has both from the start, written by Kotlin from the properties.
 
-      ### Equal when the components are equal
+      ### Equal when the properties are equal
 
       ```java run
-      import java.util.HashMap;
+      import java.util.HashMap
 
-      public class Main {
-          public static void main(String[] args) {
-              Pin first = new Pin(3, 5);
-              Pin second = new Pin(3, 5);
-              System.out.println(first == second);
-              System.out.println(first.equals(second));
+      fun main() {
+          val first = Pin(3, 5)
+          val second = Pin(3, 5)
+          println(first === second)
+          println(first == second)
 
-              HashMap<Pin, String> places = new HashMap<>();
-              places.put(new Pin(3, 5), "bakery");
-              places.put(new Pin(8, 1), "library");
-              System.out.println(places.get(new Pin(8, 1)));
-              System.out.println(places.containsKey(new Pin(1, 8)));
-          }
+          val places = HashMap<Pin, String>()
+          places[Pin(3, 5)] = "bakery"
+          places[Pin(8, 1)] = "library"
+          println(places[Pin(8, 1)])
+          println(places.containsKey(Pin(1, 8)))
       }
-      // ==== Pin.java ====
-      public record Pin(int x, int y) {
-      }
+      // ==== Pin.kt ====
+      data class Pin(val x: Int, val y: Int)
       ```
 
       ```output
@@ -253,33 +219,30 @@ steps:
       false
       ```
 
-      - `first == second` is still `false`: `new` makes two objects, and `==` asks whether two references point to the very same object (module 32).
-      - `first.equals(second)` is `true`. A record's `equals` is true when the other object is a record of the same type and every component is equal: components of a primitive type such as `int` are compared by their value (doubles with `Double.compare`), and objects such as Strings with their own `equals`.
-      - `places.get(new Pin(8, 1))` finds the library, although the key in the map is another object: the map uses the record's `hashCode` and `equals`, and both look only at the components. `new Pin(1, 8)` has the same numbers the other way round, so it's a different key.
+      - `first === second` is `false`: two constructor calls make two objects, and `===` asks whether two references point to the very same object (module 32).
+      - `first == second` is `true`: in Kotlin, `==` calls `equals`, and a data class's `equals` is true when the other object is of the same type and every property is equal: properties of a primitive type such as `Int` are compared by their value (Doubles too), and objects such as Strings with their own `equals`.
+      - `places[Pin(8, 1)]` finds the library, although the key in the map is another object: the map uses the data class's `hashCode` and `equals`, and both look only at the properties. `Pin(1, 8)` has the same numbers the other way round, so it's a different key.
 
       ### What hashCode gives
 
-      A record's `hashCode` is computed from its components, so equal records always have the same hash code, which is the rule from module 32 that a HashMap needs. Java doesn't promise what the number itself is, though: it may differ from one Java version to another. So don't print it or write code that depends on its value. The same goes for printing a whole HashMap or HashSet of records: it shows them in an order of its own (module 31). Print what you look up, or go through a list.
+      A data class's `hashCode` is computed from its properties, so equal objects always have the same hash code, which is the rule from module 32 that a HashMap needs. Kotlin doesn't promise what the number itself is, though: it may differ from one Kotlin version to another. So don't print it or write code that depends on its value. The same goes for printing a whole HashMap or HashSet of data class objects: it shows them in an order of its own (module 31). Print what you look up, or go through a list.
 
-      ### Records in a HashSet
+      ### Data classes in a HashSet
 
-      A HashSet keeps each value once, by `equals` and `hashCode`, so records work in sets too. A set of pins dropped by friends who meet up, with one pin dropped twice:
+      A HashSet keeps each value once, by `equals` and `hashCode`, so data classes work in sets too. A set of pins dropped by friends who meet up, with one pin dropped twice:
 
       ```java run
-      import java.util.HashSet;
+      import java.util.HashSet
 
-      public class Main {
-          public static void main(String[] args) {
-              HashSet<Pin> dropped = new HashSet<>();
-              System.out.println(dropped.add(new Pin(3, 5)));
-              System.out.println(dropped.add(new Pin(6, 2)));
-              System.out.println(dropped.add(new Pin(3, 5)));
-              System.out.println(dropped.size() + " different places");
-          }
+      fun main() {
+          val dropped = HashSet<Pin>()
+          println(dropped.add(Pin(3, 5)))
+          println(dropped.add(Pin(6, 2)))
+          println(dropped.add(Pin(3, 5)))
+          println("${dropped.size} different places")
       }
-      // ==== Pin.java ====
-      public record Pin(int x, int y) {
-      }
+      // ==== Pin.kt ====
+      data class Pin(val x: Int, val y: Int)
       ```
 
       ```output
@@ -291,47 +254,44 @@ steps:
 
       `add` returns `false` when an equal value is already in the set, and leaves the set as it was.
 
-      **Your turn:** a city's buses take travel passes, each with the holder's name and a pass number. `TravelPass` is a record. What does this program print?
+      **Your turn:** a city's buses take travel passes, each with the holder's name and a pass number. `TravelPass` is a data class. What does this program print?
     predict: |
-      import java.util.ArrayList;
+      import java.util.ArrayList
 
-      public class Main {
-          public static void main(String[] args) {
-              TravelPass mine = new TravelPass("Mira Holm", 4021);
-              TravelPass copy = new TravelPass("Mira Holm", 4021);
-              TravelPass same = mine;
-              TravelPass other = new TravelPass("mira holm", 4021);
-              System.out.println(mine == copy);
-              System.out.println(mine.equals(copy));
-              System.out.println(mine == same);
-              System.out.println(mine.equals(other));
-              ArrayList<TravelPass> lost = new ArrayList<>();
-              lost.add(copy);
-              System.out.println(lost.contains(mine));
-          }
+      fun main() {
+          val mine = TravelPass("Mira Holm", 4021)
+          val copy = TravelPass("Mira Holm", 4021)
+          val same = mine
+          val other = TravelPass("mira holm", 4021)
+          println(mine === copy)
+          println(mine == copy)
+          println(mine === same)
+          println(mine == other)
+          val lost = ArrayList<TravelPass>()
+          lost.add(copy)
+          println(lost.contains(mine))
       }
-      // ==== TravelPass.java ====
-      public record TravelPass(String holder, int number) {
-      }
+      // ==== TravelPass.kt ====
+      data class TravelPass(val holder: String, val number: Int)
     hints:
-      - "`==` is true only for the very same object: `same` is `mine` itself, but `copy` was made with its own `new`. `equals` compares the components."
+      - "`===` is true only for the very same object: `same` is `mine` itself, but `copy` was made by its own constructor call. `==` compares the properties."
       - "The names are compared with String's `equals`, which tells small letters from capitals. A list's `contains` uses `equals` too."
     more:
       - task: |
-          A robot vacuum notes the cell of the floor grid it's in once a minute. `Cell` is a record with the column `x` and the row `y`. In `Main.java`, write the method `countVisits(ArrayList<Cell> path)`, which returns a `HashMap<Cell, Integer>` from each cell on the path to how many times it's there. The check runs:
+          A robot vacuum notes the cell of the floor grid it's in once a minute. `Cell` is a data class with the column `x` and the row `y`. In `Main.kt`, write the function `countVisits(path: ArrayList<Cell>)`, which returns a `HashMap<Cell, Int>` from each cell on the path to how many times it's there. The check runs:
 
           ```java fragment
-          ArrayList<Cell> path = new ArrayList<>();
-          path.add(new Cell(0, 0));
-          path.add(new Cell(0, 1));
-          path.add(new Cell(0, 0));
-          path.add(new Cell(2, 1));
-          path.add(new Cell(0, 0));
-          HashMap<Cell, Integer> visits = countVisits(path);
-          System.out.println(visits.size() + " different cells");
-          System.out.println(visits.get(new Cell(0, 0)));
-          System.out.println(visits.get(new Cell(2, 1)));
-          System.out.println(visits.getOrDefault(new Cell(1, 0), 0));
+          val path = ArrayList<Cell>()
+          path.add(Cell(0, 0))
+          path.add(Cell(0, 1))
+          path.add(Cell(0, 0))
+          path.add(Cell(2, 1))
+          path.add(Cell(0, 0))
+          val visits = countVisits(path)
+          println("${visits.size} different cells")
+          println(visits[Cell(0, 0)])
+          println(visits[Cell(2, 1)])
+          println(visits.getOrDefault(Cell(1, 0), 0))
           ```
 
           and expects:
@@ -343,179 +303,167 @@ steps:
           0
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.HashMap;
+          Main.kt: |
+            import java.util.ArrayList
+            import java.util.HashMap
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Cell> path = new ArrayList<>();
-                    path.add(new Cell(0, 0));
-                    path.add(new Cell(0, 1));
-                    path.add(new Cell(0, 0));
-                    path.add(new Cell(2, 1));
-                    path.add(new Cell(0, 0));
-                    HashMap<Cell, Integer> visits = countVisits(path);
-                    System.out.println(visits.size() + " different cells");
-                    System.out.println(visits.get(new Cell(0, 0)));
-                    System.out.println(visits.get(new Cell(2, 1)));
-                    System.out.println(visits.getOrDefault(new Cell(1, 0), 0));
-                }
+            fun main() {
+                val path = ArrayList<Cell>()
+                path.add(Cell(0, 0))
+                path.add(Cell(0, 1))
+                path.add(Cell(0, 0))
+                path.add(Cell(2, 1))
+                path.add(Cell(0, 0))
+                val visits = countVisits(path)
+                println("${visits.size} different cells")
+                println(visits[Cell(0, 0)])
+                println(visits[Cell(2, 1)])
+                println(visits.getOrDefault(Cell(1, 0), 0))
+            }
 
-                public static HashMap<Cell, Integer> countVisits(ArrayList<Cell> path) {
-                    HashMap<Cell, Integer> visits = new HashMap<>();
-                    return visits;
-                }
+            fun countVisits(path: ArrayList<Cell>): HashMap<Cell, Int> {
+                val visits = HashMap<Cell, Int>()
+                return visits
             }
-          Cell.java: |
-            public record Cell(int x, int y) {
-            }
+          Cell.kt: |
+            data class Cell(val x: Int, val y: Int)
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.HashMap;
+          Main.kt: |
+            import java.util.ArrayList
+            import java.util.HashMap
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Cell> path = new ArrayList<>();
-                    path.add(new Cell(0, 0));
-                    path.add(new Cell(0, 1));
-                    path.add(new Cell(0, 0));
-                    path.add(new Cell(2, 1));
-                    path.add(new Cell(0, 0));
-                    HashMap<Cell, Integer> visits = countVisits(path);
-                    System.out.println(visits.size() + " different cells");
-                    System.out.println(visits.get(new Cell(0, 0)));
-                    System.out.println(visits.get(new Cell(2, 1)));
-                    System.out.println(visits.getOrDefault(new Cell(1, 0), 0));
-                }
+            fun main() {
+                val path = ArrayList<Cell>()
+                path.add(Cell(0, 0))
+                path.add(Cell(0, 1))
+                path.add(Cell(0, 0))
+                path.add(Cell(2, 1))
+                path.add(Cell(0, 0))
+                val visits = countVisits(path)
+                println("${visits.size} different cells")
+                println(visits[Cell(0, 0)])
+                println(visits[Cell(2, 1)])
+                println(visits.getOrDefault(Cell(1, 0), 0))
+            }
 
-                public static HashMap<Cell, Integer> countVisits(ArrayList<Cell> path) {
-                    HashMap<Cell, Integer> visits = new HashMap<>();
-                    for (Cell cell : path) {
-                        visits.put(cell, visits.getOrDefault(cell, 0) + 1);
-                    }
-                    return visits;
+            fun countVisits(path: ArrayList<Cell>): HashMap<Cell, Int> {
+                val visits = HashMap<Cell, Int>()
+                for (cell in path) {
+                    visits[cell] = visits.getOrDefault(cell, 0) + 1
                 }
+                return visits
             }
-          Cell.java: |
-            public record Cell(int x, int y) {
-            }
+          Cell.kt: |
+            data class Cell(val x: Int, val y: Int)
         hints:
-          - "Go through the path with a for-each loop. For each cell, put it in the map with one more than it had: `visits.getOrDefault(cell, 0) + 1`."
-          - "Cell is a record, so two `new Cell(0, 0)` objects are the same key: the map adds up their visits without any `equals` or `hashCode` of your own."
+          - "Go through the path with a for loop. For each cell, put it in the map with one more than it had: `visits.getOrDefault(cell, 0) + 1`."
+          - "Cell is a data class, so two `Cell(0, 0)` objects are the same key: the map adds up their visits without any `equals` or `hashCode` of your own."
         tests:
           - call: |
-              ArrayList<Cell> path = new ArrayList<>();
-              path.add(new Cell(0, 0));
-              path.add(new Cell(0, 1));
-              path.add(new Cell(0, 0));
-              path.add(new Cell(2, 1));
-              path.add(new Cell(0, 0));
-              HashMap<Cell, Integer> visits = countVisits(path);
-              System.out.println(visits.size() + " different cells");
-              System.out.println(visits.get(new Cell(0, 0)));
-              System.out.println(visits.get(new Cell(2, 1)));
-              System.out.println(visits.getOrDefault(new Cell(1, 0), 0));
+              val path = ArrayList<Cell>()
+              path.add(Cell(0, 0))
+              path.add(Cell(0, 1))
+              path.add(Cell(0, 0))
+              path.add(Cell(2, 1))
+              path.add(Cell(0, 0))
+              val visits = countVisits(path)
+              println("${visits.size} different cells")
+              println(visits[Cell(0, 0)])
+              println(visits[Cell(2, 1)])
+              println(visits.getOrDefault(Cell(1, 0), 0))
           - call: |
-              ArrayList<Cell> path = new ArrayList<>();
-              for (int i = 0; i < 4; i++) {
-                  path.add(new Cell(5, i));
-                  path.add(new Cell(i, 5));
+              val path = ArrayList<Cell>()
+              for (i in 0..3) {
+                  path.add(Cell(5, i))
+                  path.add(Cell(i, 5))
               }
-              HashMap<Cell, Integer> visits = countVisits(path);
-              System.out.println(visits.size() + " different cells");
-              System.out.println(visits.get(new Cell(5, 0)) + " " + visits.get(new Cell(0, 5)) + " " + visits.get(new Cell(5, 3)));
-              System.out.println(visits.getOrDefault(new Cell(5, 5), 0));
-              System.out.println(countVisits(new ArrayList<>()).size());
+              val visits = countVisits(path)
+              println("${visits.size} different cells")
+              println("${visits[Cell(5, 0)]} ${visits[Cell(0, 5)]} ${visits[Cell(5, 3)]}")
+              println(visits.getOrDefault(Cell(5, 5), 0))
+              println(countVisits(ArrayList()).size)
             hidden: true
           - call: |
-              ArrayList<Cell> path = new ArrayList<>();
-              path.add(new Cell(1, 1));
-              path.add(new Cell(1, 1));
-              path.add(new Cell(1, 1));
-              path.add(new Cell(1, 2));
-              HashMap<Cell, Integer> visits = countVisits(path);
-              System.out.println(visits.size() + " " + visits.get(new Cell(1, 1)) + " " + visits.get(new Cell(1, 2)));
+              val path = ArrayList<Cell>()
+              path.add(Cell(1, 1))
+              path.add(Cell(1, 1))
+              path.add(Cell(1, 1))
+              path.add(Cell(1, 2))
+              val visits = countVisits(path)
+              println("${visits.size} ${visits[Cell(1, 1)]} ${visits[Cell(1, 2)]}")
             hidden: true
       - task: |
-          Volunteers counting birds note each sighting as the bird and the numbered square of the nature reserve where it was seen. When two volunteers note the same bird in the same square, that's one sighting. In `Main.java`, write the method `withoutRepeats(ArrayList<Sighting> sightings)`, which returns a new list with each different sighting once, in the order it first came. Use a `HashSet<Sighting>` to remember which sightings you've already taken. The check runs:
+          Volunteers counting birds note each sighting as the bird and the numbered square of the nature reserve where it was seen. When two volunteers note the same bird in the same square, that's one sighting. In `Main.kt`, write the function `withoutRepeats(sightings: ArrayList<Sighting>)`, which returns a new list with each different sighting once, in the order it first came. Use a `HashSet<Sighting>` to remember which sightings you've already taken. The check runs:
 
           ```java fragment
-          ArrayList<Sighting> notes = new ArrayList<>();
-          notes.add(new Sighting("heron", 4));
-          notes.add(new Sighting("crane", 4));
-          notes.add(new Sighting("heron", 4));
-          notes.add(new Sighting("heron", 7));
-          notes.add(new Sighting("crane", 4));
-          ArrayList<Sighting> unique = withoutRepeats(notes);
-          System.out.println(unique);
-          System.out.println(notes.size() + " notes, " + unique.size() + " sightings");
+          val notes = ArrayList<Sighting>()
+          notes.add(Sighting("heron", 4))
+          notes.add(Sighting("crane", 4))
+          notes.add(Sighting("heron", 4))
+          notes.add(Sighting("heron", 7))
+          notes.add(Sighting("crane", 4))
+          val unique = withoutRepeats(notes)
+          println(unique)
+          println("${notes.size} notes, ${unique.size} sightings")
           ```
 
           and expects:
 
           ```
-          [Sighting[bird=heron, square=4], Sighting[bird=crane, square=4], Sighting[bird=heron, square=7]]
+          [Sighting(bird=heron, square=4), Sighting(bird=crane, square=4), Sighting(bird=heron, square=7)]
           5 notes, 3 sightings
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.HashSet;
+          Main.kt: |
+            import java.util.ArrayList
+            import java.util.HashSet
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Sighting> notes = new ArrayList<>();
-                    notes.add(new Sighting("heron", 4));
-                    notes.add(new Sighting("crane", 4));
-                    notes.add(new Sighting("heron", 4));
-                    notes.add(new Sighting("heron", 7));
-                    notes.add(new Sighting("crane", 4));
-                    ArrayList<Sighting> unique = withoutRepeats(notes);
-                    System.out.println(unique);
-                    System.out.println(notes.size() + " notes, " + unique.size() + " sightings");
-                }
+            fun main() {
+                val notes = ArrayList<Sighting>()
+                notes.add(Sighting("heron", 4))
+                notes.add(Sighting("crane", 4))
+                notes.add(Sighting("heron", 4))
+                notes.add(Sighting("heron", 7))
+                notes.add(Sighting("crane", 4))
+                val unique = withoutRepeats(notes)
+                println(unique)
+                println("${notes.size} notes, ${unique.size} sightings")
+            }
 
-                public static ArrayList<Sighting> withoutRepeats(ArrayList<Sighting> sightings) {
-                    return sightings;
-                }
+            fun withoutRepeats(sightings: ArrayList<Sighting>): ArrayList<Sighting> {
+                return sightings
             }
-          Sighting.java: |
-            public record Sighting(String bird, int square) {
-            }
+          Sighting.kt: |
+            data class Sighting(val bird: String, val square: Int)
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.HashSet;
+          Main.kt: |
+            import java.util.ArrayList
+            import java.util.HashSet
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Sighting> notes = new ArrayList<>();
-                    notes.add(new Sighting("heron", 4));
-                    notes.add(new Sighting("crane", 4));
-                    notes.add(new Sighting("heron", 4));
-                    notes.add(new Sighting("heron", 7));
-                    notes.add(new Sighting("crane", 4));
-                    ArrayList<Sighting> unique = withoutRepeats(notes);
-                    System.out.println(unique);
-                    System.out.println(notes.size() + " notes, " + unique.size() + " sightings");
-                }
+            fun main() {
+                val notes = ArrayList<Sighting>()
+                notes.add(Sighting("heron", 4))
+                notes.add(Sighting("crane", 4))
+                notes.add(Sighting("heron", 4))
+                notes.add(Sighting("heron", 7))
+                notes.add(Sighting("crane", 4))
+                val unique = withoutRepeats(notes)
+                println(unique)
+                println("${notes.size} notes, ${unique.size} sightings")
+            }
 
-                public static ArrayList<Sighting> withoutRepeats(ArrayList<Sighting> sightings) {
-                    HashSet<Sighting> seen = new HashSet<>();
-                    ArrayList<Sighting> unique = new ArrayList<>();
-                    for (Sighting sighting : sightings) {
-                        if (seen.add(sighting)) {
-                            unique.add(sighting);
-                        }
+            fun withoutRepeats(sightings: ArrayList<Sighting>): ArrayList<Sighting> {
+                val seen = HashSet<Sighting>()
+                val unique = ArrayList<Sighting>()
+                for (sighting in sightings) {
+                    if (seen.add(sighting)) {
+                        unique.add(sighting)
                     }
-                    return unique;
                 }
+                return unique
             }
-          Sighting.java: |
-            public record Sighting(String bird, int square) {
-            }
+          Sighting.kt: |
+            data class Sighting(val bird: String, val square: Int)
         hints:
           - "Make an empty `HashSet<Sighting>` and an empty `ArrayList<Sighting>`. Go through the sightings in order; one that isn't in the set yet goes into both."
           - "`seen.add(sighting)` returns `true` only when the sighting wasn't in the set yet, so it can be the if's condition. The list keeps the order; the set only answers \"seen before?\"."
@@ -524,359 +472,320 @@ steps:
             message: "Remember the sightings you've taken in a `HashSet<Sighting>`."
         tests:
           - call: |
-              ArrayList<Sighting> notes = new ArrayList<>();
-              notes.add(new Sighting("heron", 4));
-              notes.add(new Sighting("crane", 4));
-              notes.add(new Sighting("heron", 4));
-              notes.add(new Sighting("heron", 7));
-              notes.add(new Sighting("crane", 4));
-              ArrayList<Sighting> unique = withoutRepeats(notes);
-              System.out.println(unique);
-              System.out.println(notes.size() + " notes, " + unique.size() + " sightings");
+              val notes = ArrayList<Sighting>()
+              notes.add(Sighting("heron", 4))
+              notes.add(Sighting("crane", 4))
+              notes.add(Sighting("heron", 4))
+              notes.add(Sighting("heron", 7))
+              notes.add(Sighting("crane", 4))
+              val unique = withoutRepeats(notes)
+              println(unique)
+              println("${notes.size} notes, ${unique.size} sightings")
           - call: |
-              ArrayList<Sighting> notes = new ArrayList<>();
-              notes.add(new Sighting("owl", 12));
-              notes.add(new Sighting("owl", 21));
-              notes.add(new Sighting("Owl", 12));
-              notes.add(new Sighting("owl", 12));
-              notes.add(new Sighting("owl", 21));
-              ArrayList<Sighting> unique = withoutRepeats(notes);
-              System.out.println(unique);
-              System.out.println(notes.size() + " notes, " + unique.size() + " sightings");
-              System.out.println(withoutRepeats(new ArrayList<>()));
+              val notes = ArrayList<Sighting>()
+              notes.add(Sighting("owl", 12))
+              notes.add(Sighting("owl", 21))
+              notes.add(Sighting("Owl", 12))
+              notes.add(Sighting("owl", 12))
+              notes.add(Sighting("owl", 21))
+              val unique = withoutRepeats(notes)
+              println(unique)
+              println("${notes.size} notes, ${unique.size} sightings")
+              println(withoutRepeats(ArrayList()))
             hidden: true
 
   - id: records-compact-constructors
     slug: compact-constructors
-    title: Checking values with a compact constructor
+    title: Checking values with init
     text: |
-      The constructor Java writes for a record stores whatever it's given. Often some values make no sense: a temperature colder than absolute zero, a percentage of 140, a name with spaces around it. A record can check and tidy its values in a constructor of its own.
+      The constructor Kotlin writes for a data class stores whatever it's given. Often some values make no sense: a temperature colder than absolute zero, a percentage of 140, a name with spaces around it. A data class can check and tidy its values in an `init` block.
 
-      ### A compact constructor
+      ### An init block
 
       ```java run crash
-      public class Main {
-          public static void main(String[] args) {
-              Reading oulu = new Reading("  Oulu ", -4.5);
-              System.out.println(oulu);
-              Reading wrong = new Reading("Kemi", -300.0);
-              System.out.println(wrong);
-          }
+      fun main() {
+          val oulu = Reading("  Oulu ", -4.5)
+          println(oulu)
+          val wrong = Reading("Kemi", -300.0)
+          println(wrong)
       }
-      // ==== Reading.java ====
-      public record Reading(String station, double celsius) {
-          public Reading {
+      // ==== Reading.kt ====
+      data class Reading(var station: String, var celsius: Double) {
+          init {
               if (celsius < -273.15) {
-                  throw new IllegalArgumentException("colder than absolute zero: " + celsius);
+                  throw IllegalArgumentException("colder than absolute zero: $celsius")
               }
-              station = station.trim();
+              station = station.trim()
           }
       }
       ```
 
       ```output
-      Reading[station=Oulu, celsius=-4.5]
+      Reading(station=Oulu, celsius=-4.5)
       ```
 
       ```crash
       Exception in thread "main" java.lang.IllegalArgumentException: colder than absolute zero: -300.0
-      	at Reading.<init>(Reading.java:4)
-      	at Main.main(Main.java:5)
+      	at Reading.<init>(Reading.kt:4)
+      	at MainKt.main(Main.kt:2)
       ```
 
-      `public Reading { ... }` is a **compact constructor**: the record's name with no parameter list at all. Its parameters are the components, `station` and `celsius`, and Java runs the code in the braces first and then stores the parameters in the instance variables by itself. So inside it you can:
+      `init { ... }` is an **init block**: Kotlin runs it as part of the constructor, right after the properties get their values. Inside it, the properties are already there, so you can:
 
       - check a value and throw an exception (module 42) when it's wrong, so that no Reading with an impossible temperature can ever exist;
-      - change a parameter before it's stored: `station = station.trim();` gives the parameter a tidied value, and that's the value the record keeps. That's why `"  Oulu "` comes out as `Oulu`.
+      - change a property before the object is handed out: `station = station.trim()` gives the property a tidied value, and that's the value the Reading keeps. That's why `"  Oulu "` comes out as `Oulu`. (The properties are declared `var` here, so the init block may reassign them.)
 
-      Note that it says `station = ...`, not `this.station = ...`. The parameter is what gets stored at the end; the instance variable itself is `final`, and only Java's own assignment after your code may set it:
-
-      ```java error
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(new Reading(" Oulu", -4.5));
-          }
-      }
-      // ==== Reading.java ====
-      public record Reading(String station, double celsius) {
-          public Reading {
-              this.station = station.trim();
-          }
-      }
-      ```
-
-      ```javac
-      Reading.java:3: error: cannot assign a value to final variable station
-              this.station = station.trim();
-                  ^
-      1 error
-      ```
+      Note that the check happens when the object is made, not when it's used: the constructor of `wrong` throws, so the second `println` never runs.
 
       ### The long form
 
-      The constructor that takes all the components is the record's **canonical constructor**. The compact form is a short way to write it. Here is the same one written in full, with the parameter list repeated and every `this.x = x` assignment written out:
+      The init block runs inside the class's constructor. The same check can be written in a constructor of your own, with `this`:
 
       ```java fragment
-      public Reading(String station, double celsius) {
-          if (celsius < -273.15) {
-              throw new IllegalArgumentException("colder than absolute zero: " + celsius);
+      data class Reading(var station: String, var celsius: Double) {
+          constructor(station: String, celsius: Double) : this(station.trim(), celsius) {
+              if (celsius < -273.15) {
+                  throw IllegalArgumentException("colder than absolute zero: $celsius")
+              }
           }
-          this.station = station.trim();
-          this.celsius = celsius;
       }
       ```
 
-      Both forms declare the same constructor, so a record can have only one of them. The compact form is what you'll usually see, since its whole point is to leave out what Java can write for you.
+      Here a secondary constructor trims the station first and then calls the primary one with `this(...)`. The init block is what you'll usually see, since its whole point is to leave out what Kotlin can write for you.
 
-      A tidied value matters for equality too: since the records keep `Oulu` either way, `new Reading("  Oulu ", -4.5)` equals `new Reading("Oulu", -4.5)`.
+      A tidied value matters for equality too: since the Readings keep `Oulu` either way, `Reading("  Oulu ", -4.5)` equals `Reading("Oulu", -4.5)`.
 
-      **Your turn:** an online chess club keeps each player's nickname and rating. Nicknames are typed in carelessly, with spaces around them and capital letters here and there, but `" Rook99 "` and `"rook99"` are the same player. In `Player.java`, give the record `Player` a compact constructor that trims the nickname and turns it into small letters (`toLowerCase()`). The check runs:
+      **Your turn:** an online chess club keeps each player's nickname and rating. Nicknames are typed in carelessly, with spaces around them and capital letters here and there, but `" Rook99 "` and `"rook99"` are the same player. In `Player.kt`, give the data class `Player` an init block that trims the nickname and turns it into small letters (`lowercase()`). The check runs:
 
       ```java fragment
-      Player typed = new Player("  Rook99 ", 1450);
-      Player stored = new Player("rook99", 1450);
-      System.out.println(typed);
-      System.out.println(typed.equals(stored));
-      System.out.println(new Player("QueenSide", 1720).nickname());
+      val typed = Player("  Rook99 ", 1450)
+      val stored = Player("rook99", 1450)
+      println(typed)
+      println(typed == stored)
+      println(Player("QueenSide", 1720).nickname)
       ```
 
       and expects:
 
       ```
-      Player[nickname=rook99, rating=1450]
+      Player(nickname=rook99, rating=1450)
       true
       queenside
       ```
     seed:
-      Player.java: |
-        public record Player(String nickname, int rating) {
-        }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Player typed = new Player("  Rook99 ", 1450);
-                Player stored = new Player("rook99", 1450);
-                System.out.println(typed);
-                System.out.println(typed.equals(stored));
-                System.out.println(new Player("QueenSide", 1720).nickname());
-            }
+      Player.kt: |
+        data class Player(var nickname: String, val rating: Int)
+      Main.kt: |
+        fun main() {
+            val typed = Player("  Rook99 ", 1450)
+            val stored = Player("rook99", 1450)
+            println(typed)
+            println(typed == stored)
+            println(Player("QueenSide", 1720).nickname)
         }
     solution:
-      Player.java: |
-        public record Player(String nickname, int rating) {
-            public Player {
-                nickname = nickname.trim().toLowerCase();
+      Player.kt: |
+        data class Player(var nickname: String, val rating: Int) {
+            init {
+                nickname = nickname.trim().lowercase()
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Player typed = new Player("  Rook99 ", 1450);
-                Player stored = new Player("rook99", 1450);
-                System.out.println(typed);
-                System.out.println(typed.equals(stored));
-                System.out.println(new Player("QueenSide", 1720).nickname());
-            }
+      Main.kt: |
+        fun main() {
+            val typed = Player("  Rook99 ", 1450)
+            val stored = Player("rook99", 1450)
+            println(typed)
+            println(typed == stored)
+            println(Player("QueenSide", 1720).nickname)
         }
     hints:
-      - "Inside the record's braces, write `public Player { }`, with no parentheses after the name. That's the compact constructor."
-      - "Give the parameter its tidied value: `nickname = nickname.trim().toLowerCase();`. Write `nickname`, not `this.nickname`; Java stores the parameter after your code runs."
+      - "Inside the data class's braces, write `init { }`, with no parentheses after the word. Kotlin runs it when the object is made."
+      - "Give the property its tidied value: `nickname = nickname.trim().lowercase()`. That's why the property is declared `var`: the init block may reassign it."
     require:
-      - pattern: public\s+Player\s*\{
-        message: "Write a compact constructor, `public Player { ... }`, inside the record."
+      - pattern: \binit\s*\{
+        message: "Write an init block, `init { ... }`, inside the data class."
     tests:
       - call: |
-          Player typed = new Player("  Rook99 ", 1450);
-          Player stored = new Player("rook99", 1450);
-          System.out.println(typed);
-          System.out.println(typed.equals(stored));
-          System.out.println(new Player("QueenSide", 1720).nickname());
+          val typed = Player("  Rook99 ", 1450)
+          val stored = Player("rook99", 1450)
+          println(typed)
+          println(typed == stored)
+          println(Player("QueenSide", 1720).nickname)
       - call: |
-          Player a = new Player("KNIGHT_RIDER", 1300);
-          Player b = new Player("\tknight_rider  ", 1300);
-          Player c = new Player("knight_rider", 1310);
-          System.out.println(a + " " + b);
-          System.out.println(a.equals(b) + " " + a.equals(c));
-          System.out.println(new Player(" Pawn Storm ", 980));
+          val a = Player("KNIGHT_RIDER", 1300)
+          val b = Player("\tknight_rider  ", 1300)
+          val c = Player("knight_rider", 1310)
+          println("$a $b")
+          println("${a == b} ${a == c}")
+          println(Player(" Pawn Storm ", 980))
         hidden: true
     more:
       - task: |
-          A download manager shows how far each file has come as a percentage. A buggy server sometimes reports values below 0 or above 100. In `Download.java`, give the record `Download(String file, int percent)` a compact constructor that keeps the percentage between 0 and 100: a value below 0 becomes 0, a value above 100 becomes 100, and anything else stays as it is. The check runs:
+          A download manager shows how far each file has come as a percentage. A buggy server sometimes reports values below 0 or above 100. In `Download.kt`, give the data class `Download(var file: String, var percent: Int)` an init block that keeps the percentage between 0 and 100: a value below 0 becomes 0, a value above 100 becomes 100, and anything else stays as it is. The check runs:
 
           ```java fragment
-          System.out.println(new Download("song.mp3", 64));
-          System.out.println(new Download("map.pdf", -3));
-          System.out.println(new Download("film.mkv", 140));
+          println(Download("song.mp3", 64))
+          println(Download("map.pdf", -3))
+          println(Download("film.mkv", 140))
           ```
 
           and expects:
 
           ```
-          Download[file=song.mp3, percent=64]
-          Download[file=map.pdf, percent=0]
-          Download[file=film.mkv, percent=100]
+          Download(file=song.mp3, percent=64)
+          Download(file=map.pdf, percent=0)
+          Download(file=film.mkv, percent=100)
           ```
         seed:
-          Download.java: |
-            public record Download(String file, int percent) {
-            }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    System.out.println(new Download("song.mp3", 64));
-                    System.out.println(new Download("map.pdf", -3));
-                    System.out.println(new Download("film.mkv", 140));
-                }
+          Download.kt: |
+            data class Download(var file: String, var percent: Int)
+          Main.kt: |
+            fun main() {
+                println(Download("song.mp3", 64))
+                println(Download("map.pdf", -3))
+                println(Download("film.mkv", 140))
             }
         solution:
-          Download.java: |
-            public record Download(String file, int percent) {
-                public Download {
+          Download.kt: |
+            data class Download(var file: String, var percent: Int) {
+                init {
                     if (percent < 0) {
-                        percent = 0;
+                        percent = 0
                     }
                     if (percent > 100) {
-                        percent = 100;
+                        percent = 100
                     }
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    System.out.println(new Download("song.mp3", 64));
-                    System.out.println(new Download("map.pdf", -3));
-                    System.out.println(new Download("film.mkv", 140));
-                }
+          Main.kt: |
+            fun main() {
+                println(Download("song.mp3", 64))
+                println(Download("map.pdf", -3))
+                println(Download("film.mkv", 140))
             }
         hints:
-          - "Write `public Download { ... }` inside the record. In it, `percent` is the parameter, and whatever value it has at the end is what the record keeps."
-          - "Two ifs: `if (percent < 0) { percent = 0; }` and the same for above 100. `Math.max` and `Math.min` would do it in one line too: `percent = Math.max(0, Math.min(100, percent));`."
+          - "Write `init { ... }` inside the data class. In it, `percent` is the property, and whatever value it has at the end is what the Download keeps."
+          - "Two ifs: `if (percent < 0) { percent = 0 }` and the same for above 100. `max(0, min(100, percent))` would do it in one line too."
         require:
-          - pattern: public\s+Download\s*\{
-            message: "Write a compact constructor, `public Download { ... }`, inside the record."
+          - pattern: \binit\s*\{
+            message: "Write an init block, `init { ... }`, inside the data class."
         tests:
           - call: |
-              System.out.println(new Download("song.mp3", 64));
-              System.out.println(new Download("map.pdf", -3));
-              System.out.println(new Download("film.mkv", 140));
+              println(Download("song.mp3", 64))
+              println(Download("map.pdf", -3))
+              println(Download("film.mkv", 140))
           - call: |
-              Download low = new Download("notes.txt", -250);
-              Download full = new Download("notes.txt", 100);
-              System.out.println(low.percent() + " " + full.percent() + " " + new Download("logo.png", 0).percent());
-              System.out.println(new Download("game.zip", 101).equals(full) + " " + new Download("game.zip", 101).equals(new Download("game.zip", 100)));
-              System.out.println(new Download("photo.jpg", 99));
+              val low = Download("notes.txt", -250)
+              val full = Download("notes.txt", 100)
+              println("${low.percent} ${full.percent} ${Download("logo.png", 0).percent}")
+              println("${Download("game.zip", 101) == full} ${Download("game.zip", 101) == Download("game.zip", 100)}")
+              println(Download("photo.jpg", 99))
             hidden: true
       - task: |
-          A print dialog takes a range of pages, from the first to the last. People sometimes type the range backwards, 9 to 4, which should print the same pages as 4 to 9. In `PageRange.java`, give the record `PageRange(int first, int last)` a compact constructor that swaps the two numbers when `first` is greater than `last`, so a PageRange is always in order. The check runs:
+          A print dialog takes a range of pages, from the first to the last. People sometimes type the range backwards, 9 to 4, which should print the same pages as 4 to 9. In `PageRange.kt`, give the data class `PageRange(var first: Int, var last: Int)` an init block that swaps the two numbers when `first` is greater than `last`, so a PageRange is always in order. The check runs:
 
           ```java fragment
-          PageRange typed = new PageRange(9, 4);
-          System.out.println(typed);
-          System.out.println(typed.equals(new PageRange(4, 9)));
-          System.out.println(new PageRange(2, 2));
+          val typed = PageRange(9, 4)
+          println(typed)
+          println(typed == PageRange(4, 9))
+          println(PageRange(2, 2))
           ```
 
           and expects:
 
           ```
-          PageRange[first=4, last=9]
+          PageRange(first=4, last=9)
           true
-          PageRange[first=2, last=2]
+          PageRange(first=2, last=2)
           ```
         seed:
-          PageRange.java: |
-            public record PageRange(int first, int last) {
-            }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    PageRange typed = new PageRange(9, 4);
-                    System.out.println(typed);
-                    System.out.println(typed.equals(new PageRange(4, 9)));
-                    System.out.println(new PageRange(2, 2));
-                }
+          PageRange.kt: |
+            data class PageRange(var first: Int, var last: Int)
+          Main.kt: |
+            fun main() {
+                val typed = PageRange(9, 4)
+                println(typed)
+                println(typed == PageRange(4, 9))
+                println(PageRange(2, 2))
             }
         solution:
-          PageRange.java: |
-            public record PageRange(int first, int last) {
-                public PageRange {
+          PageRange.kt: |
+            data class PageRange(var first: Int, var last: Int) {
+                init {
                     if (first > last) {
-                        int smaller = last;
-                        last = first;
-                        first = smaller;
+                        val smaller = last
+                        last = first
+                        first = smaller
                     }
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    PageRange typed = new PageRange(9, 4);
-                    System.out.println(typed);
-                    System.out.println(typed.equals(new PageRange(4, 9)));
-                    System.out.println(new PageRange(2, 2));
-                }
+          Main.kt: |
+            fun main() {
+                val typed = PageRange(9, 4)
+                println(typed)
+                println(typed == PageRange(4, 9))
+                println(PageRange(2, 2))
             }
         hints:
           - "Swapping two variables needs a third one to hold a value for a moment: keep `last` in a helper variable, set `last = first`, then `first` gets the helper's value."
           - "Do it only `if (first > last)`. A range that's already in order, or one page long, stays as it is."
         require:
-          - pattern: public\s+PageRange\s*\{
-            message: "Write a compact constructor, `public PageRange { ... }`, inside the record."
+          - pattern: \binit\s*\{
+            message: "Write an init block, `init { ... }`, inside the data class."
         tests:
           - call: |
-              PageRange typed = new PageRange(9, 4);
-              System.out.println(typed);
-              System.out.println(typed.equals(new PageRange(4, 9)));
-              System.out.println(new PageRange(2, 2));
+              val typed = PageRange(9, 4)
+              println(typed)
+              println(typed == PageRange(4, 9))
+              println(PageRange(2, 2))
           - call: |
-              PageRange backwards = new PageRange(300, 12);
-              System.out.println(backwards.first() + " to " + backwards.last());
-              System.out.println(new PageRange(1, 50));
-              System.out.println(new PageRange(51, 50).equals(new PageRange(50, 51)) + " " + new PageRange(3, 8).equals(new PageRange(8, 4)));
+              val backwards = PageRange(300, 12)
+              println("${backwards.first} to ${backwards.last}")
+              println(PageRange(1, 50))
+              println("${PageRange(51, 50) == PageRange(50, 51)} ${PageRange(3, 8) == PageRange(8, 4)}")
             hidden: true
 
   - id: records-methods
     slug: methods-and-factories
     title: Methods and factories
     text: |
-      A record's body can hold methods, like a class's. They can read the components, and they're how a record does more than hold its values.
+      A data class's body can hold methods, like any class's. They can read the properties, and they're how a data class does more than hold its values.
 
-      ### Methods that use the components
+      ### Methods that use the properties
 
-      A shop keeps prices in whole cents, so that adding them up never meets the rounding errors of `double`. A record for an amount of money:
+      A shop keeps prices in whole cents, so that adding them up never meets the rounding errors of `Double`. A data class for an amount of money:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Money coffee = new Money(350);
-              Money bun = Money.euros(2, 5);
-              Money order = coffee.plus(bun.times(2));
-              System.out.println(coffee + " + 2 x " + bun + " = " + order);
-              System.out.println(order.cents());
-          }
+      fun main() {
+          val coffee = Money(350)
+          val bun = Money.euros(2, 5)
+          val order = coffee.plus(bun.times(2))
+          println("$coffee + 2 x $bun = $order")
+          println(order.cents)
       }
-      // ==== Money.java ====
-      public record Money(int cents) {
-          public static Money euros(int euros, int cents) {
-              return new Money(euros * 100 + cents);
-          }
-
-          public Money plus(Money other) {
-              return new Money(this.cents + other.cents);
-          }
-
-          public Money times(int count) {
-              return new Money(this.cents * count);
-          }
-
-          @Override
-          public String toString() {
-              int rest = this.cents % 100;
-              String zero = "";
+      // ==== Money.kt ====
+      data class Money(val cents: Int) {
+          override fun toString(): String {
+              val rest = this.cents % 100
+              var zero = ""
               if (rest < 10) {
-                  zero = "0";
+                  zero = "0"
               }
-              return this.cents / 100 + "." + zero + rest + " EUR";
+              return "${this.cents / 100}.$zero${rest} EUR"
+          }
+
+          companion object {
+              fun euros(euros: Int, cents: Int): Money {
+                  return Money(euros * 100 + cents)
+              }
+          }
+
+          fun plus(other: Money): Money {
+              return Money(this.cents + other.cents)
+          }
+
+          fun times(count: Int): Money {
+              return Money(this.cents * count)
           }
       }
       ```
@@ -886,80 +795,72 @@ steps:
       760
       ```
 
-      - Inside the record, `this.cents` is the instance variable. `other.cents` works too, since `other` is a Money and the code is inside Money; `other.cents()` would be the same value.
-      - `plus` and `times` don't change anything. They return a **new** Money with the result, as String's `toUpperCase` returns a new String. `coffee` is still 3.50 after `plus`.
-      - A record may override `toString` (or `equals` and `hashCode`, though you rarely need to). Here the amount is shown as euros and cents, with a 0 before a cents value under 10.
-      - `euros` is a **static factory**: a static method that makes a record in another way than the constructor, `Money.euros(2, 5)` for 2 euros and 5 cents. Static methods, and static variables too, are allowed in a record.
+      - Inside the class, `this.cents` is the property. `other.cents` works too, since `other` is a Money and the code is inside Money.
+      - `plus` and `times` don't change anything. They return a **new** Money with the result, as String's `uppercase` returns a new String. `coffee` is still 3.50 after `plus`.
+      - A data class may override `toString` (or `equals` and `hashCode`, though you rarely need to). Here the amount is shown as euros and cents, with a 0 before a cents value under 10.
+      - `euros` is a **factory**: a function in the class's `companion object` that makes a Money in another way than the constructor, `Money.euros(2, 5)` for 2 euros and 5 cents. Functions in the companion object are called on the class's name, like Java's static methods. The companion object may hold properties too.
 
-      ### A record never changes
+      ### A data class never changes
 
-      A method can't assign a component, since its instance variable is `final`:
+      A method can't reassign a `val` property:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              Money price = new Money(350);
-              price.add(new Money(205));
-              System.out.println(price);
-          }
+      fun main() {
+          val price = Money(350)
+          price.add(Money(205))
+          println(price)
       }
-      // ==== Money.java ====
-      public record Money(int cents) {
-          public void add(Money other) {
-              this.cents = this.cents + other.cents;
+      // ==== Money.kt ====
+      data class Money(val cents: Int) {
+          fun add(other: Money) {
+              this.cents = this.cents + other.cents
           }
       }
       ```
 
       ```javac
-      Money.java:3: error: cannot assign a value to final variable cents
-              this.cents = this.cents + other.cents;
-                  ^
+      Money.kt:3:12: error: val cannot be reassigned
+              this.cents = this.cents + other.cents
+                   ^
       1 error
       ```
 
-      Nor can a record have instance variables of its own besides its components. Everything a record holds is in its header:
+      A data class can have other properties of its own, but they don't take part in `equals`, `hashCode` or `toString`: only the ones in the primary constructor after the word `data` do. That's why a data class works best when everything it holds is in its header:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(new Money(350));
-          }
+      fun main() {
+          println(Money(350))
       }
-      // ==== Money.java ====
-      public record Money(int cents) {
-          private int timesUsed;
+      // ==== Money.kt ====
+      data class Money(val cents: Int) {
+          var timesUsed: Int = 0
       }
       ```
 
-      ```javac
-      Money.java:2: error: field declaration must be static
-          private int timesUsed;
-                      ^
-        (consider replacing field with record component)
-      1 error
+      ```output
+      Money(cents=350)
       ```
 
-      ### "Changing" one value: with-methods
+      It compiles, but `timesUsed` is invisible to `toString`, `equals` and `copy`. Two Moneys with different `timesUsed` are still equal. If a value belongs in the object's identity, it belongs in the header.
 
-      To change one component, make a new record with that one value different and the others copied. Such methods are customarily named `with` and the component:
+      ### Changing one value: copy
+
+      To change one property, make a new object with that one value different and the others copied. A data class has `copy` for that, written by Kotlin:
 
       ```java fragment
-      public Money withCents(int newCents) {
-          return new Money(newCents);
-      }
+      val cheaper = Money(350).copy(cents = 250)
       ```
 
-      For a record with one component, that's just the constructor. With several components it saves the caller from copying all the others, as the second task below shows.
+      `copy` takes any property by name and returns a new object with that property replaced and the rest as they were. It also names the parts for destructuring (the next step). For a data class with one property, `copy` is barely shorter than the constructor. With several properties it saves the caller from copying all the others, as the second task below shows.
 
-      **Your turn:** a hiking app marks waypoints on a map, each at a point `x`, `y` (in kilometers). In `Waypoint.java`, add to the record `Waypoint(double x, double y)` the method `distanceTo(Waypoint other)`, which returns the straight-line distance between this waypoint and the other one: the square root (`Math.sqrt`) of the x difference squared plus the y difference squared. The check runs:
+      **Your turn:** a hiking app marks waypoints on a map, each at a point `x`, `y` (in kilometers). In `Waypoint.kt`, add to the data class `Waypoint(val x: Double, val y: Double)` the method `distanceTo(other: Waypoint)`, which returns the straight-line distance between this waypoint and the other one: the square root (`sqrt`) of the x difference squared plus the y difference squared. The check runs:
 
       ```java fragment
-      Waypoint camp = new Waypoint(1.0, 2.0);
-      Waypoint lake = new Waypoint(4.0, 6.0);
-      System.out.println(camp.distanceTo(lake));
-      System.out.println(lake.distanceTo(camp));
-      System.out.println(camp.distanceTo(camp));
+      val camp = Waypoint(1.0, 2.0)
+      val lake = Waypoint(4.0, 6.0)
+      println(camp.distanceTo(lake))
+      println(lake.distanceTo(camp))
+      println(camp.distanceTo(camp))
       ```
 
       and expects:
@@ -970,152 +871,142 @@ steps:
       0.0
       ```
     seed:
-      Waypoint.java: |
-        public record Waypoint(double x, double y) {
-        }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Waypoint camp = new Waypoint(1.0, 2.0);
-                Waypoint lake = new Waypoint(4.0, 6.0);
-                System.out.println(camp.distanceTo(lake));
-                System.out.println(lake.distanceTo(camp));
-                System.out.println(camp.distanceTo(camp));
-            }
+      Waypoint.kt: |
+        data class Waypoint(val x: Double, val y: Double)
+      Main.kt: |
+        fun main() {
+            val camp = Waypoint(1.0, 2.0)
+            val lake = Waypoint(4.0, 6.0)
+            println(camp.distanceTo(lake))
+            println(lake.distanceTo(camp))
+            println(camp.distanceTo(camp))
         }
     solution:
-      Waypoint.java: |
-        public record Waypoint(double x, double y) {
-            public double distanceTo(Waypoint other) {
-                double dx = this.x - other.x;
-                double dy = this.y - other.y;
-                return Math.sqrt(dx * dx + dy * dy);
+      Waypoint.kt: |
+        data class Waypoint(val x: Double, val y: Double) {
+            fun distanceTo(other: Waypoint): Double {
+                val dx = this.x - other.x
+                val dy = this.y - other.y
+                return sqrt(dx * dx + dy * dy)
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Waypoint camp = new Waypoint(1.0, 2.0);
-                Waypoint lake = new Waypoint(4.0, 6.0);
-                System.out.println(camp.distanceTo(lake));
-                System.out.println(lake.distanceTo(camp));
-                System.out.println(camp.distanceTo(camp));
-            }
+      Main.kt: |
+        fun main() {
+            val camp = Waypoint(1.0, 2.0)
+            val lake = Waypoint(4.0, 6.0)
+            println(camp.distanceTo(lake))
+            println(lake.distanceTo(camp))
+            println(camp.distanceTo(camp))
         }
     hints:
-      - "The header is `public double distanceTo(Waypoint other)`, inside the record's braces. `this.x` and `other.x` are the two x values."
-      - "Keep the differences in variables: `double dx = this.x - other.x;` and the same for y. Then `return Math.sqrt(dx * dx + dy * dy);`. Squaring makes a negative difference positive, so the order doesn't matter."
+      - "The header is `fun distanceTo(other: Waypoint): Double`, inside the data class's braces. `this.x` and `other.x` are the two x values."
+      - "Keep the differences in variables: `val dx = this.x - other.x` and the same for y. Then `return sqrt(dx * dx + dy * dy)` (with `import kotlin.math.sqrt`). Squaring makes a negative difference positive, so the order doesn't matter."
     tests:
       - call: |
-          Waypoint camp = new Waypoint(1.0, 2.0);
-          Waypoint lake = new Waypoint(4.0, 6.0);
-          System.out.println(camp.distanceTo(lake));
-          System.out.println(lake.distanceTo(camp));
-          System.out.println(camp.distanceTo(camp));
+          val camp = Waypoint(1.0, 2.0)
+          val lake = Waypoint(4.0, 6.0)
+          println(camp.distanceTo(lake))
+          println(lake.distanceTo(camp))
+          println(camp.distanceTo(camp))
       - call: |
-          Waypoint start = new Waypoint(0.0, 0.0);
-          System.out.println(start.distanceTo(new Waypoint(1.0, 1.0)));
-          System.out.println(new Waypoint(-3.0, 10.0).distanceTo(new Waypoint(2.0, -2.0)));
-          System.out.println(new Waypoint(7.5, 1.0).distanceTo(new Waypoint(7.5, 3.5)));
+          val start = Waypoint(0.0, 0.0)
+          println(start.distanceTo(Waypoint(1.0, 1.0)))
+          println(Waypoint(-3.0, 10.0).distanceTo(Waypoint(2.0, -2.0)))
+          println(Waypoint(7.5, 1.0).distanceTo(Waypoint(7.5, 3.5)))
         hidden: true
     more:
       - task: |
-          A game shows each player as an avatar with a name, a color and a level. Saved avatars never change: a change in the settings makes a new one. In `Avatar.java`, add to the record `Avatar(String name, String color, int level)` two methods:
+          A game shows each player as an avatar with a name, a color and a level. Saved avatars never change: a change in the settings makes a new one. In `Avatar.kt`, add to the data class `Avatar(val name: String, val color: String, val level: Int)` two methods:
 
-          - `withColor(String newColor)`, which returns a new Avatar with the same name and level and the new color;
-          - `withLevel(int newLevel)`, which returns a new Avatar with the same name and color and the new level.
+          - `withColor(newColor: String)`, which returns a new Avatar with the same name and level and the new color;
+          - `withLevel(newLevel: Int)`, which returns a new Avatar with the same name and color and the new level.
 
-          The check runs:
+          `copy` makes each one a line. The check runs:
 
           ```java fragment
-          Avatar saved = new Avatar("Noor", "teal", 3);
-          Avatar repainted = saved.withColor("amber");
-          Avatar promoted = repainted.withLevel(4);
-          System.out.println(saved);
-          System.out.println(repainted);
-          System.out.println(promoted);
+          val saved = Avatar("Noor", "teal", 3)
+          val repainted = saved.withColor("amber")
+          val promoted = repainted.withLevel(4)
+          println(saved)
+          println(repainted)
+          println(promoted)
           ```
 
           and expects:
 
           ```
-          Avatar[name=Noor, color=teal, level=3]
-          Avatar[name=Noor, color=amber, level=3]
-          Avatar[name=Noor, color=amber, level=4]
+          Avatar(name=Noor, color=teal, level=3)
+          Avatar(name=Noor, color=amber, level=3)
+          Avatar(name=Noor, color=amber, level=4)
           ```
         seed:
-          Avatar.java: |
-            public record Avatar(String name, String color, int level) {
-            }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Avatar saved = new Avatar("Noor", "teal", 3);
-                    Avatar repainted = saved.withColor("amber");
-                    Avatar promoted = repainted.withLevel(4);
-                    System.out.println(saved);
-                    System.out.println(repainted);
-                    System.out.println(promoted);
-                }
+          Avatar.kt: |
+            data class Avatar(val name: String, val color: String, val level: Int)
+          Main.kt: |
+            fun main() {
+                val saved = Avatar("Noor", "teal", 3)
+                val repainted = saved.withColor("amber")
+                val promoted = repainted.withLevel(4)
+                println(saved)
+                println(repainted)
+                println(promoted)
             }
         solution:
-          Avatar.java: |
-            public record Avatar(String name, String color, int level) {
-                public Avatar withColor(String newColor) {
-                    return new Avatar(this.name, newColor, this.level);
+          Avatar.kt: |
+            data class Avatar(val name: String, val color: String, val level: Int) {
+                fun withColor(newColor: String): Avatar {
+                    return this.copy(color = newColor)
                 }
 
-                public Avatar withLevel(int newLevel) {
-                    return new Avatar(this.name, this.color, newLevel);
+                fun withLevel(newLevel: Int): Avatar {
+                    return this.copy(level = newLevel)
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Avatar saved = new Avatar("Noor", "teal", 3);
-                    Avatar repainted = saved.withColor("amber");
-                    Avatar promoted = repainted.withLevel(4);
-                    System.out.println(saved);
-                    System.out.println(repainted);
-                    System.out.println(promoted);
-                }
+          Main.kt: |
+            fun main() {
+                val saved = Avatar("Noor", "teal", 3)
+                val repainted = saved.withColor("amber")
+                val promoted = repainted.withLevel(4)
+                println(saved)
+                println(repainted)
+                println(promoted)
             }
         hints:
-          - "Both methods return an Avatar: `public Avatar withColor(String newColor)`. Each returns `new Avatar(...)` with three values, in the order of the header."
-          - "In `withColor`, copy the name and the level from this avatar, and put `newColor` in the middle: `new Avatar(this.name, newColor, this.level)`. The original avatar stays as it was: nothing in a record can change."
+          - "Both methods return an Avatar: `fun withColor(newColor: String): Avatar`. `copy` does the work: it takes any property by name and keeps the rest."
+          - "`this.copy(color = newColor)` returns an Avatar with the new color and the same name and level. The original avatar stays as it was: nothing in a data class with `val` properties can change."
         tests:
           - call: |
-              Avatar saved = new Avatar("Noor", "teal", 3);
-              Avatar repainted = saved.withColor("amber");
-              Avatar promoted = repainted.withLevel(4);
-              System.out.println(saved);
-              System.out.println(repainted);
-              System.out.println(promoted);
+              val saved = Avatar("Noor", "teal", 3)
+              val repainted = saved.withColor("amber")
+              val promoted = repainted.withLevel(4)
+              println(saved)
+              println(repainted)
+              println(promoted)
           - call: |
-              Avatar first = new Avatar("Elias", "plum", 7);
-              Avatar second = first.withLevel(1).withColor("gray");
-              System.out.println(first + " " + second);
-              System.out.println(first.withLevel(7).equals(first) + " " + first.withColor("plum").withLevel(8).equals(first));
-              System.out.println(second.withColor("plum").withLevel(7).equals(first));
+              val first = Avatar("Elias", "plum", 7)
+              val second = first.withLevel(1).withColor("gray")
+              println("$first $second")
+              println("${first.withLevel(7) == first} ${first.withColor("plum").withLevel(8) == first}")
+              println(second.withColor("plum").withLevel(7) == first)
             hidden: true
       - task: |
-          A timetable stores times of day as minutes after midnight, but shows them as hours and minutes. In `TimeOfDay.java`, add to the record `TimeOfDay(int hour, int minute)`:
+          A timetable stores times of day as minutes after midnight, but shows them as hours and minutes. In `TimeOfDay.kt`, add to the data class `TimeOfDay(val hour: Int, val minute: Int)`:
 
-          - a static factory `fromMinutes(int minutes)`, which makes the TimeOfDay that many minutes after midnight. It wraps around the day: 1440 minutes (24 hours) is midnight again, and -15 is 23:45;
-          - a static factory `midnight()`, which returns 00:00;
+          - a factory `fromMinutes(minutes: Int)` in the companion object, which makes the TimeOfDay that many minutes after midnight. It wraps around the day: 1440 minutes (24 hours) is midnight again, and -15 is 23:45;
+          - a factory `midnight()` in the companion object, which returns 00:00;
           - `toMinutes()`, which returns how many minutes after midnight this time is;
-          - `plusMinutes(int minutes)`, which returns the time that many minutes later (or earlier, for a negative number), wrapping around the day too;
+          - `plusMinutes(minutes: Int)`, which returns the time that many minutes later (or earlier, for a negative number), wrapping around the day too;
           - `toString()`, which shows the time with two digits each, like `08:05`.
 
           The check runs:
 
           ```java fragment
-          TimeOfDay departure = TimeOfDay.fromMinutes(485);
-          TimeOfDay delayed = departure.plusMinutes(70);
-          System.out.println(departure + " becomes " + delayed);
-          System.out.println(delayed.toMinutes() + " " + delayed.hour());
-          System.out.println(new TimeOfDay(23, 50).plusMinutes(25));
-          System.out.println(TimeOfDay.midnight().plusMinutes(-15));
+          val departure = TimeOfDay.fromMinutes(485)
+          val delayed = departure.plusMinutes(70)
+          println("$departure becomes $delayed")
+          println("${delayed.toMinutes()} ${delayed.hour}")
+          println(TimeOfDay(23, 50).plusMinutes(25))
+          println(TimeOfDay.midnight().plusMinutes(-15))
           ```
 
           and expects:
@@ -1127,307 +1018,250 @@ steps:
           23:45
           ```
         seed:
-          TimeOfDay.java: |
-            public record TimeOfDay(int hour, int minute) {
-            }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    TimeOfDay departure = TimeOfDay.fromMinutes(485);
-                    TimeOfDay delayed = departure.plusMinutes(70);
-                    System.out.println(departure + " becomes " + delayed);
-                    System.out.println(delayed.toMinutes() + " " + delayed.hour());
-                    System.out.println(new TimeOfDay(23, 50).plusMinutes(25));
-                    System.out.println(TimeOfDay.midnight().plusMinutes(-15));
-                }
+          TimeOfDay.kt: |
+            data class TimeOfDay(val hour: Int, val minute: Int)
+          Main.kt: |
+            fun main() {
+                val departure = TimeOfDay.fromMinutes(485)
+                val delayed = departure.plusMinutes(70)
+                println("$departure becomes $delayed")
+                println("${delayed.toMinutes()} ${delayed.hour}")
+                println(TimeOfDay(23, 50).plusMinutes(25))
+                println(TimeOfDay.midnight().plusMinutes(-15))
             }
         solution:
-          TimeOfDay.java: |
-            public record TimeOfDay(int hour, int minute) {
-                public static TimeOfDay fromMinutes(int minutes) {
-                    int inDay = minutes % 1440;
-                    if (inDay < 0) {
-                        inDay = inDay + 1440;
+          TimeOfDay.kt: |
+            data class TimeOfDay(val hour: Int, val minute: Int) {
+                companion object {
+                    fun fromMinutes(minutes: Int): TimeOfDay {
+                        var inDay = minutes % 1440
+                        if (inDay < 0) {
+                            inDay = inDay + 1440
+                        }
+                        return TimeOfDay(inDay / 60, inDay % 60)
                     }
-                    return new TimeOfDay(inDay / 60, inDay % 60);
+
+                    fun midnight(): TimeOfDay {
+                        return TimeOfDay(0, 0)
+                    }
                 }
 
-                public static TimeOfDay midnight() {
-                    return new TimeOfDay(0, 0);
+                fun toMinutes(): Int {
+                    return this.hour * 60 + this.minute
                 }
 
-                public int toMinutes() {
-                    return this.hour * 60 + this.minute;
+                fun plusMinutes(minutes: Int): TimeOfDay {
+                    return fromMinutes(this.toMinutes() + minutes)
                 }
 
-                public TimeOfDay plusMinutes(int minutes) {
-                    return fromMinutes(this.toMinutes() + minutes);
-                }
-
-                @Override
-                public String toString() {
-                    String text = "";
+                override fun toString(): String {
+                    var text = ""
                     if (this.hour < 10) {
-                        text = "0";
+                        text = "0"
                     }
-                    text = text + this.hour + ":";
+                    text = text + this.hour + ":"
                     if (this.minute < 10) {
-                        text = text + "0";
+                        text = text + "0"
                     }
-                    return text + this.minute;
+                    return text + this.minute
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    TimeOfDay departure = TimeOfDay.fromMinutes(485);
-                    TimeOfDay delayed = departure.plusMinutes(70);
-                    System.out.println(departure + " becomes " + delayed);
-                    System.out.println(delayed.toMinutes() + " " + delayed.hour());
-                    System.out.println(new TimeOfDay(23, 50).plusMinutes(25));
-                    System.out.println(TimeOfDay.midnight().plusMinutes(-15));
-                }
+          Main.kt: |
+            fun main() {
+                val departure = TimeOfDay.fromMinutes(485)
+                val delayed = departure.plusMinutes(70)
+                println("$departure becomes $delayed")
+                println("${delayed.toMinutes()} ${delayed.hour}")
+                println(TimeOfDay(23, 50).plusMinutes(25))
+                println(TimeOfDay.midnight().plusMinutes(-15))
             }
         hints:
-          - "In `fromMinutes`, `minutes % 1440` wraps a time past midnight back into the day. For a negative number `%` gives a negative remainder (-15 % 1440 is -15), so add 1440 when it's below 0. Then the hour is `inDay / 60` and the minute `inDay % 60`."
-          - "`toMinutes()` is `this.hour * 60 + this.minute`, and `plusMinutes` can reuse both: `return fromMinutes(this.toMinutes() + minutes);`. In `toString`, put a `\"0\"` in front of an hour or a minute under 10."
+          - "In `fromMinutes`, `minutes % 1440` wraps a time past midnight back into the day. For a negative number `%` gives a negative remainder (-15 % 1440 is -15), so add 1440 when it's below 0. Then the hour is `inDay / 60` and the minute `inDay % 60`. Put `fromMinutes` and `midnight` inside `companion object { }`."
+          - "`toMinutes()` is `this.hour * 60 + this.minute`, and `plusMinutes` can reuse both: `return fromMinutes(this.toMinutes() + minutes)`. In `toString`, put a `\"0\"` in front of an hour or a minute under 10."
         require:
-          - pattern: static\s+TimeOfDay\s+fromMinutes
-            message: "`fromMinutes` should be a static method of the record: `public static TimeOfDay fromMinutes(int minutes)`."
+          - pattern: fun\s+fromMinutes\s*\(
+            message: "`fromMinutes` should be a function of the data class (put it in the companion object)."
         tests:
           - call: |
-              TimeOfDay departure = TimeOfDay.fromMinutes(485);
-              TimeOfDay delayed = departure.plusMinutes(70);
-              System.out.println(departure + " becomes " + delayed);
-              System.out.println(delayed.toMinutes() + " " + delayed.hour());
-              System.out.println(new TimeOfDay(23, 50).plusMinutes(25));
-              System.out.println(TimeOfDay.midnight().plusMinutes(-15));
+              val departure = TimeOfDay.fromMinutes(485)
+              val delayed = departure.plusMinutes(70)
+              println("$departure becomes $delayed")
+              println("${delayed.toMinutes()} ${delayed.hour}")
+              println(TimeOfDay(23, 50).plusMinutes(25))
+              println(TimeOfDay.midnight().plusMinutes(-15))
           - call: |
-              System.out.println(TimeOfDay.midnight() + " " + TimeOfDay.fromMinutes(1440) + " " + TimeOfDay.fromMinutes(-1));
-              TimeOfDay late = new TimeOfDay(22, 30);
-              System.out.println(late.plusMinutes(600) + " " + late.plusMinutes(-1350) + " " + late);
-              System.out.println(TimeOfDay.fromMinutes(725).equals(new TimeOfDay(12, 5)) + " " + new TimeOfDay(13, 0).toMinutes());
-              System.out.println(TimeOfDay.fromMinutes(3000).minute() + " " + TimeOfDay.fromMinutes(3000).hour());
+              println("${TimeOfDay.midnight()} ${TimeOfDay.fromMinutes(1440)} ${TimeOfDay.fromMinutes(-1)}")
+              val late = TimeOfDay(22, 30)
+              println("${late.plusMinutes(600)} ${late.plusMinutes(-1350)} $late")
+              println("${TimeOfDay.fromMinutes(725) == TimeOfDay(12, 5)} ${TimeOfDay(13, 0).toMinutes()}")
+              println("${TimeOfDay.fromMinutes(3000).minute} ${TimeOfDay.fromMinutes(3000).hour}")
             hidden: true
 
   - id: records-class-or-record
     slug: class-or-record
-    title: Class or record?
+    title: Class or data class?
     text: |
-      Records are a handy tool, but not for every class. This step shows what a record can't do, and how to choose.
+      Data classes are a handy tool, but not for every class. This step shows what a data class can't do, and how to choose.
 
-      ### What a record can't do
+      ### What a data class can't do
 
-      - **Change.** Its values are fixed when it's made. Anything whose values change over time, such as a counter, a bank account's balance or a shopping cart that items are added to, needs a class.
-      - **Hide a value or keep one of its own.** Every component has a public accessor, and a record has no instance variables besides its components.
-      - **Inherit.** A record is `final`, so no class can extend it, and a record can't extend a class either. Every record already extends Java's class `Record`:
+      - **Change.** Its `val` properties are fixed when it's made. Anything whose values change over time, such as a counter, a bank account's balance or a shopping cart that items are added to, needs a normal class.
+      - **Hide a value or keep one of its own.** Every property in the header is public, and properties outside the header don't take part in `equals`, `hashCode`, `toString` or `copy` (the last step showed that).
+      - **Inherit.** A data class can't extend another class (in Kotlin every class has exactly one superclass, and a data class's is already fixed). A data class can **implement interfaces**, though, as a normal class does (module 35), and that includes Comparable.
 
-      ```java error
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(new Tram("7A", 22));
-          }
-      }
-      // ==== Vehicle.java ====
-      public class Vehicle {
-      }
-      // ==== Tram.java ====
-      public record Tram(String line, int stops) extends Vehicle {
-      }
-      ```
+      One more thing to know: a data class is only as fixed as its properties. A property that's an `ArrayList` can't be swapped for another list, but the list itself can still get new elements, through the property. Data classes work best with properties that don't change either: numbers, Strings and other data classes.
 
-      ```javac
-      Tram.java:1: error: '{' expected
-      public record Tram(String line, int stops) extends Vehicle {
-                                                ^
-      1 error
-      ```
+      ### Data classes and sorting
 
-      javac doesn't even read on to the word `extends`: after a record's header it expects its body. A record can **implement interfaces**, though, as a class does (module 35), and that includes Comparable.
-
-      One more thing to know: a record is only as fixed as its components. A component that's an `ArrayList` can't be swapped for another list, but the list itself can still get new elements, through the accessor. Records work best with components that don't change either: numbers, Strings and other records.
-
-      ### Records and sorting
-
-      Accessors are methods, so they work as method references (module 37) in `Comparator.comparing` (module 38), and a record can implement `Comparable` for its natural order:
+      Properties work as lambda selectors (module 37) in `sortedBy` (module 38), and a data class can implement `Comparable` for its natural order:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.Comparator;
+      import java.util.ArrayList
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Departure> board = new ArrayList<>();
-              board.add(new Departure("R 14", 1015, 3));
-              board.add(new Departure("IC 27", 940, 8));
-              board.add(new Departure("S 102", 1015, 1));
-
-              Collections.sort(board);
-              System.out.println(board.get(0).train() + " leaves first");
-
-              board.sort(Comparator.comparing(Departure::platform));
-              for (Departure departure : board) {
-                  System.out.println(departure);
-              }
+      data class Departure(val train: String, val time: Int, val platform: Int) : Comparable<Departure> {
+          override fun compareTo(other: Departure): Int {
+              return this.time - other.time
           }
       }
-      // ==== Departure.java ====
-      public record Departure(String train, int time, int platform) implements Comparable<Departure> {
-          @Override
-          public int compareTo(Departure other) {
-              return this.time - other.time;
+
+      fun main() {
+          val board = ArrayList<Departure>()
+          board.add(Departure("R 14", 1015, 3))
+          board.add(Departure("IC 27", 940, 8))
+          board.add(Departure("S 102", 1015, 1))
+
+          board.sort()
+          println("${board[0].train} leaves first")
+
+          val sorted = board.sortedBy { it.platform }
+          for (departure in sorted) {
+              println(departure)
           }
       }
       ```
 
       ```output
       IC 27 leaves first
-      Departure[train=S 102, time=1015, platform=1]
-      Departure[train=R 14, time=1015, platform=3]
-      Departure[train=IC 27, time=940, platform=8]
+      Departure(train=S 102, time=1015, platform=1)
+      Departure(train=R 14, time=1015, platform=3)
+      Departure(train=IC 27, time=940, platform=8)
       ```
 
       ### Choosing
 
-      A record fits when the object **is** its values: two of them with the same values are interchangeable, as two 5 euro notes are. A point, an amount of money, a date range, a reading, a timetable entry. A class fits when the object has a life of its own: its values change, it keeps things hidden, or two objects with the same values are still different things, as two bank accounts that both hold 0 euros are.
+      A data class fits when the object **is** its values: two of them with the same values are interchangeable, as two 5 euro notes are. A point, an amount of money, a date range, a reading, a timetable entry. A normal class fits when the object has a life of its own: its values change, it keeps things hidden, or two objects with the same values are still different things, as two bank accounts that both hold 0 euros are.
 
-      Many programs use both: a class keeps changing state, and records are the values it holds and hands out.
+      Many programs use both: a normal class keeps changing state, and data classes are the values it holds and hands out.
 
-      **Your turn:** a quilting club's app has the class `Quilt` below, written the long way, with getters and its own `equals`, `hashCode` and `toString`. A finished quilt never changes, so it can be a record. Turn `Quilt` into a record with the components `name` and `squares`, with no `equals` or `hashCode` of your own, and change `Main` to use the accessors. The program must print exactly what it prints now:
+      **Your turn:** a quilting club's app has the class `Quilt` below, written the long way, with getters and its own `equals`, `hashCode` and `toString`. A finished quilt never changes, so it can be a data class. Turn `Quilt` into a data class with the properties `name` and `squares`, with no `equals` or `hashCode` of your own, and change `Main` to use the properties. The program must print exactly what it prints now, except that `toString` writes parentheses instead of brackets:
 
       ```
       true
-      Quilt[name=Starburst, squares=12]
+      Quilt(name=Starburst, squares=12)
       21 squares in all
       LOG CABIN
       ```
     seed:
-      Quilt.java: |
-        import java.util.Objects;
+      Quilt.kt: |
+        import java.util.Objects
 
-        public class Quilt {
-            private final String name;
-            private final int squares;
-
-            public Quilt(String name, int squares) {
-                this.name = name;
-                this.squares = squares;
-            }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public int getSquares() {
-                return this.squares;
-            }
-
-            @Override
-            public boolean equals(Object compared) {
-                if (this == compared) {
-                    return true;
+        class Quilt(private val name: String, private val squares: Int) {
+            override fun equals(compared: Any?): Boolean {
+                if (this === compared) {
+                    return true
                 }
-                if (!(compared instanceof Quilt)) {
-                    return false;
+                if (compared !is Quilt) {
+                    return false
                 }
-                Quilt other = (Quilt) compared;
-                return this.name.equals(other.name) && this.squares == other.squares;
+                return this.name == compared.name && this.squares == compared.squares
             }
 
-            @Override
-            public int hashCode() {
-                return Objects.hash(this.name, this.squares);
+            override fun hashCode(): Int {
+                return Objects.hash(this.name, this.squares)
             }
 
-            @Override
-            public String toString() {
-                return "Quilt[name=" + this.name + ", squares=" + this.squares + "]";
+            override fun toString(): String {
+                return "Quilt[name=${this.name}, squares=${this.squares}]"
             }
         }
-      Main.java: |
-        import java.util.ArrayList;
+      Main.kt: |
+        import java.util.ArrayList
 
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Quilt> quilts = new ArrayList<>();
-                quilts.add(new Quilt("Starburst", 12));
-                quilts.add(new Quilt("Log Cabin", 9));
-                System.out.println(quilts.contains(new Quilt("Log Cabin", 9)));
-                System.out.println(quilts.get(0));
-                int total = 0;
-                for (Quilt quilt : quilts) {
-                    total = total + quilt.getSquares();
-                }
-                System.out.println(total + " squares in all");
-                System.out.println(quilts.get(1).getName().toUpperCase());
+        fun main() {
+            val quilts = ArrayList<Quilt>()
+            quilts.add(Quilt("Starburst", 12))
+            quilts.add(Quilt("Log Cabin", 9))
+            println(quilts.contains(Quilt("Log Cabin", 9)))
+            println(quilts[0])
+            var total = 0
+            for (quilt in quilts) {
+                total = total + quilt.getSquares()
             }
+            println("$total squares in all")
+            println(quilts[1].getName().uppercase())
         }
     solution:
-      Quilt.java: |
-        public record Quilt(String name, int squares) {
-        }
-      Main.java: |
-        import java.util.ArrayList;
+      Quilt.kt: |
+        data class Quilt(val name: String, val squares: Int)
+      Main.kt: |
+        import java.util.ArrayList
 
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Quilt> quilts = new ArrayList<>();
-                quilts.add(new Quilt("Starburst", 12));
-                quilts.add(new Quilt("Log Cabin", 9));
-                System.out.println(quilts.contains(new Quilt("Log Cabin", 9)));
-                System.out.println(quilts.get(0));
-                int total = 0;
-                for (Quilt quilt : quilts) {
-                    total = total + quilt.squares();
-                }
-                System.out.println(total + " squares in all");
-                System.out.println(quilts.get(1).name().toUpperCase());
+        fun main() {
+            val quilts = ArrayList<Quilt>()
+            quilts.add(Quilt("Starburst", 12))
+            quilts.add(Quilt("Log Cabin", 9))
+            println(quilts.contains(Quilt("Log Cabin", 9)))
+            println(quilts[0])
+            var total = 0
+            for (quilt in quilts) {
+                total = total + quilt.squares
             }
+            println("$total squares in all")
+            println(quilts[1].name.uppercase())
         }
     hints:
-      - "A record puts its components in parentheses after its name, `record Quilt(...)`. The fields, the constructor, the getters, `equals`, `hashCode` and `toString` all go away, and so does the `import` of Objects."
-      - "The whole class becomes `public record Quilt(String name, int squares) { }`. The record's `toString` already prints `Quilt[name=Starburst, squares=12]`, and its `equals` makes `contains` work. In Main, `getSquares()` becomes `squares()` and `getName()` becomes `name()`."
+      - "A data class puts its properties in parentheses after its name, `data class Quilt(...)`. The hand-written `equals`, `hashCode` and `toString` all go away, and so does the `import` of Objects. Keep `toString` out: the data class writes one in parentheses style, `Quilt[name]` becomes `Quilt(name)`."
+      - "The whole class becomes `data class Quilt(val name: String, val squares: Int)`. The data class's `equals` makes `contains` work. In Main, `getSquares()` becomes `squares` and `getName()` becomes `name`."
     require:
-      - pattern: \brecord\s+Quilt\s*\(
-        message: "Declare Quilt as a record: `public record Quilt(String name, int squares)`."
+      - pattern: \bdata\s+class\s+Quilt\s*\(
+        message: "Declare Quilt as a data class: `data class Quilt(val name: String, val squares: Int)`."
     forbid:
-      - pattern: \bboolean\s+equals\s*\(
-        message: "Leave out the hand-written `equals`: the record has one already."
-      - pattern: \bint\s+hashCode\s*\(
-        message: "Leave out the hand-written `hashCode`: the record has one already."
+      - pattern: \bfun\s+equals\s*\(
+        message: "Leave out the hand-written `equals`: the data class has one already."
+      - pattern: \bfun\s+hashCode\s*\(
+        message: "Leave out the hand-written `hashCode`: the data class has one already."
     tests:
       - expect: |
           true
-          Quilt[name=Starburst, squares=12]
+          Quilt(name=Starburst, squares=12)
           21 squares in all
           LOG CABIN
       - call: |
-          Quilt sample = new Quilt("Pinwheel", 7);
-          System.out.println(sample.name() + " " + sample.squares() + " " + sample);
-          System.out.println(sample.equals(new Quilt("Pinwheel", 7)) + " " + sample.equals(new Quilt("Pinwheel", 8)));
+          val sample = Quilt("Pinwheel", 7)
+          println("${sample.name} ${sample.squares} $sample")
+          println("${sample == Quilt("Pinwheel", 7)} ${sample == Quilt("Pinwheel", 8)}")
         hidden: true
     more:
       - task: |
-          A cable car's gondola takes riders up a mountain, each with a name and a weight in kilos. A rider's details never change; who is in the gondola changes all day. Write both, choosing a record for one and a class for the other:
+          A cable car's gondola takes riders up a mountain, each with a name and a weight in kilos. A rider's details never change; who is in the gondola changes all day. Write both, choosing a data class for one and a normal class for the other:
 
-          - `Rider`, with the components `name` (a String) and `kilos` (an int);
-          - `Gondola`, with a constructor `Gondola(int maxKilos)` (the most it can carry), and the methods:
-            - `board(Rider rider)`, which lets the rider in and returns `true`, unless the same rider is already in the gondola or the load would go over `maxKilos`; then nobody gets in and it returns `false`;
+          - `Rider`, with the properties `name` (a String) and `kilos` (an Int);
+          - `Gondola`, with a constructor `Gondola(maxKilos: Int)` (the most it can carry), and the methods:
+            - `board(rider: Rider)`, which lets the rider in and returns `true`, unless the same rider is already in the gondola or the load would go over `maxKilos`; then nobody gets in and it returns `false`;
             - `totalKilos()`, the weight of everyone in the gondola;
-            - `leave(String name)`, which lets out the rider with that name and returns `true`, or returns `false` when there's no such rider in the gondola.
+            - `leave(name: String)`, which lets out the rider with that name and returns `true`, or returns `false` when there's no such rider in the gondola.
 
           The check runs:
 
           ```java fragment
-          Gondola gondola = new Gondola(300);
-          System.out.println(gondola.board(new Rider("Anni", 70)));
-          System.out.println(gondola.board(new Rider("Anni", 70)));
-          System.out.println(gondola.board(new Rider("Bruno", 95)));
-          System.out.println(gondola.board(new Rider("Carl", 140)));
-          System.out.println(gondola.totalKilos() + " kilos");
-          System.out.println(gondola.leave("Anni") + " " + gondola.leave("Zoe"));
-          System.out.println(gondola.totalKilos() + " kilos");
+          val gondola = Gondola(300)
+          println(gondola.board(Rider("Anni", 70)))
+          println(gondola.board(Rider("Anni", 70)))
+          println(gondola.board(Rider("Bruno", 95)))
+          println(gondola.board(Rider("Carl", 140)))
+          println("${gondola.totalKilos()} kilos")
+          println("${gondola.leave("Anni")} ${gondola.leave("Zoe")}")
+          println("${gondola.totalKilos()} kilos")
           ```
 
           and expects:
@@ -1442,124 +1276,113 @@ steps:
           95 kilos
           ```
         seed:
-          Rider.java: |
-            public class Rider {
+          Rider.kt: |
+            class Rider {
 
             }
-          Gondola.java: |
-            import java.util.ArrayList;
+          Gondola.kt: |
+            import java.util.ArrayList
 
-            public class Gondola {
+            class Gondola {
 
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Gondola gondola = new Gondola(300);
-                    System.out.println(gondola.board(new Rider("Anni", 70)));
-                    System.out.println(gondola.board(new Rider("Anni", 70)));
-                    System.out.println(gondola.board(new Rider("Bruno", 95)));
-                    System.out.println(gondola.board(new Rider("Carl", 140)));
-                    System.out.println(gondola.totalKilos() + " kilos");
-                    System.out.println(gondola.leave("Anni") + " " + gondola.leave("Zoe"));
-                    System.out.println(gondola.totalKilos() + " kilos");
-                }
+          Main.kt: |
+            fun main() {
+                val gondola = Gondola(300)
+                println(gondola.board(Rider("Anni", 70)))
+                println(gondola.board(Rider("Anni", 70)))
+                println(gondola.board(Rider("Bruno", 95)))
+                println(gondola.board(Rider("Carl", 140)))
+                println("${gondola.totalKilos()} kilos")
+                println("${gondola.leave("Anni")} ${gondola.leave("Zoe")}")
+                println("${gondola.totalKilos()} kilos")
             }
         solution:
-          Rider.java: |
-            public record Rider(String name, int kilos) {
-            }
-          Gondola.java: |
-            import java.util.ArrayList;
+          Rider.kt: |
+            data class Rider(val name: String, val kilos: Int)
+          Gondola.kt: |
+            import java.util.ArrayList
 
-            public class Gondola {
-                private int maxKilos;
-                private ArrayList<Rider> riders;
+            class Gondola(private val maxKilos: Int) {
+                private val riders = ArrayList<Rider>()
 
-                public Gondola(int maxKilos) {
-                    this.maxKilos = maxKilos;
-                    this.riders = new ArrayList<>();
-                }
-
-                public boolean board(Rider rider) {
+                fun board(rider: Rider): Boolean {
                     if (this.riders.contains(rider)) {
-                        return false;
+                        return false
                     }
-                    if (this.totalKilos() + rider.kilos() > this.maxKilos) {
-                        return false;
+                    if (this.totalKilos() + rider.kilos > this.maxKilos) {
+                        return false
                     }
-                    this.riders.add(rider);
-                    return true;
+                    this.riders.add(rider)
+                    return true
                 }
 
-                public int totalKilos() {
-                    int total = 0;
-                    for (Rider rider : this.riders) {
-                        total = total + rider.kilos();
+                fun totalKilos(): Int {
+                    var total = 0
+                    for (rider in this.riders) {
+                        total = total + rider.kilos
                     }
-                    return total;
+                    return total
                 }
 
-                public boolean leave(String name) {
-                    for (Rider rider : this.riders) {
-                        if (rider.name().equals(name)) {
-                            this.riders.remove(rider);
-                            return true;
+                fun leave(name: String): Boolean {
+                    for (rider in this.riders) {
+                        if (rider.name == name) {
+                            this.riders.remove(rider)
+                            return true
                         }
                     }
-                    return false;
+                    return false
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Gondola gondola = new Gondola(300);
-                    System.out.println(gondola.board(new Rider("Anni", 70)));
-                    System.out.println(gondola.board(new Rider("Anni", 70)));
-                    System.out.println(gondola.board(new Rider("Bruno", 95)));
-                    System.out.println(gondola.board(new Rider("Carl", 140)));
-                    System.out.println(gondola.totalKilos() + " kilos");
-                    System.out.println(gondola.leave("Anni") + " " + gondola.leave("Zoe"));
-                    System.out.println(gondola.totalKilos() + " kilos");
-                }
+          Main.kt: |
+            fun main() {
+                val gondola = Gondola(300)
+                println(gondola.board(Rider("Anni", 70)))
+                println(gondola.board(Rider("Anni", 70)))
+                println(gondola.board(Rider("Bruno", 95)))
+                println(gondola.board(Rider("Carl", 140)))
+                println("${gondola.totalKilos()} kilos")
+                println("${gondola.leave("Anni")} ${gondola.leave("Zoe")}")
+                println("${gondola.totalKilos()} kilos")
             }
         hints:
-          - Look back at the task's second sentence. Which of the two changes during the day, and which is just a few values that never change? Values that never change fit a record.
-          - "Rider is a record, `public record Rider(String name, int kilos) { }`, and Gondola is a class with an `ArrayList<Rider>` and the most it can carry. In `board`, `contains` finds an equal rider because records have `equals`. In `leave`, look for the rider whose `name()` equals the name, remove them and return `true` right away (returning ends the loop before the list's change can disturb it)."
+          - Look back at the task's second sentence. Which of the two changes during the day, and which is just a few values that never change? Values that never change fit a data class.
+          - "Rider is a data class, `data class Rider(val name: String, val kilos: Int)`, and Gondola is a normal class with an `ArrayList<Rider>` and the most it can carry. In `board`, `contains` finds an equal rider because data classes have `equals`. In `leave`, look for the rider whose `name` equals the name, remove them and return `true` right away (returning ends the loop before the list's change can disturb it)."
         require:
-          - pattern: \brecord\s+Rider\s*\(
-            message: "A rider's details never change, so make Rider a record: `public record Rider(String name, int kilos)`."
+          - pattern: \bdata\s+class\s+Rider\s*\(
+            message: "A rider's details never change, so make Rider a data class: `data class Rider(val name: String, val kilos: Int)`."
         tests:
           - call: |
-              Gondola gondola = new Gondola(300);
-              System.out.println(gondola.board(new Rider("Anni", 70)));
-              System.out.println(gondola.board(new Rider("Anni", 70)));
-              System.out.println(gondola.board(new Rider("Bruno", 95)));
-              System.out.println(gondola.board(new Rider("Carl", 140)));
-              System.out.println(gondola.totalKilos() + " kilos");
-              System.out.println(gondola.leave("Anni") + " " + gondola.leave("Zoe"));
-              System.out.println(gondola.totalKilos() + " kilos");
+              val gondola = Gondola(300)
+              println(gondola.board(Rider("Anni", 70)))
+              println(gondola.board(Rider("Anni", 70)))
+              println(gondola.board(Rider("Bruno", 95)))
+              println(gondola.board(Rider("Carl", 140)))
+              println("${gondola.totalKilos()} kilos")
+              println("${gondola.leave("Anni")} ${gondola.leave("Zoe")}")
+              println("${gondola.totalKilos()} kilos")
           - call: |
-              Gondola small = new Gondola(100);
-              System.out.println(small.totalKilos() + " " + small.leave("Ida"));
-              System.out.println(small.board(new Rider("Ida", 100)) + " " + small.board(new Rider("Tom", 1)));
-              System.out.println(small.board(new Rider("Ida", 99)) + " " + small.totalKilos());
-              System.out.println(small.leave("Ida") + " " + small.leave("Ida") + " " + small.totalKilos());
-              System.out.println(small.board(new Rider("Tom", 1)) + " " + small.board(new Rider("Uma", 99)) + " " + small.totalKilos());
-              Rider rider = new Rider("Vic", 80);
-              System.out.println(rider.name() + " " + rider.kilos() + " " + rider);
+              val small = Gondola(100)
+              println("${small.totalKilos()} ${small.leave("Ida")}")
+              println("${small.board(Rider("Ida", 100))} ${small.board(Rider("Tom", 1))}")
+              println("${small.board(Rider("Ida", 99))} ${small.totalKilos()}")
+              println("${small.leave("Ida")} ${small.leave("Ida")} ${small.totalKilos()}")
+              println("${small.board(Rider("Tom", 1))} ${small.board(Rider("Uma", 99))} ${small.totalKilos()}")
+              val rider = Rider("Vic", 80)
+              println("${rider.name} ${rider.kilos} $rider")
             hidden: true
       - task: |
-          A dentist's office lists the day's appointments by the hour, and appointments in the same hour in alphabetical order of the patients' names. `Appointment` is a record with the components `patient` and `hour`. In `Main.java`, write the method `printSchedule(ArrayList<Appointment> appointments)`, which sorts the given list itself (with `appointments.sort(...)`) using `Comparator.comparing(Appointment::hour)` and `thenComparing` by the patient, and then prints each appointment as the hour, a colon and the patient's name. The check runs:
+          A dentist's office lists the day's appointments by the hour, and appointments in the same hour in alphabetical order of the patients' names. `Appointment` is a data class with the properties `patient` and `hour`. In `Main.kt`, write the function `printSchedule(appointments: ArrayList<Appointment>)`, which sorts the given list itself (with `appointments.sortWith(...)`) using `compareBy` by the hour and then the patient, and then prints each appointment as the hour, a colon and the patient's name. The check runs:
 
           ```java fragment
-          ArrayList<Appointment> day = new ArrayList<>();
-          day.add(new Appointment("Otto", 11));
-          day.add(new Appointment("Selma", 9));
-          day.add(new Appointment("Leo", 11));
-          day.add(new Appointment("Eeva", 10));
-          day.add(new Appointment("Aada", 11));
-          printSchedule(day);
+          val day = ArrayList<Appointment>()
+          day.add(Appointment("Otto", 11))
+          day.add(Appointment("Selma", 9))
+          day.add(Appointment("Leo", 11))
+          day.add(Appointment("Eeva", 10))
+          day.add(Appointment("Aada", 11))
+          printSchedule(day)
           ```
 
           and expects:
@@ -1572,78 +1395,68 @@ steps:
           11: Otto
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
+          Main.kt: |
+            import java.util.ArrayList
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Appointment> day = new ArrayList<>();
-                    day.add(new Appointment("Otto", 11));
-                    day.add(new Appointment("Selma", 9));
-                    day.add(new Appointment("Leo", 11));
-                    day.add(new Appointment("Eeva", 10));
-                    day.add(new Appointment("Aada", 11));
-                    printSchedule(day);
-                }
-
-                public static void printSchedule(ArrayList<Appointment> appointments) {
-
-                }
+            fun main() {
+                val day = ArrayList<Appointment>()
+                day.add(Appointment("Otto", 11))
+                day.add(Appointment("Selma", 9))
+                day.add(Appointment("Leo", 11))
+                day.add(Appointment("Eeva", 10))
+                day.add(Appointment("Aada", 11))
+                printSchedule(day)
             }
-          Appointment.java: |
-            public record Appointment(String patient, int hour) {
+
+            fun printSchedule(appointments: ArrayList<Appointment>) {
+
             }
+          Appointment.kt: |
+            data class Appointment(val patient: String, val hour: Int)
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
+          Main.kt: |
+            import java.util.ArrayList
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Appointment> day = new ArrayList<>();
-                    day.add(new Appointment("Otto", 11));
-                    day.add(new Appointment("Selma", 9));
-                    day.add(new Appointment("Leo", 11));
-                    day.add(new Appointment("Eeva", 10));
-                    day.add(new Appointment("Aada", 11));
-                    printSchedule(day);
-                }
+            fun main() {
+                val day = ArrayList<Appointment>()
+                day.add(Appointment("Otto", 11))
+                day.add(Appointment("Selma", 9))
+                day.add(Appointment("Leo", 11))
+                day.add(Appointment("Eeva", 10))
+                day.add(Appointment("Aada", 11))
+                printSchedule(day)
+            }
 
-                public static void printSchedule(ArrayList<Appointment> appointments) {
-                    appointments.sort(Comparator.comparing(Appointment::hour).thenComparing(Appointment::patient));
-                    for (Appointment appointment : appointments) {
-                        System.out.println(appointment.hour() + ": " + appointment.patient());
-                    }
+            fun printSchedule(appointments: ArrayList<Appointment>) {
+                appointments.sortWith(compareBy({ it.hour }, { it.patient }))
+                for (appointment in appointments) {
+                    println("${appointment.hour}: ${appointment.patient}")
                 }
             }
-          Appointment.java: |
-            public record Appointment(String patient, int hour) {
-            }
+          Appointment.kt: |
+            data class Appointment(val patient: String, val hour: Int)
         hints:
-          - "The accessors work as method references: `Comparator.comparing(Appointment::hour)` compares by the hour, and `.thenComparing(Appointment::patient)` decides between appointments in the same hour."
-          - "Sort with `appointments.sort(...)`, then print each appointment in a for-each loop: `appointment.hour() + \": \" + appointment.patient()`."
+          - "`compareBy({ it.hour }, { it.patient })` compares by the hour first and by the patient's name between appointments in the same hour."
+          - "Sort with `appointments.sortWith(...)`, then print each appointment in a for loop: `\"${appointment.hour}: ${appointment.patient}\"`."
         require:
-          - pattern: Appointment::hour
-            message: "Sort by the hour with `Comparator.comparing(Appointment::hour)`."
-          - pattern: thenComparing\s*\(
-            message: "Sort appointments in the same hour by the patient's name with `thenComparing`."
+          - pattern: compareBy\s*\(
+            message: "Sort by the hour and the patient with `compareBy({ it.hour }, { it.patient })`."
         tests:
           - call: |
-              ArrayList<Appointment> day = new ArrayList<>();
-              day.add(new Appointment("Otto", 11));
-              day.add(new Appointment("Selma", 9));
-              day.add(new Appointment("Leo", 11));
-              day.add(new Appointment("Eeva", 10));
-              day.add(new Appointment("Aada", 11));
-              printSchedule(day);
+              val day = ArrayList<Appointment>()
+              day.add(Appointment("Otto", 11))
+              day.add(Appointment("Selma", 9))
+              day.add(Appointment("Leo", 11))
+              day.add(Appointment("Eeva", 10))
+              day.add(Appointment("Aada", 11))
+              printSchedule(day)
           - call: |
-              ArrayList<Appointment> day = new ArrayList<>();
-              day.add(new Appointment("Veera", 14));
-              day.add(new Appointment("Ville", 8));
-              day.add(new Appointment("Saga", 14));
-              day.add(new Appointment("Sam", 8));
-              day.add(new Appointment("Mika", 14));
-              printSchedule(day);
-              System.out.println(day.get(0));
+              val day = ArrayList<Appointment>()
+              day.add(Appointment("Veera", 14))
+              day.add(Appointment("Ville", 8))
+              day.add(Appointment("Saga", 14))
+              day.add(Appointment("Sam", 8))
+              day.add(Appointment("Mika", 14))
+              printSchedule(day)
+              println(day[0])
             hidden: true
