@@ -1,27 +1,27 @@
 id: grouping
-summary: Lists as the values of a hash map. Adding to the right list and creating it the first time a key is seen, counting and grouping by a key, a class that keeps its data in groups, and why finding a key in a hash map stays fast however big the map grows. MOOC sections 8.4 and 8.5.
+summary: Lists as the values of a map. Adding to the right list and creating it the first time a key is seen, counting and grouping by a key, a class that keeps its data in groups, and why finding a key in a map stays fast however big the map grows. MOOC sections 8.4 and 8.5.
 steps:
   - id: grouping-list-values
     slug: list-as-value
     title: A list as a value
     text: |
-      In module 31, each key of a hash map had one value, and a `put` with a key that was already there replaced the old value. But often one key has many things: a school club has many members, an album has many songs, a table in a restaurant orders many dishes. For those, the value can be a list. This module groups data that way, and then ends part 8 with a look at why a hash map finds its keys so fast.
+      In module 31, each key of a map had one value, and putting a value with a key that was already there replaced the old value. But often one key has many things: a school club has many members, an album has many songs, a table in a restaurant orders many dishes. For those, the value can be a list. This module groups data that way, and then ends part 8 with a look at why a map finds its keys so fast.
 
       ### A map whose values are lists
 
       A school keeps track of its clubs and their members. The club's name is the key, and the value is the list of its members:
 
       ```java main
-      HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-      clubs.put("Debate", new ArrayList<>());
-      clubs.put("Robotics", new ArrayList<>());
+      val clubs = mutableMapOf<String, MutableList<String>>()
+      clubs["Debate"] = mutableListOf()
+      clubs["Robotics"] = mutableListOf()
 
-      clubs.get("Debate").add("Amira");
-      clubs.get("Debate").add("Jonas");
-      clubs.get("Robotics").add("Priya");
+      clubs.getValue("Debate").add("Amira")
+      clubs.getValue("Debate").add("Jonas")
+      clubs.getValue("Robotics").add("Priya")
 
-      System.out.println(clubs.get("Debate"));
-      System.out.println(clubs.get("Robotics").size());
+      println(clubs["Debate"])
+      println(clubs["Robotics"]!!.size)
       ```
 
       ```output
@@ -29,55 +29,45 @@ steps:
       1
       ```
 
-      - The type tells the whole story: `HashMap<String, ArrayList<String>>` maps a String (the club) to a list of Strings (its members). The diamond in `new HashMap<>()` fills in both types.
-      - `clubs.put("Debate", new ArrayList<>())` puts a new, empty list in the map under the key `"Debate"`.
-      - `clubs.get("Debate")` gives back that list itself, not a copy: a reference to the same list object that's in the map (module 22). So `clubs.get("Debate").add("Amira")` adds Amira to the list in the map, and there's no need to put the list back.
+      - The type tells the whole story: `MutableMap<String, MutableList<String>>` maps a String (the club) to a list of Strings (its members). `mutableMapOf()` creates an empty one, and Kotlin works out the types from what goes in.
+      - `clubs["Debate"] = mutableListOf()` puts a new, empty list in the map under the key `"Debate"`.
+      - `clubs.getValue("Debate")` gives back that list itself, not a copy: a reference to the same list object that's in the map (module 22). So `clubs.getValue("Debate").add("Amira")` adds Amira to the list in the map, and there's no need to put the list back. (`clubs["Debate"]` would give the list too, but as a nullable value; `getValue` throws for a missing key instead of returning `null`, which suits code that knows the key is there.)
 
       ### A club's first member
 
-      Before a club gets its first member, the map has no list for it. `get` returns `null` for a key that isn't in the map, and `null` has no methods:
+      Before a club gets its first member, the map has no list for it. `clubs["Drama"]` returns `null` for a key that isn't in the map, and `null` has no methods:
 
       ```java run crash
-      import java.util.ArrayList;
-      import java.util.HashMap;
-
-      public class Main {
-          public static void main(String[] args) {
-              HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-              clubs.get("Drama").add("Leo");
-          }
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          clubs["Drama"]!!.add("Leo")
       }
       ```
 
       ```crash
-      Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.util.ArrayList.add(Object)" because the return value of "java.util.HashMap.get(Object)" is null
-      	at Main.main(Main.java:7)
+      Exception in thread "main" java.lang.NullPointerException
+      	at Main.main(Main.kt:3)
       ```
 
-      So adding takes two parts: create the list the first time the key is seen, and then add to the list that's in the map. As a method:
+      The `!!` after the `get` tells Kotlin "this isn't null, trust me". For a key that isn't in the map it is null, and the program crashes. So adding takes two parts: create the list the first time the key is seen, and then add to the list that's in the map. As a function:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.HashMap;
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          join(clubs, "Debate", "Amira")
+          join(clubs, "Drama", "Leo")
+          join(clubs, "Debate", "Jonas")
+          join(clubs, "Drama", "Sofia")
+          join(clubs, "Debate", "Mei")
+          println(clubs["Debate"])
+          println(clubs["Drama"])
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-              join(clubs, "Debate", "Amira");
-              join(clubs, "Drama", "Leo");
-              join(clubs, "Debate", "Jonas");
-              join(clubs, "Drama", "Sofia");
-              join(clubs, "Debate", "Mei");
-              System.out.println(clubs.get("Debate"));
-              System.out.println(clubs.get("Drama"));
+      fun join(clubs: MutableMap<String, MutableList<String>>, club: String, name: String) {
+          if (club !in clubs) {
+              clubs[club] = mutableListOf()
           }
-
-          public static void join(HashMap<String, ArrayList<String>> clubs, String club, String name) {
-              if (!clubs.containsKey(club)) {
-                  clubs.put(club, new ArrayList<>());
-              }
-              clubs.get(club).add(name);
-          }
+          clubs.getValue(club).add(name)
       }
       ```
 
@@ -87,52 +77,47 @@ steps:
       ```
 
       - The `if` runs only for a club's first member, and puts a new, empty list in the map for that club. Each club gets a list of its own.
-      - After the `if`, the club always has a list, so `clubs.get(club).add(name)` is safe.
-      - Each list is an ordinary ArrayList, so the members stay in the order they joined.
+      - After the `if`, the club always has a list, so `clubs.getValue(club).add(name)` is safe.
+      - Each list is an ordinary MutableList, so the members stay in the order they joined.
       - `join` gets a reference to the caller's map, so the lists it adds and fills are in the caller's map too.
 
-      The same can be written with `getOrDefault(key, other)`, which returns the key's value, or `other` when the key isn't in the map:
+      The same can be written with `getOrElse(key) { other }`, which returns the key's value, or runs the code in `{ }` when the key isn't in the map:
 
       ```java fragment
-      ArrayList<String> members = clubs.getOrDefault(club, new ArrayList<>());
-      members.add(name);
-      clubs.put(club, members);
+      val members = clubs.getOrElse(club) { mutableListOf() }
+      members.add(name)
+      clubs[club] = members
       ```
 
-      Here the last line matters. For a new club, the new list is only in the variable `members` until `put` stores it in the map. Without the `put`, the club's first member would be lost. For a club that already has a list, `put` stores the same list again, which changes nothing. Both ways work. For adding, this module uses the one with `containsKey`.
+      Here the last line matters. For a new club, the new list is only in the variable `members` until it's stored in the map. Without that line, the club's first member would be lost. For a club that already has a list, storing the same list again changes nothing. Both ways work. For adding, this module uses the one with `in`.
 
       ### Getting a group back
 
-      A method that gives a club's members returns the club's list. For a club nobody has joined, it should return an **empty list**, not `null`:
+      A function that gives a club's members returns the club's list. For a club nobody has joined, it should return an **empty list**, not `null`:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.HashMap;
-
-      public class Main {
-          public static void main(String[] args) {
-              HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-              join(clubs, "Debate", "Amira");
-              join(clubs, "Debate", "Jonas");
-              for (String name : membersOf(clubs, "Debate")) {
-                  System.out.println("Debate: " + name);
-              }
-              for (String name : membersOf(clubs, "Astronomy")) {
-                  System.out.println("Astronomy: " + name);
-              }
-              System.out.println(membersOf(clubs, "Astronomy").size() + " in Astronomy");
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          join(clubs, "Debate", "Amira")
+          join(clubs, "Debate", "Jonas")
+          for (name in membersOf(clubs, "Debate")) {
+              println("Debate: $name")
           }
-
-          public static void join(HashMap<String, ArrayList<String>> clubs, String club, String name) {
-              if (!clubs.containsKey(club)) {
-                  clubs.put(club, new ArrayList<>());
-              }
-              clubs.get(club).add(name);
+          for (name in membersOf(clubs, "Astronomy")) {
+              println("Astronomy: $name")
           }
+          println("${membersOf(clubs, "Astronomy").size} in Astronomy")
+      }
 
-          public static ArrayList<String> membersOf(HashMap<String, ArrayList<String>> clubs, String club) {
-              return clubs.getOrDefault(club, new ArrayList<>());
+      fun join(clubs: MutableMap<String, MutableList<String>>, club: String, name: String) {
+          if (club !in clubs) {
+              clubs[club] = mutableListOf()
           }
+          clubs.getValue(club).add(name)
+      }
+
+      fun membersOf(clubs: Map<String, MutableList<String>>, club: String): List<String> {
+          return clubs.getOrElse(club) { mutableListOf() }
       }
       ```
 
@@ -142,18 +127,18 @@ steps:
       0 in Astronomy
       ```
 
-      - With an empty list, the code that asks needs no special case: the for-each loop over Astronomy runs zero times, and `size()` is 0. With `null`, both would crash with a NullPointerException, so every caller would have to check for `null` first.
+      - With an empty list, the code that asks needs no special case: the for loop over Astronomy runs zero times, and `size` is 0. With `null`, both would crash, so every caller would have to check for `null` first.
       - The empty list for Astronomy is a new list that isn't in the map. That's fine for reading. To add a member, use `join`.
 
       **Your turn:** a community garden keeps a list of the plants in each bed. Fill in the blanks of `plant(beds, bed, plant)`, which adds a plant to the bed's list, and creates the list for the bed's first plant. The check runs:
 
       ```java fragment
-      HashMap<String, ArrayList<String>> beds = new HashMap<>();
-      plant(beds, "North", "kale");
-      plant(beds, "South", "beans");
-      plant(beds, "North", "leeks");
-      System.out.println(beds.get("North"));
-      System.out.println(beds.get("South"));
+      val beds = mutableMapOf<String, MutableList<String>>()
+      plant(beds, "North", "kale")
+      plant(beds, "South", "beans")
+      plant(beds, "North", "leeks")
+      println(beds["North"])
+      println(beds["South"])
       ```
 
       and expects:
@@ -163,93 +148,89 @@ steps:
       [beans]
       ```
     fill: |
-      import java.util.ArrayList;
-      import java.util.HashMap;
+      fun main() {
+          val beds = mutableMapOf<String, MutableList<String>>()
+          plant(beds, "North", "kale")
+          plant(beds, "South", "beans")
+          plant(beds, "North", "leeks")
+          println(beds["North"])
+          println(beds["South"])
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              HashMap<String, ArrayList<String>> beds = new HashMap<>();
-              plant(beds, "North", "kale");
-              plant(beds, "South", "beans");
-              plant(beds, "North", "leeks");
-              System.out.println(beds.get("North"));
-              System.out.println(beds.get("South"));
+      fun plant(beds: MutableMap<String, MutableList<String>>, bed: String, plant: String) {
+          if (bed !in [[beds]]) {
+              beds[bed] = [[mutableListOf()]]
           }
-
-          public static void plant(HashMap<String, ArrayList<String>> beds, String bed, String plant) {
-              if (!beds.[[containsKey]](bed)) {
-                  beds.put(bed, [[new ArrayList<>()‖new ArrayList<String>()]]);
-              }
-              beds.[[get]](bed).add(plant);
-          }
+          beds.[[getValue]](bed).add(plant)
       }
     hints:
-      - "It works like `join` above. The `if` asks whether the map already has the bed as a key, and the `!` makes it run only when it doesn't."
-      - "The bed's first plant needs a new, empty list: `new ArrayList<>()`. After the `if`, `beds.get(bed)` is the bed's list in the map, and `add` puts the plant on it."
+      - "It works like `join` above. The `if` asks whether the map already has the bed as a key, and `!in` makes it run only when it doesn't."
+      - "The bed's first plant needs a new, empty list: `mutableListOf()`. After the `if`, `beds.getValue(bed)` is the bed's list in the map, and `add` puts the plant on it."
     tests:
       - call: |
-          HashMap<String, ArrayList<String>> beds = new HashMap<>();
-          plant(beds, "North", "kale");
-          plant(beds, "South", "beans");
-          plant(beds, "North", "leeks");
-          System.out.println(beds.get("North"));
-          System.out.println(beds.get("South"));
+          fun main() {
+              val beds = mutableMapOf<String, MutableList<String>>()
+              plant(beds, "North", "kale")
+              plant(beds, "South", "beans")
+              plant(beds, "North", "leeks")
+              println(beds["North"])
+              println(beds["South"])
+          }
       - call: |
-          HashMap<String, ArrayList<String>> beds = new HashMap<>();
-          plant(beds, "East", "chard");
-          plant(beds, "East", "chard");
-          plant(beds, "West", "garlic");
-          plant(beds, "Herb", "mint");
-          plant(beds, "East", "peas");
-          System.out.println(beds.get("East"));
-          System.out.println(beds.get("West") + " " + beds.get("Herb") + " " + beds.size());
+          fun main() {
+              val beds = mutableMapOf<String, MutableList<String>>()
+              plant(beds, "East", "chard")
+              plant(beds, "East", "chard")
+              plant(beds, "West", "garlic")
+              plant(beds, "Herb", "mint")
+              plant(beds, "East", "peas")
+              println(beds["East"])
+              println("${beds["West"]} ${beds["Herb"]} ${beds.size}")
+          }
         hidden: true
       - call: |
-          HashMap<String, ArrayList<String>> beds = new HashMap<>();
-          plant(beds, "Pond", "iris");
-          System.out.println(beds.get("Pond") + " " + beds.get("Path"));
+          fun main() {
+              val beds = mutableMapOf<String, MutableList<String>>()
+              plant(beds, "Pond", "iris")
+              println("${beds["Pond"]} ${beds["Path"]}")
+          }
         hidden: true
     more:
       - task: |
           What does this program print? Keep track of which variables refer to which list.
         predict: |
-          import java.util.ArrayList;
-          import java.util.HashMap;
+          fun main() {
+              val clubs = mutableMapOf<String, MutableList<String>>()
+              clubs["Debate"] = mutableListOf()
+              val debate = clubs.getValue("Debate")
+              debate.add("Amira")
+              clubs.getValue("Debate").add("Jonas")
+              println(debate.size)
 
-          public class Main {
-              public static void main(String[] args) {
-                  HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-                  clubs.put("Debate", new ArrayList<>());
-                  ArrayList<String> debate = clubs.get("Debate");
-                  debate.add("Amira");
-                  clubs.get("Debate").add("Jonas");
-                  System.out.println(debate.size());
-
-                  ArrayList<String> astronomy = clubs.getOrDefault("Astronomy", new ArrayList<>());
-                  astronomy.add("Leo");
-                  System.out.println(astronomy);
-                  System.out.println(clubs.containsKey("Astronomy"));
-                  System.out.println(clubs.get("Debate"));
-              }
+              val astronomy = clubs.getOrElse("Astronomy") { mutableListOf() }
+              astronomy.add("Leo")
+              println(astronomy)
+              println("Astronomy" in clubs)
+              println(clubs["Debate"])
           }
         hints:
-          - "`debate` and `clubs.get(\"Debate\")` refer to the same list object, the one in the map. Two names were added to it, one through each."
-          - "There's no Astronomy club in the map, so `getOrDefault` returns the new list it was given. Leo goes on that list, but nothing ever puts it in the map."
+          - "`debate` and `clubs.getValue(\"Debate\")` refer to the same list object, the one in the map. Two names were added to it, one through each."
+          - "There's no Astronomy club in the map, so `getOrElse` runs the code in `{ }` and returns the new list it creates. Leo goes on that list, but nothing ever puts it in the map."
       - task: |
-          A music app keeps the songs of each album. Write two methods:
+          A music app keeps the songs of each album. Write two functions:
 
-          - `addSong(HashMap<String, ArrayList<String>> albums, String album, String song)` adds the song to the album's list, and creates the list for the album's first song.
-          - `songsOn(HashMap<String, ArrayList<String>> albums, String album)` returns the album's list of songs, or an empty list for an album that has none.
+          - `addSong(albums: MutableMap<String, MutableList<String>>, album: String, song: String)` adds the song to the album's list, and creates the list for the album's first song.
+          - `songsOn(albums: Map<String, MutableList<String>>, album: String): List<String>` returns the album's list of songs, or an empty list for an album that has none.
 
           The check runs:
 
           ```java fragment
-          HashMap<String, ArrayList<String>> albums = new HashMap<>();
-          addSong(albums, "Long Weekend", "Porch Swing");
-          addSong(albums, "Green Signal", "Crosswalk");
-          addSong(albums, "Long Weekend", "Cloud Shapes");
-          System.out.println(songsOn(albums, "Long Weekend"));
-          System.out.println(songsOn(albums, "Winter Tapes").size());
+          val albums = mutableMapOf<String, MutableList<String>>()
+          addSong(albums, "Long Weekend", "Porch Swing")
+          addSong(albums, "Green Signal", "Crosswalk")
+          addSong(albums, "Long Weekend", "Cloud Shapes")
+          println(songsOn(albums, "Long Weekend"))
+          println(songsOn(albums, "Winter Tapes").size)
           ```
 
           and expects:
@@ -259,103 +240,98 @@ steps:
           0
           ```
         seed: |
-          import java.util.ArrayList;
-          import java.util.HashMap;
-
-          public class Main {
-              public static void main(String[] args) {
-                  HashMap<String, ArrayList<String>> albums = new HashMap<>();
-                  addSong(albums, "Long Weekend", "Porch Swing");
-                  addSong(albums, "Green Signal", "Crosswalk");
-                  addSong(albums, "Long Weekend", "Cloud Shapes");
-                  System.out.println(songsOn(albums, "Long Weekend"));
-                  System.out.println(songsOn(albums, "Winter Tapes").size());
-              }
-
-              // Write the methods addSong and songsOn here.
+          fun main() {
+              val albums = mutableMapOf<String, MutableList<String>>()
+              addSong(albums, "Long Weekend", "Porch Swing")
+              addSong(albums, "Green Signal", "Crosswalk")
+              addSong(albums, "Long Weekend", "Cloud Shapes")
+              println(songsOn(albums, "Long Weekend"))
+              println(songsOn(albums, "Winter Tapes").size)
           }
+
+          // Write the functions addSong and songsOn here.
         solution: |
-          import java.util.ArrayList;
-          import java.util.HashMap;
+          fun main() {
+              val albums = mutableMapOf<String, MutableList<String>>()
+              addSong(albums, "Long Weekend", "Porch Swing")
+              addSong(albums, "Green Signal", "Crosswalk")
+              addSong(albums, "Long Weekend", "Cloud Shapes")
+              println(songsOn(albums, "Long Weekend"))
+              println(songsOn(albums, "Winter Tapes").size)
+          }
 
-          public class Main {
-              public static void main(String[] args) {
-                  HashMap<String, ArrayList<String>> albums = new HashMap<>();
-                  addSong(albums, "Long Weekend", "Porch Swing");
-                  addSong(albums, "Green Signal", "Crosswalk");
-                  addSong(albums, "Long Weekend", "Cloud Shapes");
-                  System.out.println(songsOn(albums, "Long Weekend"));
-                  System.out.println(songsOn(albums, "Winter Tapes").size());
+          fun addSong(albums: MutableMap<String, MutableList<String>>, album: String, song: String) {
+              if (album !in albums) {
+                  albums[album] = mutableListOf()
               }
+              albums.getValue(album).add(song)
+          }
 
-              public static void addSong(HashMap<String, ArrayList<String>> albums, String album, String song) {
-                  if (!albums.containsKey(album)) {
-                      albums.put(album, new ArrayList<>());
-                  }
-                  albums.get(album).add(song);
-              }
-
-              public static ArrayList<String> songsOn(HashMap<String, ArrayList<String>> albums, String album) {
-                  return albums.getOrDefault(album, new ArrayList<>());
-              }
+          fun songsOn(albums: Map<String, MutableList<String>>, album: String): List<String> {
+              return albums.getOrElse(album) { mutableListOf() }
           }
         hints:
-          - "`addSong` is the `join` of this step with new names: create the album's list when `containsKey` says it isn't there, and then add the song to `albums.get(album)`."
-          - "`songsOn` can be one line: `return albums.getOrDefault(album, new ArrayList<>());`. For an album with no songs, `get` would return `null`, and the check's `size()` would crash."
+          - "`addSong` is the `join` of this step with new names: create the album's list when `album !in albums` says it isn't there, and then add the song to `albums.getValue(album)`."
+          - "`songsOn` can be one line: `return albums.getOrElse(album) { mutableListOf() };`. For an album with no songs, `albums[album]` would return `null`, and the check's `.size` would crash."
         require:
-          - pattern: \bpublic\s+static\s+void\s+addSong\s*\(\s*HashMap\s*<\s*String\s*,\s*ArrayList\s*<\s*String\s*>\s*>\s+\w+\s*,\s*String\s+\w+\s*,\s*String\s+\w+\s*\)
-            message: "Write the first method as `public static void addSong(HashMap<String, ArrayList<String>> albums, String album, String song)`."
-          - pattern: \bpublic\s+static\s+ArrayList\s*<\s*String\s*>\s+songsOn\s*\(\s*HashMap\s*<\s*String\s*,\s*ArrayList\s*<\s*String\s*>\s*>\s+\w+\s*,\s*String\s+\w+\s*\)
-            message: "Write the second method as `public static ArrayList<String> songsOn(HashMap<String, ArrayList<String>> albums, String album)`."
+          - pattern: \bfun\s+addSong\s*\(\s*albums\s*:\s*MutableMap\s*<\s*String\s*,\s*MutableList\s*<\s*String\s*>\s*>\s*,\s*album\s*:\s*String\s*,\s*song\s*:\s*String\s*\)
+            message: 'Write the first function as `fun addSong(albums: MutableMap<String, MutableList<String>>, album: String, song: String)`.'
+          - pattern: \bfun\s+songsOn\s*\(\s*albums\s*:\s*Map\s*<\s*String\s*,\s*MutableList\s*<\s*String\s*>\s*>\s*,\s*album\s*:\s*String\s*\)\s*:\s*List\s*<\s*String\s*>
+            message: 'Write the second function as `fun songsOn(albums: Map<String, MutableList<String>>, album: String): List<String>`.'
         tests:
           - call: |
-              HashMap<String, ArrayList<String>> albums = new HashMap<>();
-              addSong(albums, "Long Weekend", "Porch Swing");
-              addSong(albums, "Green Signal", "Crosswalk");
-              addSong(albums, "Long Weekend", "Cloud Shapes");
-              System.out.println(songsOn(albums, "Long Weekend"));
-              System.out.println(songsOn(albums, "Winter Tapes").size());
+              fun main() {
+                  val albums = mutableMapOf<String, MutableList<String>>()
+                  addSong(albums, "Long Weekend", "Porch Swing")
+                  addSong(albums, "Green Signal", "Crosswalk")
+                  addSong(albums, "Long Weekend", "Cloud Shapes")
+                  println(songsOn(albums, "Long Weekend"))
+                  println(songsOn(albums, "Winter Tapes").size)
+              }
           - call: |
-              HashMap<String, ArrayList<String>> albums = new HashMap<>();
-              addSong(albums, "Tides", "Low");
-              addSong(albums, "Sparks", "Flint");
-              addSong(albums, "Tides", "High");
-              addSong(albums, "Tides", "Low");
-              System.out.println(songsOn(albums, "Tides"));
-              System.out.println(songsOn(albums, "Sparks").size() + " " + albums.size());
-              System.out.println(albums.get("Tides").size());
+              fun main() {
+                  val albums = mutableMapOf<String, MutableList<String>>()
+                  addSong(albums, "Tides", "Low")
+                  addSong(albums, "Sparks", "Flint")
+                  addSong(albums, "Tides", "High")
+                  addSong(albums, "Tides", "Low")
+                  println(songsOn(albums, "Tides"))
+                  println("${songsOn(albums, "Sparks").size} ${albums.size}")
+                  println(albums.getValue("Tides").size)
+              }
             hidden: true
           - call: |
-              HashMap<String, ArrayList<String>> albums = new HashMap<>();
-              System.out.println(songsOn(albums, "Anything"));
-              for (String song : songsOn(albums, "Nothing")) {
-                  System.out.println(song);
+              fun main() {
+                  val albums = mutableMapOf<String, MutableList<String>>()
+                  println(songsOn(albums, "Anything"))
+                  for (song in songsOn(albums, "Nothing")) {
+                      println(song)
+                  }
+                  addSong(albums, "Solo", "One")
+                  println("${songsOn(albums, "Solo")} ${albums.size}")
               }
-              addSong(albums, "Solo", "One");
-              System.out.println(songsOn(albums, "Solo") + " " + albums.size());
             hidden: true
 
   - id: grouping-counting
     slug: counting-and-grouping
     title: Counting and grouping
     text: |
-      Step 1 added to the lists one call at a time. Often the data comes all at once, in a list, an array or a file, and a loop sorts it into groups. This step does that, first with counts and then with lists.
+      Step 1 added to the lists one call at a time. Often the data comes all at once, in a list, and a loop sorts it into groups. This step does that, first with counts and then with lists.
 
       ### Counting with a map
 
-      Module 31 counted with a map: a `HashMap<String, Integer>`, where each thing adds one to its count, with `getOrDefault(key, 0)` for a key that hasn't come up yet. Here the same counts how many words start with each letter:
+      Module 31 counted with a map: a `MutableMap<String, Int>`, where each thing adds one to its count, with `getOrElse(key) { 0 }` for a key that hasn't come up yet. Here the same counts how many words start with each letter:
 
       ```java main
-      String[] words = {"sun", "moon", "sea", "star", "mist"};
-      HashMap<String, Integer> counts = new HashMap<>();
-      for (String word : words) {
-          String first = word.substring(0, 1);
-          int count = counts.getOrDefault(first, 0);
-          counts.put(first, count + 1);
+      val words = listOf("sun", "moon", "sea", "star", "mist")
+      val counts = mutableMapOf<String, Int>()
+      for (word in words) {
+          val first = word.substring(0, 1)
+          counts[first] = counts.getOrElse(first) { 0 } + 1
       }
-      System.out.println(counts.get("s"));
-      System.out.println(counts.get("m"));
-      System.out.println(counts.getOrDefault("x", 0));
+      println(counts["s"])
+      println(counts["m"])
+      println(counts.getOrElse("x") { 0 })
       ```
 
       ```output
@@ -371,18 +347,18 @@ steps:
       Instead of counting the words of each letter, the program can keep them. The value becomes a list, and each word goes on the list of its first letter. It's step 1's `join`, in a loop:
 
       ```java main
-      String[] words = {"sun", "moon", "sea", "star", "mist"};
-      HashMap<String, ArrayList<String>> byLetter = new HashMap<>();
-      for (String word : words) {
-          String first = word.substring(0, 1);
-          if (!byLetter.containsKey(first)) {
-              byLetter.put(first, new ArrayList<>());
+      val words = listOf("sun", "moon", "sea", "star", "mist")
+      val byLetter = mutableMapOf<String, MutableList<String>>()
+      for (word in words) {
+          val first = word.substring(0, 1)
+          if (first !in byLetter) {
+              byLetter[first] = mutableListOf()
           }
-          byLetter.get(first).add(word);
+          byLetter.getValue(first).add(word)
       }
-      System.out.println(byLetter.get("s"));
-      System.out.println(byLetter.get("m"));
-      System.out.println(byLetter.get("s").size());
+      println(byLetter["s"])
+      println(byLetter["m"])
+      println(byLetter.getValue("s").size)
       ```
 
       ```output
@@ -395,23 +371,22 @@ steps:
 
       ### Every group, in a fixed order
 
-      To print every group, go through the keys. But a HashMap goes through its keys in an order of its own, set by the keys' hash codes, and not in the order they were added. For String keys that order is the same on every run, but it's hard to predict, and adding more keys can change it. So it can't be relied on. When the order matters, sort the keys first, as module 31 did: copy them into a list, and sort the list with `Collections.sort`.
+      To print every group, go through the keys. The maps Kotlin creates with `mutableMapOf` keep their keys in the order they were added, and that order can be relied on. But that's the order the keys first came up in, not an order the program chose. When the order matters, sort the keys first, as module 31 did: copy them into a list, and sort the list with `sorted()`.
 
       ```java main
-      String[] words = {"tulip", "iris", "rose", "tansy", "ivy", "rue", "aster"};
-      HashMap<String, ArrayList<String>> byLetter = new HashMap<>();
-      for (String word : words) {
-          String first = word.substring(0, 1);
-          if (!byLetter.containsKey(first)) {
-              byLetter.put(first, new ArrayList<>());
+      val words = listOf("tulip", "iris", "rose", "tansy", "ivy", "rue", "aster")
+      val byLetter = mutableMapOf<String, MutableList<String>>()
+      for (word in words) {
+          val first = word.substring(0, 1)
+          if (first !in byLetter) {
+              byLetter[first] = mutableListOf()
           }
-          byLetter.get(first).add(word);
+          byLetter.getValue(first).add(word)
       }
 
-      ArrayList<String> letters = new ArrayList<>(byLetter.keySet());
-      Collections.sort(letters);
-      for (String letter : letters) {
-          System.out.println(letter + ": " + byLetter.get(letter));
+      val letters = byLetter.keys.sorted()
+      for (letter in letters) {
+          println("$letter: ${byLetter[letter]}")
       }
       ```
 
@@ -422,8 +397,8 @@ steps:
       t: [tulip, tansy]
       ```
 
-      - `new ArrayList<>(byLetter.keySet())` makes a new list that holds the map's keys. It's the same as creating an empty list and adding each key in a for-each loop over `keySet()`.
-      - Sorting that list doesn't change the map. The loop then goes through the letters in alphabetical order, and gets each letter's group with `get`.
+      - `byLetter.keys.sorted()` makes a new list that holds the map's keys in alphabetical order. It's the same as copying the keys into a list and sorting that list.
+      - Sorting the list doesn't change the map. The loop then goes through the letters in alphabetical order, and gets each letter's group from the map.
       - Within each group, the words keep the order they were added in. Only the order of the keys needed fixing.
 
       ### Grouping objects by one of their values
@@ -431,59 +406,35 @@ steps:
       The same pattern groups objects. Each Plant knows its name and the garden bed it grows in, and grouping the plants by bed gives a map from a bed to the list of its plants:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.HashMap;
+      fun main() {
+          val plants = mutableListOf<Plant>()
+          plants.add(Plant("kale", "North"))
+          plants.add(Plant("basil", "Herb"))
+          plants.add(Plant("leeks", "North"))
+          plants.add(Plant("thyme", "Herb"))
+          plants.add(Plant("beans", "South"))
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Plant> plants = new ArrayList<>();
-              plants.add(new Plant("kale", "North"));
-              plants.add(new Plant("basil", "Herb"));
-              plants.add(new Plant("leeks", "North"));
-              plants.add(new Plant("thyme", "Herb"));
-              plants.add(new Plant("beans", "South"));
-
-              HashMap<String, ArrayList<Plant>> byBed = groupByBed(plants);
-              ArrayList<String> beds = new ArrayList<>(byBed.keySet());
-              Collections.sort(beds);
-              for (String bed : beds) {
-                  System.out.println(bed + ": " + byBed.get(bed));
-              }
-          }
-
-          public static HashMap<String, ArrayList<Plant>> groupByBed(ArrayList<Plant> plants) {
-              HashMap<String, ArrayList<Plant>> byBed = new HashMap<>();
-              for (Plant plant : plants) {
-                  String bed = plant.getBed();
-                  if (!byBed.containsKey(bed)) {
-                      byBed.put(bed, new ArrayList<>());
-                  }
-                  byBed.get(bed).add(plant);
-              }
-              return byBed;
+          val byBed = groupByBed(plants)
+          for (bed in byBed.keys.sorted()) {
+              println("$bed: ${byBed[bed]}")
           }
       }
-      // ==== Plant.java ====
-      public class Plant {
-          private String name;
-          private String bed;
 
-          public Plant(String name, String bed) {
-              this.name = name;
-              this.bed = bed;
+      fun groupByBed(plants: List<Plant>): Map<String, List<Plant>> {
+          val byBed = mutableMapOf<String, MutableList<Plant>>()
+          for (plant in plants) {
+              val bed = plant.bed
+              if (bed !in byBed) {
+                  byBed[bed] = mutableListOf()
+              }
+              byBed.getValue(bed).add(plant)
           }
-
-          public String getName() {
-              return this.name;
-          }
-
-          public String getBed() {
-              return this.bed;
-          }
-
-          public String toString() {
-              return this.name;
+          return byBed
+      }
+      // ==== Plant.kt ====
+      class Plant(private val name: String, val bed: String) {
+          override fun toString(): String {
+              return name
           }
       }
       ```
@@ -494,11 +445,11 @@ steps:
       South: [beans]
       ```
 
-      - The values are lists of Plant objects, `ArrayList<Plant>`. Printing a list prints each plant with its `toString`.
-      - The key is one of the object's values, `plant.getBed()`. The lists hold the objects themselves, so everything about each plant is still at hand, not only its name.
+      - The values are lists of Plant objects, `MutableList<Plant>`. Printing a list prints each plant with its `toString`.
+      - The key is one of the object's values, `plant.bed`: in Kotlin a class exposes its values as properties, so no getter method is needed. The lists hold the objects themselves, so everything about each plant is still at hand, not only its name.
       - `groupByBed` builds a new map and returns it. The list of plants doesn't change.
 
-      **Your turn:** a restaurant's kitchen gets the orders of an evening, one per line: a table number and a dish, separated by a comma, like `4,soup`. An empty line ends the evening. Group the orders by dish in a `HashMap<String, ArrayList<Integer>>`: each dish's list holds the table of every order of it, in the order read. Then print each dish with how many times it was ordered (the size of its list) and its tables, like `soup: 2, tables [4, 9]`, with the dishes in alphabetical order. Sort the dish names with `Collections.sort`. For the input shown, the program prints:
+      **Your turn:** a restaurant's kitchen gets the orders of an evening, one per line: a table number and a dish, separated by a comma, like `4,soup`. An empty line ends the evening. Group the orders by dish in a `MutableMap<String, MutableList<Int>>`: each dish's list holds the table of every order of it, in the order read. Then print each dish with how many times it was ordered (the size of its list) and its tables, like `soup: 2, tables [4, 9]`, with the dishes in alphabetical order. Sort the dish names with `sorted()`. For the input shown, the program prints:
 
       ```
       curry: 3, tables [9, 4, 4]
@@ -506,58 +457,40 @@ steps:
       soup: 2, tables [4, 9]
       ```
     seed: |
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.HashMap;
-      import java.util.Scanner;
+      fun main() {
+          val tablesByDish = mutableMapOf<String, MutableList<Int>>()
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              HashMap<String, ArrayList<Integer>> tablesByDish = new HashMap<>();
-
-          }
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.HashMap;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              HashMap<String, ArrayList<Integer>> tablesByDish = new HashMap<>();
-              while (true) {
-                  String line = scanner.nextLine();
-                  if (line.isEmpty()) {
-                      break;
-                  }
-                  String[] parts = line.split(",");
-                  int table = Integer.valueOf(parts[0]);
-                  String dish = parts[1];
-                  if (!tablesByDish.containsKey(dish)) {
-                      tablesByDish.put(dish, new ArrayList<>());
-                  }
-                  tablesByDish.get(dish).add(table);
+      fun main() {
+          val tablesByDish = mutableMapOf<String, MutableList<Int>>()
+          while (true) {
+              val line = readln()
+              if (line.isEmpty()) {
+                  break
               }
-
-              ArrayList<String> dishes = new ArrayList<>(tablesByDish.keySet());
-              Collections.sort(dishes);
-              for (String dish : dishes) {
-                  ArrayList<Integer> tables = tablesByDish.get(dish);
-                  System.out.println(dish + ": " + tables.size() + ", tables " + tables);
+              val parts = line.split(",")
+              val table = parts[0].toInt()
+              val dish = parts[1]
+              if (dish !in tablesByDish) {
+                  tablesByDish[dish] = mutableListOf()
               }
+              tablesByDish.getValue(dish).add(table)
+          }
+
+          for (dish in tablesByDish.keys.sorted()) {
+              val tables = tablesByDish.getValue(dish)
+              println("$dish: ${tables.size}, tables $tables")
           }
       }
     hints:
-      - "Read in a `while (true)` loop that stops with `break` at the empty line. `line.split(\",\")` gives the table in `parts[0]`, to turn into a number with `Integer.valueOf`, and the dish in `parts[1]`. Add the table to the dish's list, and create the list the first time the dish comes up."
-      - "After the loop, copy the keys into a list with `new ArrayList<>(tablesByDish.keySet())` and sort it with `Collections.sort`. For each dish, `tablesByDish.get(dish)` is its list of tables, and its `size()` is the count."
+      - "Read in a `while (true)` loop that stops with `break` at the empty line. `line.split(\",\")` gives the table in `parts[0]`, to turn into a number with `toInt()`, and the dish in `parts[1]`. Add the table to the dish's list, and create the list the first time the dish comes up."
+      - "After the loop, go through `tablesByDish.keys.sorted()`. For each dish, `tablesByDish.getValue(dish)` is its list of tables, and its `size` is the count."
     require:
-      - pattern: \bHashMap\s*<\s*String\s*,\s*ArrayList\s*<\s*Integer\s*>\s*>
-        message: "Group the tables of each dish in a `HashMap<String, ArrayList<Integer>>`."
-      - pattern: \bCollections\s*\.\s*sort\s*\(
-        message: "Sort the dish names with `Collections.sort` before printing them."
+      - pattern: \bMutableMap\s*<\s*String\s*,\s*MutableList\s*<\s*Int\s*>\s*>
+        message: 'Group the tables of each dish in a `MutableMap<String, MutableList<Int>>`.'
+      - pattern: \bsorted\s*\(\s*\)
+        message: "Sort the dish names with `sorted()` before printing them."
     tests:
       - stdin: |+
           4,soup
@@ -587,42 +520,37 @@ steps:
       - task: |
           A shopping list is grouped by the first letter of each item. What does this program print? Look closely at every word's first letter.
         predict: |
-          import java.util.ArrayList;
-          import java.util.HashMap;
-
-          public class Main {
-              public static void main(String[] args) {
-                  String[] items = {"apple", "bread", "Avocado", "butter", "apple", "cheese"};
-                  HashMap<String, ArrayList<String>> groups = new HashMap<>();
-                  for (String item : items) {
-                      String first = item.substring(0, 1);
-                      if (!groups.containsKey(first)) {
-                          groups.put(first, new ArrayList<>());
-                      }
-                      groups.get(first).add(item);
+          fun main() {
+              val items = listOf("apple", "bread", "Avocado", "butter", "apple", "cheese")
+              val groups = mutableMapOf<String, MutableList<String>>()
+              for (item in items) {
+                  val first = item.substring(0, 1)
+                  if (first !in groups) {
+                      groups[first] = mutableListOf()
                   }
-                  System.out.println(groups.get("a"));
-                  System.out.println(groups.get("b").size());
-                  System.out.println(groups.size());
-                  System.out.println(groups.containsKey("A"));
+                  groups.getValue(first).add(item)
               }
+              println(groups["a"])
+              println(groups.getValue("b").size)
+              println(groups.size)
+              println("A" in groups)
           }
         hints:
           - "A list can hold the same value twice, so both apples go on the list of `a`. `Avocado` starts with a capital A, and `\"A\"` is a different String from `\"a\"`, so it's a different key."
-          - "Count the keys: `a`, `b`, `A` and `c`. `groups.size()` is the number of keys, not the number of items."
+          - "Count the keys: `a`, `b`, `A` and `c`. `groups.size` is the number of keys, not the number of items."
       - task: |
-          The music app now keeps its songs as objects. `Song.java` is ready: a song has a title, an album and a length in seconds, with the getters `getTitle()`, `getAlbum()` and `getSeconds()`, and its `toString` gives the title. In `Main.java`, write the method `byAlbum(ArrayList<Song> songs)`, which returns a new `HashMap<String, ArrayList<Song>>` from each album to the list of its songs, in the order they are in `songs`. The check runs:
+          The music app now keeps its songs as objects. `Song.kt` is ready: a song has a title, an album and a length in seconds, as the properties `title`, `album` and `seconds`, and its `toString` gives the title. In `Main.kt`, write the function `byAlbum(songs: List<Song>)`, which returns a new `Map<String, List<Song>>` from each album to the list of its songs, in the order they are in `songs`. The check runs:
 
           ```java fragment
-          ArrayList<Song> songs = new ArrayList<>();
-          songs.add(new Song("Crosswalk", "Green Signal", 214));
-          songs.add(new Song("Porch Swing", "Long Weekend", 187));
-          songs.add(new Song("Rush Hour", "Green Signal", 243));
-          songs.add(new Song("Cloud Shapes", "Long Weekend", 205));
-          songs.add(new Song("Detour", "Green Signal", 198));
-          HashMap<String, ArrayList<Song>> albums = byAlbum(songs);
-          System.out.println(albums.get("Green Signal"));
-          System.out.println(albums.get("Long Weekend"));
+          val songs = mutableListOf<Song>()
+          songs.add(Song("Crosswalk", "Green Signal", 214))
+          songs.add(Song("Porch Swing", "Long Weekend", 187))
+          songs.add(Song("Rush Hour", "Green Signal", 243))
+          songs.add(Song("Cloud Shapes", "Long Weekend", 205))
+          songs.add(Song("Detour", "Green Signal", 198))
+          val albums = byAlbum(songs)
+          println(albums["Green Signal"])
+          println(albums["Long Weekend"])
           ```
 
           and expects:
@@ -632,154 +560,104 @@ steps:
           [Porch Swing, Cloud Shapes]
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.HashMap;
-
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Song> songs = new ArrayList<>();
-                    songs.add(new Song("Crosswalk", "Green Signal", 214));
-                    songs.add(new Song("Porch Swing", "Long Weekend", 187));
-                    songs.add(new Song("Rush Hour", "Green Signal", 243));
-                    songs.add(new Song("Cloud Shapes", "Long Weekend", 205));
-                    songs.add(new Song("Detour", "Green Signal", 198));
-                    HashMap<String, ArrayList<Song>> albums = byAlbum(songs);
-                    System.out.println(albums.get("Green Signal"));
-                    System.out.println(albums.get("Long Weekend"));
-                }
-
-                // Write the method byAlbum here.
+          Main.kt: |
+            fun main() {
+                val songs = mutableListOf<Song>()
+                songs.add(Song("Crosswalk", "Green Signal", 214))
+                songs.add(Song("Porch Swing", "Long Weekend", 187))
+                songs.add(Song("Rush Hour", "Green Signal", 243))
+                songs.add(Song("Cloud Shapes", "Long Weekend", 205))
+                songs.add(Song("Detour", "Green Signal", 198))
+                val albums = byAlbum(songs)
+                println(albums["Green Signal"])
+                println(albums["Long Weekend"])
             }
-          Song.java: |
-            public class Song {
-                private String title;
-                private String album;
-                private int seconds;
 
-                public Song(String title, String album, int seconds) {
-                    this.title = title;
-                    this.album = album;
-                    this.seconds = seconds;
-                }
-
-                public String getTitle() {
-                    return this.title;
-                }
-
-                public String getAlbum() {
-                    return this.album;
-                }
-
-                public int getSeconds() {
-                    return this.seconds;
-                }
-
-                public String toString() {
-                    return this.title;
+            // Write the function byAlbum here.
+          Song.kt: |
+            class Song(val title: String, val album: String, val seconds: Int) {
+                override fun toString(): String {
+                    return title
                 }
             }
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.HashMap;
-
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Song> songs = new ArrayList<>();
-                    songs.add(new Song("Crosswalk", "Green Signal", 214));
-                    songs.add(new Song("Porch Swing", "Long Weekend", 187));
-                    songs.add(new Song("Rush Hour", "Green Signal", 243));
-                    songs.add(new Song("Cloud Shapes", "Long Weekend", 205));
-                    songs.add(new Song("Detour", "Green Signal", 198));
-                    HashMap<String, ArrayList<Song>> albums = byAlbum(songs);
-                    System.out.println(albums.get("Green Signal"));
-                    System.out.println(albums.get("Long Weekend"));
-                }
-
-                public static HashMap<String, ArrayList<Song>> byAlbum(ArrayList<Song> songs) {
-                    HashMap<String, ArrayList<Song>> albums = new HashMap<>();
-                    for (Song song : songs) {
-                        String album = song.getAlbum();
-                        if (!albums.containsKey(album)) {
-                            albums.put(album, new ArrayList<>());
-                        }
-                        albums.get(album).add(song);
-                    }
-                    return albums;
-                }
+          Main.kt: |
+            fun main() {
+                val songs = mutableListOf<Song>()
+                songs.add(Song("Crosswalk", "Green Signal", 214))
+                songs.add(Song("Porch Swing", "Long Weekend", 187))
+                songs.add(Song("Rush Hour", "Green Signal", 243))
+                songs.add(Song("Cloud Shapes", "Long Weekend", 205))
+                songs.add(Song("Detour", "Green Signal", 198))
+                val albums = byAlbum(songs)
+                println(albums["Green Signal"])
+                println(albums["Long Weekend"])
             }
-          Song.java: |
-            public class Song {
-                private String title;
-                private String album;
-                private int seconds;
 
-                public Song(String title, String album, int seconds) {
-                    this.title = title;
-                    this.album = album;
-                    this.seconds = seconds;
+            fun byAlbum(songs: List<Song>): Map<String, List<Song>> {
+                val albums = mutableMapOf<String, MutableList<Song>>()
+                for (song in songs) {
+                    val album = song.album
+                    if (album !in albums) {
+                        albums[album] = mutableListOf()
+                    }
+                    albums.getValue(album).add(song)
                 }
-
-                public String getTitle() {
-                    return this.title;
-                }
-
-                public String getAlbum() {
-                    return this.album;
-                }
-
-                public int getSeconds() {
-                    return this.seconds;
-                }
-
-                public String toString() {
-                    return this.title;
+                return albums
+            }
+          Song.kt: |
+            class Song(val title: String, val album: String, val seconds: Int) {
+                override fun toString(): String {
+                    return title
                 }
             }
         hints:
-          - "It's `groupByBed` from above, for songs. Create the map, go through the songs with a for-each loop, and use `song.getAlbum()` as the key."
-          - "Put a new list in the map when the album isn't a key yet, and then add the Song object itself to `albums.get(album)`. Return the map after the loop."
+          - "It's `groupByBed` from above, for songs. Create the map, go through the songs with a for loop, and use `song.album` as the key."
+          - "Put a new list in the map when the album isn't a key yet, and then add the Song object itself to `albums.getValue(album)`. Return the map after the loop."
         require:
-          - pattern: \bpublic\s+static\s+HashMap\s*<\s*String\s*,\s*ArrayList\s*<\s*Song\s*>\s*>\s+byAlbum\s*\(\s*ArrayList\s*<\s*Song\s*>\s+\w+\s*\)
-            message: "Write the method as `public static HashMap<String, ArrayList<Song>> byAlbum(ArrayList<Song> songs)`."
+          - pattern: \bfun\s+byAlbum\s*\(\s*songs\s*:\s*List\s*<\s*Song\s*>\s*\)\s*:\s*Map\s*<\s*String\s*,\s*List\s*<\s*Song\s*>\s*>
+            message: 'Write the function as `fun byAlbum(songs: List<Song>): Map<String, List<Song>>`.'
         tests:
           - call: |
-              ArrayList<Song> songs = new ArrayList<>();
-              songs.add(new Song("Crosswalk", "Green Signal", 214));
-              songs.add(new Song("Porch Swing", "Long Weekend", 187));
-              songs.add(new Song("Rush Hour", "Green Signal", 243));
-              songs.add(new Song("Cloud Shapes", "Long Weekend", 205));
-              songs.add(new Song("Detour", "Green Signal", 198));
-              HashMap<String, ArrayList<Song>> albums = byAlbum(songs);
-              System.out.println(albums.get("Green Signal"));
-              System.out.println(albums.get("Long Weekend"));
-          - call: |
-              ArrayList<Song> songs = new ArrayList<>();
-              songs.add(new Song("Rain", "Weather", 200));
-              songs.add(new Song("Snow", "Weather", 185));
-              songs.add(new Song("Drip", "Caves", 300));
-              songs.add(new Song("Fog", "Weather", 240));
-              HashMap<String, ArrayList<Song>> albums = byAlbum(songs);
-              int total = 0;
-              for (Song song : albums.get("Weather")) {
-                  total += song.getSeconds();
+              fun main() {
+                  val songs = mutableListOf<Song>()
+                  songs.add(Song("Crosswalk", "Green Signal", 214))
+                  songs.add(Song("Porch Swing", "Long Weekend", 187))
+                  songs.add(Song("Rush Hour", "Green Signal", 243))
+                  songs.add(Song("Cloud Shapes", "Long Weekend", 205))
+                  songs.add(Song("Detour", "Green Signal", 198))
+                  val albums = byAlbum(songs)
+                  println(albums["Green Signal"])
+                  println(albums["Long Weekend"])
               }
-              System.out.println(albums.size() + " " + total);
-              System.out.println(albums.get("Caves") + " " + songs.size());
+          - call: |
+              fun main() {
+                  val songs = mutableListOf<Song>()
+                  songs.add(Song("Rain", "Weather", 200))
+                  songs.add(Song("Snow", "Weather", 185))
+                  songs.add(Song("Drip", "Caves", 300))
+                  songs.add(Song("Fog", "Weather", 240))
+                  val albums = byAlbum(songs)
+                  var total = 0
+                  for (song in albums.getValue("Weather")) {
+                      total += song.seconds
+                  }
+                  println("${albums.size} $total")
+                  println("${albums["Caves"]} ${songs.size}")
+              }
             hidden: true
           - call: |
-              ArrayList<Song> songs = new ArrayList<>();
-              System.out.println(byAlbum(songs).size());
-              songs.add(new Song("Zero", "Numbers", 100));
-              songs.add(new Song("Alpha", "Letters", 110));
-              songs.add(new Song("One", "Numbers", 120));
-              songs.add(new Song("Mono", "Single", 130));
-              HashMap<String, ArrayList<Song>> albums = byAlbum(songs);
-              ArrayList<String> names = new ArrayList<>(albums.keySet());
-              Collections.sort(names);
-              for (String name : names) {
-                  System.out.println(name + ": " + albums.get(name));
+              fun main() {
+                  val songs = mutableListOf<Song>()
+                  println(byAlbum(songs).size)
+                  songs.add(Song("Zero", "Numbers", 100))
+                  songs.add(Song("Alpha", "Letters", 110))
+                  songs.add(Song("One", "Numbers", 120))
+                  songs.add(Song("Mono", "Single", 130))
+                  val albums = byAlbum(songs)
+                  for (name in albums.keys.sorted()) {
+                      println("$name: ${albums[name]}")
+                  }
               }
             hidden: true
 
@@ -787,65 +665,53 @@ steps:
     slug: groups-in-a-class
     title: Groups inside a class
     text: |
-      So far, the map of lists was passed to methods as a parameter. In a real program it usually lives inside a class, as an instance variable, the way module 24 kept a list inside an object. The class's methods are then the only way to change it. The rest of the program says what it wants done, like `register.join("Debate", "Amira")`, and doesn't need to know that there's a map of lists inside.
+      So far, the map of lists was passed to functions as a parameter. In a real program it usually lives inside a class, as a property, the way module 24 kept a list inside an object. The class's functions are then the only way to change it. The rest of the program says what it wants done, like `register.join("Debate", "Amira")`, and doesn't need to know that there's a map of lists inside.
 
       Here's a register of the school's clubs. `Main` is a test drive:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              ClubRegister register = new ClubRegister();
-              register.join("Robotics", "Priya");
-              register.join("Debate", "Amira");
-              register.join("Debate", "Jonas");
-              register.join("Art", "Leo");
-              System.out.println(register.clubNames());
-              System.out.println(register.members("Debate"));
+      fun main() {
+          val register = ClubRegister()
+          register.join("Robotics", "Priya")
+          register.join("Debate", "Amira")
+          register.join("Debate", "Jonas")
+          register.join("Art", "Leo")
+          println(register.clubNames())
+          println(register.members("Debate"))
 
-              register.leave("Debate", "Amira");
-              register.leave("Art", "Leo");
-              System.out.println(register.members("Debate"));
-              System.out.println(register.clubNames());
-              System.out.println(register.members("Art"));
-          }
+          register.leave("Debate", "Amira")
+          register.leave("Art", "Leo")
+          println(register.members("Debate"))
+          println(register.clubNames())
+          println(register.members("Art"))
       }
-      // ==== ClubRegister.java ====
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.HashMap;
+      // ==== ClubRegister.kt ====
+      class ClubRegister {
+          private val clubs = mutableMapOf<String, MutableList<String>>()
 
-      public class ClubRegister {
-          private HashMap<String, ArrayList<String>> clubs;
-
-          public ClubRegister() {
-              this.clubs = new HashMap<>();
-          }
-
-          public void join(String club, String student) {
-              if (!this.clubs.containsKey(club)) {
-                  this.clubs.put(club, new ArrayList<>());
+          fun join(club: String, student: String) {
+              if (club !in clubs) {
+                  clubs[club] = mutableListOf()
               }
-              this.clubs.get(club).add(student);
+              clubs.getValue(club).add(student)
           }
 
-          public ArrayList<String> members(String club) {
-              return this.clubs.getOrDefault(club, new ArrayList<>());
+          fun members(club: String): List<String> {
+              return clubs.getOrElse(club) { mutableListOf() }
           }
 
-          public void leave(String club, String student) {
-              if (this.clubs.containsKey(club)) {
-                  ArrayList<String> members = this.clubs.get(club);
-                  members.remove(student);
+          fun leave(club: String, student: String) {
+              if (club in clubs) {
+                  val members = clubs.getValue(club)
+                  members.remove(student)
                   if (members.isEmpty()) {
-                      this.clubs.remove(club);
+                      clubs.remove(club)
                   }
               }
           }
 
-          public ArrayList<String> clubNames() {
-              ArrayList<String> names = new ArrayList<>(this.clubs.keySet());
-              Collections.sort(names);
-              return names;
+          fun clubNames(): List<String> {
+              return clubs.keys.sorted()
           }
       }
       ```
@@ -858,22 +724,22 @@ steps:
       []
       ```
 
-      - The constructor creates the map. Without that line, `this.clubs` would be `null`, and the first `join` would crash (module 22).
-      - `join` and `members` are step 1's `join` and `membersOf`, with `this.clubs` in place of a parameter.
-      - `leave` uses the list's `remove(student)`, which removes the first copy of the student and does nothing if the student isn't there (module 14). When the last member leaves, `this.clubs.remove(club)` takes the club out of the map too. Without that, a club with an empty list would stay in the map, and in `clubNames`, forever.
-      - `clubNames` returns a new, sorted list of the keys. It's a list of its own: sorting it, or anything the caller does with it, doesn't change the map. The names come out in alphabetical order whatever order the map keeps its keys in.
-      - ClubRegister prints nothing. Its methods return their answers, and `Main` decides what to print.
+      - The property is created where it's declared: `private val clubs = mutableMapOf(...)`. The property starts out holding an empty map, and every ClubRegister object gets one of its own. Without that, `clubs` would have no map to add to, and the first `join` would crash (module 22).
+      - `join` and `members` are step 1's `join` and `membersOf`, with the class's own `clubs` in place of a parameter.
+      - `leave` uses the list's `remove(student)`, which removes the first copy of the student and does nothing if the student isn't there (module 14). When the last member leaves, `clubs.remove(club)` takes the club out of the map too. Without that, a club with an empty list would stay in the map, and in `clubNames`, forever.
+      - `clubNames` returns a new, sorted list of the keys. Sorting that list doesn't change the map. The names come out in alphabetical order whatever order the keys first came up in.
+      - ClubRegister prints nothing. Its functions return their answers, and `main` decides what to print.
 
-      One thing to be aware of: `members` returns the list that's in the map, so code outside the class could change it, for example with `register.members("Debate").clear()`. A class that wants to guard its data can return a copy instead: `new ArrayList<>(list)` makes a new list with the same elements as `list`.
+      One thing to be aware of: `members` returns the list that's in the map, so code outside the class could change it, for example with `register.members("Debate").clear()`. A class that wants to guard its data can return a copy instead: `list.toList()` makes a new list with the same elements.
 
-      **Your turn:** a restaurant keeps the dishes that each table has ordered. Tables have numbers, so the keys are `Integer`s: `HashMap<Integer, ArrayList<String>>`. In `TableOrders.java`, write:
+      **Your turn:** a restaurant keeps the dishes that each table has ordered. Tables have numbers, so the keys are `Int`s: `MutableMap<Int, MutableList<String>>`. In `TableOrders.kt`, write:
 
-      - the constructor, which creates the map,
-      - `add(int table, String dish)`, which adds the dish to the table's list, and creates the list for the table's first dish,
-      - `dishesAt(int table)`, which returns the table's list of dishes, or an empty list for a table with no orders,
+      - the class, with the map as its property,
+      - `add(table: Int, dish: String)`, which adds the dish to the table's list, and creates the list for the table's first dish,
+      - `dishesAt(table: Int)`, which returns the table's list of dishes, or an empty list for a table with no orders,
       - `tables()`, which returns a new list of the table numbers that have orders, from the smallest to the largest.
 
-      `Main.java` is a test drive, and it prints:
+      `Main.kt` is a test drive, and it prints:
 
       ```
       [3, 12, 21]
@@ -881,185 +747,156 @@ steps:
       []
       ```
     seed:
-      TableOrders.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
-        import java.util.HashMap;
+      TableOrders.kt: |
+        class TableOrders {
+            private val orders = mutableMapOf<Int, MutableList<String>>()
 
-        public class TableOrders {
-            private HashMap<Integer, ArrayList<String>> orders;
-
-            public TableOrders() {
-                // Create the map here.
-            }
-
-            public void add(int table, String dish) {
+            fun add(table: Int, dish: String) {
 
             }
 
-            public ArrayList<String> dishesAt(int table) {
-                return null;
+            fun dishesAt(table: Int): List<String>? {
+                return null
             }
 
-            public ArrayList<Integer> tables() {
-                return null;
+            fun tables(): List<Int>? {
+                return null
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                TableOrders orders = new TableOrders();
-                orders.add(12, "soup");
-                orders.add(3, "curry");
-                orders.add(12, "salad");
-                orders.add(21, "tea");
-                System.out.println(orders.tables());
-                System.out.println(orders.dishesAt(12));
-                System.out.println(orders.dishesAt(5));
-            }
+      Main.kt: |
+        fun main() {
+            val orders = TableOrders()
+            orders.add(12, "soup")
+            orders.add(3, "curry")
+            orders.add(12, "salad")
+            orders.add(21, "tea")
+            println(orders.tables())
+            println(orders.dishesAt(12))
+            println(orders.dishesAt(5))
         }
     solution:
-      TableOrders.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
-        import java.util.HashMap;
+      TableOrders.kt: |
+        class TableOrders {
+            private val orders = mutableMapOf<Int, MutableList<String>>()
 
-        public class TableOrders {
-            private HashMap<Integer, ArrayList<String>> orders;
-
-            public TableOrders() {
-                this.orders = new HashMap<>();
-            }
-
-            public void add(int table, String dish) {
-                if (!this.orders.containsKey(table)) {
-                    this.orders.put(table, new ArrayList<>());
+            fun add(table: Int, dish: String) {
+                if (table !in orders) {
+                    orders[table] = mutableListOf()
                 }
-                this.orders.get(table).add(dish);
+                orders.getValue(table).add(dish)
             }
 
-            public ArrayList<String> dishesAt(int table) {
-                return this.orders.getOrDefault(table, new ArrayList<>());
+            fun dishesAt(table: Int): List<String> {
+                return orders.getOrElse(table) { mutableListOf() }
             }
 
-            public ArrayList<Integer> tables() {
-                ArrayList<Integer> tables = new ArrayList<>(this.orders.keySet());
-                Collections.sort(tables);
-                return tables;
+            fun tables(): List<Int> {
+                return orders.keys.sorted()
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                TableOrders orders = new TableOrders();
-                orders.add(12, "soup");
-                orders.add(3, "curry");
-                orders.add(12, "salad");
-                orders.add(21, "tea");
-                System.out.println(orders.tables());
-                System.out.println(orders.dishesAt(12));
-                System.out.println(orders.dishesAt(5));
-            }
+      Main.kt: |
+        fun main() {
+            val orders = TableOrders()
+            orders.add(12, "soup")
+            orders.add(3, "curry")
+            orders.add(12, "salad")
+            orders.add(21, "tea")
+            println(orders.tables())
+            println(orders.dishesAt(12))
+            println(orders.dishesAt(5))
         }
     hints:
-      - "The constructor is one line: `this.orders = new HashMap<>();`. `add` and `dishesAt` are ClubRegister's `join` and `members`, with an `int` table as the key. Java turns the `int` into an `Integer` key by itself."
-      - "For `tables()`, copy the keys into a new list, `new ArrayList<>(this.orders.keySet())`, sort it with `Collections.sort`, and return it. Integers sort by their value, so 3 comes before 12."
+      - "The property is one line: `private val orders = mutableMapOf<Int, MutableList<String>>()`. `add` and `dishesAt` are ClubRegister's `join` and `members`, with an `Int` table as the key. There's no separate constructor: the map is created where the property is declared."
+      - "For `tables()`, return `orders.keys.sorted()`: a new list of the keys, sorted. Integers sort by their value, so 3 comes before 12."
     forbid:
-      - pattern: \bclass\s+TableOrders\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Main\b
-        message: "TableOrders doesn't print. Its methods return their answers, and `main` prints them."
+      - pattern: \bclass\s+TableOrders\b[\s\S]*\bprintln\b[\s\S]*\bfun\s+main\b
+        message: "TableOrders doesn't print. Its functions return their answers, and `main` prints them."
     tests:
       - name: The test drive
       - call: |
-          TableOrders orders = new TableOrders();
-          System.out.println(orders.tables() + " " + orders.dishesAt(1));
-          orders.add(17, "tea");
-          orders.add(5, "soup");
-          orders.add(30, "cake");
-          orders.add(16, "pie");
-          orders.add(5, "tea");
-          System.out.println(orders.tables());
-          System.out.println(orders.dishesAt(5) + " " + orders.dishesAt(17));
+          fun main() {
+              val orders = TableOrders()
+              println("${orders.tables()} ${orders.dishesAt(1)}")
+              orders.add(17, "tea")
+              orders.add(5, "soup")
+              orders.add(30, "cake")
+              orders.add(16, "pie")
+              orders.add(5, "tea")
+              println(orders.tables())
+              println("${orders.dishesAt(5)} ${orders.dishesAt(17)}")
+          }
         hidden: true
       - call: |
-          TableOrders orders = new TableOrders();
-          orders.add(2, "soup");
-          orders.add(2, "soup");
-          orders.add(40, "salad");
-          orders.add(8, "juice");
-          System.out.println(orders.dishesAt(2).size() + " " + orders.tables());
-          for (String dish : orders.dishesAt(9)) {
-              System.out.println(dish);
+          fun main() {
+              val orders = TableOrders()
+              orders.add(2, "soup")
+              orders.add(2, "soup")
+              orders.add(40, "salad")
+              orders.add(8, "juice")
+              println("${orders.dishesAt(2).size} ${orders.tables()}")
+              for (dish in orders.dishesAt(9)) {
+                  println(dish)
+              }
+              println(orders.dishesAt(40))
           }
-          System.out.println(orders.dishesAt(40));
         hidden: true
     more:
       - task: |
           A garden keeps the plants of each bed, and `plantsIn` returns the list that's in the map, as ClubRegister's `members` does. What does this program print?
         predict: |
-          import java.util.ArrayList;
+          fun main() {
+              val garden = Garden()
+              garden.plant("North", "kale")
+              garden.plant("North", "leeks")
+              garden.plant("Herb", "mint")
+              garden.plant("Herb", "sage")
 
-          public class Main {
-              public static void main(String[] args) {
-                  Garden garden = new Garden();
-                  garden.plant("North", "kale");
-                  garden.plant("North", "leeks");
-                  garden.plant("Herb", "mint");
-                  garden.plant("Herb", "sage");
+              val north = garden.plantsIn("North")
+              north.add("nettles")
+              val herbs = garden.plantsIn("Herb")
+              garden.plantsIn("Herb").clear()
 
-                  ArrayList<String> north = garden.plantsIn("North");
-                  north.add("nettles");
-                  ArrayList<String> herbs = garden.plantsIn("Herb");
-                  garden.plantsIn("Herb").clear();
-
-                  System.out.println(garden.plantsIn("North"));
-                  System.out.println(herbs.size() + " " + garden.totalPlants());
-                  System.out.println(garden.bedCount());
-              }
+              println(garden.plantsIn("North"))
+              println("${herbs.size} ${garden.totalPlants()}")
+              println(garden.bedCount())
           }
-          // ==== Garden.java ====
-          import java.util.ArrayList;
-          import java.util.HashMap;
+          // ==== Garden.kt ====
+          class Garden {
+              private val beds = mutableMapOf<String, MutableList<String>>()
 
-          public class Garden {
-              private HashMap<String, ArrayList<String>> beds;
-
-              public Garden() {
-                  this.beds = new HashMap<>();
-              }
-
-              public void plant(String bed, String plant) {
-                  if (!this.beds.containsKey(bed)) {
-                      this.beds.put(bed, new ArrayList<>());
+              fun plant(bed: String, plant: String) {
+                  if (bed !in beds) {
+                      beds[bed] = mutableListOf()
                   }
-                  this.beds.get(bed).add(plant);
+                  beds.getValue(bed).add(plant)
               }
 
-              public ArrayList<String> plantsIn(String bed) {
-                  return this.beds.getOrDefault(bed, new ArrayList<>());
+              fun plantsIn(bed: String): List<String> {
+                  return beds.getOrElse(bed) { mutableListOf() }
               }
 
-              public int totalPlants() {
-                  int total = 0;
-                  for (ArrayList<String> plants : this.beds.values()) {
-                      total += plants.size();
+              fun totalPlants(): Int {
+                  var total = 0
+                  for (plants in beds.values) {
+                      total += plants.size
                   }
-                  return total;
+                  return total
               }
 
-              public int bedCount() {
-                  return this.beds.size();
+              fun bedCount(): Int {
+                  return beds.size
               }
           }
         hints:
           - "`plantsIn(\"North\")` returns the North bed's list itself, so `north` refers to the list in the map, and the nettles go into the garden too."
           - "`herbs` and the second `plantsIn(\"Herb\")` are the same list, the one in the map, so `clear()` empties it for both. The Herb bed is still a key, now with an empty list: nothing in Garden removed it."
       - task: |
-          The restaurant needs two more methods in `TableOrders`. The class from the first task is ready. Add:
+          The restaurant needs two more functions in `TableOrders`. The class from the first task is ready. Add:
 
-          - `countOf(String dish)`, which returns how many of that dish have been ordered at all the tables together.
-          - `tablesWith(String dish)`, which returns a new list of the tables that have ordered the dish, from the smallest number to the largest. A table that ordered the dish more than once is on the list once.
+          - `countOf(dish: String)`, which returns how many of that dish have been ordered at all the tables together.
+          - `tablesWith(dish: String)`, which returns a new list of the tables that have ordered the dish, from the smallest number to the largest. A table that ordered the dish more than once is on the list once.
 
-          `Main.java` is a test drive, and it prints:
+          `Main.kt` is a test drive, and it prints:
 
           ```
           4
@@ -1067,217 +904,182 @@ steps:
           [3] []
           ```
         seed:
-          TableOrders.java: |
-            import java.util.ArrayList;
-            import java.util.Collections;
-            import java.util.HashMap;
+          TableOrders.kt: |
+            class TableOrders {
+                private val orders = mutableMapOf<Int, MutableList<String>>()
 
-            public class TableOrders {
-                private HashMap<Integer, ArrayList<String>> orders;
-
-                public TableOrders() {
-                    this.orders = new HashMap<>();
-                }
-
-                public void add(int table, String dish) {
-                    if (!this.orders.containsKey(table)) {
-                        this.orders.put(table, new ArrayList<>());
+                fun add(table: Int, dish: String) {
+                    if (table !in orders) {
+                        orders[table] = mutableListOf()
                     }
-                    this.orders.get(table).add(dish);
+                    orders.getValue(table).add(dish)
                 }
 
-                public ArrayList<String> dishesAt(int table) {
-                    return this.orders.getOrDefault(table, new ArrayList<>());
+                fun dishesAt(table: Int): List<String> {
+                    return orders.getOrElse(table) { mutableListOf() }
                 }
 
-                public ArrayList<Integer> tables() {
-                    ArrayList<Integer> tables = new ArrayList<>(this.orders.keySet());
-                    Collections.sort(tables);
-                    return tables;
+                fun tables(): List<Int> {
+                    return orders.keys.sorted()
                 }
 
-                // Write the methods countOf and tablesWith here.
+                // Write the functions countOf and tablesWith here.
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    TableOrders orders = new TableOrders();
-                    orders.add(12, "soup");
-                    orders.add(3, "pie");
-                    orders.add(21, "soup");
-                    orders.add(3, "soup");
-                    orders.add(21, "soup");
-                    System.out.println(orders.countOf("soup"));
-                    System.out.println(orders.tablesWith("soup"));
-                    System.out.println(orders.tablesWith("pie") + " " + orders.tablesWith("tea"));
-                }
+          Main.kt: |
+            fun main() {
+                val orders = TableOrders()
+                orders.add(12, "soup")
+                orders.add(3, "pie")
+                orders.add(21, "soup")
+                orders.add(3, "soup")
+                orders.add(21, "soup")
+                println(orders.countOf("soup"))
+                println(orders.tablesWith("soup"))
+                println("${orders.tablesWith("pie")} ${orders.tablesWith("tea")}")
             }
         solution:
-          TableOrders.java: |
-            import java.util.ArrayList;
-            import java.util.Collections;
-            import java.util.HashMap;
+          TableOrders.kt: |
+            class TableOrders {
+                private val orders = mutableMapOf<Int, MutableList<String>>()
 
-            public class TableOrders {
-                private HashMap<Integer, ArrayList<String>> orders;
-
-                public TableOrders() {
-                    this.orders = new HashMap<>();
-                }
-
-                public void add(int table, String dish) {
-                    if (!this.orders.containsKey(table)) {
-                        this.orders.put(table, new ArrayList<>());
+                fun add(table: Int, dish: String) {
+                    if (table !in orders) {
+                        orders[table] = mutableListOf()
                     }
-                    this.orders.get(table).add(dish);
+                    orders.getValue(table).add(dish)
                 }
 
-                public ArrayList<String> dishesAt(int table) {
-                    return this.orders.getOrDefault(table, new ArrayList<>());
+                fun dishesAt(table: Int): List<String> {
+                    return orders.getOrElse(table) { mutableListOf() }
                 }
 
-                public ArrayList<Integer> tables() {
-                    ArrayList<Integer> tables = new ArrayList<>(this.orders.keySet());
-                    Collections.sort(tables);
-                    return tables;
+                fun tables(): List<Int> {
+                    return orders.keys.sorted()
                 }
 
-                public int countOf(String dish) {
-                    int count = 0;
-                    for (ArrayList<String> dishes : this.orders.values()) {
-                        for (String ordered : dishes) {
-                            if (ordered.equals(dish)) {
-                                count++;
+                fun countOf(dish: String): Int {
+                    var count = 0
+                    for (dishes in orders.values) {
+                        for (ordered in dishes) {
+                            if (ordered == dish) {
+                                  count++
                             }
                         }
                     }
-                    return count;
+                    return count
                 }
 
-                public ArrayList<Integer> tablesWith(String dish) {
-                    ArrayList<Integer> found = new ArrayList<>();
-                    for (int table : this.tables()) {
-                        if (this.orders.get(table).contains(dish)) {
-                            found.add(table);
+                fun tablesWith(dish: String): List<Int> {
+                    val found = mutableListOf<Int>()
+                    for (table in tables()) {
+                        if (dish in orders.getValue(table)) {
+                            found.add(table)
                         }
                     }
-                    return found;
+                    return found
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    TableOrders orders = new TableOrders();
-                    orders.add(12, "soup");
-                    orders.add(3, "pie");
-                    orders.add(21, "soup");
-                    orders.add(3, "soup");
-                    orders.add(21, "soup");
-                    System.out.println(orders.countOf("soup"));
-                    System.out.println(orders.tablesWith("soup"));
-                    System.out.println(orders.tablesWith("pie") + " " + orders.tablesWith("tea"));
-                }
+          Main.kt: |
+            fun main() {
+                val orders = TableOrders()
+                orders.add(12, "soup")
+                orders.add(3, "pie")
+                orders.add(21, "soup")
+                orders.add(3, "soup")
+                orders.add(21, "soup")
+                println(orders.countOf("soup"))
+                println(orders.tablesWith("soup"))
+                println("${orders.tablesWith("pie")} ${orders.tablesWith("tea")}")
             }
         hints:
-          - "`countOf` has to look at every table. Go through the lists with `for (ArrayList<String> dishes : this.orders.values())`, and count the dishes in each one that equal the one asked for. The order of the tables doesn't matter for a count."
-          - "For `tablesWith`, go through `this.tables()`, which is already sorted, and add a table to a new list when its dishes `contains` the dish. Then each table is checked once, so it's on the list at most once, and the list comes out sorted."
+          - "`countOf` has to look at every table. Go through the lists with `for (dishes in orders.values)`, and count the dishes in each one that equal the one asked for. The order of the tables doesn't matter for a count."
+          - "For `tablesWith`, go through `tables()`, which is already sorted, and add a table to a new list when `dish in orders.getValue(table)`. Then each table is checked once, so it's on the list at most once, and the list comes out sorted."
         forbid:
-          - pattern: \bclass\s+TableOrders\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Main\b
-            message: "TableOrders doesn't print. Its methods return their answers, and `main` prints them."
+          - pattern: \bclass\s+TableOrders\b[\s\S]*\bprintln\b[\s\S]*\bfun\s+main\b
+            message: "TableOrders doesn't print. Its functions return their answers, and `main` prints them."
         tests:
           - name: The test drive
           - call: |
-              TableOrders orders = new TableOrders();
-              System.out.println(orders.countOf("tea") + " " + orders.tablesWith("tea"));
-              orders.add(17, "tea");
-              orders.add(5, "tea");
-              orders.add(30, "cake");
-              orders.add(16, "tea");
-              orders.add(5, "tea");
-              System.out.println(orders.countOf("tea") + " " + orders.countOf("cake"));
-              System.out.println(orders.tablesWith("tea") + " " + orders.tablesWith("cake"));
+              fun main() {
+                  val orders = TableOrders()
+                  println("${orders.countOf("tea")} ${orders.tablesWith("tea")}")
+                  orders.add(17, "tea")
+                  orders.add(5, "tea")
+                  orders.add(30, "cake")
+                  orders.add(16, "tea")
+                  orders.add(5, "tea")
+                  println("${orders.countOf("tea")} ${orders.countOf("cake")}")
+                  println("${orders.tablesWith("tea")} ${orders.tablesWith("cake")}")
+              }
             hidden: true
           - call: |
-              TableOrders orders = new TableOrders();
-              orders.add(40, "juice");
-              orders.add(40, "juice");
-              orders.add(8, "juice");
-              orders.add(8, "soup");
-              System.out.println(orders.tablesWith("juice") + " " + orders.countOf("juice"));
-              System.out.println(orders.tablesWith("Juice") + " " + orders.countOf("soup") + " " + orders.tables());
+              fun main() {
+                  val orders = TableOrders()
+                  orders.add(40, "juice")
+                  orders.add(40, "juice")
+                  orders.add(8, "juice")
+                  orders.add(8, "soup")
+                  println("${orders.tablesWith("juice")} ${orders.countOf("juice")}")
+                  println("${orders.tablesWith("Juice")} ${orders.countOf("soup")} ${orders.tables()}")
+              }
             hidden: true
 
   - id: grouping-fast-lookups
     slug: fast-lookups
     title: Fast lookups, and the end of part 8
     text: |
-      Before part 8, finding a value meant searching a list or an array. Module 28's linear search looks at the elements one at a time, and so do a list's `contains` and `indexOf`, which compare the value with each element using `equals`. To find a value near the end of a list of a million elements, or to find out that it isn't there at all, they make about a million comparisons. Binary search needs far fewer, but only on data that's kept sorted. A hash map needs neither: module 32 said that it finds a key about as fast among a million keys as among ten. This step shows that happen, and then ends part 8.
+      Before part 8, finding a value meant searching a list. Module 28's linear search looks at the elements one at a time, and so do a list's `contains` and `indexOf`, which compare the value with each element using `equals`. To find a value near the end of a list of a million elements, or to find out that it isn't there at all, they make about a million comparisons. Binary search needs far fewer, but only on data that's kept sorted. A hash map needs neither: module 32 said that it finds a key about as fast among a million keys as among ten. This step shows that happen, and then ends part 8.
 
       ### Where the map looks
 
-      As module 32 showed, a hash map keeps its entries in many small groups, called **buckets**, and the key's hash code decides which bucket an entry goes into. `get` and `containsKey` work out the hash code of the key they're given, go straight to that bucket, and look only at the keys there. They call `equals` only when two hash codes are the same. The rest of the map isn't looked at.
+      As module 32 showed, a hash map keeps its entries in many small groups, called **buckets**, and the key's hash code decides which bucket an entry goes into. Getting a value and checking `in` work out the hash code of the key they're given, go straight to that bucket, and look only at the keys there. They call `equals` only when two hash codes are the same. The rest of the map isn't looked at.
 
-      What keeps this fast as the map grows is that Java's `HashMap` adds more buckets as it fills up, and spreads its entries out again, so that each bucket keeps only a few entries. Twice as many keys means about twice as many buckets, not twice as many keys in each bucket.
+      What keeps this fast as the map grows is that the map adds more buckets as it fills up, and spreads its entries out again, so that each bucket keeps only a few entries. Twice as many keys means about twice as many buckets, not twice as many keys in each bucket.
 
       ### Seeing the difference
 
       A small experiment shows it. A `Card` is a student card with a number. Its `equals` compares the numbers, the way modules 23 and 32 wrote it, and its `hashCode` returns the number as it is, the way module 32's Seat used its seat number. For this experiment only, `equals` also counts how many times it's called. The program puts the same cards in a list and in a map, and then looks for the last card in both, each time with a new Card object that has its number:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.HashMap;
+      fun main() {
+          experiment(100)
+          experiment(1000)
+          experiment(10000)
+      }
 
-      public class Main {
-          public static void main(String[] args) {
-              experiment(100);
-              experiment(1000);
-              experiment(10000);
+      fun experiment(size: Int) {
+          val list = mutableListOf<Card>()
+          val map = mutableMapOf<Card, Int>()
+          for (i in 1..size) {
+              val card = Card(i)
+              list.add(card)
+              map[card] = i
           }
 
-          public static void experiment(int size) {
-              ArrayList<Card> list = new ArrayList<>();
-              HashMap<Card, Integer> map = new HashMap<>();
-              for (int i = 1; i <= size; i++) {
-                  Card card = new Card(i);
-                  list.add(card);
-                  map.put(card, i);
-              }
-
-              Card wanted = new Card(size);
-              Card again = new Card(size);
-              if (list.contains(wanted) && map.containsKey(again)) {
-                  System.out.println(size + " cards: list " + wanted.getComparisons() + ", map " + again.getComparisons());
-              }
+          val wanted = Card(size)
+          val again = Card(size)
+          if (wanted in list && again in map) {
+              println("$size cards: list ${wanted.comparisons}, map ${again.comparisons}")
           }
       }
-      // ==== Card.java ====
-      public class Card {
-          private int number;
-          private int comparisons;
+      // ==== Card.kt ====
+      class Card(private val number: Int) {
+          var comparisons = 0
+              private set
 
-          public Card(int number) {
-              this.number = number;
-              this.comparisons = 0;
-          }
-
-          public int getComparisons() {
-              return this.comparisons;
-          }
-
-          public boolean equals(Object compared) {
-              this.comparisons++;
-              if (this == compared) {
-                  return true;
+          override fun equals(other: Any?): Boolean {
+              comparisons++
+              if (this === other) {
+                  return true
               }
-              if (!(compared instanceof Card)) {
-                  return false;
+              if (other !is Card) {
+                  return false
               }
-              Card other = (Card) compared;
-              return this.number == other.number;
+              return number == other.number
           }
 
-          public int hashCode() {
-              return this.number;
+          override fun hashCode(): Int {
+              return number
           }
       }
       ```
@@ -1288,12 +1090,12 @@ steps:
       10000 cards: list 10000, map 1
       ```
 
-      - Why do the counts end up in `wanted` and `again`? `contains` and `containsKey` call `equals` on the card you give them, with a card from the collection as the parameter. So every comparison adds one to the searched-for card's count.
-      - `list.contains(wanted)` compared the card with every card in the list before it reached the last one. Ten times the cards, ten times the comparisons.
-      - `map.containsKey(again)` went straight to the right bucket, and called `again.equals(...)` once, with the stored card that has the same number. Here that's one comparison at every size.
+      - Why do the counts end up in `wanted` and `again`? `in` on a list and on a map calls `equals` on the card you give them, with a card from the collection as the parameter. So every comparison adds one to the searched-for card's count.
+      - `wanted in list` compared the card with every card in the list before it reached the last one. Ten times the cards, ten times the comparisons.
+      - `again in map` went straight to the right bucket, and called `again.equals(...)` once, with the stored card that has the same number. Here that's one comparison at every size.
       - Comparisons aren't the whole cost. Working out a hash code takes a moment too (a String's hash code goes through all its characters), but that work depends on the key, not on how many keys the map holds.
 
-      This relies on good hash codes. If many keys had the same hash code, they'd all land in the same bucket, and finding one of them would mean comparing it with many of the others: the map would lose much of its speed. That's why module 32's Seat multiplies the row's hash code by 31 before it adds the number: without the 31, B7, C6 and D5 would all share one hash code. Card's hash code is its number, so no two cards with different numbers share one. Java's own String and Integer already have good hash codes.
+      This relies on good hash codes. If many keys had the same hash code, they'd all land in the same bucket, and finding one of them would mean comparing it with many of the others: the map would lose much of its speed. That's why module 32's Seat multiplies the row's hash code by 31 before it adds the number: without the 31, B7, C6 and D5 would all share one hash code. Card's hash code is its number, so no two cards with different numbers share one. Kotlin's own String and Int already have good hash codes.
 
       ### A list or a map?
 
@@ -1305,7 +1107,7 @@ steps:
       | The same value more than once, like every card scanned at a desk during a day | a list |
       | A thing found by a key, like a student by card number | a map |
       | One value for each key, where a new value replaces the old one | a map |
-      | Counts or groups by a key | a map, with Integer or list values |
+      | Counts or groups by a key | a map, with Int or list values |
 
       A map pays for its speed: it keeps each key only once, and it goes through its keys in an order of its own.
 
@@ -1313,21 +1115,21 @@ steps:
 
       ### The end of part 8
 
-      This step ends the material of the MOOC's eighth part, the first part of Java Programming II. It started with a recap of parts 1 to 7, and then brought the hash map, which finds a value by its key. Module 32 showed how Java decides that two objects are the same, with `equals` and `hashCode`, so that objects of your own classes can be keys too. This module put lists in a map to group data, and showed why finding a key stays fast however big the map gets. Next, part 9 brings inheritance and interfaces. Part 8 closes with [the MOOC's page on fast data fetching and grouping information](https://java-programming.mooc.fi/part-8/5-fast-data-fetching-and-grouping-information) on its own site, for reading only.
+      This step ends the material of the MOOC's eighth part, the first part of Java Programming II. It started with a recap of parts 1 to 7, and then brought the hash map, which finds a value by its key. Module 32 showed how the compiler decides that two objects are the same, with `equals` and `hashCode`, so that objects of your own classes can be keys too. This module put lists in a map to group data, and showed why finding a key stays fast however big the map gets. Next, part 9 brings inheritance and interfaces. Part 8 closes with [the MOOC's page on fast data fetching and grouping information](https://java-programming.mooc.fi/part-8/5-fast-data-fetching-and-grouping-information) on its own site, for reading only.
 
-      **Your turn:** a school library's desk scans student cards all day. `Student.java` is ready: a student has a card number and a name, with the getters `getCard()` and `getName()`. In `Main.java`, write the method `namesFor(ArrayList<Student> students, ArrayList<String> scans)`. It returns a new list with the name of the student for each scanned card, in the order of the scans, and `unknown` for a card that no student has. Build a `HashMap` from card number to student once, and then look up each scan in it. The check runs:
+      **Your turn:** a school library's desk scans student cards all day. `Student.kt` is ready: a student has a card number and a name, as the properties `card` and `name`. In `Main.kt`, write the function `namesFor(students: List<Student>, scans: List<String>)`. It returns a new list with the name of the student for each scanned card, in the order of the scans, and `unknown` for a card that no student has. Build a `Map` from card number to student once, and then look up each scan in it. The check runs:
 
       ```java fragment
-      ArrayList<Student> students = new ArrayList<>();
-      students.add(new Student("S-104", "Amira"));
-      students.add(new Student("S-231", "Jonas"));
-      students.add(new Student("S-087", "Priya"));
-      ArrayList<String> scans = new ArrayList<>();
-      scans.add("S-231");
-      scans.add("S-500");
-      scans.add("S-104");
-      scans.add("S-231");
-      System.out.println(namesFor(students, scans));
+      val students = mutableListOf<Student>()
+      students.add(Student("S-104", "Amira"))
+      students.add(Student("S-231", "Jonas"))
+      students.add(Student("S-087", "Priya"))
+      val scans = mutableListOf<String>()
+      scans.add("S-231")
+      scans.add("S-500")
+      scans.add("S-104")
+      scans.add("S-231")
+      println(namesFor(students, scans))
       ```
 
       and expects:
@@ -1336,188 +1138,147 @@ steps:
       [Jonas, unknown, Amira, Jonas]
       ```
     seed:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.HashMap;
-
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Student> students = new ArrayList<>();
-                students.add(new Student("S-104", "Amira"));
-                students.add(new Student("S-231", "Jonas"));
-                students.add(new Student("S-087", "Priya"));
-                ArrayList<String> scans = new ArrayList<>();
-                scans.add("S-231");
-                scans.add("S-500");
-                scans.add("S-104");
-                scans.add("S-231");
-                System.out.println(namesFor(students, scans));
-            }
-
-            // Write the method namesFor here.
+      Main.kt: |
+        fun main() {
+            val students = mutableListOf<Student>()
+            students.add(Student("S-104", "Amira"))
+            students.add(Student("S-231", "Jonas"))
+            students.add(Student("S-087", "Priya"))
+            val scans = mutableListOf<String>()
+            scans.add("S-231")
+            scans.add("S-500")
+            scans.add("S-104")
+            scans.add("S-231")
+            println(namesFor(students, scans))
         }
-      Student.java: |
-        public class Student {
-            private String card;
-            private String name;
 
-            public Student(String card, String name) {
-                this.card = card;
-                this.name = name;
-            }
-
-            public String getCard() {
-                return this.card;
-            }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public String toString() {
-                return this.name + " (" + this.card + ")";
+        // Write the function namesFor here.
+      Student.kt: |
+        class Student(val card: String, val name: String) {
+            override fun toString(): String {
+                return "$name ($card)"
             }
         }
     solution:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.HashMap;
-
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Student> students = new ArrayList<>();
-                students.add(new Student("S-104", "Amira"));
-                students.add(new Student("S-231", "Jonas"));
-                students.add(new Student("S-087", "Priya"));
-                ArrayList<String> scans = new ArrayList<>();
-                scans.add("S-231");
-                scans.add("S-500");
-                scans.add("S-104");
-                scans.add("S-231");
-                System.out.println(namesFor(students, scans));
-            }
-
-            public static ArrayList<String> namesFor(ArrayList<Student> students, ArrayList<String> scans) {
-                HashMap<String, Student> byCard = new HashMap<>();
-                for (Student student : students) {
-                    byCard.put(student.getCard(), student);
-                }
-
-                ArrayList<String> names = new ArrayList<>();
-                for (String card : scans) {
-                    Student student = byCard.get(card);
-                    if (student == null) {
-                        names.add("unknown");
-                    } else {
-                        names.add(student.getName());
-                    }
-                }
-                return names;
-            }
+      Main.kt: |
+        fun main() {
+            val students = mutableListOf<Student>()
+            students.add(Student("S-104", "Amira"))
+            students.add(Student("S-231", "Jonas"))
+            students.add(Student("S-087", "Priya"))
+            val scans = mutableListOf<String>()
+            scans.add("S-231")
+            scans.add("S-500")
+            scans.add("S-104")
+            scans.add("S-231")
+            println(namesFor(students, scans))
         }
-      Student.java: |
-        public class Student {
-            private String card;
-            private String name;
 
-            public Student(String card, String name) {
-                this.card = card;
-                this.name = name;
+        fun namesFor(students: List<Student>, scans: List<String>): List<String> {
+            val byCard = mutableMapOf<String, Student>()
+            for (student in students) {
+                byCard[student.card] = student
             }
 
-            public String getCard() {
-                return this.card;
+            val names = mutableListOf<String>()
+            for (card in scans) {
+                val student = byCard[card]
+                if (student == null) {
+                    names.add("unknown")
+                } else {
+                    names.add(student.name)
+                }
             }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public String toString() {
-                return this.name + " (" + this.card + ")";
+            return names
+        }
+      Student.kt: |
+        class Student(val card: String, val name: String) {
+            override fun toString(): String {
+                return "$name ($card)"
             }
         }
     hints:
-      - "First build the map, with one loop over the students: `HashMap<String, Student> byCard = new HashMap<>();`, and `byCard.put(student.getCard(), student);` for each one."
-      - "Then go through the scans. `byCard.get(card)` gives the student, or `null` for a card no student has: add `\"unknown\"` then, and the student's `getName()` otherwise. Return the list of names at the end."
+      - "First build the map, with one loop over the students: `val byCard = mutableMapOf<String, Student>()`, and `byCard[student.card] = student` for each one."
+      - "Then go through the scans. `byCard[card]` gives the student, or `null` for a card no student has: add `\"unknown\"` then, and the student's `name` otherwise. Return the list of names at the end."
     require:
-      - pattern: \bpublic\s+static\s+ArrayList\s*<\s*String\s*>\s+namesFor\s*\(\s*ArrayList\s*<\s*Student\s*>\s+\w+\s*,\s*ArrayList\s*<\s*String\s*>\s+\w+\s*\)
-        message: "Write the method as `public static ArrayList<String> namesFor(ArrayList<Student> students, ArrayList<String> scans)`."
-      - pattern: \bHashMap\s*<
-        message: "Build a `HashMap` from card number to student once, and look up each scan in it."
+      - pattern: \bfun\s+namesFor\s*\(\s*students\s*:\s*List\s*<\s*Student\s*>\s*,\s*scans\s*:\s*List\s*<\s*String\s*>\s*\)\s*:\s*List\s*<\s*String\s*>
+        message: 'Write the function as `fun namesFor(students: List<Student>, scans: List<String>): List<String>`.'
+      - pattern: \bMutableMap\s*<|mutableMapOf
+        message: "Build a map from card number to student once, and look up each scan in it."
     tests:
       - call: |
-          ArrayList<Student> students = new ArrayList<>();
-          students.add(new Student("S-104", "Amira"));
-          students.add(new Student("S-231", "Jonas"));
-          students.add(new Student("S-087", "Priya"));
-          ArrayList<String> scans = new ArrayList<>();
-          scans.add("S-231");
-          scans.add("S-500");
-          scans.add("S-104");
-          scans.add("S-231");
-          System.out.println(namesFor(students, scans));
-      - call: |
-          ArrayList<Student> students = new ArrayList<>();
-          for (int i = 1; i <= 500; i++) {
-              students.add(new Student("S-" + i, "Student " + i));
+          fun main() {
+              val students = mutableListOf<Student>()
+              students.add(Student("S-104", "Amira"))
+              students.add(Student("S-231", "Jonas"))
+              students.add(Student("S-087", "Priya"))
+              val scans = mutableListOf<String>()
+              scans.add("S-231")
+              scans.add("S-500")
+              scans.add("S-104")
+              scans.add("S-231")
+              println(namesFor(students, scans))
           }
-          ArrayList<String> scans = new ArrayList<>();
-          scans.add("S-377");
-          scans.add("S-0");
-          scans.add("S-500");
-          scans.add("s-12");
-          scans.add("S-1");
-          System.out.println(namesFor(students, scans));
-          System.out.println(students.size() + " " + scans.size());
+      - call: |
+          fun main() {
+              val students = mutableListOf<Student>()
+              for (i in 1..500) {
+                  students.add(Student("S-$i", "Student $i"))
+              }
+              val scans = mutableListOf<String>()
+              scans.add("S-377")
+              scans.add("S-0")
+              scans.add("S-500")
+              scans.add("s-12")
+              scans.add("S-1")
+              println(namesFor(students, scans))
+              println("${students.size} ${scans.size}")
+          }
         hidden: true
       - call: |
-          ArrayList<Student> students = new ArrayList<>();
-          ArrayList<String> scans = new ArrayList<>();
-          System.out.println(namesFor(students, scans));
-          scans.add("K-9");
-          scans.add("K-9");
-          System.out.println(namesFor(students, scans));
-          students.add(new Student("K-9", "Mei"));
-          System.out.println(namesFor(students, scans));
+          fun main() {
+              val students = mutableListOf<Student>()
+              val scans = mutableListOf<String>()
+              println(namesFor(students, scans))
+              scans.add("K-9")
+              scans.add("K-9")
+              println(namesFor(students, scans))
+              students.add(Student("K-9", "Mei"))
+              println(namesFor(students, scans))
+          }
         hidden: true
     more:
       - task: |
           The library desk keeps every scan in a list, counts the scans of each card in a map, and remembers, in a second map, the index of each card's latest scan. What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.HashMap;
-
-          public class Main {
-              public static void main(String[] args) {
-                  String[] scans = {"S-104", "S-231", "S-104", "S-087", "S-104"};
-                  ArrayList<String> history = new ArrayList<>();
-                  HashMap<String, Integer> counts = new HashMap<>();
-                  HashMap<String, Integer> lastScan = new HashMap<>();
-                  for (int i = 0; i < scans.length; i++) {
-                      history.add(scans[i]);
-                      counts.put(scans[i], counts.getOrDefault(scans[i], 0) + 1);
-                      lastScan.put(scans[i], i);
-                  }
-                  System.out.println(history.size() + " " + counts.size());
-                  System.out.println(history.get(2) + " " + counts.get("S-104"));
-                  System.out.println(history.indexOf("S-104") + " " + lastScan.get("S-104"));
-                  System.out.println(history.contains("S-500") + " " + counts.containsKey("S-087"));
+          fun main() {
+              val scans = listOf("S-104", "S-231", "S-104", "S-087", "S-104")
+              val history = mutableListOf<String>()
+              val counts = mutableMapOf<String, Int>()
+              val lastScan = mutableMapOf<String, Int>()
+              for (i in scans.indices) {
+                  history.add(scans[i])
+                  counts[scans[i]] = counts.getOrElse(scans[i]) { 0 } + 1
+                  lastScan[scans[i]] = i
               }
+              println("${history.size} ${counts.size}")
+              println("${history[2]} ${counts["S-104"]}")
+              println("${history.indexOf("S-104")} ${lastScan["S-104"]}")
+              println("${"S-500" in history} ${"S-087" in counts}")
           }
         hints:
           - "The list keeps every scan, so it has 5 elements. Each map keeps every card once, as a key: there are 3 different cards."
           - "`indexOf` finds the first scan of S-104. In `lastScan`, each new scan of a card replaces the index stored before, so the map keeps the latest one."
       - task: |
-          To end part 8: a photo library. `Photo.java` is ready: a photo has a file name, a place and a year, with the getters `getFile()`, `getPlace()` and `getYear()`, and its `toString` gives the file name and the year. File names are unique. In `PhotoLibrary.java`, write:
+          To end part 8: a photo library. `Photo.kt` is ready: a photo has a file name, a place and a year, as the properties `file`, `place` and `year`, and its `toString` gives the file name and the year. File names are unique. In `PhotoLibrary.kt`, write:
 
-          - the constructor,
-          - `add(Photo photo)`, which adds a photo to the library,
-          - `find(String file)`, which returns the photo with that file name, or `null` if there's none,
-          - `photosAt(String place)`, which returns a list of the photos taken at that place, in the order they were added, or an empty list for a place with no photos,
+          - the class, with its two maps as properties,
+          - `add(photo: Photo)`, which adds a photo to the library,
+          - `find(file: String)`, which returns the photo with that file name, or `null` if there's none,
+          - `photosAt(place: String)`, which returns a list of the photos taken at that place, in the order they were added, or an empty list for a place with no photos,
           - `places()`, which returns a new list of the places that have photos, in alphabetical order.
 
-          Keep the photos in two hash maps: one from a file name to its photo, so that `find` goes straight to it, and one from a place to the list of its photos. `add` puts each photo in both. `Main.java` is a test drive, and it prints:
+          Keep the photos in two maps: one from a file name to its photo, so that `find` goes straight to it, and one from a place to the list of its photos. `add` puts each photo in both. `Main.kt` is a test drive, and it prints:
 
           ```
           [Bergen, Hanoi, Namib]
@@ -1527,190 +1288,129 @@ steps:
           0
           ```
         seed:
-          PhotoLibrary.java: |
-            import java.util.ArrayList;
-            import java.util.Collections;
-            import java.util.HashMap;
+          PhotoLibrary.kt: |
+            class PhotoLibrary {
+                private val byFile = mutableMapOf<String, Photo>()
+                private val byPlace = mutableMapOf<String, MutableList<Photo>>()
 
-            public class PhotoLibrary {
-
-                public PhotoLibrary() {
+                fun add(photo: Photo) {
 
                 }
 
-                public void add(Photo photo) {
-
+                fun find(file: String): Photo? {
+                    return null
                 }
 
-                public Photo find(String file) {
-                    return null;
+                fun photosAt(place: String): List<Photo>? {
+                    return null
                 }
 
-                public ArrayList<Photo> photosAt(String place) {
-                    return null;
-                }
-
-                public ArrayList<String> places() {
-                    return null;
+                fun places(): List<String>? {
+                    return null
                 }
             }
-          Photo.java: |
-            public class Photo {
-                private String file;
-                private String place;
-                private int year;
-
-                public Photo(String file, String place, int year) {
-                    this.file = file;
-                    this.place = place;
-                    this.year = year;
-                }
-
-                public String getFile() {
-                    return this.file;
-                }
-
-                public String getPlace() {
-                    return this.place;
-                }
-
-                public int getYear() {
-                    return this.year;
-                }
-
-                public String toString() {
-                    return this.file + " (" + this.year + ")";
+          Photo.kt: |
+            class Photo(val file: String, val place: String, val year: Int) {
+                override fun toString(): String {
+                    return "$file ($year)"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    PhotoLibrary library = new PhotoLibrary();
-                    library.add(new Photo("dunes.jpg", "Namib", 2023));
-                    library.add(new Photo("wharf.jpg", "Bergen", 2021));
-                    library.add(new Photo("sunset.jpg", "Namib", 2024));
-                    library.add(new Photo("fjord.jpg", "Bergen", 2022));
-                    library.add(new Photo("market.jpg", "Hanoi", 2024));
-                    System.out.println(library.places());
-                    System.out.println(library.photosAt("Namib"));
-                    System.out.println(library.find("fjord.jpg"));
-                    System.out.println(library.find("glacier.jpg"));
-                    System.out.println(library.photosAt("Lima").size());
-                }
+          Main.kt: |
+            fun main() {
+                val library = PhotoLibrary()
+                library.add(Photo("dunes.jpg", "Namib", 2023))
+                library.add(Photo("wharf.jpg", "Bergen", 2021))
+                library.add(Photo("sunset.jpg", "Namib", 2024))
+                library.add(Photo("fjord.jpg", "Bergen", 2022))
+                library.add(Photo("market.jpg", "Hanoi", 2024))
+                println(library.places())
+                println(library.photosAt("Namib"))
+                println(library.find("fjord.jpg"))
+                println(library.find("glacier.jpg"))
+                println(library.photosAt("Lima").size)
             }
         solution:
-          PhotoLibrary.java: |
-            import java.util.ArrayList;
-            import java.util.Collections;
-            import java.util.HashMap;
+          PhotoLibrary.kt: |
+            class PhotoLibrary {
+                private val byFile = mutableMapOf<String, Photo>()
+                private val byPlace = mutableMapOf<String, MutableList<Photo>>()
 
-            public class PhotoLibrary {
-                private HashMap<String, Photo> byFile;
-                private HashMap<String, ArrayList<Photo>> byPlace;
-
-                public PhotoLibrary() {
-                    this.byFile = new HashMap<>();
-                    this.byPlace = new HashMap<>();
-                }
-
-                public void add(Photo photo) {
-                    this.byFile.put(photo.getFile(), photo);
-                    String place = photo.getPlace();
-                    if (!this.byPlace.containsKey(place)) {
-                        this.byPlace.put(place, new ArrayList<>());
+                fun add(photo: Photo) {
+                    byFile[photo.file] = photo
+                    val place = photo.place
+                    if (place !in byPlace) {
+                        byPlace[place] = mutableListOf()
                     }
-                    this.byPlace.get(place).add(photo);
+                    byPlace.getValue(place).add(photo)
                 }
 
-                public Photo find(String file) {
-                    return this.byFile.get(file);
+                fun find(file: String): Photo? {
+                    return byFile[file]
                 }
 
-                public ArrayList<Photo> photosAt(String place) {
-                    return this.byPlace.getOrDefault(place, new ArrayList<>());
+                fun photosAt(place: String): List<Photo> {
+                    return byPlace.getOrElse(place) { mutableListOf() }
                 }
 
-                public ArrayList<String> places() {
-                    ArrayList<String> places = new ArrayList<>(this.byPlace.keySet());
-                    Collections.sort(places);
-                    return places;
+                fun places(): List<String> {
+                    return byPlace.keys.sorted()
                 }
             }
-          Photo.java: |
-            public class Photo {
-                private String file;
-                private String place;
-                private int year;
-
-                public Photo(String file, String place, int year) {
-                    this.file = file;
-                    this.place = place;
-                    this.year = year;
-                }
-
-                public String getFile() {
-                    return this.file;
-                }
-
-                public String getPlace() {
-                    return this.place;
-                }
-
-                public int getYear() {
-                    return this.year;
-                }
-
-                public String toString() {
-                    return this.file + " (" + this.year + ")";
+          Photo.kt: |
+            class Photo(val file: String, val place: String, val year: Int) {
+                override fun toString(): String {
+                    return "$file ($year)"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    PhotoLibrary library = new PhotoLibrary();
-                    library.add(new Photo("dunes.jpg", "Namib", 2023));
-                    library.add(new Photo("wharf.jpg", "Bergen", 2021));
-                    library.add(new Photo("sunset.jpg", "Namib", 2024));
-                    library.add(new Photo("fjord.jpg", "Bergen", 2022));
-                    library.add(new Photo("market.jpg", "Hanoi", 2024));
-                    System.out.println(library.places());
-                    System.out.println(library.photosAt("Namib"));
-                    System.out.println(library.find("fjord.jpg"));
-                    System.out.println(library.find("glacier.jpg"));
-                    System.out.println(library.photosAt("Lima").size());
-                }
+          Main.kt: |
+            fun main() {
+                val library = PhotoLibrary()
+                library.add(Photo("dunes.jpg", "Namib", 2023))
+                library.add(Photo("wharf.jpg", "Bergen", 2021))
+                library.add(Photo("sunset.jpg", "Namib", 2024))
+                library.add(Photo("fjord.jpg", "Bergen", 2022))
+                library.add(Photo("market.jpg", "Hanoi", 2024))
+                println(library.places())
+                println(library.photosAt("Namib"))
+                println(library.find("fjord.jpg"))
+                println(library.find("glacier.jpg"))
+                println(library.photosAt("Lima").size)
             }
         hints:
-          - "Two instance variables: `private HashMap<String, Photo> byFile;` and `private HashMap<String, ArrayList<Photo>> byPlace;`, both created in the constructor. `find` is then one line, `return this.byFile.get(file);`."
-          - "`add` puts the photo in `byFile` under `photo.getFile()`, and on its place's list in `byPlace`, creating the list for the place's first photo. `photosAt` and `places` work like `dishesAt` and `tables` in step 3."
+          - "Two properties: `private val byFile = mutableMapOf<String, Photo>()` and `private val byPlace = mutableMapOf<String, MutableList<Photo>>()`, both created where they're declared. `find` is then one line, `return byFile[file]`."
+          - "`add` puts the photo in `byFile` under `photo.file`, and on its place's list in `byPlace`, creating the list for the place's first photo. `photosAt` and `places` work like `dishesAt` and `tables` in step 3."
         require:
-          - pattern: \bHashMap\s*<\s*String\s*,\s*Photo\s*>
-            message: "Keep a `HashMap<String, Photo>` from a file name to its photo, so that `find` goes straight to the photo."
-          - pattern: \bHashMap\s*<\s*String\s*,\s*ArrayList\s*<\s*Photo\s*>\s*>
-            message: "Keep the photos of each place in a `HashMap<String, ArrayList<Photo>>`."
+          - pattern: \bMutableMap\s*<\s*String\s*,\s*Photo\s*>
+            message: 'Keep a `MutableMap<String, Photo>` from a file name to its photo, so that `find` goes straight to the photo.'
+          - pattern: \bMutableMap\s*<\s*String\s*,\s*MutableList\s*<\s*Photo\s*>\s*>
+            message: 'Keep the photos of each place in a `MutableMap<String, MutableList<Photo>>`.'
         forbid:
-          - pattern: \bclass\s+PhotoLibrary\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Photo\b
-            message: "PhotoLibrary doesn't print. Its methods return their answers, and `main` prints them."
+          - pattern: \bclass\s+PhotoLibrary\b[\s\S]*\bprintln\b[\s\S]*\bclass\s+Photo\b
+            message: "PhotoLibrary doesn't print. Its functions return their answers, and `main` prints them."
         tests:
           - name: The test drive
           - call: |
-              PhotoLibrary library = new PhotoLibrary();
-              System.out.println(library.places() + " " + library.photosAt("Oslo") + " " + library.find("a.jpg"));
-              library.add(new Photo("a.jpg", "Oslo", 2020));
-              library.add(new Photo("b.jpg", "Cusco", 2021));
-              library.add(new Photo("c.jpg", "Oslo", 2019));
-              library.add(new Photo("d.jpg", "Accra", 2022));
-              library.add(new Photo("e.jpg", "Zagreb", 2023));
-              System.out.println(library.places());
-              System.out.println(library.photosAt("Oslo") + " " + library.photosAt("Cusco").size());
-              System.out.println(library.find("d.jpg").getPlace() + " " + library.find("z.jpg"));
+              fun main() {
+                  val library = PhotoLibrary()
+                  println("${library.places()} ${library.photosAt("Oslo")} ${library.find("a.jpg")}")
+                  library.add(Photo("a.jpg", "Oslo", 2020))
+                  library.add(Photo("b.jpg", "Cusco", 2021))
+                  library.add(Photo("c.jpg", "Oslo", 2019))
+                  library.add(Photo("d.jpg", "Accra", 2022))
+                  library.add(Photo("e.jpg", "Zagreb", 2023))
+                  println(library.places())
+                  println("${library.photosAt("Oslo")} ${library.photosAt("Cusco").size}")
+                  println("${library.find("d.jpg")!!.place} ${library.find("z.jpg")}")
+              }
             hidden: true
           - call: |
-              PhotoLibrary library = new PhotoLibrary();
-              for (int i = 1; i <= 300; i++) {
-                  library.add(new Photo("img" + i + ".jpg", "Place " + (i % 4), 2000 + i % 20));
+              fun main() {
+                  val library = PhotoLibrary()
+                  for (i in 1..300) {
+                      library.add(Photo("img$i.jpg", "Place ${i % 4}", 2000 + i % 20))
+                  }
+                  println(library.places())
+                  println("${library.photosAt("Place 2").size} ${library.photosAt("Place 1")[0]}")
+                  println("${library.find("img250.jpg")!!.place} ${library.find("img301.jpg")}")
               }
-              System.out.println(library.places());
-              System.out.println(library.photosAt("Place 2").size() + " " + library.photosAt("Place 1").get(0));
-              System.out.println(library.find("img250.jpg").getPlace() + " " + library.find("img301.jpg"));
             hidden: true

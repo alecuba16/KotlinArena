@@ -3,192 +3,171 @@ drills:
   - type: predict
     after: list-as-value
     body: |
-      HashMap<String, ArrayList<String>> beds = new HashMap<>();
-      beds.getOrDefault("North", new ArrayList<>()).add("kale");
-      System.out.println(beds.size());
-      System.out.println(beds.getOrDefault("North", new ArrayList<>()));
-    why: "There's no North in the map, so `getOrDefault` returns the new list it was given, and the kale goes on that list. Nothing ever puts the list in the map, so the map stays empty: its size is 0, and the second `getOrDefault` gives another new, empty list. To keep the kale, the list has to be stored with `put`."
+      val beds = mutableMapOf<String, MutableList<String>>()
+      beds.getOrElse("North") { mutableListOf() }.add("kale")
+      println(beds.size)
+      println(beds.getOrElse("North") { mutableListOf() })
+    why: "There's no North in the map, so `getOrElse` runs the code in `{ }` and returns the new list it creates, and the kale goes on that list. Nothing ever puts the list in the map, so the map stays empty: its size is 0, and the second `getOrElse` gives another new, empty list. To keep the kale, the list has to be stored in the map."
 
   - type: predict
     after: list-as-value
     body: |
-      HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-      ArrayList<String> members = new ArrayList<>();
-      clubs.put("Debate", members);
-      clubs.put("Drama", members);
-      clubs.get("Debate").add("Amira");
-      System.out.println(clubs.get("Drama"));
-    why: "Both keys refer to the same list object: there's only one `new ArrayList<>()`. Adding Amira through Debate adds her to that one list, so Drama shows her too. Each key needs a list of its own, created with `new` for that key."
+      val clubs = mutableMapOf<String, MutableList<String>>()
+      val members = mutableListOf<String>()
+      clubs["Debate"] = members
+      clubs["Drama"] = members
+      clubs.getValue("Debate").add("Amira")
+      println(clubs["Drama"])
+    why: "Both keys refer to the same list object: there's only one `mutableListOf()`. Adding Amira through Debate adds her to that one list, so Drama shows her too. Each key needs a list of its own, created for that key."
 
   - type: predict
     after: counting-and-grouping
     body: |
-      String[] orders = {"tea", "soup", "tea", "pie", "tea"};
-      HashMap<String, Integer> counts = new HashMap<>();
-      for (String order : orders) {
-          counts.put(order, counts.getOrDefault(order, 0) + 1);
+      val orders = listOf("tea", "soup", "tea", "pie", "tea")
+      val counts = mutableMapOf<String, Int>()
+      for (order in orders) {
+          counts[order] = counts.getOrElse(order) { 0 } + 1
       }
-      System.out.println(counts.get("tea") + " " + counts.size() + " " + counts.get("cake"));
-    why: "Tea was ordered 3 times. The map has one key for each different dish: tea, soup and pie, so its size is 3. `get` gives `null` for a key that isn't in the map, and `null` joined to a String prints as `null`. `getOrDefault(\"cake\", 0)` would have given 0."
+      println("${counts["tea"]} ${counts.size} ${counts["cake"]}")
+    why: "Tea was ordered 3 times. The map has one key for each different dish: tea, soup and pie, so its size is 3. Getting a key that isn't in the map gives `null`, and `null` inside a string template prints as `null`. `counts.getOrElse(\"cake\") { 0 }` would have given 0."
 
   - type: predict
     after: counting-and-grouping
     body: |
-      HashMap<String, ArrayList<String>> byTable = new HashMap<>();
-      byTable.put("3", new ArrayList<>());
-      byTable.put("12", new ArrayList<>());
-      byTable.put("7", new ArrayList<>());
-      ArrayList<String> tables = new ArrayList<>(byTable.keySet());
-      Collections.sort(tables);
-      System.out.println(tables);
-    why: "The keys are Strings, not numbers, so they're sorted character by character (module 28). `\"12\"` starts with `1`, which comes before `3` and `7`. With `Integer` keys, `Collections.sort` would give `[3, 7, 12]`."
+      val byTable = mutableMapOf<String, MutableList<String>>()
+      byTable["3"] = mutableListOf()
+      byTable["12"] = mutableListOf()
+      byTable["7"] = mutableListOf()
+      println(byTable.keys.sorted())
+    why: "The keys are Strings, not numbers, so they're sorted character by character (module 28). `\"12\"` starts with `1`, which comes before `3` and `7`. With `Int` keys, `sorted()` would give `[3, 7, 12]`."
 
   - type: predict
     after: groups-in-a-class
     classes: |
       class Register {
-          private HashMap<String, ArrayList<String>> clubs;
+          private val clubs = mutableMapOf<String, MutableList<String>>()
 
-          public Register() {
-              this.clubs = new HashMap<>();
-          }
-
-          public void join(String club, String student) {
-              if (!this.clubs.containsKey(club)) {
-                  this.clubs.put(club, new ArrayList<>());
+          fun join(club: String, student: String) {
+              if (club !in clubs) {
+                  clubs[club] = mutableListOf()
               }
-              this.clubs.get(club).add(student);
+              clubs.getValue(club).add(student)
           }
 
-          public ArrayList<String> members(String club) {
-              return new ArrayList<>(this.clubs.getOrDefault(club, new ArrayList<>()));
+          fun members(club: String): List<String> {
+              return clubs.getOrElse(club) { mutableListOf() }.toList()
           }
       }
     body: |
-      Register register = new Register();
-      register.join("Debate", "Amira");
-      register.join("Debate", "Jonas");
-      register.members("Debate").add("Leo");
-      ArrayList<String> debate = register.members("Debate");
-      debate.remove("Amira");
-      System.out.println(debate + " " + register.members("Debate"));
-    why: "This `members` returns a copy: `new ArrayList<>(...)` makes a new list with the same names. So Leo is added to a copy that's thrown away at once, and Amira is removed only from the copy in `debate`. The list in the map still holds Amira and Jonas."
+      val register = Register()
+      register.join("Debate", "Amira")
+      register.join("Debate", "Jonas")
+      register.members("Debate").add("Leo")
+      val debate = register.members("Debate")
+      debate.remove("Amira")
+      println("$debate ${register.members("Debate")}")
+    why: "This `members` returns a copy: `toList()` makes a new list with the same names. So Leo is added to a copy that's thrown away at once, and Amira is removed only from the copy in `debate`. The list in the map still holds Amira and Jonas."
 
   - type: fill
     after: list-as-value
     prompt: Fill in the blank, so that each club gets a list of its own the first time someone joins it.
     body: |
-      HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-      String[] joins = {"Debate", "Art", "Debate"};
-      for (String club : joins) {
-          if (!clubs.[[containsKey]](club)) {
-              clubs.put(club, new ArrayList<>());
+      val clubs = mutableMapOf<String, MutableList<String>>()
+      val joins = listOf("Debate", "Art", "Debate")
+      for (club in joins) {
+          if (club [[!in]] clubs) {
+              clubs[club] = mutableListOf()
           }
-          clubs.get(club).add("member");
+          clubs.getValue(club).add("member")
       }
-      System.out.println(clubs.get("Debate").size());
-    why: "`containsKey(club)` is true when the club is already a key. With the `!`, the `if` puts a new list in the map only for a club's first member, so the second Debate member goes on the same list as the first."
+      println(clubs.getValue("Debate").size)
+    why: "`club !in clubs` is true when the club isn't a key yet. The `if` puts a new list in the map only for a club's first member, so the second Debate member goes on the same list as the first."
 
   - type: fill
     after: counting-and-grouping
     prompt: "Fill in the blank, an expression, so that the plants are grouped by the bed they grow in."
     classes: |
-      class Plant {
-          private String name;
-          private String bed;
-
-          public Plant(String name, String bed) {
-              this.name = name;
-              this.bed = bed;
-          }
-
-          public String getName() {
-              return this.name;
-          }
-
-          public String getBed() {
-              return this.bed;
-          }
-
-          public String toString() {
-              return this.name;
+      class Plant(private val name: String, val bed: String) {
+          override fun toString(): String {
+              return name
           }
       }
     body: |
-      ArrayList<Plant> plants = new ArrayList<>();
-      plants.add(new Plant("kale", "North"));
-      plants.add(new Plant("mint", "Herb"));
-      plants.add(new Plant("leeks", "North"));
-      HashMap<String, ArrayList<Plant>> byBed = new HashMap<>();
-      for (Plant plant : plants) {
-          String bed = [[plant.getBed()]];
-          if (!byBed.containsKey(bed)) {
-              byBed.put(bed, new ArrayList<>());
+      val plants = mutableListOf<Plant>()
+      plants.add(Plant("kale", "North"))
+      plants.add(Plant("mint", "Herb"))
+      plants.add(Plant("leeks", "North"))
+      val byBed = mutableMapOf<String, MutableList<Plant>>()
+      for (plant in plants) {
+          val bed = [[plant.bed]]
+          if (bed !in byBed) {
+              byBed[bed] = mutableListOf()
           }
-          byBed.get(bed).add(plant);
+          byBed.getValue(bed).add(plant)
       }
-      System.out.println(byBed.get("North"));
-    why: "The key of each group is the value the objects are grouped by, here the plant's bed, `plant.getBed()`. The plant itself goes on that bed's list."
+      println(byBed["North"])
+    why: "The key of each group is the value the objects are grouped by, here the plant's bed, `plant.bed`: in Kotlin a property is read by its name, with no `get`. The plant itself goes on that bed's list."
 
   - type: bug
     after: list-as-value
     prompt: "`join` should add the name to the club's list, and create the list the first time. Instead the program crashes. Which line is wrong?"
     pre: |
-      public static void join(HashMap<String, ArrayList<String>> clubs, String club, String name) {
-          if (clubs.containsKey(club)) { // BUG
-              clubs.put(club, new ArrayList<>());
+      fun join(clubs: MutableMap<String, MutableList<String>>, club: String, name: String) {
+          if (club in clubs) { // BUG
+              clubs[club] = mutableListOf()
           }
-          clubs.get(club).add(name);
+          clubs.getValue(club).add(name)
       }
     body: |
-      HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-      join(clubs, "Debate", "Amira");
-      join(clubs, "Debate", "Jonas");
-      System.out.println(clubs.get("Debate"));
-    fix: if (!clubs.containsKey(club)) {
-    why: "Without the `!`, the new list is created only when the club already has one, which would also throw its members away. For a new club, no list is made, `get` returns `null`, and `add` on it crashes with a NullPointerException."
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          join(clubs, "Debate", "Amira")
+          join(clubs, "Debate", "Jonas")
+          println(clubs["Debate"])
+      }
+    fix: if (club !in clubs) {
+    why: "Without the `!`, the new list is created only when the club already has one, which would also throw its members away. For a new club, no list is made, `getValue` throws for the missing key, and the program crashes."
 
   - type: bug
     after: counting-and-grouping
     prompt: "The program should print `2 1`. Which line is wrong?"
     body: |
-      String[] dishes = {"soup", "curry", "soup"};
-      HashMap<String, Integer> counts = new HashMap<>();
-      for (String dish : dishes) {
-          counts.put(dish, counts.getOrDefault(dish, 1) + 1); // BUG
+      val dishes = listOf("soup", "curry", "soup")
+      val counts = mutableMapOf<String, Int>()
+      for (dish in dishes) {
+          counts[dish] = counts.getOrElse(dish) { 1 } + 1 // BUG
       }
-      System.out.println(counts.get("soup") + " " + counts.get("curry"));
-    fix: counts.put(dish, counts.getOrDefault(dish, 0) + 1);
-    why: "The default is the count of a dish that hasn't been seen yet, and that's 0. With 1, the first order of every dish already counts as 2, so the program prints `3 2`."
+      println("${counts["soup"]} ${counts["curry"]}")
+    fix: counts[dish] = counts.getOrElse(dish) { 0 } + 1
+    why: "The value in `{ }` is the count of a dish that hasn't been seen yet, and that's 0. With 1, the first order of every dish already counts as 2, so the program prints `3 2`."
 
   - type: compiles
     after: list-as-value
     body: |
-      HashMap<String, ArrayList<String>> clubs = new HashMap<>();
-      clubs.put("Debate", "Amira");
-      System.out.println(clubs.get("Debate"));
-    why: "No. The map's values are lists, `ArrayList<String>`, and `\"Amira\"` is a String: javac says `incompatible types`. Put a list in the map for the club, and add the name to that list: `clubs.get(\"Debate\").add(\"Amira\")`."
+      val clubs = mutableMapOf<String, MutableList<String>>()
+      clubs["Debate"] = "Amira"
+      println(clubs["Debate"])
+    why: "No. The map's values are lists, `MutableList<String>`, and `\"Amira\"` is a String: the Kotlin compiler says `type mismatch`. Put a list in the map for the club, and add the name to that list: `clubs.getValue(\"Debate\").add(\"Amira\")`."
 
   - type: compiles
     after: counting-and-grouping
     body: |
-      HashMap<String, Integer> counts = new HashMap<>();
-      counts.put("soup", 2);
-      counts.put("curry", 3);
-      ArrayList<String> dishes = counts.keySet();
-      Collections.sort(dishes);
-      System.out.println(dishes);
-    why: "No. `keySet()` gives the map's keys as a set, which isn't an ArrayList: javac says `incompatible types`. To sort the keys, copy them into a new list first, with `new ArrayList<>(counts.keySet())`."
+      val counts = mutableMapOf<String, Int>()
+      counts["soup"] = 2
+      counts["curry"] = 3
+      val dishes: MutableList<String> = counts.keys
+      println(dishes.sorted())
+    why: "No. `keys` gives the map's keys as a set, which isn't a MutableList: the Kotlin compiler says `type mismatch`. To sort the keys, use `counts.keys.sorted()`, which makes a new list and sorts it."
 
   - type: choice
     after: counting-and-grouping
-    prompt: "A program prints every group of a `HashMap<String, ArrayList<String>>` by going through `keySet()` directly. In what order do the groups come out?"
+    prompt: "A program prints every group of a map by going through its keys without sorting them. In what order do the groups come out?"
     choices:
       - "In alphabetical order of the keys"
-      - "In the order the keys were first added"
+      - "In the order the keys were first added, which can be relied on but isn't an order the program chose"
       - "In an order set by the keys' hash codes, which isn't the order they were added in and can't be relied on"
-    answer: 3
-    why: "A HashMap places its keys by their hash codes, and goes through them in that order. For String keys it's the same on every run, but it's not alphabetical and not the adding order, and more keys can change it. When the order matters, copy the keys into a list and sort it with `Collections.sort`."
+    answer: 2
+    why: "The maps Kotlin creates with `mutableMapOf` keep their keys in the order they were first added, and that order holds on every run. It's not alphabetical, though, so when the order matters, sort the keys: `map.keys.sorted()`."
 
   - type: choice
     after: fast-lookups
@@ -199,11 +178,11 @@ drills:
       - "The map goes through all its keys, but it does so faster than a list does"
       - "The map keeps the keys used most often at the front"
     answer: 1
-    why: "The hash code picks one bucket, and only the entries in that bucket are compared with the key. As the map grows, it adds buckets and spreads its entries out, so each bucket stays small. A HashMap doesn't keep its keys sorted, and it looks only in the one bucket the hash code picks."
+    why: "The hash code picks one bucket, and only the entries in that bucket are compared with the key. As the map grows, it adds buckets and spreads its entries out, so each bucket stays small. A hash map doesn't keep its keys sorted, and it looks only in the one bucket the hash code picks."
 
   - type: choice
     after: fast-lookups
-    prompt: Which of these jobs fits a list better than a hash map?
+    prompt: Which of these jobs fits a list better than a map?
     choices:
       - "Finding a student by card number"
       - "Keeping every card scanned at a desk, in the order scanned, the same card possibly many times"
@@ -221,52 +200,35 @@ drills:
       s: [sun, sea, star]
       ```
     seed: |
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.HashMap;
-      import java.util.Scanner;
+      fun main() {
+          val byLetter = mutableMapOf<String, MutableList<String>>()
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-
-          }
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.HashMap;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              HashMap<String, ArrayList<String>> byLetter = new HashMap<>();
-              while (true) {
-                  String word = scanner.nextLine();
-                  if (word.isEmpty()) {
-                      break;
-                  }
-                  String first = word.substring(0, 1);
-                  if (!byLetter.containsKey(first)) {
-                      byLetter.put(first, new ArrayList<>());
-                  }
-                  byLetter.get(first).add(word);
+      fun main() {
+          val byLetter = mutableMapOf<String, MutableList<String>>()
+          while (true) {
+              val word = readln()
+              if (word.isEmpty()) {
+                  break
               }
-
-              ArrayList<String> letters = new ArrayList<>(byLetter.keySet());
-              Collections.sort(letters);
-              for (String letter : letters) {
-                  System.out.println(letter + ": " + byLetter.get(letter));
+              val first = word.substring(0, 1)
+              if (first !in byLetter) {
+                  byLetter[first] = mutableListOf()
               }
+              byLetter.getValue(first).add(word)
+          }
+
+          for (letter in byLetter.keys.sorted()) {
+              println("$letter: ${byLetter[letter]}")
           }
       }
     hints:
-      - "Keep a `HashMap<String, ArrayList<String>>`. Each word's key is its first letter, `word.substring(0, 1)`, and the word goes on that letter's list, which is created the first time the letter comes up."
-      - "After reading, copy the keys into a list with `new ArrayList<>(byLetter.keySet())`, sort it with `Collections.sort`, and print each letter with `byLetter.get(letter)`."
+      - "Keep a `MutableMap<String, MutableList<String>>`. Each word's key is its first letter, `word.substring(0, 1)`, and the word goes on that letter's list, which is created the first time the letter comes up."
+      - "After reading, go through `byLetter.keys.sorted()`, and print each letter with `byLetter[letter]`."
     require:
-      - pattern: \bHashMap\b
-        message: "Group the words in a `HashMap` from a letter to a list of words."
+      - pattern: \bmutableMapOf\b|\bMutableMap\b
+        message: "Group the words in a map from a letter to a list of words."
     tests:
       - stdin: |+
           sun
