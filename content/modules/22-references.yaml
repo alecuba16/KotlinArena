@@ -806,7 +806,7 @@ steps:
           - pattern: \.reset\s*\(\s*\)
             message: "Set the counter itself back to 0 with its `reset()` function."
         forbid:
-          - pattern: \bcounter\s*=\s*StepCounter\s*\(
+          - pattern: (?<!val\s)(?<!var\s)\bcounter\s*=\s*StepCounter\s*\(
             message: "Giving the parameter a new StepCounter wouldn't change `main`'s counter, and the parameter is a `val` anyway. Reset the counter the parameter points at."
         tests:
           - name: The program
@@ -872,11 +872,12 @@ steps:
       ```
 
       ```crash
-      Exception in thread "main" java.lang.NullPointerException: bike must not be null
+      Exception in thread "main" java.lang.NullPointerException
       	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
       ```
 
-      The message names the variable that was null: `bike`. The line number tells you where to look. Every `!!` in a program is a spot where you promised the compiler "this can't be null" and the promise was broken, so the message is worth reading carefully.
+      The trace has no message, just the exception type: with `!!` on a local variable, this Kotlin compiler build prints a plain NullPointerException. The line number tells you where to look: `Main.kt` line 4, the `bike!!` call. (The last `at` line is the compiler's own entry point frame for the file's functions, without a line number.) Every `!!` in a program is a spot where you promised the compiler "this can't be null" and the promise was broken, so the trace is worth reading carefully.
 
       Nobody writes `val bike: Bike? = null` and then forces `!!` on it on purpose. In real programs the null comes from somewhere less obvious:
 
@@ -1051,10 +1052,11 @@ steps:
                 }
 
                 fun getDisplayName(): String {
-                    if (nickname == null) {
+                    val nick = nickname
+                    if (nick == null) {
                         return name
                     }
-                    return nickname
+                    return nick
                 }
             }
           Main.kt: |
@@ -1067,7 +1069,7 @@ steps:
             }
         hints:
           - "The constructor never gives `nickname` a value, so for Tom it's still `null`, and `isEmpty()` has no String to run on. Kotlin says so at compile time, before the program can crash."
-          - "Ask whether there's a nickname at all: `if (nickname == null) { return name }`. (Giving `nickname` a starting value of `\"\"` would work too.)"
+          - "Ask whether there's a nickname at all: copy it to a local first, `val nick = nickname`, then `if (nick == null) { return name }`. After the check, `nick` is a `String` for sure. (A local copy is needed: after `if (nickname == null)`, a mutable property can't be smart-cast, since another thread could change it between the check and the return. Giving `nickname` a starting value of `\"\"` would work too.)"
         tests:
           - name: The program
           - call: |

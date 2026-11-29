@@ -122,7 +122,7 @@ steps:
             }
         }
       Coin.kt: |
-        class Coin(private val cents: Int)
+        class Coin(val cents: Int)
       Main.kt: |
         fun main() {
             val piggy = PiggyBank()
@@ -147,7 +147,7 @@ steps:
             }
         }
       Coin.kt: |
-        class Coin(private val cents: Int)
+        class Coin(val cents: Int)
       Main.kt: |
         fun main() {
             val piggy = PiggyBank()
@@ -158,7 +158,7 @@ steps:
         }
     hints:
       - "The parameter's type is the class: `fun insert(coin: Coin) {`. Inside the function, `coin` is the coin that was put in."
-      - "`coins++` counts the coin, and `cents = cents + coin.cents` adds its value. Reading `coin`'s private constructor property from `PiggyBank` doesn't compile: it's private to `Coin`."
+      - "`coins++` counts the coin, and `cents = cents + coin.cents` adds its value, since a coin's `cents` is public and readable from outside."
     require:
       - pattern: \bfun\s+insert\s*\(\s*coin\s*:\s*Coin\s*\)
         message: "Write the function as `fun insert(coin: Coin)`."
@@ -994,7 +994,7 @@ steps:
           println(mine === yours)
           println(mine == yours)
           println(mine == next)
-          println(mine == "B7")
+          println(mine.equals("B7"))
       }
       // ==== Seat.kt ====
       class Seat(private val row: String, private val number: Int) {
@@ -1021,7 +1021,7 @@ steps:
       false
       ```
 
-      `===` still says `false`: `mine` and `yours` are two objects. But `==` now calls the class's own `equals`, compares what's in them, and says they're equal. A String is never equal to a seat, even when it looks like the seat printed out: `"B7"` doesn't pass the `is` check.
+      `===` still says `false`: `mine` and `yours` are two objects. But `==` now calls the class's own `equals`, compares what's in them, and says they're equal. A String is never equal to a seat, even when it looks like the seat printed out. Here the call is written out by hand, `mine.equals("B7")`: the parameter's type is `Any?`, so a String is accepted as the argument, but it doesn't pass the `is` check, so the answer is `false`. (Kotlin's `==` would refuse to even compare a Seat with a String: it only compiles between two objects that could be equal.)
 
       What counts as equal is up to the class. Two seats are equal when the row and the number match. A class for library members might say two members are equal when their membership numbers match, whatever names they were written down with.
 
@@ -1102,7 +1102,7 @@ steps:
           val card = PlayingCard("clubs", 3)
           println(card == PlayingCard("clubs", 4))
           println(card == card)
-          println(card == "3 of clubs")
+          println(card.equals("3 of clubs"))
           println(card == null)
         hidden: true
       - call: |
@@ -1143,7 +1143,7 @@ steps:
       - task: |
           A parking app looks for one car by its license plate. `LicensePlate` has an `equals` function, but it has a problem. With the input `ABC-123`, the plates compare as not equal, although the codes are the same: the buggy `equals` compares with `===`, which only finds the very same object.
 
-          Rewrite `equals` the way the lesson showed: the `this ===` check, `is`, and the code compared with `==`. `Main.kt` is ready: it reads a code and prints whether that plate equals the wanted one, and then whether it equals the String `"ABC-123"`, which it never does, because a String isn't a plate. For the input `ABC-123` the program prints:
+          Rewrite `equals` the way the lesson showed: the `this ===` check, `is`, and the code compared with `==`. `Main.kt` is ready: it reads a code and prints whether that plate equals the wanted one, and then calls `equals` with the String `"ABC-123"` directly, which is never equal, because a String isn't a plate. For the input `ABC-123` the program prints:
 
           ```
           true
@@ -1166,7 +1166,7 @@ steps:
                 val wanted = LicensePlate("ABC-123")
                 val seen = LicensePlate(readln())
                 println(seen == wanted)
-                println(seen == "ABC-123")
+                println(seen.equals("ABC-123"))
             }
         solution:
           LicensePlate.kt: |
@@ -1190,7 +1190,7 @@ steps:
                 val wanted = LicensePlate("ABC-123")
                 val seen = LicensePlate(readln())
                 println(seen == wanted)
-                println(seen == "ABC-123")
+                println(seen.equals("ABC-123"))
             }
         hints:
           - "Before reading `other.code`, add the check: `if (other !is LicensePlate) { return false }`. Then a String is simply not equal, instead of the `as` cast crashing with a ClassCastException. The `if (this === other)` check goes first, as in the lesson."
@@ -1394,7 +1394,7 @@ steps:
           val order = Order("Ben", "bagel")
           println(order == Order("Di", "bagel"))
           println(order == Order("Ben", "muffin"))
-          println(order == "bagel for Ben")
+          println(order.equals("bagel for Ben"))
           println(order == order)
         hidden: true
     more:

@@ -1,5 +1,5 @@
 id: strings
-summary: Working with text. A String's own tools such as length, toUpperCase and trim, comparing with == and equals with ignoreCase, characters and the Char type, substring and indexOf, splitting text into a list, reading data in a fixed format line by line, and a program that uses lists, arrays and strings together. The end of MOOC part 3.
+summary: Working with text. A String's own tools such as length, uppercase and trim, comparing with == and equals with ignoreCase, characters and the Char type, substring and indexOf, splitting text into a list, reading data in a fixed format line by line, and a program that uses lists, arrays and strings together. The end of MOOC part 3.
 steps:
   - id: strings-reading-printing
     slug: strings-again
@@ -30,12 +30,12 @@ steps:
 
       ### Strings can't be changed
 
-      `toUpperCase()`, `toLowerCase()` and `trim()` look as if they change a string, but they don't: each one gives back a **new** string. `trim()` removes the spaces at the start and at the end, not the ones in the middle. The brackets show where the spaces are:
+      `uppercase()`, `lowercase()` and `trim()` look as if they change a string, but they don't: each one gives back a **new** string. `trim()` removes the spaces at the start and at the end, not the ones in the middle. The brackets show where the spaces are:
 
       ```java main
       val title = "  Tea Time "
-      println("[${title.toUpperCase()}]")
-      println("[${title.toLowerCase()}]")
+      println("[${title.uppercase()}]")
+      println("[${title.lowercase()}]")
       println("[${title.trim()}]")
       println("[$title]")
       ```
@@ -49,7 +49,7 @@ steps:
 
       The last line shows that `title` is still what it was. No String function ever changes the string it's called on: Strings are **immutable**. To keep a result, store it, often in the same variable: `title = title.trim()`. A line like `title.trim()` on its own does nothing useful, because the new string is thrown away, just like the value of a function call that isn't used (module 11).
 
-      Since each of these functions returns a string, you can call another one on the result straight away. `title.trim().toUpperCase()` trims first and then makes capitals of the trimmed text: `TEA TIME`.
+      Since each of these functions returns a string, you can call another one on the result straight away. `title.trim().uppercase()` trims first and then makes capitals of the trimmed text: `TEA TIME`.
 
       **Your turn:** fill in the blanks. The program reads a word and prints it in capitals, followed by its length in parentheses. For the input `kotlin` it prints:
 
@@ -59,10 +59,10 @@ steps:
     fill: |
       fun main() {
           val word = readln()
-          println("${word.[[toUpperCase]]()} (${word.[[length]]})")
+          println("${word.[[uppercase]]()} (${word.[[length]]})")
       }
     hints:
-      - The function that gives the text in capitals is `toUpperCase`.
+      - The function that gives the text in capitals is `uppercase`.
       - The number of characters is `length`, with no parentheses.
     tests:
       - stdin: kotlin
@@ -89,16 +89,16 @@ steps:
           }
 
           fun cleanEmail(email: String): String {
-              return email.trim().toLowerCase()
+              return email.trim().lowercase()
           }
         hints:
           - "The function returns a String: `fun cleanEmail(email: String): String {`."
-          - "`trim()` and `toLowerCase()` each return a new string, so they can be chained: `return email.trim().toLowerCase()`"
+          - "`trim()` and `lowercase()` each return a new string, so they can be chained: `return email.trim().lowercase()`"
         require:
           - pattern: \.trim\s*\(
             message: "Remove the spaces with `trim()`."
-          - pattern: \.toLowerCase\s*\(
-            message: "Make the letters small with `toLowerCase()`."
+          - pattern: \.lowercase\s*\(
+            message: "Make the letters small with `lowercase()`."
         tests:
           - call: println("[${cleanEmail("  Ada@Example.COM ")}]")
           - call: println("[${cleanEmail("grace@example.org")}]")
@@ -112,15 +112,15 @@ steps:
         predict: |
           fun main() {
               var city = "Lima"
-              city.toUpperCase()
+              city.uppercase()
               println(city)
-              city = city.toUpperCase()
+              city = city.uppercase()
               println(city)
-              println("${city.length}${city.toLowerCase()}")
+              println("${city.length}${city.lowercase()}")
           }
         hints:
-          - "`city.toUpperCase()` on a line of its own makes a new string and throws it away, so `city` is still `Lima`. That's why `city` has to be a `var`: nothing changes, but the variable gets a new value."
-          - "After `city = city.toUpperCase()` the variable holds `LIMA`. On the last line, the number 4 is joined to the text `lima`."
+          - "`city.uppercase()` on a line of its own makes a new string and throws it away, so `city` is still `Lima`. That's why `city` has to be a `var`: nothing changes, but the variable gets a new value."
+          - "After `city = city.uppercase()` the variable holds `LIMA`. On the last line, the number 4 is joined to the text `lima`."
 
   - id: strings-comparing
     slug: comparing-strings
@@ -366,9 +366,9 @@ steps:
       ```
 
       ```javac
-      main.kt:3:15: error: operator == cannot be applied to Char and String
-
-      1 error
+      Main.kt:3:9: error: operator '==' cannot be applied to 'Char' and 'String'.
+          if (word[0] == "c") {
+              ^^^^^^^^^^^^^^
       ```
 
       One more surprise: a Char is stored as a number, its character code, and `.code` reads that number. `'o'.code` is 111 and `'k'.code` is 107. Adding two Chars won't compile in Kotlin, but their codes add up, and a string template joins them as text:
@@ -404,11 +404,12 @@ steps:
       ```
 
       ```crash
-      Exception in thread "main" java.lang.StringIndexOutOfBoundsException: index 3, length 3
-      	at MainKt.main(Main.kt:3)
+      Exception in thread "main" java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
       ```
 
-      The message says which index was asked for and how long the string is, and the `at` line points to line 3, the indexing. The loop should be `for (i in 0 until word.length)`.
+      The message says which index was asked for and how long the string is, and the `at` lines point to line 4, the indexing inside the loop, with the compiler's entry point frame below it. The loop should be `for (i in 0 until word.length)`.
 
       **Your turn:** fill in the blanks, so the program counts the question marks in a line. For the input `Who? What? Why?` it prints:
 
@@ -454,7 +455,7 @@ steps:
           }
 
           fun countVowels(text: String): Int {
-              val lower = text.toLowerCase()
+              val lower = text.lowercase()
               var count = 0
               for (i in 0 until lower.length) {
                   val c = lower[i]
@@ -465,7 +466,7 @@ steps:
               return count
           }
         hints:
-          - "Make the text small first, `val lower = text.toLowerCase()`, so there are only five vowels to look for."
+          - "Make the text small first, `val lower = text.lowercase()`, so there are only five vowels to look for."
           - "In the loop, `val c = lower[i]` and then `if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u')`."
         require:
           - pattern: \[\s*\w+\s*\]|\bget\s*\(
@@ -559,7 +560,7 @@ steps:
       false
       ```
 
-      All of these count capitals: `"Photo.JPG".endsWith(".jpg")` is `false`. When capitals shouldn't matter, make the text small first: `file.toLowerCase().endsWith(".jpg")`.
+      All of these count capitals: `"Photo.JPG".endsWith(".jpg")` is `false`. When capitals shouldn't matter, make the text small first: `file.lowercase().endsWith(".jpg")`.
 
       **Your turn:** fill in the numbers, so the program cuts `sun` and `flower` out of `sunflower`. It prints:
 
@@ -634,7 +635,7 @@ steps:
           }
 
           fun fileKind(fileName: String): String {
-              val name = fileName.toLowerCase()
+              val name = fileName.lowercase()
               if (name.endsWith(".jpg") || name.endsWith(".png")) {
                   return "image"
               }
@@ -644,7 +645,7 @@ steps:
               return "other"
           }
         hints:
-          - "Make the name small first: `val name = fileName.toLowerCase()`. Then `.JPG` becomes `.jpg`."
+          - "Make the name small first: `val name = fileName.lowercase()`. Then `.JPG` becomes `.jpg`."
           - "`if (name.endsWith(\".jpg\") || name.endsWith(\".png\")) { return \"image\"; }`, the same for documents, and `return \"other\"` last."
         require:
           - pattern: \.endsWith\s*\(
@@ -794,11 +795,11 @@ steps:
               for (word in phrase.split(" ")) {
                   acronym += word[0]
               }
-              println(acronym.toUpperCase())
+              println(acronym.uppercase())
           }
         hints:
           - "Split the phrase at the spaces and loop over the words. Start from `var acronym = \"\"`."
-          - "Add each word's first letter with `acronym += word[0]`, and print `acronym.toUpperCase()` after the loop."
+          - "Add each word's first letter with `acronym += word[0]`, and print `acronym.uppercase()` after the loop."
         require:
           - pattern: \.split\s*\(
             message: "Cut the phrase into words with `split`."
@@ -876,7 +877,8 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.NumberFormatException: For input string: " 87"
-      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
       ```
 
       The quotes in the message show the culprit: the text was `" 87"`, with a space in front. `trim()` removes it, so `parts[1].trim().toInt()` works whether the space is there or not.

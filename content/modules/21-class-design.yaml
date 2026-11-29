@@ -701,10 +701,17 @@ steps:
       ```
 
       ```javac
-      error: conflicting overloads: public constructor CoffeeOrder(drink: String, size: String): CoffeeOrder defined in class CoffeeOrder, public constructor CoffeeOrder(drink: String, milk: String): CoffeeOrder defined in class CoffeeOrder
+      CoffeeOrder.kt:6:5: error: conflicting overloads:
+      constructor(drink: String, milk: String): CoffeeOrder
+          constructor(drink: String, size: String) {
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      CoffeeOrder.kt:12:5: error: conflicting overloads:
+      constructor(drink: String, size: String): CoffeeOrder
+          constructor(drink: String, milk: String) {
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
       ```
 
-      `(String, String)` is the constructor as the compiler sees it: only the types, no names. A constructor for a drink, a size and a milk, `(drink: String, size: String, milk: String)`, would be fine, since it takes three values.
+      `(String, String)` is the constructor as the compiler sees it: only the types, no names. Each constructor points at the other as the clash, so the trace lists both. A constructor for a drink, a size and a milk, `(drink: String, size: String, milk: String)`, would be fine, since it takes three values.
 
       **Your turn:** a library loan is usually for 14 days. `Loan.kt` has a constructor that takes the book's title and the number of days. Add a second constructor, `constructor(title: String)`, for a loan of 14 days. The check runs:
 
@@ -988,13 +995,18 @@ steps:
       ```
 
       ```javac
-      CoffeeOrder.kt:13: error: constructor call must be the first statement in the body of a constructor
-              this(drink, "medium")
-                  ^
-      1 error
+      CoffeeOrder.kt:2:13: error: property must be initialized or be abstract.
+          private var drink: String
+              ^^
+      CoffeeOrder.kt:3:13: error: property must be initialized or be abstract.
+          private var size: String
+              ^^
+      CoffeeOrder.kt:12:9: error: unresolved reference 'invoke' on receiver of type 'CoffeeOrder'.
+          this(drink, "medium")
+          ^^^^
       ```
 
-      In Kotlin, the fix is to move the call into the header and keep the rest in the body:
+      The trace shows the fallout, not the cause: a `this(...)` call inside the body isn't a constructor delegation at all, so Kotlin reads `this(...)` as a call on the object and finds no `invoke` to call, and the properties the constructors were supposed to set end up uninitialized. In Kotlin, the fix is to move the call into the header and keep the rest in the body:
 
       ```java fragment
       constructor(drink: String) : this(drink, "medium") {
@@ -1322,10 +1334,20 @@ steps:
       ```
 
       ```javac
-      error: conflicting overloads: public final fun print(text: String): Unit defined in LabelPrinter, public final fun print(label: String): String defined in LabelPrinter
+      LabelPrinter.kt:2:5: error: conflicting overloads:
+      fun print(label: String): String
+          fun print(text: String) {
+          ^^^^^^^^^^^^^^^^^^^^^^^
+      LabelPrinter.kt:6:5: error: conflicting overloads:
+      fun print(text: String): Unit
+          fun print(label: String): String {
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      Main.kt:3:13: error: overload resolution ambiguity between candidates:
+      fun print(text: String): Unit
+      fun print(label: String): String
       ```
 
-      A call such as `printer.print("Salt")` doesn't have to use the value a function returns, so nothing in it could tell the two apart. A function that does something different gets a name of its own, such as `labelFor(text: String)`.
+      The first two errors say the functions clash; the third comes from the call in `main`, which no longer has a single function to pick. A call such as `printer.print("Salt")` doesn't have to use the value a function returns, so nothing in it could tell the two apart. A function that does something different gets a name of its own, such as `labelFor(text: String)`.
 
       **Your turn:** an `Odometer` counts the kilometers a car has driven, and `add(km: Int)` adds a trip. Add a second function, `add(hours: Int, speed: Int)`, for a trip of `hours` hours at `speed` kilometers an hour. It adds `hours * speed` kilometers by calling `add(km: Int)`. The check runs:
 

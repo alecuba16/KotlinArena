@@ -52,7 +52,7 @@ steps:
           println("In all: $pages pages")
       }
       // ==== Book.kt ====
-      class Book(private val title: String, private val pages: Int) {
+      class Book(private val title: String, val pages: Int) {
           override fun toString(): String {
               return "$title, $pages pages"
           }
@@ -333,11 +333,12 @@ steps:
 
       ```crash
       Exception in thread "main" kotlin.UninitializedPropertyAccessException: lateinit property ingredients has not been initialized
-      	at Recipe.addIngredient(Recipe.kt:6)
-      	at Main.main(Main.kt:3)
+      	at Recipe.addIngredient(Recipe.kt:5)
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
       ```
 
-      The message names the property that was never made, `ingredients`. The first `at` line says where it happened: in `addIngredient`, line 6 of `Recipe.kt`. The line below says who called it: `main`, on line 3. The fix is in neither place, though. It's the missing initializer, where the recipe should have gotten its list.
+      The message names the property that was never made, `ingredients`. The first `at` line says where it happened: in `addIngredient`, line 5 of `Recipe.kt`. The line below says who called it: `main`, on line 3. (The last `at` line has no line number: it's the compiler's own entry point frame for the file's functions.) The fix is in neither place, though. It's the missing initializer, where the recipe should have gotten its list.
 
       **Your turn:** a photo album has a title and a list of photo names. In `PhotoAlbum.kt`, add a private property `photos`, a list of Strings, and give it a new, empty list as its initializer. Then write two functions: `add(photo: String)` adds the photo to the list, and `count()` returns how many photos the album holds. The check runs:
 
@@ -1734,11 +1735,12 @@ steps:
 
       ```crash
       Exception in thread "main" java.util.ConcurrentModificationException
-      	at Bookshelf.removeShorterThan(Bookshelf.kt:14)
-      	at Main.main(Main.kt:7)
+      	at Bookshelf.removeShorterThan(Bookshelf.kt:9)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
       ```
 
-      Line 14 of `Bookshelf.kt` is the for loop's line: the list changed while the loop was going through it. The fix is the same as in module 14, an index loop that goes backwards:
+      Line 9 of `Bookshelf.kt` is the for loop's line: the list changed while the loop was going through it, and the exception fires when the loop tries to move to the next book. (The last `at` line is the compiler's own entry point frame for `Main.kt`, without a line number.) The fix is the same as in module 14, an index loop that goes backwards:
 
       ```java fragment
       fun removeShorterThan(pages: Int) {
@@ -2101,7 +2103,7 @@ steps:
 
           fun averagePages(): Double {
               if (books.isEmpty()) {
-                  return 0
+                  return 0.0
               }
               return totalPages() * 1.0 / books.size
           }
@@ -2111,7 +2113,7 @@ steps:
               for (book in books) {
                   if (book.author == author) {
                       total = total + book.pages
-                    }
+                  }
               }
               return total
           }
@@ -2303,7 +2305,7 @@ steps:
 
                 fun averageGoals(): Double {
                     if (players.isEmpty()) {
-                        return 0
+                        return 0.0
                     }
                     return totalGoals() * 1.0 / players.size
                 }
@@ -2423,7 +2425,7 @@ steps:
 
                 fun averageMinutes(): Double {
                     if (exercises.isEmpty()) {
-                        return 0
+                        return 0.0
                     }
                     return totalMinutes() * 1.0 / exercises.size
                 }
@@ -2664,7 +2666,7 @@ steps:
           hotel.add(single)
           hotel.add(Room(8, 1))
           println(hotel.findRoom(1) === single)
-          println(hotel.findRoom(1)?.number)
+          println(hotel.findRoom(1)?.beds)
         hidden: true
       - call: |
           val hotel = Hotel()
