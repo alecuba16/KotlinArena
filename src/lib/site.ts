@@ -1,5 +1,5 @@
 // Where the project's source lives: the footer's and the About page's source, license and notice links.
-export const REPO = "AntonyPerez0/Java-Arena";
+export const REPO = "alecuba16/KotlinArena";
 export const REPO_URL = `https://github.com/${REPO}`;
 
 // Set by vite.config.ts from REPORT_URL at build time; null when it isn't set (and undefined in the unit tests).
@@ -14,7 +14,7 @@ export const REPORT_ON_GITHUB = isGitHubIssue(REPORT_URL);
 
 /** The public address of the site: the deploy domain when the build was given SITE_URL (vite.config.ts
  * defines VITE_SITE_URL from it), the GitHub Pages address of the repository otherwise. */
-export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") || "https://antonyperez0.github.io/Java-Arena";
+export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") || "https://alecuba16.github.io/KotlinArena";
 
 /**
  * The address to put in shared links. The deployed site sets VITE_SITE_URL, so links point
@@ -37,7 +37,7 @@ export function publicLink(route: string): string {
 function isGitHubIssue(target: string): boolean {
   return /^https:\/\/github\.com\/[^/?#]+\/[^/?#]+\/issues\/new\/?$/.test(target);
 }
-export const SITE_NAME = "Java Arena";
+export const SITE_NAME = "Kotlin Arena";
 export const MOOC_URL = "https://java-programming.mooc.fi";
 export const MOOC_LICENSE_URL = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
 

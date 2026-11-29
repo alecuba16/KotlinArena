@@ -117,7 +117,7 @@ async function outlinesWrap(page, label) {
 async function newPage({ foldExample = false, ...opts } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 }, ...opts });
   // The tests read the task card's example, which wide screens fold until it's opened once; the fold has its own test.
-  if (!foldExample) await ctx.addInitScript(() => localStorage.getItem('java-arena-task-example') || localStorage.setItem('java-arena-task-example', 'open'));
+  if (!foldExample) await ctx.addInitScript(() => localStorage.getItem('kotlin-arena-task-example') || localStorage.setItem('kotlin-arena-task-example', 'open'));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -190,7 +190,7 @@ await test('every page is pre-rendered with its own title, description, canonica
     expect(res.status === 200, `${path}: HTTP ${res.status}`);
     const html = await res.text();
     expect(html.includes(`<h1>${h1}</h1>`), `${path}: pre-rendered h1 "${h1}"`);
-    expect(/<title>[^<]*Java Arena[^<]*<\/title>/.test(html), `${path}: title`);
+    expect(/<title>[^<]*Kotlin Arena[^<]*<\/title>/.test(html), `${path}: title`);
     expect(/<meta name="description" content="[^"]{40,}"/.test(html), `${path}: description`);
     expect(html.includes('<link rel="canonical" href="https://'), `${path}: canonical`);
     expect(html.includes('CC BY-NC-SA 4.0') && html.includes('not affiliated'), `${path}: credit and non-affiliation line`);
@@ -215,12 +215,12 @@ await test('home page: the app starts, credits in the footer, no errors', async 
   const { ctx, page, errors } = await newPage();
   await page.goto(BASE);
   await page.locator('.hero h1').waitFor();
-  expect((await page.title()).includes('Java Arena'), 'title');
+  expect((await page.title()).includes('Kotlin Arena'), 'title');
   expect((await page.locator('html').getAttribute('lang')) === 'en', 'lang');
   const footer = await page.locator('footer').innerText();
   expect(footer.includes('CC BY-NC-SA 4.0') && footer.includes('not affiliated') && footer.includes('trademark of Oracle'), 'credits in the footer');
   const status = await page.locator('.status-card').innerText();
-  expect(/All 59 modules are online: 54 following the MOOC \(Java Programming I and II\) and 5 extra modules of Java Arena's own/.test(status), status);
+  expect(/All 59 modules are online: 54 following the MOOC \(Java Programming I and II\) and 5 extra modules of Kotlin Arena's own/.test(status), status);
   expect(!/so far|added in batches|Being built/.test(status), 'the finished course is not called unfinished: ' + status);
   await page.click('text=See all modules');
   await page.locator('h1', { hasText: 'The course' }).waitFor();
@@ -233,7 +233,7 @@ await test('home page: the app starts, credits in the footer, no errors', async 
     expect(!/so far|added in batches|written yet|later updates/.test(html), `${path || 'home'}: pre-rendered text calls the course unfinished`);
   }
   const learnHtml = await (await fetch(BASE + 'learn/')).text();
-  expect(learnHtml.includes("54 modules following the University of Helsinki's Java Programming MOOC, parts 1 to 14, plus 5 extra modules of Java Arena's own. All of them are online."), 'the /learn description counts the MOOC modules and the extras apart');
+  expect(learnHtml.includes("54 modules following the University of Helsinki's Java Programming MOOC, parts 1 to 14, plus 5 extra modules of Kotlin Arena's own. All of them are online."), 'the /learn description counts the MOOC modules and the extras apart');
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
@@ -274,12 +274,12 @@ await test('extra modules: an "Extra" label where the module number shows (cours
   expect((homeHtml.match(/class="extra-tag"/g) ?? []).length === extras.filter((m) => m.live).length, 'pre-rendered home page: each written extra module in its list is labelled');
   // Its hero and description sit above that list: they say only the course's lessons follow the MOOC.
   expect(!homeHtml.includes('The lessons follow the University'), 'pre-rendered home page: no unqualified "The lessons follow" sentence');
-  expect(homeHtml.includes("The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC") && homeHtml.includes("the extra modules after them are Java Arena's own"), 'pre-rendered home page: the hero says only the course follows the MOOC');
+  expect(homeHtml.includes("The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC") && homeHtml.includes("the extra modules after them are Kotlin Arena's own"), 'pre-rendered home page: the hero says only the course follows the MOOC');
   for (const d of homeHtml.match(/<meta name="description" content="[^"]*"/g) ?? []) expect(!d.endsWith('MOOC."'), `pre-rendered home page: the description is qualified: ${d}`);
   await page.goto(BASE);
   const hero = page.locator('.hero-lead');
   await hero.waitFor();
-  expect((await hero.innerText()).includes("the extra modules after them are Java Arena's own"), `home page: the hero says the extras are Java Arena's own: ${await hero.innerText()}`);
+  expect((await hero.innerText()).includes("the extra modules after them are Kotlin Arena's own"), `home page: the hero says the extras are Kotlin Arena's own: ${await hero.innerText()}`);
 
   // A module of the course has no label.
   await page.goto(BASE + 'learn/printing/');
@@ -407,7 +407,7 @@ await test('a link focused before the app starts keeps the focus; a step that lo
   const focused = await page.evaluate(() => [document.activeElement?.tagName, document.activeElement?.textContent]);
   expect(focused[0] === 'H1' && focused[1] === steps[4].title, `focus on the lesson heading: ${focused.join(' ')}`);
   await page.getByRole('link', { name: `Step 4: ${steps[3].title}` }).click();
-  await page.getByText('Java Arena has been updated since this page was opened').waitFor();
+  await page.getByText('Kotlin Arena has been updated since this page was opened').waitFor();
   await ctx.close();
 });
 
@@ -415,7 +415,7 @@ await test('the home and course pages fetch the lesson (and the lesson page) the
   const course = JSON.parse(readFileSync(new URL('../src/generated/course.json', import.meta.url), 'utf8'));
   const steps = course.modules.find((m) => m.id === 'printing').steps;
   const { ctx, page, errors } = await newPage();
-  await ctx.addInitScript((st) => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify(st)), { version: 1, steps: { [steps[0].id]: { done: true, challenges: {} } }, settings: {} });
+  await ctx.addInitScript((st) => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify(st)), { version: 1, steps: { [steps[0].id]: { done: true, challenges: {} } }, settings: {} });
   await page.addInitScript(() => {
     window.__sawLoading = false;
     // The lesson's own loading message, or the one shown while the lesson page's code loads.
@@ -804,7 +804,7 @@ const lessonSession = await newPage();
     const passed = await page.locator('.results').innerText();
     expect(passed.includes('All tests passed'), passed);
     // The code of both files is saved.
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('java-arena-v1')).steps['classes-constructor']?.challenges?.[0]?.code ?? '');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('kotlin-arena-v1')).steps['classes-constructor']?.challenges?.[0]?.code ?? '');
     expect(saved.includes('// ==== Main.java ====') && saved.includes('this.grams = grams;'), saved.slice(0, 300));
   });
   await test('JUnit: the learner\'s tests run on the class and on versions with bugs, with the report shown', async () => {
@@ -1410,7 +1410,7 @@ await test('extra modules\' mistakes are explained: a record accessor called as 
   await ctx.close();
 });
 
-await test("playground: a JavaFX program runs with Java Arena's JavaFX on the class path, and its .arena files aren't listed as files it wrote", async () => {
+await test("playground: a JavaFX program runs with Kotlin Arena's JavaFX on the class path, and its .arena files aren't listed as files it wrote", async () => {
   const { ctx, page, errors } = await newPage();
   await page.goto(BASE + 'playground/');
   await lessonReady(page);
@@ -1457,7 +1457,7 @@ await test('playground: a JavaFX program draws its window; each click and typing
   const win = page.getByRole('group', { name: 'Window: Counter' });
   await win.waitFor();
   const panel = await page.locator('.fx-panel').innerText();
-  expect(panel.includes('Java Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before.') && /drawn approximately/i.test(panel), panel);
+  expect(panel.includes('Kotlin Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before.') && /drawn approximately/i.test(panel), panel);
   expect((await win.locator('.fx-title').innerText()) === 'Counter' && (await win.innerText()).includes('Clicks: 0'), await win.innerText());
   // Real buttons and fields, with accessible names; a disabled button is disabled.
   expect(await win.getByRole('button', { name: 'Off', exact: true }).isDisabled(), 'Off is disabled');
@@ -1878,7 +1878,7 @@ await test('a window challenge\'s "Run with my input": the window takes the task
   const title = shown.window.windows[0].title;
   const win = page.locator('.freerun').getByRole('group', { name: title ? `Window: ${title}` : 'Window without a title' });
   await win.waitFor();
-  expect((await page.locator('.freerun .fx-panel').innerText()).includes('Java Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before.'), await page.locator('.freerun .fx-panel').innerText());
+  expect((await page.locator('.freerun .fx-panel').innerText()).includes('Kotlin Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before.'), await page.locator('.freerun .fx-panel').innerText());
   // The test's events, made by hand: typing goes into the K-th text field, a click on the button with that text.
   for (const line of shown.events) {
     const e = parseEventLine(line);
@@ -3574,7 +3574,7 @@ await test('playground: run a program with input, share it, open the link elsewh
   await shot(page, 'playground-desktop');
   // Another browser opens the link: it sees the program and its input, and its own program is kept.
   const other = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await other.ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await other.ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   await other.page.goto(link);
   await other.page.locator('.banner-info').waitFor();
   expect((await other.page.inputValue('#pg-stdin')) === 'na', 'input came with the link');
@@ -3729,7 +3729,7 @@ await test('Deathmatch: ranked play waits for 10 drills; Casual is open before t
   const open = DRILLS.drills.filter((d) => d.after === first && d.type !== 'boss').length;
   if (open >= 10) return;
   const { ctx, page, errors } = await newPage();
-  await ctx.addInitScript((st) => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify(st)), practiceState({ state: { steps: { [first]: { done: true, challenges: {} } } } }));
+  await ctx.addInitScript((st) => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify(st)), practiceState({ state: { steps: { [first]: { done: true, challenges: {} } } } }));
   await page.goto(BASE + 'deathmatch/');
   await page.locator('.lobby .modes').waitFor();
   expect(await page.locator('.mode-dm').isDisabled(), 'Deathmatch is closed');
@@ -3761,7 +3761,7 @@ await test('Deathmatch: a finished step unlocks its drills; right answers of eve
   const { ctx, page, errors } = await newPage();
   // The printing module finished (its drills are open); boss reps off for the instant types first.
   const steps = Object.fromEntries(['printing-first-program', 'printing-several-lines', 'printing-print-and-println', 'printing-comments', 'printing-compiler-errors'].map((id) => [id, { done: true, challenges: {} }]));
-  await ctx.addInitScript((st) => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify(st)), practiceState({ state: { steps }, settings: { boss: false } }));
+  await ctx.addInitScript((st) => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify(st)), practiceState({ state: { steps }, settings: { boss: false } }));
   // A seeded Math.random picks the same 12 drills every run, so the check for four types can't
   // fail by chance (unseeded, it failed about one run in a hundred).
   await seedRandom(ctx);
@@ -3786,7 +3786,7 @@ await test('Deathmatch: a finished step unlocks its drills; right answers of eve
   expect(/eliminated/i.test(death) && death.includes('a new personal best') && death.includes('Share'), death);
   await axe(page, 'eliminated');
   expect(await page.evaluate(() => document.activeElement?.id === 'death-title'), 'focus moves to the verdict');
-  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('java-arena-v1')).dm);
+  const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('kotlin-arena-v1')).dm);
   await page.waitForTimeout(400);
   let dm = await saved();
   expect(dm.best.deathmatch === 12 && dm.runs.length === 1 && dm.runs[0].reps === 13 && dm.runs[0].kills === 12, `saved once, with its numbers: ${JSON.stringify(dm.runs)}`);
@@ -3821,7 +3821,7 @@ await test('Deathmatch: a finished step unlocks its drills; right answers of eve
 
 await test('Casual: a miss costs a life and shows why; Continue goes on; a boss rep is a real program', async () => {
   const { ctx, page, errors } = await newPage();
-  await ctx.addInitScript((st) => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify(st)), practiceState({ settings: { unlockAll: true, boss: true, topicsOff: [...new Set(DRILLS.drills.map((d) => d.topic))].filter((t) => t !== 'printing') } }));
+  await ctx.addInitScript((st) => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify(st)), practiceState({ settings: { unlockAll: true, boss: true, topicsOff: [...new Set(DRILLS.drills.map((d) => d.topic))].filter((t) => t !== 'printing') } }));
   await page.goto(BASE + 'deathmatch/');
   await page.locator('.lobby .modes').waitFor();
   await page.locator('.mode:has(.mode-name:text-is("Casual"))').click();
@@ -3846,7 +3846,7 @@ await test('Casual: a miss costs a life and shows why; Continue goes on; a boss 
   await answerRep(page, false);
   await page.locator('.death').waitFor();
   await page.waitForTimeout(400);
-  const dm = await page.evaluate(() => JSON.parse(localStorage.getItem('java-arena-v1')).dm);
+  const dm = await page.evaluate(() => JSON.parse(localStorage.getItem('kotlin-arena-v1')).dm);
   expect(dm.best.casual === 7 && dm.runs[0].streak === 7 && dm.runs.length === 1, `casual best: ${JSON.stringify(dm)}`);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
@@ -3854,7 +3854,7 @@ await test('Casual: a miss costs a life and shows why; Continue goes on; a boss 
 
 await test('Deathmatch on a phone (360 px): reps of every type fit the screen', async () => {
   const { ctx, page } = await newPage({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript((st) => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify(st)), practiceState({ settings: { unlockAll: true, boss: false } }));
+  await ctx.addInitScript((st) => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify(st)), practiceState({ settings: { unlockAll: true, boss: false } }));
   await seedRandom(ctx);
   await page.goto(BASE + 'deathmatch/');
   await page.locator('.lobby .modes').waitFor();
@@ -3889,7 +3889,7 @@ await test("drill code on a phone (390 px): a long GUI line wraps under its own 
   expect(predict && fill && bugs.length >= 2 && longest(predict) > 60, 'no long GUI drills to wrap');
   const due = Object.fromEntries([predict, fill, bugs[0], bugs[1]].map((d) => [d.id, { box: 1, right: 0, wrong: 1, last: 0, due: 0 }]));
   const { ctx, page, errors } = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript((st) => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify(st)), practiceState({ settings: { unlockAll: true }, state: { drills: due } }));
+  await ctx.addInitScript((st) => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify(st)), practiceState({ settings: { unlockAll: true }, state: { drills: due } }));
   await page.goto(BASE + 'deathmatch/');
   await page.locator('.lobby .modes').waitFor();
   // Warm-up shows exactly the due drills, in any order.
@@ -4015,7 +4015,7 @@ await test('daily challenge: one answer a day, kept after a reload, with the str
   expect((await page.locator('.dday-right').count()) === 1, 'today is marked');
   await axe(page, 'daily done');
   // The daily question is kept apart from Deathmatch: it doesn't unlock the drill there.
-  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('java-arena-v1')).drills ?? {}).length === 0), 'no drill state from the daily question');
+  expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('kotlin-arena-v1')).drills ?? {}).length === 0), 'no drill state from the daily question');
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
@@ -4048,7 +4048,7 @@ await test('placement quiz: the first miss sets the start; skipping unlocks dril
 });
 
 console.log('Moving progress');
-const KEY = 'java-arena-v1';
+const KEY = 'kotlin-arena-v1';
 const T = 1_760_000_000_000;
 const PHONE = { viewport: { width: 390, height: 860 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const freshSettings = (over = {}) => ({ theme: 'system', textScale: 1, mobileData: false, sound: false, unlockAll: false, topicsOff: [], boss: true, keys: true, ...over });
@@ -4219,11 +4219,11 @@ await test('moving progress: a progress file downloads with code and loads in an
   const a = await phoneWith(phoneA);
   await a.page.goto(BASE + 'settings/');
   const [download] = await Promise.all([a.page.waitForEvent('download'), a.page.click('text=Download a progress file')]);
-  expect(/^java-arena-progress-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()), download.suggestedFilename());
+  expect(/^kotlin-arena-progress-\d{4}-\d{2}-\d{2}\.json$/.test(download.suggestedFilename()), download.suggestedFilename());
   const file = join(mkdtempSync(join(tmpdir(), 'ja-progress-')), download.suggestedFilename());
   await download.saveAs(file);
   const json = JSON.parse(readFileSync(file, 'utf8'));
-  expect(json.format === 'java-arena-progress' && json.version === 1 && json.withCode === true && json.site.endsWith(BASE_PATH), JSON.stringify({ ...json, data: '...' }));
+  expect(json.format === 'kotlin-arena-progress' && json.version === 1 && json.withCode === true && json.site.endsWith(BASE_PATH), JSON.stringify({ ...json, data: '...' }));
   expect(json.data.steps['printing-first-program'].challenges[0].code.includes('from phone A'), 'the file has the code');
   await a.ctx.close();
 
@@ -4231,7 +4231,7 @@ await test('moving progress: a progress file downloads with code and loads in an
   await b.page.goto(BASE + 'settings/');
   const before = JSON.stringify(await saved(b.page));
   // A file from a newer version, and one that isn't a progress file.
-  for (const [content, words] of [[JSON.stringify({ ...json, version: 99 }), 'newer version'], ['{"hello": 1}', "isn't a Java Arena progress file"]]) {
+  for (const [content, words] of [[JSON.stringify({ ...json, version: 99 }), 'newer version'], ['{"hello": 1}', "isn't a Kotlin Arena progress file"]]) {
     await b.page.setInputFiles('[data-testid="progress-file"]', { name: 'p.json', mimeType: 'application/json', buffer: Buffer.from(content) });
     await b.page.waitForFunction((w) => document.querySelector('.transfer-file-message')?.textContent.includes(w), words);
     expect(JSON.stringify(await saved(b.page)) === before, 'nothing changed');
@@ -4363,7 +4363,7 @@ async function openMilestone(page, k) {
 
 await test('projects: the Learn and home pages link to them; the list says which module each comes after; a project opens one milestone at a time, each starting from the code that passed the one before with its new files; a shown solution opens the next, which offers the model solution; passing them all finishes the project, which travels in a transfer link; axe in both themes at 320 and 390 px', async () => {
   const { ctx, page, errors } = await phoneWith(progress(), { colorScheme: 'dark' });
-  await ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   for (const path of ['', 'learn/']) {
     await page.goto(BASE + path);
     await page.locator('#main h1').first().waitFor();
@@ -4487,7 +4487,7 @@ await test('projects: the Learn and home pages link to them; the list says which
 
 console.log('Personal record');
 const COURSE_INDEX = JSON.parse(readFileSync(new URL('../src/generated/course.json', import.meta.url), 'utf8'));
-const RECORD_NOTICE = "This is a personal record made by Java Arena from the progress saved in this browser. It is not a certificate. It isn't issued or checked by the University of Helsinki or the MOOC, and nobody verifies it.";
+const RECORD_NOTICE = "This is a personal record made by Kotlin Arena from the progress saved in this browser. It is not a certificate. It isn't issued or checked by the University of Helsinki or the MOOC, and nobody verifies it.";
 const RECORD_DAY = 86_400_000;
 /** A step done, with every challenge, at `at`. */
 const stepDone = (s, at) => ({ done: true, doneAt: at, clean: true, challenges: Object.fromEntries([...Array(s.challenges).keys()].map((k) => [k, { done: true, hintsUsed: 0, attempts: 1 }])) });
@@ -4695,7 +4695,7 @@ async function phoneAndDesktopShots(page, name) {
   }
   const d = await newPage();
   await d.ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, JSON.stringify(st)]);
-  await d.ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await d.ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   for (const colorScheme of ['dark', 'light']) {
     await d.page.emulateMedia({ colorScheme });
     await d.page.goto(url);
@@ -4712,7 +4712,7 @@ for (const x of PROJECTS) {
     const ms = x.milestones;
     const n = ms.length;
     const { ctx, page, errors } = await phoneWith(progress());
-    await ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+    await ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
     await page.goto(BASE + `projects/${x.id}/`);
     await page.locator('#main h1', { hasText: x.title }).waitFor();
     // The pre-rendered list has no states: wait for the app's.
@@ -4760,7 +4760,7 @@ await test('projects: one project passed milestone by milestone in order finishe
   const ms = p.milestones;
   const n = ms.length;
   const { ctx, page, errors } = await phoneWith(progress());
-  await ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   await page.goto(BASE + 'projects/');
   await page.locator('.project-card', { hasText: p.title }).waitFor();
   await phoneAndDesktopShots(page, 'projects-index');
@@ -4806,7 +4806,7 @@ await test('projects: one project passed milestone by milestone in order finishe
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
   const b = await phoneWith(null);
-  await b.ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await b.ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   await b.page.goto(link);
   await b.page.locator('.import-review').waitFor();
   expect((await b.page.locator('.import-review').innerText()).includes(`${n} finished project milestone`), await b.page.locator('.import-review').innerText());
@@ -4828,7 +4828,7 @@ await test('projects: one project passed milestone by milestone in order finishe
 console.log('Pro Track');
 /** The Pro Track's projects from the source (content/pro-track.yaml and pro-track/), as the build read them. */
 const PRO = readProTrack(ROOT_DIR).projects;
-const PRO_HONEST_TEXT = "These projects run on your computer, not on this site. Java Arena can't see your code or your test results and doesn't grade anything";
+const PRO_HONEST_TEXT = "These projects run on your computer, not on this site. Kotlin Arena can't see your code or your test results and doesn't grade anything";
 
 await test('Pro Track: the home, Learn and last MOOC module pages and the footer link to it; /pro/ is pre-rendered, in the sitemap and saved for offline use (the zips are not), and says plainly that the site grades nothing; axe in both themes at 320 and 390 px', async () => {
   const { ctx, page, errors } = await phoneWith(progress());
@@ -4851,7 +4851,7 @@ await test('Pro Track: the home, Learn and last MOOC module pages and the footer
   await page.locator('#main h1', { hasText: 'Pro Track' }).waitFor();
   const text = await page.locator('#main').innerText();
   expect(text.includes(PRO_HONEST_TEXT), 'says the site grades nothing');
-  expect(!/\b(graded by Java Arena|verified|certificate)\b/i.test(text), 'claims nothing it does not do');
+  expect(!/\b(graded by Kotlin Arena|verified|certificate)\b/i.test(text), 'claims nothing it does not do');
   if (!PRO.length) expect(text.includes('The projects are on their way'), 'an empty list says so');
   for (const p of PRO) {
     expect(text.includes(p.title), `lists ${p.title}`);
@@ -4918,7 +4918,7 @@ for (const p of PRO)
     await rec.waitFor();
     expect((await rec.innerText()).includes(`1 of ${p.checklist.length} items marked as done by you`), await rec.innerText());
     const sheet = await page.locator('.record-sheet').innerText();
-    expect(sheet.includes("Java Arena can't see them or run their tests"), 'the record says the site cannot check them');
+    expect(sheet.includes("Kotlin Arena can't see them or run their tests"), 'the record says the site cannot check them');
     await page.goto(BASE + `pro/`);
     expect((await page.locator('.project-card', { hasText: p.title }).innerText()).includes(`1 of ${p.checklist.length} checklist items marked as done by you`), 'the list counts the ticks');
     // The checklist travels in a transfer link (progress only) and merges into another browser.
@@ -5178,7 +5178,7 @@ await test('phone: a lesson asks before downloading, the symbol bar types into t
 });
 await test('phone width 320 px: no page in the sitemap scrolls sideways', async () => {
   const { ctx, page } = await newPage({ viewport: { width: 320, height: 700 }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   const xml = await (await fetch(BASE + 'sitemap.xml')).text();
   // The sitemap lists the live site's addresses; its first entry is the home page.
   const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
@@ -5218,9 +5218,9 @@ await test('the other Arena sites: the header button lists all four, this one ma
   await list.waitFor();
   expect((await button.getAttribute('aria-expanded')) === 'true', 'the button says it is open');
   const names = await list.locator('.arena-name').allInnerTexts();
-  expect(names.join(', ') === 'C/C++ Arena, Java Arena, RustArena, Python Arena', `listed: ${names.join(', ')}`);
+  expect(names.join(', ') === 'C/C++ Arena, Kotlin Arena, RustArena, Python Arena', `listed: ${names.join(', ')}`);
   const here = list.locator('li').nth(1);
-  expect((await here.innerText()).includes("You're here") && (await here.locator('a').count()) === 0, "Java Arena says You're here and isn't a link");
+  expect((await here.innerText()).includes("You're here") && (await here.locator('a').count()) === 0, "Kotlin Arena says You're here and isn't a link");
   opensInNewTab(await outsideLinks(list), 'the header list');
   await axe(page, 'the Arena list open');
   await shot(page, 'arenas-header');
@@ -5256,7 +5256,7 @@ await test('the other Arena sites: the header button lists all four, this one ma
 });
 await test('the other Arena sites on a short tablet screen at the largest text size: opening the list closes the menu, and the list scrolls within the screen', async () => {
   const { ctx, page, errors } = await newPage({ viewport: { width: 740, height: 360 } });
-  await ctx.addInitScript(() => localStorage.getItem('java-arena-v1') || localStorage.setItem('java-arena-v1', JSON.stringify({ version: 1, settings: { textScale: 1.4 } })));
+  await ctx.addInitScript(() => localStorage.getItem('kotlin-arena-v1') || localStorage.setItem('kotlin-arena-v1', JSON.stringify({ version: 1, settings: { textScale: 1.4 } })));
   await page.goto(BASE + 'learn/');
   await page.locator('.module-live').first().waitFor();
   await page.click('button[aria-label="Open menu"]');
@@ -5285,7 +5285,7 @@ await test('the other Arena sites: the footer row has all four, the other three 
   const row = page.locator('footer .arena-family');
   expect((await row.locator('h2').innerText()) === 'Arena sites', 'the row is headed Arena sites');
   expect((await row.locator('li').count()) === 4, 'four Arenas in the row');
-  expect((await row.locator('li').nth(1).innerText()).includes("You're here"), "Java Arena says You're here");
+  expect((await row.locator('li').nth(1).innerText()).includes("You're here"), "Kotlin Arena says You're here");
   opensInNewTab(await outsideLinks(row), 'the footer row');
   // The page as scripts/prerender.mjs wrote it (JavaScript off): the same row, less what the app adds to
   // its outside links and the marks' generated gradient ids, and as tall, so the footer doesn't move
@@ -5462,7 +5462,7 @@ await test('Topics A to Z: what is typed in the search box before the app starts
 for (const width of [360, 390]) {
   await test(`phone width ${width} px: no sideways scrolling, axe passes`, async () => {
     const { ctx, page } = await newPage({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true, colorScheme: width === 360 ? 'dark' : 'light' });
-    await ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+    await ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
     for (const p of ['', 'learn/', 'learn/printing/', 'learn/methods/parameters/', 'learn/return-values/drawing-shapes/', 'playground/', 'about/']) {
       await page.goto(BASE + p);
       await page.locator('#main h1').first().waitFor();
@@ -5643,7 +5643,7 @@ async function phonePass(page, label, { focus = true } = {}) {
 /** Opens a page in a phone browser with this saved progress and waits for what only the app draws. */
 async function passPage(st, path, ready, extra = {}) {
   const r = await phoneWith(st, extra);
-  await r.ctx.addInitScript(() => localStorage.setItem('java-arena-mobile-data', '1'));
+  await r.ctx.addInitScript(() => localStorage.setItem('kotlin-arena-mobile-data', '1'));
   await r.page.goto(BASE + path);
   await ready(r.page);
   return r;

@@ -113,9 +113,9 @@ export type State = {
   };
 };
 
-const KEY = "java-arena-v1";
+const KEY = "kotlin-arena-v1";
 /** The engine test page (/bench/) keeps the "download without asking" choice under this key too. */
-const MOBILE_KEY = "java-arena-mobile-data";
+const MOBILE_KEY = "kotlin-arena-mobile-data";
 
 function read(key: string): string | null {
   try {
@@ -387,7 +387,7 @@ export function patchSettings(patch: Partial<State["settings"]>) {
 }
 
 /** Where the Playground keeps its program (separate from progress, but deleted with it). */
-export const PLAYGROUND_KEY = "java-arena-playground";
+export const PLAYGROUND_KEY = "kotlin-arena-playground";
 
 /** The Playground's saved program, or null when there's none (or it's damaged). */
 export function readPlayground(): PlaygroundSave | null {

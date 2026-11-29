@@ -1,8 +1,8 @@
 <div align="center">
 
-<a href="https://javaarena.com"><img src="public/favicon.svg" width="88" height="88" alt="Java Arena logo"></a>
+<a href="https://javaarena.com"><img src="public/favicon.svg" width="88" height="88" alt="Kotlin Arena logo"></a>
 
-# Java Arena
+# Kotlin Arena
 
 **Learn Java by writing real Java.**
 
@@ -24,7 +24,7 @@ No backend, no account, no ads. Free and non-commercial.
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-    <img src="docs/images/hero-dark.png" width="880" alt="The Java Arena home page: 'Learn Java by writing real Java', next to a Java program whose tests all passed">
+    <img src="docs/images/hero-dark.png" width="880" alt="The Kotlin Arena home page: 'Learn Java by writing real Java', next to a Java program whose tests all passed">
   </picture>
 </a>
 
@@ -34,7 +34,7 @@ No backend, no account, no ads. Free and non-commercial.
 
 </div>
 
-## Why Java Arena
+## Why Kotlin Arena
 
 - **A real compiler, not a look-alike.** Your code goes through OpenJDK's `javac` 21 and runs on a JVM with the real OpenJDK 21 class library, so it accepts exactly the APIs a real JDK 21 has.
 - **Everything happens on your device.** The site is static: your code is compiled and run in the browser, not on a server. It works offline after the first visit and installs as an app.
@@ -53,7 +53,7 @@ The course follows the order and topics of the University of Helsinki's [Java Pr
 | **Projects** | Four larger programs built over six milestones each: a text adventure, a loan desk, the Game of Life and a calculator. Each milestone starts from your own code that passed the one before. |
 | **Pro Track** | Three projects for your own computer with JDK 21, Maven and JUnit 5: a word statistics tool, a database app with JDBC and H2, and a JavaFX memory game. A GitHub Actions workflow runs the tests in your own repository. See [`pro-track/`](pro-track/README.md). |
 | **Playground** | Write and run any program with your own input, in one file or several, and share it as a link that carries the code. |
-| **GUI lessons** | Windows, events, charts, a canvas and an Asteroids game, written as ordinary JavaFX code. The page draws your window and runs your program again for each click, using Java Arena's own practice version of JavaFX, which CI checks against real OpenJFX 21. |
+| **GUI lessons** | Windows, events, charts, a canvas and an Asteroids game, written as ordinary JavaFX code. The page draws your window and runs your program again for each click, using Kotlin Arena's own practice version of JavaFX, which CI checks against real OpenJFX 21. |
 | **Unit testing** | JUnit 4 runs in the browser. Your tests must pass on the correct class and catch the versions with bugs. |
 | **Topics A to Z** | 247 Java keywords, classes, methods and ideas, each with a one-line description and links to the steps that teach it. Searchable, also offline. |
 | **Your progress** | Saved in the browser. Move it to another device with a link, a QR code or a file, and print a personal record of what you finished. |
@@ -143,7 +143,7 @@ flowchart LR
 | 14 | 51 to 54 | Data visualization, drawing and images, an Asteroids-style game, libraries, Maven and databases |
 | Extra | 55 to 59 | Recursion, records, `switch` with `var` and text blocks, pattern matching and sealed types, linked lists, stacks, queues and trees |
 
-Parts 1 to 7 are Java Programming I and parts 8 to 14 are Java Programming II. The extra modules are Java Arena's own and are marked "Extra" on the site. The full map, with the MOOC section each step covers, is in [`docs/research/curriculum-map.md`](docs/research/curriculum-map.md).
+Parts 1 to 7 are Java Programming I and parts 8 to 14 are Java Programming II. The extra modules are Kotlin Arena's own and are marked "Extra" on the site. The full map, with the MOOC section each step covers, is in [`docs/research/curriculum-map.md`](docs/research/curriculum-map.md).
 
 </details>
 
@@ -166,7 +166,7 @@ npm run dev        # checks the lessons, then serves http://localhost:5173/
 | `npm run test:e2e` | Browser tests of the built site, including accessibility and the phone pass |
 | `npm run fidelity` | Runs the fidelity suite on the JDK and in the browser engine and compares |
 | `npm run content:browser` | Replays every lesson program in the browser engine and compares with the JDK |
-| `npm run fx-check` | Runs every JavaFX program on real OpenJFX 21 and on Java Arena's JavaFX and compares |
+| `npm run fx-check` | Runs every JavaFX program on real OpenJFX 21 and on Kotlin Arena's JavaFX and compares |
 | `npm run pro-track-check` | Checks that each Pro Track starter fails its tests and each model solution passes |
 | `npm run check-links` | Checks every internal and external link in the built site |
 
@@ -179,7 +179,7 @@ All scripts, and what each CI job does, are in [`docs/development.md`](docs/deve
 - **Content build**: every solution, example and drill compiles and runs on the reference JDK.
 - **Content replay**: every lesson program runs again in the browser engine and must match the JDK.
 - **Fidelity**: the 52 programs and 92 compile errors behave the same on the JDK and in the browser.
-- **Real JavaFX**: every GUI program gives the same output and window on OpenJFX 21 and on Java Arena's JavaFX.
+- **Real JavaFX**: every GUI program gives the same output and window on OpenJFX 21 and on Kotlin Arena's JavaFX.
 - **Browser tests**: lessons, the engine, offline use, moving progress, projects and the Pro Track pages.
 - **Phone pass**: every page type at 320, 360, 390 and 412 px in both themes, with axe (WCAG 2.2 AA).
 - **Pro Track**: each starter fails its tests and each model solution passes them, with real Maven.
@@ -212,12 +212,12 @@ docs/                 Architecture, development notes and the research behind th
 
 ## The Arena sites
 
-Java Arena is one of four sites that teach a language the same way, free.
+Kotlin Arena is one of four sites that teach a language the same way, free.
 
 | Site | Teaches | Source |
 |---|---|---|
 | [C/C++ Arena](https://cpparena.com) | C and C++ | [cpp-arena](https://github.com/AntonyPerez0/cpp-arena) |
-| **[Java Arena](https://javaarena.com)** | Java | this repository |
+| **[Kotlin Arena](https://javaarena.com)** | Java | this repository |
 | [RustArena](https://rustarena.app) | Rust | [RustArena](https://github.com/AntonyPerez0/RustArena) |
 | [Python Arena](https://pythonarena.org) | Python | [pythonarena](https://github.com/AntonyPerez0/pythonarena) |
 
@@ -231,8 +231,8 @@ Found a mistake in a lesson, or a program that behaves differently than on a rea
 - **Lesson content** in `content/`: [CC BY-NC-SA 4.0](content/LICENSE), as it follows the CC BY-NC-SA 4.0 licensed MOOC. See [content/README.md](content/README.md).
 - **Third-party components** keep their own licenses. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and [engine/SOURCES.md](engine/SOURCES.md) for the source offer for the GPL parts.
 
-The course follows the order and topics of [Java Programming](https://java-programming.mooc.fi) by Arto Hellas, Matti Luukkainen and contributors (Agile Education Research group, University of Helsinki). The explanations, examples, exercises, hints and solutions are written for Java Arena. The engine stands on [OpenJDK](https://openjdk.org), [TeaVM](https://github.com/konsoletyper/teavm), [teavm-javac](https://github.com/konsoletyper/teavm-javac) and [Ristretto](https://github.com/theseus-rs/ristretto), and the site's design is adapted from [C/C++ Arena](https://cpparena.com).
+The course follows the order and topics of [Java Programming](https://java-programming.mooc.fi) by Arto Hellas, Matti Luukkainen and contributors (Agile Education Research group, University of Helsinki). The explanations, examples, exercises, hints and solutions are written for Kotlin Arena. The engine stands on [OpenJDK](https://openjdk.org), [TeaVM](https://github.com/konsoletyper/teavm), [teavm-javac](https://github.com/konsoletyper/teavm-javac) and [Ristretto](https://github.com/theseus-rs/ristretto), and the site's design is adapted from [C/C++ Arena](https://cpparena.com).
 
-Java Arena was built with AI assistance (Claude); every solution, example and drill is compiled and run on a real JDK before the site is published.
+Kotlin Arena was built with AI assistance (Claude); every solution, example and drill is compiled and run on a real JDK before the site is published.
 
-Java Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle. Java is a registered trademark and JavaFX a trademark of Oracle and/or its affiliates.
+Kotlin Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle. Java is a registered trademark and JavaFX a trademark of Oracle and/or its affiliates.
