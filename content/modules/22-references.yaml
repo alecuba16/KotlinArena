@@ -1,38 +1,38 @@
 id: references
-summary: What a variable really holds. A primitive variable holds its value, while a variable of a class type holds a reference to an object. What that means for assigning one variable to another, for `==` and for method parameters, and the value `null`, which refers to no object at all, with the NullPointerException that comes from using it.
+summary: What a variable really holds. A variable of a basic type holds its value, while a variable of a class type holds a reference to an object. What that means for assigning one variable to another, for `===` and `==`, and for function parameters, and the value `null`, which refers to no object at all, with the NullPointerException that Kotlin still has when you force it with `!!`.
 steps:
   - id: references-primitives
     slug: primitive-variables
     title: Primitive variables
     text: |
-      Every Java variable is one of two kinds, and the kind decides what `=` copies, what a method can change, and what `==` compares. This module is about the difference, starting with the simpler kind.
+      Every Kotlin variable is one of two kinds, and the kind decides what `=` copies, what a function can change, and what `===` compares. This module is about the difference, starting with the simpler kind.
 
-      ### The primitive types
+      ### The basic types
 
-      Java has eight **primitive types**. Four of them you've used all along:
+      Kotlin has eight **basic types**. Four of them you've used all along:
 
       | Type | Holds | Examples |
       |---|---|---|
-      | `int` | whole numbers, from about -2.1 billion to 2.1 billion | `42`, `-7` |
-      | `double` | numbers with a decimal point | `3.75`, `-0.5` |
-      | `boolean` | true or false | `true`, `false` |
-      | `char` | one character, in single quotes | `'A'`, `'?'` |
+      | `Int` | whole numbers, from about -2.1 billion to 2.1 billion | `42`, `-7` |
+      | `Double` | numbers with a decimal point | `3.75`, `-0.5` |
+      | `Boolean` | true or false | `true`, `false` |
+      | `Char` | one character, in single quotes | `'A'`, `'?'` |
 
-      You'll rarely need the other four: `long` holds whole numbers too big for an `int`, `float` is a less precise decimal number, and `byte` and `short` hold whole numbers with small ranges. All eight names start with a small letter.
+      You'll rarely need the other four: `Long` holds whole numbers too big for an `Int`, `Float` is a less precise decimal number, and `Byte` and `Short` hold whole numbers with small ranges. All eight names start with a capital letter.
 
-      Every other type is a **reference type**: `String`, `Scanner`, `ArrayList`, arrays such as `int[]`, and every class you write. Those are the next step.
+      Every other type is a **reference type**: `String`, `MutableList`, arrays such as `IntArray`, and every class you write. Those are the next step.
 
-      ### A primitive variable holds its value
+      ### A basic variable holds its value
 
-      A primitive variable holds the value itself. Picture a box with a number in it. Assigning one variable to another copies the value into the other box, and after that the two boxes have nothing to do with each other:
+      A variable of a basic type holds the value itself. Picture a box with a number in it. Assigning one variable to another copies the value into the other box, and after that the two boxes have nothing to do with each other:
 
       ```java main
-      int planned = 12;
-      int done = planned;
-      done = done - 5;
-      planned++;
-      System.out.println("Planned: " + planned);
-      System.out.println("Done: " + done);
+      var planned = 12
+      var done = planned
+      done = done - 5
+      planned++
+      println("Planned: $planned")
+      println("Done: $done")
       ```
 
       ```output
@@ -40,51 +40,49 @@ steps:
       Done: 7
       ```
 
-      - `int done = planned;` copies the value 12 into `done`. It doesn't tie `done` to `planned` in any way.
+      - `var done = planned` copies the value 12 into `done`. It doesn't tie `done` to `planned` in any way.
       - Changing `done` doesn't touch `planned`, and changing `planned` doesn't touch `done`.
 
-      The same goes for a value worked out from other variables. `int total = a + b;` stores the sum as it is at that moment, and if `a` changes later, `total` keeps the old sum.
+      The same goes for a value worked out from other variables. `val total = a + b` stores the sum as it is at that moment, and if `a` changes later, `total` keeps the old sum.
 
       ### Swapping two values
 
       Assigning puts a new value in the box, and the old one is gone. That's why swapping the values of two variables takes three steps and a third variable:
 
       ```java main
-      int left = 3;
-      int right = 8;
-      int temp = left;
-      left = right;
-      right = temp;
-      System.out.println(left + " " + right);
+      var left = 3
+      var right = 8
+      val temp = left
+      left = right
+      right = temp
+      println("$left $right")
       ```
 
       ```output
       8 3
       ```
 
-      With only `left = right;` and `right = left;`, the first line overwrites the 3, and both variables end up 8. `temp` keeps a copy of the old value until it's needed.
+      With only `left = right` and `right = left`, the first line overwrites the 3, and both variables end up 8. `temp` keeps a copy of the old value until it's needed.
 
       **Your turn:** what does this program print? Keep track of each variable's value on paper, line by line.
     predict: |
-      public class Main {
-          public static void main(String[] args) {
-              int first = 7;
-              int second = first;
-              first = first * 2;
-              second++;
-              int sum = first + second;
-              first = 1;
-              char grade = 'B';
-              char copy = grade;
-              grade = 'A';
-              System.out.println(first);
-              System.out.println(second);
-              System.out.println(sum);
-              System.out.println(grade + " " + copy);
-          }
+      fun main() {
+          var first = 7
+          var second = first
+          first = first * 2
+          second++
+          val sum = first + second
+          first = 1
+          var grade = 'B'
+          val copy = grade
+          grade = 'A'
+          println(first)
+          println(second)
+          println(sum)
+          println("$grade $copy")
       }
     hints:
-      - "`int second = first;` copies 7 into `second`. Doubling `first` afterwards doesn't change `second`, and `second++` makes it 8."
+      - "`var second = first` copies 7 into `second`. Doubling `first` afterwards doesn't change `second`, and `second++` makes it 8."
       - "`sum` is worked out once, from 14 and 8. Setting `first` to 1 later doesn't change it. The chars work the same way: `copy` keeps the `'B'` it was given."
     more:
       - task: |
@@ -95,47 +93,37 @@ steps:
           Lives now: 1
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
+              val start = readln().toInt()
+              // Declare lives here, then read the events.
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int start = Integer.valueOf(scanner.nextLine());
-                  // Declare lives here, then read the events.
-
-                  System.out.println("Lives at the start: " + start);
-                  System.out.println("Lives now: " + lives);
-              }
+              println("Lives at the start: $start")
+              println("Lives now: $lives")
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int start = Integer.valueOf(scanner.nextLine());
-                  int lives = start;
-                  while (true) {
-                      String event = scanner.nextLine();
-                      if (event.equals("end")) {
-                          break;
-                      }
-                      if (event.equals("hit")) {
-                          lives--;
-                      } else if (event.equals("heart")) {
-                          lives++;
-                      }
+          fun main() {
+              val start = readln().toInt()
+              var lives = start
+              while (true) {
+                  val event = readln()
+                  if (event == "end") {
+                      break
                   }
-                  System.out.println("Lives at the start: " + start);
-                  System.out.println("Lives now: " + lives);
+                  if (event == "hit") {
+                      lives--
+                  } else if (event == "heart") {
+                      lives++
+                  }
               }
+              println("Lives at the start: $start")
+              println("Lives now: $lives")
           }
         hints:
-          - "`int lives = start;` copies the starting number. From then on the two variables are separate, so changing `lives` leaves `start` as it was."
-          - "In a `while (true)` loop, read a line and `break` at `end`. For `hit` do `lives--;`, for `heart` do `lives++;`."
+          - "`var lives = start` copies the starting number. From then on the two variables are separate, so changing `lives` leaves `start` as it was."
+          - "In a `while (true)` loop, read a line and `break` at `end`. For `hit` do `lives--`, for `heart` do `lives++`."
         require:
-          - pattern: \bint\s+lives\s*=\s*start\s*;
-            message: "Start `lives` as a copy of the starting number: `int lives = start;`."
+          - pattern: \bvar\s+lives\s*=\s*start\b
+            message: "Start `lives` as a copy of the starting number: `var lives = start`. It changes later, so it's a `var`."
         tests:
           - stdin: |
               3
@@ -173,45 +161,35 @@ steps:
           6
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
+              var low = readln().toInt()
+              var high = readln().toInt()
+              // Swap the values here when low is larger than high.
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int low = Integer.valueOf(scanner.nextLine());
-                  int high = Integer.valueOf(scanner.nextLine());
-                  // Swap the values here when low is larger than high.
-
-                  for (int i = low; i <= high; i++) {
-                      System.out.println(i);
-                  }
+              for (i in low..high) {
+                  println(i)
               }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int low = Integer.valueOf(scanner.nextLine());
-                  int high = Integer.valueOf(scanner.nextLine());
-                  if (low > high) {
-                      int temp = low;
-                      low = high;
-                      high = temp;
-                  }
-                  for (int i = low; i <= high; i++) {
-                      System.out.println(i);
-                  }
+          fun main() {
+              var low = readln().toInt()
+              var high = readln().toInt()
+              if (low > high) {
+                  val temp = low
+                  low = high
+                  high = temp
+              }
+              for (i in low..high) {
+                  println(i)
               }
           }
         hints:
           - "Swap only when it's needed: `if (low > high) { ... }`."
-          - "Inside the `if`, three lines: `int temp = low;`, then `low = high;`, then `high = temp;`."
+          - "Inside the `if`, three lines: `val temp = low`, then `low = high`, then `high = temp`."
         require:
-          - pattern: \b(low\s*=\s*high|high\s*=\s*low)\s*;
+          - pattern: \b(low\s*=\s*high|high\s*=\s*low)\b
             message: "Swap the values with a third variable, as in the example."
-          - pattern: for\s*\(\s*int\s+i\s*=\s*low\s*;\s*i\s*<=\s*high\s*;
+          - pattern: for\s*\(\s*\w+\s+in\s+low\s*\.\.\s*high\s*\)
             message: "Keep the loop as it is: it counts from `low` up to `high`."
         tests:
           - stdin: |
@@ -236,38 +214,28 @@ steps:
     text: |
       Module 14 showed that a list variable doesn't hold the list itself, but a **reference** to it: where the list is in the computer's memory. That's true of every variable whose type is a class, not only of lists. A `Bike` variable doesn't hold a bike. It holds a reference that leads to a Bike object, and the object itself is somewhere else in memory.
 
-      `new` creates the object and gives back a reference to it, and `=` stores that reference in the variable. Picture the variable holding an arrow that points at the object.
+      Calling the constructor `Bike("blue", 120)` creates the object and gives back a reference to it, and `=` stores that reference in the variable. Picture the variable holding an arrow that points at the object.
 
       ### Two variables, one object
 
       Assigning one reference variable to another copies the reference (the arrow), not the object. Both variables then point at the same object, and a change made through one of them shows through the other:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Bike mine = new Bike("blue", 120);
-              Bike borrowed = mine;
-              borrowed.ride(35);
-              System.out.println(mine);
-              System.out.println(borrowed);
-          }
+      fun main() {
+          val mine = Bike("blue", 120)
+          val borrowed = mine
+          borrowed.ride(35)
+          println(mine)
+          println(borrowed)
       }
-      // ==== Bike.java ====
-      public class Bike {
-          private String color;
-          private int km;
-
-          public Bike(String color, int km) {
-              this.color = color;
-              this.km = km;
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
           }
 
-          public void ride(int km) {
-              this.km = this.km + km;
-          }
-
-          public String toString() {
-              return "The " + this.color + " bike, " + this.km + " km";
+          override fun toString(): String {
+              return "The $color bike, $km km"
           }
       }
       ```
@@ -277,44 +245,34 @@ steps:
       The blue bike, 155 km
       ```
 
-      - There's only one `new`, so there's only one bike. `Bike borrowed = mine;` gives it a second name. It's like lending your bike to a friend: they don't get a bike of their own, they ride yours.
+      - There's only one constructor call, so there's only one bike. `val borrowed = mine` gives it a second name. It's like lending your bike to a friend: they don't get a bike of their own, they ride yours.
       - `borrowed.ride(35)` changes that one bike, and `mine` shows the new kilometers too.
 
-      For two separate bikes you need two `new`s. `Bike borrowed = new Bike("blue", 120);` builds a second bike that only looks the same, and riding it leaves yours alone.
+      For two separate bikes you need two constructor calls. `val borrowed = Bike("blue", 120)` builds a second bike that only looks the same, and riding it leaves yours alone.
 
-      ### Pointing somewhere else, and ==
+      ### Pointing somewhere else, and ===
 
-      For objects, `==` compares the references: it's `true` when both sides point at the very same object. And assigning a new reference to a variable changes where that variable points, while the object it pointed at before stays as it was:
+      For objects, `===` compares the references: it's `true` when both sides point at the very same object. And assigning a new reference to a variable changes where that variable points, while the object it pointed at before stays as it was:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Bike mine = new Bike("blue", 120);
-              Bike borrowed = mine;
-              System.out.println(mine == borrowed);
-              borrowed = new Bike("blue", 120);
-              System.out.println(mine == borrowed);
-              borrowed.ride(10);
-              System.out.println(mine);
-              System.out.println(borrowed);
-          }
+      fun main() {
+          val mine = Bike("blue", 120)
+          var borrowed = mine
+          println(mine === borrowed)
+          borrowed = Bike("blue", 120)
+          println(mine === borrowed)
+          borrowed.ride(10)
+          println(mine)
+          println(borrowed)
       }
-      // ==== Bike.java ====
-      public class Bike {
-          private String color;
-          private int km;
-
-          public Bike(String color, int km) {
-              this.color = color;
-              this.km = km;
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
           }
 
-          public void ride(int km) {
-              this.km = this.km + km;
-          }
-
-          public String toString() {
-              return "The " + this.color + " bike, " + this.km + " km";
+          override fun toString(): String {
+              return "The $color bike, $km km"
           }
       }
       ```
@@ -326,24 +284,24 @@ steps:
       The blue bike, 130 km
       ```
 
-      - At first both variables point at the same bike, so `mine == borrowed` is `true`.
-      - `borrowed = new Bike("blue", 120);` points `borrowed` at a new bike. The two bikes have the same color and kilometers, but they're two objects, so now `mine == borrowed` is `false`.
+      - At first both variables point at the same bike, so `mine === borrowed` is `true`.
+      - `borrowed = Bike("blue", 120)` points `borrowed` at a new bike. The two bikes have the same color and kilometers, but they're two objects, so now `mine === borrowed` is `false`.
       - `borrowed.ride(10)` rides the new bike, and `mine` still points at the old one, unchanged.
 
-      Keep the two apart: `borrowed.ride(10)` changes the object that `borrowed` points at, while `borrowed = ...` changes the variable, and no object changes. An object that nothing refers to any more (no variable, no list, no other object) can't be reached by the program. Java's **garbage collector** may free its memory later, though it may also never get around to it before the program ends.
+      Keep the two apart: `borrowed.ride(10)` changes the object that `borrowed` points at, while `borrowed = ...` changes the variable, and no object changes. An object that nothing refers to any more (no variable, no list, no other object) can't be reached by the program. The **garbage collector** may free its memory later, though it may also never get around to it before the program ends.
 
-      Whether two different objects hold the same values is a question for a method called `equals`, which your own classes get in module 23. It's the same reason Strings are compared with `equals`, not with `==`.
+      Kotlin also has `==`, with two characters. It compares values through `equals`, which your own classes get in module 23. For now `==` on two objects of your own class gives the same answer as `===`, but the direct question "same object or not?" is `===`, and that's what this module uses. It's also why Strings are compared with `==` in Kotlin, not with `===`: `==` compares the text.
 
       ### Strings are objects too
 
-      A String variable holds a reference as well. But a String can never be changed once it exists: `toUpperCase()` and `trim()` return their result, and `+` makes a new String, while the String you started with stays as it was. So two variables that share one String never notice each other:
+      A String variable holds a reference as well. But a String can never be changed once it exists: `uppercase()` and `trim()` return their result, and `+` makes a new String, while the String you started with stays as it was. So two variables that share one String never notice each other:
 
       ```java main
-      String first = "tea";
-      String second = first;
-      second = second + " with milk";
-      System.out.println(first);
-      System.out.println(second);
+      var first = "tea"
+      var second = first
+      second = second + " with milk"
+      println(first)
+      println(second)
       ```
 
       ```output
@@ -353,42 +311,34 @@ steps:
 
       `second + " with milk"` makes a new String, and `second` is pointed at it. `first` still points at `"tea"`.
 
-      **Your turn:** what does this program print? Count the `new`s first: that's how many batteries there are.
+      **Your turn:** what does this program print? Count the constructor calls first: that's how many batteries there are.
     predict: |
-      public class Main {
-          public static void main(String[] args) {
-              Battery phone = new Battery(100);
-              Battery camera = new Battery(100);
-              Battery spare = phone;
-              phone.use(30);
-              spare.use(20);
-              camera.use(5);
-              spare = camera;
-              spare.use(10);
-              System.out.println(phone);
-              System.out.println(camera);
-              System.out.println(phone == spare);
-          }
+      fun main() {
+          val phone = Battery(100)
+          val camera = Battery(100)
+          var spare = phone
+          phone.use(30)
+          spare.use(20)
+          camera.use(5)
+          spare = camera
+          spare.use(10)
+          println(phone)
+          println(camera)
+          println(phone === spare)
       }
-      // ==== Battery.java ====
-      public class Battery {
-          private int percent;
-
-          public Battery(int percent) {
-              this.percent = percent;
+      // ==== Battery.kt ====
+      class Battery(private var percent: Int) {
+          fun use(amount: Int) {
+              percent = percent - amount
           }
 
-          public void use(int amount) {
-              this.percent = this.percent - amount;
-          }
-
-          public String toString() {
-              return this.percent + "%";
+          override fun toString(): String {
+              return "$percent%"
           }
       }
     hints:
       - "There are two batteries. At first `spare` points at the phone's battery, so both `phone.use(30)` and `spare.use(20)` use that one."
-      - "`spare = camera;` points `spare` at the camera's battery, so `spare.use(10)` uses the camera's. After that, `phone` and `spare` point at different batteries."
+      - "`spare = camera` points `spare` at the camera's battery, so `spare.use(10)` uses the camera's. After that, `phone` and `spare` point at different batteries."
     more:
       - task: |
           Ana and Ben each have a piggy bank. The program reads how much Ana puts in hers and then how much Ben puts in his, and prints both piggy banks. But it prints the same piggy bank twice, with both amounts in it. Find the line that leaves Ben without a piggy bank of his own, and fix it. For the input `5` and `3` the program prints:
@@ -398,78 +348,56 @@ steps:
           Ben: 3 euros
           ```
         seed:
-          Main.java: |
-            import java.util.Scanner;
-
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    PiggyBank ana = new PiggyBank("Ana");
-                    PiggyBank ben = ana;
-                    ana.deposit(Integer.valueOf(scanner.nextLine()));
-                    ben.deposit(Integer.valueOf(scanner.nextLine()));
-                    System.out.println(ana);
-                    System.out.println(ben);
-                }
+          Main.kt: |
+            fun main() {
+                val ana = PiggyBank("Ana")
+                val ben = ana
+                ana.deposit(readln().toInt())
+                ben.deposit(readln().toInt())
+                println(ana)
+                println(ben)
             }
-          PiggyBank.java: |
-            public class PiggyBank {
-                private String owner;
-                private int euros;
+          PiggyBank.kt: |
+            class PiggyBank(private val owner: String) {
+                private var euros = 0
 
-                public PiggyBank(String owner) {
-                    this.owner = owner;
-                    this.euros = 0;
+                fun deposit(euros: Int) {
+                    this.euros = this.euros + euros
                 }
 
-                public void deposit(int euros) {
-                    this.euros = this.euros + euros;
-                }
-
-                public String toString() {
-                    return this.owner + ": " + this.euros + " euros";
+                override fun toString(): String {
+                    return "$owner: $euros euros"
                 }
             }
         solution:
-          Main.java: |
-            import java.util.Scanner;
-
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    PiggyBank ana = new PiggyBank("Ana");
-                    PiggyBank ben = new PiggyBank("Ben");
-                    ana.deposit(Integer.valueOf(scanner.nextLine()));
-                    ben.deposit(Integer.valueOf(scanner.nextLine()));
-                    System.out.println(ana);
-                    System.out.println(ben);
-                }
+          Main.kt: |
+            fun main() {
+                val ana = PiggyBank("Ana")
+                val ben = PiggyBank("Ben")
+                ana.deposit(readln().toInt())
+                ben.deposit(readln().toInt())
+                println(ana)
+                println(ben)
             }
-          PiggyBank.java: |
-            public class PiggyBank {
-                private String owner;
-                private int euros;
+          PiggyBank.kt: |
+            class PiggyBank(private val owner: String) {
+                private var euros = 0
 
-                public PiggyBank(String owner) {
-                    this.owner = owner;
-                    this.euros = 0;
+                fun deposit(euros: Int) {
+                    this.euros = this.euros + euros
                 }
 
-                public void deposit(int euros) {
-                    this.euros = this.euros + euros;
-                }
-
-                public String toString() {
-                    return this.owner + ": " + this.euros + " euros";
+                override fun toString(): String {
+                    return "$owner: $euros euros"
                 }
             }
         hints:
-          - "`PiggyBank ben = ana;` doesn't build a piggy bank. It copies the reference, so `ben` points at Ana's."
-          - "Build Ben his own with `new`: `PiggyBank ben = new PiggyBank(\"Ben\");`."
+          - "`val ben = ana` doesn't build a piggy bank. It copies the reference, so `ben` points at Ana's."
+          - "Build Ben his own: `val ben = PiggyBank(\"Ben\")`."
         require:
-          - pattern: \bnew\s+PiggyBank\s*\(
+          - pattern: \bPiggyBank\s*\(
             min: 2
-            message: "Ben needs a piggy bank of his own: create it with `new PiggyBank(\"Ben\")`."
+            message: "Ben needs a piggy bank of his own: create it with `PiggyBank(\"Ben\")`."
         tests:
           - stdin: |
               5
@@ -487,97 +415,75 @@ steps:
               7
             hidden: true
       - task: |
-          In a quiz, two teams answer in turns, red first. The program reads the points for each answer, one per line, until `end`: the first answer is red's, the second blue's, the third red's again, and so on. `Main` already has a variable `current` that points at the team whose turn it is. For each answer, add the points with `current.addPoints(...)`, then point `current` at the other team, using `==` to see which team it points at now. At the end, print both teams. For the input `3`, `2`, `4`, `1` and `end`, one per line, the program prints:
+          In a quiz, two teams answer in turns, red first. The program reads the points for each answer, one per line, until `end`: the first answer is red's, the second blue's, the third red's again, and so on. `Main` already has a variable `current` that points at the team whose turn it is. For each answer, add the points with `current.addPoints(...)`, then point `current` at the other team, using `===` to see which team it points at now. At the end, print both teams. For the input `3`, `2`, `4`, `1` and `end`, one per line, the program prints:
 
           ```
           Red: 7 points
           Blue: 3 points
           ```
         seed:
-          Main.java: |
-            import java.util.Scanner;
+          Main.kt: |
+            fun main() {
+                val red = Team("Red")
+                val blue = Team("Blue")
+                var current = red
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    Team red = new Team("Red");
-                    Team blue = new Team("Blue");
-                    Team current = red;
-
-                    System.out.println(red);
-                    System.out.println(blue);
-                }
+                println(red)
+                println(blue)
             }
-          Team.java: |
-            public class Team {
-                private String name;
-                private int points;
+          Team.kt: |
+            class Team(private val name: String) {
+                private var points = 0
 
-                public Team(String name) {
-                    this.name = name;
-                    this.points = 0;
+                fun addPoints(points: Int) {
+                    this.points = this.points + points
                 }
 
-                public void addPoints(int points) {
-                    this.points = this.points + points;
-                }
-
-                public String toString() {
-                    return this.name + ": " + this.points + " points";
+                override fun toString(): String {
+                    return "$name: $points points"
                 }
             }
         solution:
-          Main.java: |
-            import java.util.Scanner;
-
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    Team red = new Team("Red");
-                    Team blue = new Team("Blue");
-                    Team current = red;
-                    while (true) {
-                        String line = scanner.nextLine();
-                        if (line.equals("end")) {
-                            break;
-                        }
-                        current.addPoints(Integer.valueOf(line));
-                        if (current == red) {
-                            current = blue;
-                        } else {
-                            current = red;
-                        }
+          Main.kt: |
+            fun main() {
+                val red = Team("Red")
+                val blue = Team("Blue")
+                var current = red
+                while (true) {
+                    val line = readln()
+                    if (line == "end") {
+                        break
                     }
-                    System.out.println(red);
-                    System.out.println(blue);
+                    current.addPoints(line.toInt())
+                    if (current === red) {
+                        current = blue
+                    } else {
+                        current = red
+                    }
                 }
+                println(red)
+                println(blue)
             }
-          Team.java: |
-            public class Team {
-                private String name;
-                private int points;
+          Team.kt: |
+            class Team(private val name: String) {
+                private var points = 0
 
-                public Team(String name) {
-                    this.name = name;
-                    this.points = 0;
+                fun addPoints(points: Int) {
+                    this.points = this.points + points
                 }
 
-                public void addPoints(int points) {
-                    this.points = this.points + points;
-                }
-
-                public String toString() {
-                    return this.name + ": " + this.points + " points";
+                override fun toString(): String {
+                    return "$name: $points points"
                 }
             }
         hints:
-          - "In a `while (true)` loop: read a line, `break` at `end`, and otherwise `current.addPoints(Integer.valueOf(line));`. The points go to whichever team `current` points at."
-          - "Then pass the turn: `if (current == red) { current = blue; } else { current = red; }`. That only changes where `current` points, and both teams keep their points."
+          - "In a `while (true)` loop: read a line, `break` at `end`, and otherwise `current.addPoints(line.toInt())`. The points go to whichever team `current` points at."
+          - "Then pass the turn: `if (current === red) { current = blue } else { current = red }`. That only changes where `current` points, and both teams keep their points."
         require:
           - pattern: \bcurrent\.addPoints\s*\(
             message: "Add the points to the team whose turn it is: `current.addPoints(...)`."
-          - pattern: \bcurrent\s*[=!]=|[=!]=\s*current\b
-            message: "Use `==` to see which team `current` points at, as in `if (current == red)`."
+          - pattern: \bcurrent\s*(===|!==)
+            message: "Use `===` to see which team `current` points at, as in `if (current === red)`."
         forbid:
           - pattern: \b(red|blue)\.addPoints\s*\(
             message: "Add the points through `current`, not through `red` or `blue` directly."
@@ -606,43 +512,34 @@ steps:
     slug: values-and-references-as-parameters
     title: Values and references as parameters
     text: |
-      Module 10's rule is still the whole story: a parameter gets a copy of the argument. What gets copied depends on the kind of variable. For a primitive it's the value, and for an object it's the reference.
+      Module 10's rule is still the whole story: a parameter gets a copy of the argument. What gets copied depends on the kind of variable. For a basic type it's the value, and for an object it's the reference.
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              int km = 120;
-              Bike bike = new Bike("blue", 120);
-              addToNumber(km);
-              addToBike(bike);
-              System.out.println(km);
-              System.out.println(bike);
-          }
-
-          public static void addToNumber(int km) {
-              km = km + 50;
-          }
-
-          public static void addToBike(Bike bike) {
-              bike.ride(50);
-          }
+      fun main() {
+          var km = 120
+          val bike = Bike("blue", 120)
+          addToNumber(km)
+          addToBike(bike)
+          println(km)
+          println(bike)
       }
-      // ==== Bike.java ====
-      public class Bike {
-          private String color;
-          private int km;
 
-          public Bike(String color, int km) {
-              this.color = color;
-              this.km = km;
+      fun addToNumber(km: Int) {
+          var own = km
+          own = own + 50
+      }
+
+      fun addToBike(bike: Bike) {
+          bike.ride(50)
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
           }
 
-          public void ride(int km) {
-              this.km = this.km + km;
-          }
-
-          public String toString() {
-              return "The " + this.color + " bike, " + this.km + " km";
+          override fun toString(): String {
+              return "The $color bike, $km km"
           }
       }
       ```
@@ -652,68 +549,59 @@ steps:
       The blue bike, 170 km
       ```
 
-      - `addToNumber` gets a copy of the number 120. It changes its own copy, and `main`'s `km` stays 120.
-      - `addToBike` gets a copy of the reference. The copy points at the same bike as `main`'s variable, so `bike.ride(50)` rides `main`'s bike. That's also why a method can change a list or an array it's given, as in modules 14 and 15.
+      - `addToNumber` gets a copy of the number 120. It changes its own copy, and `main`'s `km` stays 120. Kotlin guards this twice over: a parameter is a `val`, so `km = km + 50` inside the function doesn't even compile, and the local `own` is the honest way to show what would happen.
+      - `addToBike` gets a copy of the reference. The copy points at the same bike as `main`'s variable, so `bike.ride(50)` rides `main`'s bike. That's also why a function can change a list or an array it's given, as in modules 14 and 15.
 
       ### A new object for the parameter
 
-      A method can change the object its parameter points at, but it can't change which object the caller's variable points at. Giving the parameter a new object only moves the parameter's own arrow:
+      A function can change the object its parameter points at, but it can't change which object the caller's variable points at. Kotlin makes that hard to even write: the parameter is a `val`, so pointing it elsewhere is a compile error. A local variable can be pointed elsewhere, and that only moves the local's own arrow:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Bike bike = new Bike("blue", 120);
-              replace(bike);
-              System.out.println(bike);
-          }
-
-          public static void replace(Bike bike) {
-              bike = new Bike("green", 0);
-              bike.ride(5);
-              System.out.println("In the method: " + bike);
-          }
+      fun main() {
+          val bike = Bike("blue", 120)
+          replace(bike)
+          println(bike)
       }
-      // ==== Bike.java ====
-      public class Bike {
-          private String color;
-          private int km;
 
-          public Bike(String color, int km) {
-              this.color = color;
-              this.km = km;
+      fun replace(bike: Bike) {
+          var ownBike = bike
+          ownBike = Bike("green", 0)
+          ownBike.ride(5)
+          println("In the function: $ownBike")
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
           }
 
-          public void ride(int km) {
-              this.km = this.km + km;
-          }
-
-          public String toString() {
-              return "The " + this.color + " bike, " + this.km + " km";
+          override fun toString(): String {
+              return "The $color bike, $km km"
           }
       }
       ```
 
       ```output
-      In the method: The green bike, 5 km
+      In the function: The green bike, 5 km
       The blue bike, 120 km
       ```
 
-      After `bike = new Bike("green", 0);` the parameter points at a new green bike, and `ride(5)` rides that one. `main`'s variable was never touched, so it still points at the blue bike. When the caller should end up with a different object, the method returns it and the caller assigns it to its variable: `bike = newBike();`. A method can return an object, as `findOldest` did in module 19.
+      After `ownBike = Bike("green", 0)` the local variable points at a new green bike, and `ride(5)` rides that one. `main`'s variable was never touched, so it still points at the blue bike. When the caller should end up with a different object, the function returns it and the caller assigns it to its variable: `bike = newBike()`. A function can return an object, as `findOldest` did in module 19.
 
       In short:
 
-      | The parameter's type | The method gets | What the method can change |
+      | The parameter's type | The function gets | What the function can change |
       |---|---|---|
-      | primitive (`int`, `double`, `boolean`, `char`, ...) | a copy of the value | only its own copy |
-      | a class (an object) | a copy of the reference | the object's state, through its methods, but not which object the caller's variable points at |
+      | a basic type (`Int`, `Double`, `Boolean`, `Char`, ...) | a copy of the value | only its own copy |
+      | a class (an object) | a copy of the reference | the object's state, through its functions, but not which object the caller's variable points at |
 
-      **Your turn:** `Jug.java` is ready. In `Main`, write a method `pourAll(Jug from, Jug to)` that pours all the water from one jug into the other: `to` gets everything `from` had, and `from` ends up empty. It returns nothing, since it changes the two jugs themselves. The check runs:
+      **Your turn:** `Jug.kt` is ready. In `Main`, write a function `pourAll(from: Jug, to: Jug)` that pours all the water from one jug into the other: `to` gets everything `from` had, and `from` ends up empty. It returns nothing, since it changes the two jugs themselves. The check runs:
 
       ```java fragment
-      Jug big = new Jug(300);
-      Jug small = new Jug(150);
-      pourAll(small, big);
-      System.out.println(big + " and " + small);
+      val big = Jug(300)
+      val small = Jug(150)
+      pourAll(small, big)
+      println("$big and $small")
       ```
 
       and expects:
@@ -722,253 +610,219 @@ steps:
       450 ml and 0 ml
       ```
     seed:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Jug big = new Jug(300);
-                Jug small = new Jug(150);
-                pourAll(small, big);
-                System.out.println(big + " and " + small);
-            }
-
-            // Write the pourAll method here.
+      Main.kt: |
+        fun main() {
+            val big = Jug(300)
+            val small = Jug(150)
+            pourAll(small, big)
+            println("$big and $small")
         }
-      Jug.java: |
-        public class Jug {
-            private int milliliters;
 
-            public Jug(int milliliters) {
-                this.milliliters = milliliters;
+        // Write the pourAll function here.
+      Jug.kt: |
+        class Jug(private var milliliters: Int) {
+            fun getMilliliters(): Int {
+                return milliliters
             }
 
-            public int getMilliliters() {
-                return this.milliliters;
+            fun add(milliliters: Int) {
+                this.milliliters = this.milliliters + milliliters
             }
 
-            public void add(int milliliters) {
-                this.milliliters = this.milliliters + milliliters;
+            fun empty() {
+                milliliters = 0
             }
 
-            public void empty() {
-                this.milliliters = 0;
-            }
-
-            public String toString() {
-                return this.milliliters + " ml";
+            override fun toString(): String {
+                return "$milliliters ml"
             }
         }
     solution:
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Jug big = new Jug(300);
-                Jug small = new Jug(150);
-                pourAll(small, big);
-                System.out.println(big + " and " + small);
-            }
-
-            public static void pourAll(Jug from, Jug to) {
-                to.add(from.getMilliliters());
-                from.empty();
-            }
+      Main.kt: |
+        fun main() {
+            val big = Jug(300)
+            val small = Jug(150)
+            pourAll(small, big)
+            println("$big and $small")
         }
-      Jug.java: |
-        public class Jug {
-            private int milliliters;
 
-            public Jug(int milliliters) {
-                this.milliliters = milliliters;
+        fun pourAll(from: Jug, to: Jug) {
+            to.add(from.getMilliliters())
+            from.empty()
+        }
+      Jug.kt: |
+        class Jug(private var milliliters: Int) {
+            fun getMilliliters(): Int {
+                return milliliters
             }
 
-            public int getMilliliters() {
-                return this.milliliters;
+            fun add(milliliters: Int) {
+                this.milliliters = this.milliliters + milliliters
             }
 
-            public void add(int milliliters) {
-                this.milliliters = this.milliliters + milliliters;
+            fun empty() {
+                milliliters = 0
             }
 
-            public void empty() {
-                this.milliliters = 0;
-            }
-
-            public String toString() {
-                return this.milliliters + " ml";
+            override fun toString(): String {
+                return "$milliliters ml"
             }
         }
     hints:
-      - "The method changes the jugs through their methods, so it returns nothing: `public static void pourAll(Jug from, Jug to) {`."
-      - "Order matters: first `to.add(from.getMilliliters());`, and only then `from.empty();`. Emptying first would pour 0 ml."
+      - "The function changes the jugs through their functions, so it returns nothing: `fun pourAll(from: Jug, to: Jug) {`."
+      - "Order matters: first `to.add(from.getMilliliters())`, and only then `from.empty()`. Emptying first would pour 0 ml."
     tests:
       - call: |
-          Jug big = new Jug(300);
-          Jug small = new Jug(150);
-          pourAll(small, big);
-          System.out.println(big + " and " + small);
+          val big = Jug(300)
+          val small = Jug(150)
+          pourAll(small, big)
+          println("$big and $small")
       - call: |
-          Jug a = new Jug(0);
-          Jug b = new Jug(80);
-          pourAll(b, a);
-          System.out.println(a + " and " + b);
+          val a = Jug(0)
+          val b = Jug(80)
+          pourAll(b, a)
+          println("$a and $b")
         hidden: true
       - call: |
-          Jug a = new Jug(200);
-          Jug b = new Jug(100);
-          Jug c = new Jug(50);
-          pourAll(a, b);
-          pourAll(b, c);
-          System.out.println(a + ", " + b + ", " + c);
+          val a = Jug(200)
+          val b = Jug(100)
+          val c = Jug(50)
+          pourAll(a, b)
+          pourAll(b, c)
+          println("$a, $b, $c")
         hidden: true
     more:
       - task: |
           What does this program print? Watch which aquarium each `add` goes to.
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  int fish = 3;
-                  Aquarium tank = new Aquarium(5);
-                  stock(tank, fish);
-                  System.out.println(fish);
-                  System.out.println(tank);
-                  swapTank(tank);
-                  System.out.println(tank);
-              }
-
-              public static void stock(Aquarium tank, int fish) {
-                  tank.add(fish);
-                  fish = 0;
-              }
-
-              public static void swapTank(Aquarium tank) {
-                  tank.add(1);
-                  tank = new Aquarium(20);
-                  tank.add(1);
-              }
+          fun main() {
+              var fish = 3
+              val tank = Aquarium(5)
+              stock(tank, fish)
+              println(fish)
+              println(tank)
+              swapTank(tank)
+              println(tank)
           }
-          // ==== Aquarium.java ====
-          public class Aquarium {
-              private int fish;
 
-              public Aquarium(int fish) {
-                  this.fish = fish;
+          fun stock(tank: Aquarium, fish: Int) {
+              tank.add(fish)
+              var ownFish = fish
+              ownFish = 0
+          }
+
+          fun swapTank(tank: Aquarium) {
+              tank.add(1)
+              var ownTank = tank
+              ownTank = Aquarium(20)
+              ownTank.add(1)
+          }
+          // ==== Aquarium.kt ====
+          class Aquarium(private var fish: Int) {
+              fun add(count: Int) {
+                  fish = fish + count
               }
 
-              public void add(int count) {
-                  this.fish = this.fish + count;
-              }
-
-              public String toString() {
-                  return "Aquarium with " + this.fish + " fish";
+              override fun toString(): String {
+                  return "Aquarium with $fish fish"
               }
           }
         hints:
-          - "`stock` adds 3 fish to `main`'s aquarium through the reference, so it has 8. `fish = 0;` changes only the method's own copy of the number, so `main`'s `fish` is still 3."
-          - "In `swapTank`, the first `tank.add(1)` still goes to `main`'s aquarium. After `tank = new Aquarium(20);` the parameter points at a new aquarium, and the second `add` goes there."
+          - "`stock` adds 3 fish to `main`'s aquarium through the reference, so it has 8. `ownFish = 0` changes only the function's own copy of the number, so `main`'s `fish` is still 3. (Assigning to the parameter itself wouldn't even compile: parameters are `val`s.)"
+          - "In `swapTank`, the first `tank.add(1)` still goes to `main`'s aquarium. After `ownTank = Aquarium(20)` the local variable points at a new aquarium, and the second `add` goes there."
       - task: |
-          At the end of each day, `endOfDay` prints the day's steps and should set the step counter back to 0 for the next day. But the second day's total includes the first day's steps too. Fix `endOfDay`: `StepCounter` has a method for this. The program then prints:
+          At the end of each day, `endOfDay` prints the day's steps and should set the step counter back to 0 for the next day. But it refuses to compile: it tries to point the parameter at a fresh counter, and Kotlin won't let you assign to a parameter. Even if it did, `main`'s variable would still point at the old counter with all its steps. Fix `endOfDay` by resetting the counter itself: `StepCounter` has a function for this. The program then prints:
 
           ```
           Today: 6500 steps
           Today: 3000 steps
           ```
         seed:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    StepCounter counter = new StepCounter();
-                    counter.walk(4000);
-                    counter.walk(2500);
-                    endOfDay(counter);
-                    counter.walk(3000);
-                    endOfDay(counter);
-                }
-
-                public static void endOfDay(StepCounter counter) {
-                    System.out.println("Today: " + counter.getSteps() + " steps");
-                    counter = new StepCounter();
-                }
+          Main.kt: |
+            fun main() {
+                val counter = StepCounter()
+                counter.walk(4000)
+                counter.walk(2500)
+                endOfDay(counter)
+                counter.walk(3000)
+                endOfDay(counter)
             }
-          StepCounter.java: |
-            public class StepCounter {
-                private int steps;
 
-                public StepCounter() {
-                    this.steps = 0;
+            fun endOfDay(counter: StepCounter) {
+                println("Today: ${counter.getSteps()} steps")
+                counter = StepCounter()
+            }
+          StepCounter.kt: |
+            class StepCounter {
+                private var steps = 0
+
+                fun walk(steps: Int) {
+                    this.steps = this.steps + steps
                 }
 
-                public void walk(int steps) {
-                    this.steps = this.steps + steps;
+                fun getSteps(): Int {
+                    return steps
                 }
 
-                public int getSteps() {
-                    return this.steps;
-                }
-
-                public void reset() {
-                    this.steps = 0;
+                fun reset() {
+                    steps = 0
                 }
             }
         solution:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    StepCounter counter = new StepCounter();
-                    counter.walk(4000);
-                    counter.walk(2500);
-                    endOfDay(counter);
-                    counter.walk(3000);
-                    endOfDay(counter);
-                }
-
-                public static void endOfDay(StepCounter counter) {
-                    System.out.println("Today: " + counter.getSteps() + " steps");
-                    counter.reset();
-                }
+          Main.kt: |
+            fun main() {
+                val counter = StepCounter()
+                counter.walk(4000)
+                counter.walk(2500)
+                endOfDay(counter)
+                counter.walk(3000)
+                endOfDay(counter)
             }
-          StepCounter.java: |
-            public class StepCounter {
-                private int steps;
 
-                public StepCounter() {
-                    this.steps = 0;
+            fun endOfDay(counter: StepCounter) {
+                println("Today: ${counter.getSteps()} steps")
+                counter.reset()
+            }
+          StepCounter.kt: |
+            class StepCounter {
+                private var steps = 0
+
+                fun walk(steps: Int) {
+                    this.steps = this.steps + steps
                 }
 
-                public void walk(int steps) {
-                    this.steps = this.steps + steps;
+                fun getSteps(): Int {
+                    return steps
                 }
 
-                public int getSteps() {
-                    return this.steps;
-                }
-
-                public void reset() {
-                    this.steps = 0;
+                fun reset() {
+                    steps = 0
                 }
             }
         hints:
-          - "`counter = new StepCounter();` only points the parameter at a new counter. `main`'s variable still points at the old one, with all its steps."
-          - "Reset the counter itself, through the parameter: replace that line with `counter.reset();`."
+          - "`counter = StepCounter()` doesn't compile: parameters are `val`s. And a fresh counter wouldn't help either, since `main`'s variable would keep pointing at the old one, with all its steps."
+          - "Reset the counter the parameter points at: replace that line with `counter.reset()`."
         require:
           - pattern: \.reset\s*\(\s*\)
-            message: "Set the counter itself back to 0 with its `reset()` method."
+            message: "Set the counter itself back to 0 with its `reset()` function."
         forbid:
-          - pattern: '[;{}]\s*counter\s*=\s*new\b'
-            message: "Giving the parameter a new StepCounter doesn't change `main`'s counter. Reset the counter the parameter points at."
+          - pattern: \bcounter\s*=\s*StepCounter\s*\(
+            message: "Giving the parameter a new StepCounter wouldn't change `main`'s counter, and the parameter is a `val` anyway. Reset the counter the parameter points at."
         tests:
           - name: The program
           - call: |
-              StepCounter c = new StepCounter();
-              c.walk(100);
-              endOfDay(c);
-              endOfDay(c);
+              val c = StepCounter()
+              c.walk(100)
+              endOfDay(c)
+              endOfDay(c)
             hidden: true
           - call: |
-              StepCounter c = new StepCounter();
-              endOfDay(c);
-              c.walk(7);
-              c.walk(8);
-              endOfDay(c);
-              System.out.println(c.getSteps());
+              val c = StepCounter()
+              endOfDay(c)
+              c.walk(7)
+              c.walk(8)
+              endOfDay(c)
+              println(c.getSteps())
             hidden: true
 
   - id: references-null
@@ -978,9 +832,9 @@ steps:
       A reference variable can also point at no object at all. Its value is then `null`:
 
       ```java main
-      String nickname = null;
-      System.out.println(nickname);
-      System.out.println("Nickname: " + nickname);
+      val nickname: String? = null
+      println(nickname)
+      println("Nickname: $nickname")
       ```
 
       ```output
@@ -988,37 +842,27 @@ steps:
       Nickname: null
       ```
 
-      `null` is a value of its own, written without quotes. Printing it, or joining it to a String with `+`, shows the word `null`. Only reference variables can be `null`: `int count = null;` doesn't compile, because an `int` always holds a number.
+      `null` is a value of its own, written without quotes. Printing it, or joining it into a String template, shows the word `null`. In Kotlin the type itself says whether `null` is allowed: `String` is never null, and the question mark in `String?` marks a String that may be null. A basic type is never null either: `val count: Int = null` doesn't compile, because an `Int` always holds a number. A nullable `Int?` exists, but that's a reference wrapped around the number.
 
-      ### Calling a method on null
+      ### Calling a function on null
 
-      A method call needs an object to run on. When the variable is `null` there's none, and the program crashes with a **NullPointerException**:
+      Java lets you call a method on a null reference and crashes at runtime. Kotlin refuses at compile time: on a nullable `Bike?`, `bike.ride(10)` doesn't compile, with the error `only safe (?.) or non-null asserted (!!.) calls are allowed`. To run anyway, you have to insist with `!!`, which promises the value isn't null and throws a **NullPointerException** when it is:
 
       ```java run crash
-      public class Main {
-          public static void main(String[] args) {
-              Bike bike = null;
-              System.out.println("Ready to ride");
-              bike.ride(10);
-              System.out.println(bike);
-          }
+      fun main() {
+          val bike: Bike? = null
+          println("Ready to ride")
+          bike!!.ride(10)
+          println(bike)
       }
-      // ==== Bike.java ====
-      public class Bike {
-          private String color;
-          private int km;
-
-          public Bike(String color, int km) {
-              this.color = color;
-              this.km = km;
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
           }
 
-          public void ride(int km) {
-              this.km = this.km + km;
-          }
-
-          public String toString() {
-              return "The " + this.color + " bike, " + this.km + " km";
+          override fun toString(): String {
+              return "The $color bike, $km km"
           }
       }
       ```
@@ -1028,74 +872,58 @@ steps:
       ```
 
       ```crash
-      Exception in thread "main" java.lang.NullPointerException: Cannot invoke "Bike.ride(int)" because "<local1>" is null
-      	at Main.main(Main.java:5)
+      Exception in thread "main" java.lang.NullPointerException: bike must not be null
+      	at MainKt.main(Main.kt:4)
       ```
 
-      The message says what the program tried to do, call `ride(int)` on a Bike, and what was null. `<local1>` is a local variable. The compiled program here keeps local variables by number, not by name: `<local0>` is `main`'s parameter `args`, so `<local1>` is `bike`. Many editors compile with the names kept (`javac -g`), and then the message says `"bike" is null`. For an instance variable, the message names it, as in `"this.owner" is null`. The line number tells you where to look.
+      The message names the variable that was null: `bike`. The line number tells you where to look. Every `!!` in a program is a spot where you promised the compiler "this can't be null" and the promise was broken, so the message is worth reading carefully.
 
-      Nobody writes `Bike bike = null;` and then calls a method on it on purpose. In real programs the null comes from somewhere less obvious:
+      Nobody writes `val bike: Bike? = null` and then forces `!!` on it on purpose. In real programs the null comes from somewhere less obvious:
 
-      - **A search that found nothing.** A method that looks for an object often returns `null` when nothing matches.
-      - **An instance variable that was never set.** An instance variable of a class type starts as `null` and stays that way until the constructor or a method gives it an object. A missing `this.` in the constructor (module 18) leaves it `null` too.
-      - **An array element that was never filled.** `new Bike[3]` makes an array of three `null`s, not three bikes.
+      - **A search that found nothing.** A function that looks for an object often returns `null` when nothing matches.
+      - **A property that was never set.** A property of a class type starts as `null` and stays that way until the constructor or a function gives it an object. A forgotten assignment in `init` leaves it `null` too.
+      - **An array element that was never filled.** `arrayOfNulls<Bike>(3)` makes an array of three `null`s, not three bikes.
 
       The crash happens where the null is used, which can be far from where it came from. So after reading the message, ask where that variable was supposed to get its object.
 
       ### Checking for null
 
-      When a variable may be `null`, check it before calling its methods. `==` and `!=` tell whether a reference is `null`:
+      When a variable may be `null`, check it before calling its functions. `==` and `!=` tell whether a reference is `null`:
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val bikes = mutableListOf<Bike>()
+          bikes.add(Bike("blue", 120))
+          bikes.add(Bike("red", 45))
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Bike> bikes = new ArrayList<>();
-              bikes.add(new Bike("blue", 120));
-              bikes.add(new Bike("red", 45));
-
-              Bike found = find(bikes, "red");
-              if (found != null) {
-                  found.ride(5);
-                  System.out.println(found);
-              }
-
-              Bike missing = find(bikes, "yellow");
-              if (missing == null) {
-                  System.out.println("No yellow bike");
-              }
+          val found = find(bikes, "red")
+          if (found != null) {
+              found.ride(5)
+              println(found)
           }
 
-          public static Bike find(ArrayList<Bike> bikes, String color) {
-              for (Bike bike : bikes) {
-                  if (bike.getColor().equals(color)) {
-                      return bike;
-                  }
-              }
-              return null;
+          val missing = find(bikes, "yellow")
+          if (missing == null) {
+              println("No yellow bike")
           }
       }
-      // ==== Bike.java ====
-      public class Bike {
-          private String color;
-          private int km;
 
-          public Bike(String color, int km) {
-              this.color = color;
-              this.km = km;
+      fun find(bikes: List<Bike>, color: String): Bike? {
+          for (bike in bikes) {
+              if (bike.color == color) {
+                  return bike
+              }
+          }
+          return null
+      }
+      // ==== Bike.kt ====
+      class Bike(val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
           }
 
-          public String getColor() {
-              return this.color;
-          }
-
-          public void ride(int km) {
-              this.km = this.km + km;
-          }
-
-          public String toString() {
-              return "The " + this.color + " bike, " + this.km + " km";
+          override fun toString(): String {
+              return "The $color bike, $km km"
           }
       }
       ```
@@ -1105,116 +933,73 @@ steps:
       No yellow bike
       ```
 
-      - `find` returns the first bike of the color, or `null` when the loop finds none. Returning `null` is a common way to say "not found", and then every caller has to check for it.
+      - `find` returns the first bike of the color, or `null` when the loop finds none. Returning `null` is a common way to say "not found", and then every caller has to check for it: the return type `Bike?` forces that.
+      - After `if (found != null)`, Kotlin **smart casts** `found` from `Bike?` to `Bike`, so `found.ride(5)` needs no `!!`. The check and the use stay in the same condition's reach.
       - `found` points at the red bike in the list, not at a copy of it, so `found.ride(5)` rides the bike in the list.
 
-      A null check can share a condition with a test on the object, because `&&` looks at its right side only when its left side is `true`. In `if (bike != null && bike.getColor().equals("red"))`, `getColor()` is never called on `null`. In the same way, `||` looks at its right side only when its left side is `false`.
+      A null check can share a condition with a test on the object, because `&&` looks at its right side only when its left side is `true`. In `if (bike != null && bike.color == "red")`, `color` is never read from a null. In the same way, `||` looks at its right side only when its left side is `false`.
 
-      **Your turn:** `Coat.java` is ready, and the method `find` returns the coat with the given ticket number, or `null` when no coat has it. The program reads a ticket number and hands out the coat, but it crashes when the ticket isn't found. Check what `find` returned before using it, and when it's `null`, print `No coat with ticket` and the number. With the input `7` the program prints `Here is your gray wool coat`, and with the input `5` it prints:
+      **Your turn:** `Coat.kt` is ready, and the function `find` returns the coat with the given ticket number, or `null` when no coat has it. The program reads a ticket number and hands out the coat, but it doesn't compile: `find` may return `null`, and Kotlin refuses to call `description` on a `Coat?`. Check what `find` returned before using it, and when it's `null`, print `No coat with ticket` and the number. With the input `7` the program prints `Here is your gray wool coat`, and with the input `5` it prints:
 
       ```
       No coat with ticket 5
       ```
     seed:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Scanner;
+      Main.kt: |
+        fun main() {
+            val coats = mutableListOf<Coat>()
+            coats.add(Coat(12, "red raincoat"))
+            coats.add(Coat(7, "gray wool coat"))
+            coats.add(Coat(31, "green parka"))
 
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Coat> coats = new ArrayList<>();
-                coats.add(new Coat(12, "red raincoat"));
-                coats.add(new Coat(7, "gray wool coat"));
-                coats.add(new Coat(31, "green parka"));
+            val ticket = readln().toInt()
+            val coat = find(coats, ticket)
+            println("Here is your ${coat.description}")
+        }
 
-                Scanner scanner = new Scanner(System.in);
-                int ticket = Integer.valueOf(scanner.nextLine());
-                Coat coat = find(coats, ticket);
-                System.out.println("Here is your " + coat.getDescription());
-            }
-
-            public static Coat find(ArrayList<Coat> coats, int ticket) {
-                for (Coat coat : coats) {
-                    if (coat.getTicket() == ticket) {
-                        return coat;
-                    }
+        fun find(coats: List<Coat>, ticket: Int): Coat? {
+            for (coat in coats) {
+                if (coat.ticket == ticket) {
+                    return coat
                 }
-                return null;
             }
+            return null
         }
-      Coat.java: |
-        public class Coat {
-            private int ticket;
-            private String description;
-
-            public Coat(int ticket, String description) {
-                this.ticket = ticket;
-                this.description = description;
-            }
-
-            public int getTicket() {
-                return this.ticket;
-            }
-
-            public String getDescription() {
-                return this.description;
-            }
-        }
+      Coat.kt: |
+        class Coat(val ticket: Int, val description: String)
     solution:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Scanner;
+      Main.kt: |
+        fun main() {
+            val coats = mutableListOf<Coat>()
+            coats.add(Coat(12, "red raincoat"))
+            coats.add(Coat(7, "gray wool coat"))
+            coats.add(Coat(31, "green parka"))
 
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Coat> coats = new ArrayList<>();
-                coats.add(new Coat(12, "red raincoat"));
-                coats.add(new Coat(7, "gray wool coat"));
-                coats.add(new Coat(31, "green parka"));
-
-                Scanner scanner = new Scanner(System.in);
-                int ticket = Integer.valueOf(scanner.nextLine());
-                Coat coat = find(coats, ticket);
-                if (coat == null) {
-                    System.out.println("No coat with ticket " + ticket);
-                } else {
-                    System.out.println("Here is your " + coat.getDescription());
-                }
-            }
-
-            public static Coat find(ArrayList<Coat> coats, int ticket) {
-                for (Coat coat : coats) {
-                    if (coat.getTicket() == ticket) {
-                        return coat;
-                    }
-                }
-                return null;
+            val ticket = readln().toInt()
+            val coat = find(coats, ticket)
+            if (coat == null) {
+                println("No coat with ticket $ticket")
+            } else {
+                println("Here is your ${coat.description}")
             }
         }
-      Coat.java: |
-        public class Coat {
-            private int ticket;
-            private String description;
 
-            public Coat(int ticket, String description) {
-                this.ticket = ticket;
-                this.description = description;
+        fun find(coats: List<Coat>, ticket: Int): Coat? {
+            for (coat in coats) {
+                if (coat.ticket == ticket) {
+                    return coat
+                }
             }
-
-            public int getTicket() {
-                return this.ticket;
-            }
-
-            public String getDescription() {
-                return this.description;
-            }
+            return null
         }
+      Coat.kt: |
+        class Coat(val ticket: Int, val description: String)
     hints:
-      - "For the ticket 5, `find` returns `null`, and `coat.getDescription()` then has no coat to run on. Check first: `if (coat == null) { ... } else { ... }`."
-      - "When it's `null`, print `\"No coat with ticket \" + ticket`. Otherwise print the line that's already there."
+      - "For the ticket 5, `find` returns `null`, and `coat.description` then has no coat to run on, which is exactly why the compiler stops you. Check first: `if (coat == null) { ... } else { ... }`."
+      - "When it's `null`, print `\"No coat with ticket $ticket\"`. Otherwise print the line that's already there; inside the `else`, Kotlin smart casts `coat` to a `Coat`."
     require:
       - pattern: (==|!=)\s*null\b|\bnull\s*(==|!=)
-        message: "Check whether `find` returned `null`, with `coat == null` or `coat != null`, before calling a method on it."
+        message: "Check whether `find` returned `null`, with `coat == null` or `coat != null`, before calling a function on it."
     tests:
       - stdin: "5"
       - stdin: "7"
@@ -1226,98 +1011,84 @@ steps:
         hidden: true
     more:
       - task: |
-          A profile shows its nickname when it has one, and the full name otherwise. The program crashes on Tom, who never set a nickname: his `nickname` is still `null`, not the empty String `""`. Read the crash message, then fix `Profile.java` so the program prints:
+          A profile shows its nickname when it has one, and the full name otherwise. The program doesn't compile on Tom, who never set a nickname: his `nickname` is still `null`, not the empty String `""`, and Kotlin refuses to call `isEmpty()` on a `String?`. Fix `getDisplayName` so the program prints:
 
           ```
           Mia
           Tom Berg
           ```
         seed:
-          Profile.java: |
-            public class Profile {
-                private String name;
-                private String nickname;
+          Profile.kt: |
+            class Profile(private val name: String) {
+                private var nickname: String? = null
 
-                public Profile(String name) {
-                    this.name = name;
+                fun setNickname(nickname: String) {
+                    this.nickname = nickname
                 }
 
-                public void setNickname(String nickname) {
-                    this.nickname = nickname;
-                }
-
-                public String getDisplayName() {
-                    if (this.nickname.isEmpty()) {
-                        return this.name;
+                fun getDisplayName(): String {
+                    if (nickname.isEmpty()) {
+                        return name
                     }
-                    return this.nickname;
+                    return nickname
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Profile maria = new Profile("Maria Lopez");
-                    maria.setNickname("Mia");
-                    Profile tom = new Profile("Tom Berg");
-                    System.out.println(maria.getDisplayName());
-                    System.out.println(tom.getDisplayName());
-                }
+          Main.kt: |
+            fun main() {
+                val maria = Profile("Maria Lopez")
+                maria.setNickname("Mia")
+                val tom = Profile("Tom Berg")
+                println(maria.getDisplayName())
+                println(tom.getDisplayName())
             }
         solution:
-          Profile.java: |
-            public class Profile {
-                private String name;
-                private String nickname;
+          Profile.kt: |
+            class Profile(private val name: String) {
+                private var nickname: String? = null
 
-                public Profile(String name) {
-                    this.name = name;
+                fun setNickname(nickname: String) {
+                    this.nickname = nickname
                 }
 
-                public void setNickname(String nickname) {
-                    this.nickname = nickname;
-                }
-
-                public String getDisplayName() {
-                    if (this.nickname == null) {
-                        return this.name;
+                fun getDisplayName(): String {
+                    if (nickname == null) {
+                        return name
                     }
-                    return this.nickname;
+                    return nickname
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Profile maria = new Profile("Maria Lopez");
-                    maria.setNickname("Mia");
-                    Profile tom = new Profile("Tom Berg");
-                    System.out.println(maria.getDisplayName());
-                    System.out.println(tom.getDisplayName());
-                }
+          Main.kt: |
+            fun main() {
+                val maria = Profile("Maria Lopez")
+                maria.setNickname("Mia")
+                val tom = Profile("Tom Berg")
+                println(maria.getDisplayName())
+                println(tom.getDisplayName())
             }
         hints:
-          - "The message says `\"this.nickname\" is null`: the constructor never gives `nickname` a value, so for Tom it's still `null`, and `isEmpty()` has no String to run on."
-          - "Ask whether there's a nickname at all: `if (this.nickname == null)`. (Giving `nickname` a starting value of `\"\"` in the constructor would work too.)"
+          - "The constructor never gives `nickname` a value, so for Tom it's still `null`, and `isEmpty()` has no String to run on. Kotlin says so at compile time, before the program can crash."
+          - "Ask whether there's a nickname at all: `if (nickname == null) { return name }`. (Giving `nickname` a starting value of `\"\"` would work too.)"
         tests:
           - name: The program
           - call: |
-              Profile p = new Profile("Ana Silva");
-              System.out.println(p.getDisplayName());
-              p.setNickname("Nana");
-              System.out.println(p.getDisplayName());
+              val p = Profile("Ana Silva")
+              println(p.getDisplayName())
+              p.setNickname("Nana")
+              println(p.getDisplayName())
             hidden: true
           - call: |
-              Profile p = new Profile("Li Wei");
-              p.setNickname("Wei");
-              System.out.println(p.getDisplayName());
+              val p = Profile("Li Wei")
+              p.setNickname("Wei")
+              println(p.getDisplayName())
             hidden: true
       - task: |
-          A small car park keeps its spots in an array: `spots[0]` is spot 1, `spots[1]` is spot 2, and so on, and an empty spot is `null`. `Car.java` is ready. In `Main`, write a method `printSpots(Car[] spots)` that prints every spot, with the plate of the car in it or `free`. The check runs:
+          A small car park keeps its spots in an array: `spots[0]` is spot 1, `spots[1]` is spot 2, and so on, and an empty spot is `null`. `Car.kt` is ready. In `Main`, write a function `printSpots(spots: Array<Car?>)` that prints every spot, with the plate of the car in it or `free`. The check runs:
 
           ```java fragment
-          Car[] spots = new Car[4];
-          spots[0] = new Car("KLM-204");
-          spots[2] = new Car("XT-9981");
-          printSpots(spots);
+          val spots: Array<Car?> = arrayOfNulls(4)
+          spots[0] = Car("KLM-204")
+          spots[2] = Car("XT-9981")
+          printSpots(spots)
           ```
 
           and expects:
@@ -1329,86 +1100,62 @@ steps:
           Spot 4: free
           ```
         seed:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Car[] spots = new Car[4];
-                    spots[0] = new Car("KLM-204");
-                    spots[2] = new Car("XT-9981");
-                    printSpots(spots);
-                }
-
-                // Write the printSpots method here.
+          Main.kt: |
+            fun main() {
+                val spots: Array<Car?> = arrayOfNulls(4)
+                spots[0] = Car("KLM-204")
+                spots[2] = Car("XT-9981")
+                printSpots(spots)
             }
-          Car.java: |
-            public class Car {
-                private String plate;
 
-                public Car(String plate) {
-                    this.plate = plate;
-                }
-
-                public String getPlate() {
-                    return this.plate;
-                }
-            }
+            // Write the printSpots function here.
+          Car.kt: |
+            class Car(val plate: String)
         solution:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Car[] spots = new Car[4];
-                    spots[0] = new Car("KLM-204");
-                    spots[2] = new Car("XT-9981");
-                    printSpots(spots);
-                }
+          Main.kt: |
+            fun main() {
+                val spots: Array<Car?> = arrayOfNulls(4)
+                spots[0] = Car("KLM-204")
+                spots[2] = Car("XT-9981")
+                printSpots(spots)
+            }
 
-                public static void printSpots(Car[] spots) {
-                    for (int i = 0; i < spots.length; i++) {
-                        if (spots[i] == null) {
-                            System.out.println("Spot " + (i + 1) + ": free");
-                        } else {
-                            System.out.println("Spot " + (i + 1) + ": " + spots[i].getPlate());
-                        }
+            fun printSpots(spots: Array<Car?>) {
+                for ((i, spot) in spots.withIndex()) {
+                    if (spot == null) {
+                        println("Spot ${i + 1}: free")
+                    } else {
+                        println("Spot ${i + 1}: ${spot.plate}")
                     }
                 }
             }
-          Car.java: |
-            public class Car {
-                private String plate;
-
-                public Car(String plate) {
-                    this.plate = plate;
-                }
-
-                public String getPlate() {
-                    return this.plate;
-                }
-            }
+          Car.kt: |
+            class Car(val plate: String)
         hints:
-          - "Loop over the indexes, `for (int i = 0; i < spots.length; i++)`, so you know each spot's number: `i + 1`."
-          - "Check `spots[i] == null` before calling `getPlate()`: on an empty spot the call would crash. Put `(i + 1)` in parentheses in the printed line, or `+` joins the digits as text."
+          - "Loop with `for ((i, spot) in spots.withIndex())`, so you know each spot's number: `i + 1`."
+          - "Check `spot == null` before reading `spot.plate`. Kotlin smart casts the loop variable, so no `!!` is needed inside the `else`. Put `i + 1` inside the template's `{ }`, or `+` joins the digits as text."
         require:
           - pattern: (==|!=)\s*null\b|\bnull\s*(==|!=)
-            message: "Check each spot with `== null` or `!= null` before calling a method on it."
+            message: "Check each spot with `== null` or `!= null` before reading its plate."
         tests:
           - call: |
-              Car[] spots = new Car[4];
-              spots[0] = new Car("KLM-204");
-              spots[2] = new Car("XT-9981");
-              printSpots(spots);
+              val spots: Array<Car?> = arrayOfNulls(4)
+              spots[0] = Car("KLM-204")
+              spots[2] = Car("XT-9981")
+              printSpots(spots)
           - call: |
-              Car[] spots = new Car[2];
-              printSpots(spots);
+              val spots: Array<Car?> = arrayOfNulls(2)
+              printSpots(spots)
             hidden: true
           - call: |
-              Car[] spots = new Car[3];
-              spots[0] = new Car("AB-12");
-              spots[1] = new Car("CD-345");
-              spots[2] = new Car("EF-6789");
-              printSpots(spots);
+              val spots: Array<Car?> = arrayOfNulls(3)
+              spots[0] = Car("AB-12")
+              spots[1] = Car("CD-345")
+              spots[2] = Car("EF-6789")
+              printSpots(spots)
             hidden: true
           - call: |
-              Car[] spots = new Car[5];
-              spots[4] = new Car("ZZ-1");
-              printSpots(spots);
+              val spots: Array<Car?> = arrayOfNulls(5)
+              spots[4] = Car("ZZ-1")
+              printSpots(spots)
             hidden: true
