@@ -3,299 +3,257 @@ drills:
   - type: predict
     after: fixed-size
     body: |
-      int[] scores = {7, 9, 4};
-      int[] bigger = new int[scores.length * 2];
-      for (int i = 0; i < scores.length; i++) {
-          bigger[i] = scores[i];
+      var scores = intArrayOf(7, 9, 4)
+      val bigger = IntArray(scores.size * 2)
+      for (i in 0 until scores.size) {
+          bigger[i] = scores[i]
       }
-      scores = bigger;
-      scores[3] = 5;
-      System.out.println(scores.length + " " + scores[3] + " " + scores[4]);
-    why: "`scores = bigger;` makes `scores` refer to the new array of 6. The loop copied 7, 9 and 4 to the indexes 0 to 2, and index 3 then got 5. Nothing was ever put at index 4, so it holds an `int` array's default value, 0."
+      scores = bigger
+      scores[3] = 5
+      println("${scores.size} ${scores[3]} ${scores[4]}")
+    why: "`scores = bigger` makes `scores` refer to the new array of 6. The loop copied 7, 9 and 4 to the indexes 0 to 2, and index 3 then got 5. Nothing was ever put at index 4, so it holds an IntArray's default value, 0."
 
   - type: predict
     after: own-list
     classes: |
       class PhotoRoll {
-          private String[] photos;
-          private int size;
+          private var photos: Array<String?> = arrayOfNulls(2)
+          private var size = 0
 
-          public PhotoRoll() {
-              this.photos = new String[2];
-              this.size = 0;
-          }
-
-          public void add(String photo) {
-              if (this.size == this.photos.length) {
-                  String[] bigger = new String[this.photos.length * 2];
-                  for (int i = 0; i < this.size; i++) {
-                      bigger[i] = this.photos[i];
+          fun add(photo: String) {
+              if (size == photos.size) {
+                  val bigger = arrayOfNulls<String>(photos.size * 2)
+                  for (i in 0 until size) {
+                      bigger[i] = photos[i]
                   }
-                  this.photos = bigger;
+                  photos = bigger
               }
-              this.photos[this.size] = photo;
-              this.size++;
+              photos[size] = photo
+              size++
           }
 
-          public int size() {
-              return this.size;
-          }
+          fun size() = size
 
-          public int room() {
-              return this.photos.length;
-          }
+          fun room() = photos.size
       }
     body: |
-      PhotoRoll roll = new PhotoRoll();
-      String[] photos = {"beach", "dog", "cake", "bridge", "moon"};
-      for (String photo : photos) {
-          roll.add(photo);
+      val roll = PhotoRoll()
+      val photos = arrayOf("beach", "dog", "cake", "bridge", "moon")
+      for (photo in photos) {
+          roll.add(photo)
       }
-      System.out.println(roll.size() + " " + roll.room());
+      println("${roll.size()} ${roll.room()}")
     why: "The array grows only when a photo arrives and every place is taken. The third photo finds 2 of 2 used, and the array becomes 4 long; the fifth finds 4 of 4 used, and it becomes 8 long. So 5 photos sit in an array of 8."
 
   - type: predict
     after: get-and-search
     classes: |
       class Names {
-          private String[] names;
-          private int size;
+          private var names: Array<String?> = arrayOfNulls(4)
+          private var size = 0
 
-          public Names() {
-              this.names = new String[4];
-              this.size = 0;
+          fun add(name: String) {
+              names[size] = name
+              size++
           }
 
-          public void add(String name) {
-              this.names[this.size] = name;
-              this.size++;
+          fun get(index: Int): String? {
+              return names[index]
           }
 
-          public String get(int index) {
-              return this.names[index];
-          }
-
-          public int size() {
-              return this.size;
-          }
+          fun size() = size
       }
     body: |
-      Names names = new Names();
-      names.add("Ola");
-      names.add("Kai");
-      System.out.println(names.size() + " " + names.get(1) + " " + names.get(2));
-    why: "This `get` doesn't check the index against the size. Index 2 is inside the array of 4, but no name has been put there, so it returns the array's default `null` without a word. That's why the lesson's `get` throws an IndexOutOfBoundsException for any index at the size or above."
+      val names = Names()
+      names.add("Ola")
+      names.add("Kai")
+      println("${names.size()} ${names.get(1)} ${names.get(2)}")
+    why: "This `get` doesn't check the index against the size. Index 2 is inside the array of 4, but no name has been put there, so it returns `null` without a word. That's why the lesson's `get` throws an IndexOutOfBoundsException for any index at the size or above."
 
   - type: predict
     after: remove
     body: |
-      String[] items = {"A", "B", "C", "D", "E"};
-      int size = 5;
-      int index = 1;
-      for (int i = index; i < size - 1; i++) {
-          items[i] = items[i + 1];
+      var items: Array<String?> = arrayOf("A", "B", "C", "D", "E")
+      val size = 5
+      val index = 1
+      for (i in index until size - 1) {
+          items[i] = items[i + 1]
       }
-      items[size - 1] = null;
-      size--;
-      System.out.println(size + " " + Arrays.toString(items));
+      items[size - 1] = null
+      println("$size ${items.contentToString()}")
     why: "Removing B at index 1: C, D and E each move one place to the left. The last place still held a copy of E, so it's set to `null`, and the size goes down to 4."
 
   - type: predict
     after: own-hash-map
     body: |
-      int buckets = 8;
-      int[] keys = {21, 13, -3, 16};
-      for (int key : keys) {
-          System.out.print(Math.abs(Integer.valueOf(key).hashCode() % buckets) + " ");
+      val buckets = 8
+      val keys = intArrayOf(21, 13, -3, 16)
+      for (key in keys) {
+          print("${kotlin.math.abs(key.hashCode() % buckets)} ")
       }
-      System.out.println();
-    why: "An Integer's hash code is its own value. 21 % 8 and 13 % 8 are both 5, so those two keys share a bucket. -3 % 8 is -3, which `Math.abs` makes 3, and 16 % 8 is 0."
+      println()
+    why: "An Int's hash code is its own value. 21 % 8 and 13 % 8 are both 5, so those two keys share a bucket. -3 % 8 is -3, which `abs` makes 3, and 16 % 8 is 0."
 
   - type: fill
     after: fixed-size
     prompt: "Fill in the blank, a word, so that every value is copied into the new array."
     pre: |
-      public static int[] withRoom(int[] values) {
-          int[] bigger = new int[values.length * 2];
-          for (int i = 0; i < values.[[length]]; i++) {
-              bigger[i] = values[i];
+      fun withRoom(values: IntArray): IntArray {
+          val bigger = IntArray(values.size * 2)
+          for (i in 0 until values.[[size]]) {
+              bigger[i] = values[i]
           }
-          return bigger;
+          return bigger
       }
     body: |
-      int[] values = {3, 6, 9};
-      values = withRoom(values);
-      System.out.println(values.length + " " + values[2] + " " + values[3]);
-    why: "The loop goes through every index of the old array, `values.length`, and copies each value to the same index of the new one. The new array is twice as long, and its places after the copied values keep the default 0."
+      var values = intArrayOf(3, 6, 9)
+      values = withRoom(values)
+      println("${values.size} ${values[2]} ${values[3]}")
+    why: "The loop goes through every index of the old array, `values.size`, and copies each value to the same index of the new one. The new array is twice as long, and its places after the copied values keep the default 0."
 
   - type: fill
     after: generic-list
-    prompt: "Fill in the blank, a class name: `new T[3]` doesn't compile."
+    prompt: "Fill in the blank, a type name: `arrayOfNulls<T>(3)` doesn't compile."
     classes: |
       class Rack<T> {
-          private T[] items;
+          @Suppress("UNCHECKED_CAST")
+          private var items: Array<T?> = arrayOfNulls<[[Any]]>(3) as Array<T?>
 
-          @SuppressWarnings("unchecked")
-          public Rack() {
-              this.items = (T[]) new [[Object]][3];
+          fun put(index: Int, item: T) {
+              items[index] = item
           }
 
-          public void put(int index, T item) {
-              this.items[index] = item;
-          }
-
-          public T get(int index) {
-              return this.items[index];
+          fun get(index: Int): T? {
+              return items[index]
           }
       }
     body: |
-      Rack<String> rack = new Rack<>();
-      rack.put(0, "jam");
-      System.out.println(rack.get(0) + " " + rack.get(1));
-    why: "Java can't create an array of a type parameter, since T is gone when the program runs. It creates an array of `Object`, which can hold any object, and casts it to `T[]`. javac warns that it can't check that cast, and `@SuppressWarnings(\"unchecked\")` says that you have."
+      val rack = Rack<String>()
+      rack.put(0, "jam")
+      println("${rack.get(0)} ${rack.get(1)}")
+    why: "Kotlin can't create an array of a type parameter, since T is gone when the program runs. It creates an array of `Any`, which can hold any object, and casts it to `Array<T?>`. The compiler warns that it can't check that cast, and `@Suppress(\"UNCHECKED_CAST\")` says that you have."
 
   - type: bug
     after: get-and-search
     prompt: "The program should print `true false`, but it crashes with a NullPointerException. Which line is wrong? (The `if` line is right as it is.)"
     classes: |
       class Tags {
-          private String[] tags;
-          private int size;
+          private var tags: Array<String?> = arrayOfNulls(4)
+          private var size = 0
 
-          public Tags() {
-              this.tags = new String[4];
-              this.size = 0;
+          fun add(tag: String) {
+              tags[size] = tag
+              size++
           }
 
-          public void add(String tag) {
-              this.tags[this.size] = tag;
-              this.size++;
-          }
-
-          public boolean contains(String tag) {
-              for (int i = 0; i < this.tags.length; i++) { // BUG
-                  if (this.tags[i].equals(tag)) {
-                      return true;
+          fun contains(tag: String): Boolean {
+              for (i in 0 until tags.size) { // BUG
+                  if (tags[i]!!.equals(tag)) {
+                      return true
                   }
               }
-              return false;
+              return false
           }
       }
     body: |
-      Tags tags = new Tags();
-      tags.add("jazz");
-      tags.add("live");
-      System.out.println(tags.contains("live") + " " + tags.contains("rock"));
-    fix: "for (int i = 0; i < this.size; i++) {"
-    why: "The loop goes to the end of the array, but only the first `size` places hold tags. Looking for rock, it reaches index 2, which holds `null`, and calling `equals` on `null` throws. The search must stop at `this.size`."
+      val tags = Tags()
+      tags.add("jazz")
+      tags.add("live")
+      println("${tags.contains("live")} ${tags.contains("rock")}")
+    fix: "for (i in 0 until size) {"
+    why: "The loop goes to the end of the array, but only the first `size` places hold tags. Looking for rock, it reaches index 2, which holds `null`, and `!!` on that null place throws. The search must stop at `size`."
 
   - type: bug
     after: own-hash-map
     prompt: "This map of desk numbers should print `14 27`, but the second `put` crashes with an ArrayIndexOutOfBoundsException. Which line is wrong? (The `return` line of `bucketFor` is right as it is.)"
     classes: |
-      class KeyValue<K, V> {
-          private K key;
-          private V value;
+      class KeyValue<K, V>(private val key: K, private val value: V) {
+          fun getKey() = key
 
-          public KeyValue(K key, V value) {
-              this.key = key;
-              this.value = value;
-          }
-
-          public K getKey() {
-              return this.key;
-          }
-
-          public V getValue() {
-              return this.value;
-          }
+          fun getValue() = value
       }
 
       class SimpleMap<K, V> {
-          private ArrayList<KeyValue<K, V>>[] buckets;
+          @Suppress("UNCHECKED_CAST")
+          private var buckets: Array<MutableList<KeyValue<K, V>>> =
+              arrayOfNulls<MutableList<*>>(8) as Array<MutableList<KeyValue<K, V>>>
 
-          @SuppressWarnings("unchecked")
-          public SimpleMap() {
-              this.buckets = new ArrayList[8];
-              for (int i = 0; i < this.buckets.length; i++) {
-                  this.buckets[i] = new ArrayList<>();
+          init {
+              for (i in buckets.indices) {
+                  buckets[i] = mutableListOf()
               }
           }
 
-          private ArrayList<KeyValue<K, V>> bucketFor(K key) {
-              int index = key.hashCode() % this.buckets.length; // BUG
-              return this.buckets[index];
+          private fun bucketFor(key: K): MutableList<KeyValue<K, V>> {
+              val index = key.hashCode() % buckets.size // BUG
+              return buckets[index]
           }
 
-          public void put(K key, V value) {
-              bucketFor(key).add(new KeyValue<>(key, value));
+          fun put(key: K, value: V) {
+              bucketFor(key).add(KeyValue(key, value))
           }
 
-          public V get(K key) {
-              for (KeyValue<K, V> pair : bucketFor(key)) {
-                  if (pair.getKey().equals(key)) {
-                      return pair.getValue();
+          fun get(key: K): V? {
+              for (pair in bucketFor(key)) {
+                  if (pair.getKey() == key) {
+                      return pair.getValue()
                   }
               }
-              return null;
+              return null
           }
       }
     body: |
-      SimpleMap<String, Integer> desks = new SimpleMap<>();
-      desks.put("Tuva", 14);
-      desks.put("Hendrik", 27);
-      System.out.println(desks.get("Tuva") + " " + desks.get("Hendrik"));
-    fix: "int index = Math.abs(key.hashCode() % this.buckets.length);"
-    why: "The index must be from 0 to 7, one of the array's places. Tuva's hash code is positive, but Hendrik's is -1822988127, and the remainder of a negative number is negative too: `-1822988127 % 8` is -7, and `this.buckets[-7]` throws. `Math.abs` around the remainder turns -7 to 7 into 0 to 7, as in this step's SimpleMap. (`Math.floorMod(key.hashCode(), this.buckets.length)` works too.)"
+      val desks = SimpleMap<String, Int>()
+      desks.put("Tuva", 14)
+      desks.put("Hendrik", 27)
+      println("${desks.get("Tuva")} ${desks.get("Hendrik")}")
+    fix: "val index = kotlin.math.abs(key.hashCode() % buckets.size)"
+    why: "The index must be from 0 to 7, one of the array's places. Tuva's hash code is positive, but Hendrik's is -1822988127, and the remainder of a negative number is negative too: `-1822988127 % 8` is -7, and `buckets[-7]` throws. `abs` around the remainder turns -7 to 7 into 0 to 7, as in this step's SimpleMap. (`floorMod(key.hashCode(), buckets.size)` works too.)"
 
   - type: bug
     after: collisions-and-growing
     prompt: "Before adding a new pair, `put` looks for the key in its bucket. This search should find Grace, at index 1, but a name typed by the user is never found, and the map gets the key twice. Which line is wrong? (The lines in main are right as they are.)"
     pre: |
-      public static int indexOfKey(ArrayList<String> bucket, String key) {
-          for (int i = 0; i < bucket.size(); i++) {
-              if (bucket.get(i) == key) { // BUG
-                  return i;
+      fun indexOfKey(bucket: MutableList<String>, key: String): Int {
+          for (i in bucket.indices) {
+              if (bucket[i] === key) { // BUG
+                  return i
               }
           }
-          return -1;
+          return -1
       }
     body: |
-      ArrayList<String> bucket = new ArrayList<>();
-      bucket.add("Ada");
-      bucket.add("Grace");
-      String typed = "Gr";
-      System.out.println(indexOfKey(bucket, typed + "ace"));
-    fix: "if (bucket.get(i).equals(key)) {"
-    why: "`typed + \"ace\"` is a new String object, so `==`, which asks whether two variables refer to the same object, says false. Keys are compared with `equals`, which compares the characters."
+      val bucket = mutableListOf<String>()
+      bucket.add("Ada")
+      bucket.add("Grace")
+      val typed = "Gr"
+      println(indexOfKey(bucket, "$typed ace"))
+    fix: "if (bucket[i] == key) {"
+    why: 'The string `"$typed ace"` is a new String object, so `===`, which asks whether two variables refer to the same object, says false. Keys are compared with `==`, which calls `equals` and compares the characters.'
 
   - type: compiles
     after: generic-list
     classes: |
       class Hamper<T> {
-          private T[] items;
+          @Suppress("UNCHECKED_CAST")
+          private var items: Array<T?> = arrayOfNulls<Any>(5) as Array<T?>
 
-          @SuppressWarnings("unchecked")
-          public Hamper() {
-              this.items = (T[]) new Object[5];
-          }
-
-          public int room() {
-              return this.items.length;
-          }
+          fun room() = items.size
       }
     body: |
-      Hamper<Integer> hamper = new Hamper<>();
-      System.out.println(hamper.room());
-    why: "Yes. `new T[5]` wouldn't compile, but an array of Object cast to `T[]` does. Without `@SuppressWarnings(\"unchecked\")`, javac would still compile it, with a note about unchecked operations."
+      val hamper = Hamper<Int>()
+      println(hamper.room())
+    why: "Yes. `arrayOfNulls<T>(5)` wouldn't compile, but an array of `Any` cast to `Array<T?>` does. Without `@Suppress(\"UNCHECKED_CAST\")`, the compiler would still compile it, with a warning about the unchecked cast."
 
   - type: compiles
     after: own-hash-map
     body: |
-      ArrayList<String>[] buckets = new ArrayList<String>[4];
-      buckets[0] = new ArrayList<>();
-      System.out.println(buckets.length);
-    why: "No. javac says `generic array creation`. An array of a type with a type argument, such as `ArrayList<String>`, can't be created, for the same reason as `new T[4]`. SimpleMap creates `new ArrayList[8]`, without the angle brackets, and suppresses the unchecked note."
+      class Box<T> {
+          fun make(): Array<T?> {
+              return arrayOfNulls<T>(4)
+          }
+      }
+    why: "No. The compiler says `cannot use 'T' as reified type parameter. Use a class instead.` An array creation needs a type it can act on while the program runs, and a type parameter is gone by then. SimpleMap creates `arrayOfNulls<MutableList<*>>(8)` and casts, with the warning suppressed."
 
   - type: choice
     after: collisions-and-growing
@@ -303,7 +261,7 @@ drills:
     choices:
       - "A key's bucket depends on the number of buckets, so after growing, `get` looks for many keys in another bucket"
       - "Growing changes the keys' hash codes"
-      - "An ArrayList can't be copied from one array into another"
+      - "A list can't be copied from one array into another"
       - "The pairs must be sorted by key in the new array"
     answer: 1
     why: "The bucket is the hash code's remainder after dividing by the number of buckets. A hash code of 2157 gives bucket 5 out of 8, but bucket 13 out of 16. The hash code itself never changes; the number it's divided by does."
@@ -322,25 +280,25 @@ drills:
   - type: boss
     after: get-and-search
     prompt: |
-      A step counter keeps the steps of each day. In `NumberList.java`, write the class `NumberList`, which keeps whole numbers in an `int` array that starts with room for 2 and becomes twice as long when it's full. No ArrayList. It has:
+      A step counter keeps the steps of each day. In `NumberList.kt`, write the class `NumberList`, which keeps whole numbers in an `IntArray` that starts with room for 2 and becomes twice as long when it's full. No list of Kotlin's own. It has:
 
-      - `add(int number)`, which adds a number at the end
-      - `get(int index)`, which returns the number at that index; an index below 0, or at the size or above, throws an IndexOutOfBoundsException with the message `Index 3 out of bounds for size 3` (with the index and the size in it)
+      - `add(number: Int)`, which adds a number at the end
+      - `get(index: Int)`, which returns the number at that index; an index below 0, or at the size or above, throws an IndexOutOfBoundsException with the message `Index 3 out of bounds for size 3` (with the index and the size in it)
       - `size()`, the number of numbers added
       - `sum()`, the sum of the numbers added
 
       The check runs:
 
       ```java fragment
-      NumberList steps = new NumberList();
-      steps.add(4200);
-      steps.add(8100);
-      steps.add(6400);
-      System.out.println(steps.size() + " " + steps.get(1) + " " + steps.sum());
+      val steps = NumberList()
+      steps.add(4200)
+      steps.add(8100)
+      steps.add(6400)
+      println("${steps.size()} ${steps.get(1)} ${steps.sum()}")
       try {
-          steps.get(3);
-      } catch (IndexOutOfBoundsException e) {
-          System.out.println(e.getMessage());
+          steps.get(3)
+      } catch (e: IndexOutOfBoundsException) {
+          println(e.message)
       }
       ```
 
@@ -351,120 +309,109 @@ drills:
       Index 3 out of bounds for size 3
       ```
     seed:
-      NumberList.java: |
-        public class NumberList {
+      NumberList.kt: |
+        class NumberList {
 
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                NumberList steps = new NumberList();
-                steps.add(4200);
-                steps.add(8100);
-                steps.add(6400);
-                System.out.println(steps.size() + " " + steps.get(1) + " " + steps.sum());
-                try {
-                    steps.get(3);
-                } catch (IndexOutOfBoundsException e) {
-                    System.out.println(e.getMessage());
-                }
+      Main.kt: |
+        fun main() {
+            val steps = NumberList()
+            steps.add(4200)
+            steps.add(8100)
+            steps.add(6400)
+            println("${steps.size()} ${steps.get(1)} ${steps.sum()}")
+            try {
+                steps.get(3)
+            } catch (e: IndexOutOfBoundsException) {
+                println(e.message)
             }
         }
     solution:
-      NumberList.java: |
-        public class NumberList {
-            private int[] numbers;
-            private int size;
+      NumberList.kt: |
+        class NumberList {
+            private var numbers = IntArray(2)
+            private var size = 0
 
-            public NumberList() {
-                this.numbers = new int[2];
-                this.size = 0;
-            }
-
-            public void add(int number) {
-                if (this.size == this.numbers.length) {
-                    int[] bigger = new int[this.numbers.length * 2];
-                    for (int i = 0; i < this.size; i++) {
-                        bigger[i] = this.numbers[i];
+            fun add(number: Int) {
+                if (size == numbers.size) {
+                    val bigger = IntArray(numbers.size * 2)
+                    for (i in 0 until size) {
+                        bigger[i] = numbers[i]
                     }
-                    this.numbers = bigger;
+                    numbers = bigger
                 }
-                this.numbers[this.size] = number;
-                this.size++;
+                numbers[size] = number
+                size++
             }
 
-            public int get(int index) {
-                if (index < 0 || index >= this.size) {
-                    throw new IndexOutOfBoundsException("Index " + index + " out of bounds for size " + this.size);
+            fun get(index: Int): Int {
+                if (index < 0 || index >= size) {
+                    throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
                 }
-                return this.numbers[index];
+                return numbers[index]
             }
 
-            public int size() {
-                return this.size;
-            }
+            fun size() = size
 
-            public int sum() {
-                int sum = 0;
-                for (int i = 0; i < this.size; i++) {
-                    sum += this.numbers[i];
+            fun sum(): Int {
+                var sum = 0
+                for (i in 0 until size) {
+                    sum += numbers[i]
                 }
-                return sum;
+                return sum
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                NumberList steps = new NumberList();
-                steps.add(4200);
-                steps.add(8100);
-                steps.add(6400);
-                System.out.println(steps.size() + " " + steps.get(1) + " " + steps.sum());
-                try {
-                    steps.get(3);
-                } catch (IndexOutOfBoundsException e) {
-                    System.out.println(e.getMessage());
-                }
+      Main.kt: |
+        fun main() {
+            val steps = NumberList()
+            steps.add(4200)
+            steps.add(8100)
+            steps.add(6400)
+            println("${steps.size()} ${steps.get(1)} ${steps.sum()}")
+            try {
+                steps.get(3)
+            } catch (e: IndexOutOfBoundsException) {
+                println(e.message)
             }
         }
     hints:
-      - "Two instance variables, `private int[] numbers;` and `private int size;`, with `this.numbers = new int[2];` in the constructor. `add` grows the array first when `this.size == this.numbers.length`, the way Playlist's `add` does."
-      - "`get` checks `index < 0 || index >= this.size` and throws, before it returns `this.numbers[index]`. `sum` adds up the first `this.size` numbers only."
+      - "Two properties, `private var numbers = IntArray(2)` and `private var size = 0`. `add` grows the array first when `size == numbers.size`, the way Playlist's `add` does."
+      - "`get` checks `index < 0 || index >= size` and throws, before it returns `numbers[index]`. `sum` adds up the first `size` numbers only."
     require:
-      - pattern: \bnew\s+int\s*\[
-        message: "Keep the numbers in an `int` array, created with `new int[...]`."
-      - pattern: \bthrow\s+new\s+IndexOutOfBoundsException\s*\(
-        message: "Refuse a bad index with `throw new IndexOutOfBoundsException(...)`."
+      - pattern: \bIntArray\s*\(
+        message: "Keep the numbers in an `IntArray`, created with `IntArray(...)`."
+      - pattern: \bthrow\s+IndexOutOfBoundsException\s*\(
+        message: "Refuse a bad index with `throw IndexOutOfBoundsException(...)`."
     forbid:
-      - pattern: \b(ArrayList|LinkedList|List)\b
+      - pattern: \b(ArrayList|LinkedList|mutableListOf|listOf|MutableList|List)\b
         message: "Keep the numbers in an array of your own, without a list."
     tests:
       - call: |
-          NumberList steps = new NumberList();
-          steps.add(4200);
-          steps.add(8100);
-          steps.add(6400);
-          System.out.println(steps.size() + " " + steps.get(1) + " " + steps.sum());
+          val steps = NumberList()
+          steps.add(4200)
+          steps.add(8100)
+          steps.add(6400)
+          println("${steps.size()} ${steps.get(1)} ${steps.sum()}")
           try {
-              steps.get(3);
-          } catch (IndexOutOfBoundsException e) {
-              System.out.println(e.getMessage());
+              steps.get(3)
+          } catch (e: IndexOutOfBoundsException) {
+              println(e.message)
           }
       - call: |
-          NumberList list = new NumberList();
-          System.out.println(list.size() + " " + list.sum());
+          val list = NumberList()
+          println("${list.size()} ${list.sum()}")
           try {
-              list.get(0);
-          } catch (IndexOutOfBoundsException e) {
-              System.out.println(e.getMessage());
+              list.get(0)
+          } catch (e: IndexOutOfBoundsException) {
+              println(e.message)
           }
-          for (int i = 1; i <= 25; i++) {
-              list.add(i * 3);
+          for (i in 1..25) {
+              list.add(i * 3)
           }
-          System.out.println(list.size() + " " + list.get(0) + " " + list.get(24) + " " + list.sum());
+          println("${list.size()} ${list.get(0)} ${list.get(24)} ${list.sum()}")
           try {
-              list.get(-1);
-          } catch (IndexOutOfBoundsException e) {
-              System.out.println(e.getMessage());
+              list.get(-1)
+          } catch (e: IndexOutOfBoundsException) {
+              println(e.message)
           }
         hidden: true
