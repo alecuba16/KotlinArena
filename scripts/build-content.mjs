@@ -268,11 +268,13 @@ function runBatch(b) {
  */
 const compileId = (files, libraries) => sha(["compile", "kotlin-cp-src", files, ...libraries.map((l) => library(l).sha)]);
 
-/** The Kotlin compiler's verdict and messages for a program: { ok, output, files, libraries }. */
+/** The Kotlin compiler's verdict and messages for a program: { ok, output, files, libraries }. The
+ * fixed Java runner (ArenaTests.java) stays out: javac compiles it (runnerDir), not kotlinc. */
 async function compile(files) {
+  const own = compileFiles(files);
   const libraries = librariesFor(files);
   const id = compileId(files, libraries);
-  const res = cache[id] ?? (await kotlinBatch(files, libraries, id));
+  const res = cache[id] ?? (await kotlinBatch(own, libraries, id));
   return { ok: res.ok, output: res.output, files, libraries };
 }
 
@@ -352,10 +354,11 @@ function folderFiles(dir, prefix = "", out = {}) {
 }
 
 /**
- * The class to run: Kotlin's top-level fun main of Main.kt compiles to MainKt; a class Main with
- * its own main (as a Java-style program would have) stays Main.
+ * The class to run: Kotlin's top-level fun main (of whichever file declares it) compiles to a
+ * facade class named after its file, Main.kt -> MainKt; a class Main with its own main stays Main.
+ * A run starts the whole program, so every file's text counts, not only the first's.
  */
-const mainClassOf = (files) => (/^fun main\s*\(/m.test(String(files[0]?.text ?? "")) ? "MainKt" : "Main");
+const mainClassOf = (files) => (files.some((f) => /^fun main\s*\(/m.test(String(f.text ?? ""))) ? "MainKt" : "Main");
 
 async function runOnce(compiled, stdin, { mainClass = null, args = [], files = null, writes = false } = {}) {
   const libraries = compiled.libraries ?? [];

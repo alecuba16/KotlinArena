@@ -171,27 +171,36 @@ export function checkSource(tests, files = []) {
   // java.util.* lets a test's code use ArrayList, Arrays and friends as a learner's code would; an
   // on-demand import never clashes with the learner's own classes (theirs win).
   // A JVM entry point must be static, so the check class's main sits in its companion object
-  // (@JvmStatic): `java ArenaCheck` runs it as it ran the Java version.
-  const lines = ["import java.util.*", ...checkImports(files).map((i) => i.replace(/;$/, "")), "", `class ${CHECK_CLASS} {`, "    companion object {", "        @JvmStatic", "        fun main(args: Array<String>) {", "            try {", "                when (args[0]) {"];
+  // (@JvmStatic): `java ArenaCheck` runs it as it ran the Java version. The test bodies don't go
+  // there: inside the companion, a bare `main()` would be the companion's own main, so they sit in
+  // a top-level function of this file (a name a learner's code never declares), where a bare call
+  // reaches the learner's top-level declarations (K2 sees those across files, but not another
+  // file's MainKt facade class).
+  const lines = ["import java.util.*", ...checkImports(files).map((i) => i.replace(/;$/, "")), "", "fun arenaCheckRun(args: Array<String>) {", "    when (args[0]) {"];
   const ranges = [];
-  // The program's entry point: a top-level fun main of Main.kt compiles to MainKt, with or
-  // without an args parameter as the program declares it.
-  const mainCall = /^fun main\s*\(\s*\)/m.test(String(files[0]?.text ?? "")) ? "MainKt.main()" : "MainKt.main(args)";
+  // The program's entry point: a top-level fun main is called as a function (K2 can't see another
+  // file's MainKt facade class until it's compiled), with or without an args parameter as declared.
+  // Any file may hold it (a multi-file program's Main.kt need not be the first file).
+  const mainCall = files.some((f) => /^fun main\s*\(\s*\)\s*\{/m.test(String(f.text ?? ""))) ? "main()" : files.some((f) => /^fun main\s*\(/m.test(String(f.text ?? ""))) ? "main(args)" : "Main.main(args)";
   tests.forEach((t, i) => {
-    lines.push(`                    "${i}" -> {`);
+    lines.push(`        "${i}" -> {`);
     const from = lines.length + 1;
     const body = t.call == null ? mainCall : String(t.call).replace(/\s+$/, "");
-    for (const l of body.split("\n")) lines.push(l ? "                        " + l : l);
+    for (const l of body.split("\n")) lines.push(l ? "            " + l : l);
     ranges.push({ from, to: lines.length });
-    lines.push("                    }");
+    lines.push("        }");
   });
   lines.push(
-    "                    else -> {",
-    "                    }",
-    "                }",
-    "            } catch (problem: Throwable) {",
-    "                throw problem",
-    "            }",
+    "        else -> {",
+    "        }",
+    "    }",
+    "}",
+    "",
+    `class ${CHECK_CLASS} {`,
+    "    companion object {",
+    "        @JvmStatic",
+    "        fun main(args: Array<String>) {",
+    "            arenaCheckRun(args)",
     "        }",
     "    }",
     "}",

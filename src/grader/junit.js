@@ -14,7 +14,7 @@ export const usesJUnit = (files) => files.some((f) => /\borg\s*\.\s*junit\b/.tes
 
 /** The classes of a program that have JUnit tests: files with a @Test, by class name. */
 export const testClassesOf = (files) =>
-  files.filter((f) => f.path !== TEST_RUNNER_FILE && /@Test\b/.test(f.text)).map((f) => f.path.replace(/\.java$/, "").replace(/\//g, "."));
+  files.filter((f) => f.path !== TEST_RUNNER_FILE && /@Test\b/.test(f.text)).map((f) => f.path.replace(/\.(?:java|kt)$/, "").replace(/\//g, "."));
 
 /**
  * The report ArenaTests prints, for example:
