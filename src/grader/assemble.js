@@ -194,6 +194,30 @@ export function checkImports(files = []) {
 }
 
 /**
+ * The same check for the minikotlin engine (kotlin-engine flag): a program's wasm exports its
+ * top-level functions by name and takes no arguments from the host (a `fun main(args)` is a
+ * TypeError at the JS boundary, probed in abi/m3-check-probe.mjs), so the entry is a top-level
+ * `fun arenaCheckRun()` of this file and the test's number crosses through `.arena/args.txt` in
+ * the VFS (readText: readLines() is unsupported by the runtime glue, probed in abi/m3-fileargs.mjs).
+ * A test without a call runs the learner's own main, as the Java version's Main fallback does.
+ */
+export function kotlinCheckSource(tests, files = []) {
+  const lines = ["import java.io.File", ...checkImports(files).map((i) => i.replace(/;$/, "")), "", "fun arenaCheckRun() {", '    val n = File(".arena/args.txt").readText()', "    when (n) {"];
+  const ranges = [];
+  const mainCall = files.some((f) => /^fun main\s*\(\s*\)\s*\{/m.test(String(f.text ?? ""))) ? "main()" : files.some((f) => /^fun main\s*\(/m.test(String(f.text ?? ""))) ? "main(args)" : "Main.main(args)";
+  tests.forEach((t, i) => {
+    lines.push(`        "${i}" -> {`);
+    const from = lines.length + 1;
+    const body = t.call == null ? mainCall : String(t.call).replace(/\s+$/, "");
+    for (const l of body.split("\n")) lines.push(l ? "            " + l : l);
+    ranges.push({ from, to: lines.length });
+    lines.push("        }");
+  });
+  lines.push("        else -> {", "        }", "    }", "}", "");
+  return { text: lines.join("\n"), ranges };
+}
+
+/**
  * The check program for a challenge whose tests call methods: `ArenaCheck extends Main`, so a call
  * reads exactly as it would inside Main (`printStars(3);`). It runs with the test's number as its
  * only argument; a test without a call runs Main's own main method. An exception from the

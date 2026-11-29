@@ -17,7 +17,7 @@ const post = (msg: unknown) => (self as unknown as Worker).postMessage(msg);
 /** Runs one compiled Kotlin program (classes = [{ path: "main.wasm", bytes }]) against
  * minikotlin's runtime glue. Streams output as it is printed (same messages as the Java path),
  * drains coroutines, and reports the VFS contents as the test's files. */
-async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunInput): Promise<RunResult> {
+async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunInput, mainClass: string): Promise<RunResult> {
   const rt = ktRuntime!;
   const io = rt.io;
   // Per-test state: the VFS must not leak between cases in this worker (R1).
@@ -25,7 +25,12 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
   vfsSeed(io, t.files ?? {});
   // stdin is stored but unreachable: no stdin import exists in the ABI yet (see the swap plan R3).
   if (t.stdin) io.jsIoFileWriteText(io.jsIoFileNew(".stdin"), t.stdin);
+  // The check program's test number: the wasm boundary passes no arguments (a `fun main(args)`
+  // is a TypeError there, probed in abi/m3-check-probe.mjs), so it crosses through this file
+  // and kotlinCheckSource's readText. The grader compares all VFS files, so it goes before readback.
+  if (t.args?.length) io.jsIoFileWriteText(io.jsIoFileNew(".arena/args.txt"), String(t.args[0]));
   const stdinFile = t.stdin ? ".stdin" : null;
+  const argsFile = t.args?.length ? ".arena/args.txt" : null;
   let memory: WebAssembly.Memory | null = null;
   let inst: WebAssembly.Instance | null = null;
   let stdout = "";
@@ -59,7 +64,10 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
     inst = (await WebAssembly.instantiate(compiled, { env: env as Record<string, any> })) as unknown as WebAssembly.Instance;
     memory = (inst.exports as any).memory;
     (inst.exports as any).__mk_init?.();
-    (inst.exports as any).main?.();
+    // The entry: the check program's exported top-level function, or the learner's main. Any
+    // `fun main(args)` traps at this boundary (no host-to-wasm arguments); its test then fails
+    // with the trap sentence, never a false pass.
+    ((inst.exports as any)[mainClass === "Main" ? "main" : mainClass] ?? (inst.exports as any).main)?.();
     // Coroutine drain: a test is done only once every timer/fetch callback has fired and no new
     // one was scheduled; bounded so a program that keeps scheduling can't hang the worker past
     // the page's kill timer.
@@ -67,13 +75,15 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
     while (pendingTimers > 0 && performance.now() - drainStart < 30000) await new Promise((r) => setTimeout(r, 10));
   } catch (err: any) {
     // Traps cross the boundary as opaque WebAssembly.Exception; the message is useless to a
-    // learner, so it becomes one fixed sentence (friendly messages are M4's job).
+    // learner, so it becomes one fixed sentence (friendly messages are M4's job). exitCode stays
+    // null (not 1): grade.ts would name it a System.exit otherwise, which a trap never is.
     emit("stderr", "The program stopped with an error (uncaught exception).\n");
   }
-  // .stdin is this host's bookkeeping, not program output; the grader compares all files.
+  // .stdin and .arena/args.txt are this host's bookkeeping, not program output; the grader compares all files.
   if (stdinFile) io.jsIoFileDelete(io.jsIoFileNew(stdinFile));
+  if (argsFile) io.jsIoFileDelete(io.jsIoFileNew(argsFile));
   const files = vfsReadAll(io);
-  return { stdout, stderr, output, exitCode: stderr ? 1 : 0, timedOut: false, truncated, ms: 0, files };
+  return { stdout, stderr, output, exitCode: stderr ? null : 0, timedOut: false, truncated, ms: 0, files };
 }
 
 /** The run case being worked on, for output messages routed with its index. */
@@ -167,7 +177,7 @@ self.onmessage = async (e: MessageEvent) => {
     const t = performance.now();
     let result: RunResult;
     if (kotlinMode) {
-      result = await runKotlin(classes, inputs[i]);
+      result = await runKotlin(classes, inputs[i], mainClass);
       result.ms = performance.now() - t;
     } else {
       try {

@@ -1,9 +1,9 @@
 // Checks a learner's program: compile with javac 21, run every test in the browser's JVM, and
 // compare with the expected output (which came from a real JDK at build time).
-import { compile, runClasses, DEFAULT_TIME_LIMIT_MS, type ClassFile, type Diagnostic, type RunResult, type SourceFile } from "../engine/client";
+import { compile, runClasses, kotlinEngineOn, DEFAULT_TIME_LIMIT_MS, type ClassFile, type Diagnostic, type RunResult, type SourceFile } from "../engine/client";
 import { explainCrash, explainDiagnostic } from "../engine/friendly";
 import type { Exercise } from "../content/types";
-import { CHECK_CLASS, CHECK_FILE, checkRules, checkSource, normalizeOutput } from "./assemble.js";
+import { CHECK_CLASS, CHECK_FILE, checkRules, checkSource, kotlinCheckSource, normalizeOutput } from "./assemble.js";
 import { AssetLoadError, programFiles, type GivenFile } from "./assets";
 import { explainCalls, withoutCheckFrames } from "./calls";
 import { splitFiles } from "./files.js";
@@ -246,8 +246,11 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
   const styleNotes = ex.style === "indent" ? [] : style;
   if (ex.tests.some((t) => t.junit)) return gradeJUnit(ex, own, { ruleProblems, styleProblems, styleNotes });
   const libraries = librariesFor(own);
-  // Tests that call methods run a hidden check program next to the learner's Main.
-  const check = ex.tests.some((t) => t.call != null) ? checkSource(ex.tests, own) : null;
+  // Tests that call methods run a hidden check program next to the learner's Main. The minikotlin
+  // engine (kotlin-engine flag) can't take command-line arguments (its wasm exports take nothing
+  // from the host), so its check dispatches on a seeded file instead of argv; see kotlinCheckSource.
+  const kotlin = kotlinEngineOn();
+  const check = ex.tests.some((t) => t.call != null) ? (kotlin ? kotlinCheckSource(ex.tests, own) : checkSource(ex.tests, own)) : null;
   let c = await compile(check ? [...own, { path: CHECK_FILE, text: check.text }] : own, { libraries });
   let callProblems: string[] = [];
   if (check && !c.ok && !c.internalError) {
@@ -267,7 +270,7 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
   if (typeof given === "string") return { ...base, status: "internal-error", tests: [], internalError: given, assetError: given };
   // A test with events gives a JavaFX program its clicks and typing in .arena/events.txt, next to its files.
   const inputs = ex.tests.map((t, i) => ({ stdin: t.stdin, ...(check ? { args: [String(i)] } : t.args ? { args: t.args } : {}), ...(t.events ? { files: withEventsFile(given[i], t.events) } : given[i] ? { files: given[i] } : {}) }));
-  const runs = await runClasses(c.classes, check ? CHECK_CLASS : "Main", inputs, timeLimitFor(libraries), { libraries });
+  const runs = await runClasses(c.classes, check ? (kotlin ? "arenaCheckRun" : CHECK_CLASS) : "Main", inputs, timeLimitFor(libraries), { libraries });
   if (runs.every((r) => r.internalError)) return { ...base, status: "internal-error", tests: [], internalError: runs[0]?.internalError };
   const tests = ex.tests.map((t, i): TestResult => {
     const r = runs[i];
