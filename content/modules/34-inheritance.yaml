@@ -329,10 +329,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:3: error: unresolved reference: changeString
+      Main.kt:3:12: error: unresolved reference 'changeString' on receiver of type 'Instrument'.
           shaker.changeString()
-                 ^
-      1 error
+                 ^^^^^^^^^^^^
       ```
 
       ### One superclass, many subclasses
@@ -735,7 +734,7 @@ steps:
 
       ### When the superclass call is missing
 
-      If BankAccount has no constructor without parameters, a SavingsAccount that forgets the call doesn't compile:
+      If BankAccount has no constructor without parameters, a SavingsAccount that calls it without arguments doesn't compile:
 
       ```java error
       fun main() {
@@ -747,17 +746,19 @@ steps:
               private set
       }
       // ==== SavingsAccount.kt ====
-      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int)
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount()
       ```
 
       ```javac
-      SavingsAccount.kt:1: error: No value passed for required parameters of constructor of 'BankAccount'
-      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int)
-                                                                    ^
-      1 error
+      SavingsAccount.kt:1:79: error: no value passed for parameter 'owner'.
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount()
+                                                                                    ^^^^^^^^^^^
+      SavingsAccount.kt:1:79: error: no value passed for parameter 'balance'.
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount()
+                                                                                    ^^^^^^^^^^^
       ```
 
-      The compiler points at the header where the superclass call is missing: BankAccount's constructor needs a String and an Int, and it was given nothing. The fix is `: BankAccount(owner, balance)`.
+      The compiler points at the superclass call: BankAccount's constructor needs a String and an Int, and `BankAccount()` passes nothing. The fix is `: BankAccount(owner, balance)`.
 
       **Your turn:** the bank also has checking accounts, which may go below zero, down to an overdraft limit. `BankAccount.kt` is ready. In `CheckingAccount.kt`, write the class `CheckingAccount`, which builds on BankAccount, with:
 
@@ -973,10 +974,9 @@ steps:
       ```
 
       ```javac
-      Film.kt:3:5: error: 'loanDays' hides member of supertype 'LibraryItem' and needs 'override' modifier
+      Film.kt:2:9: error: 'loanDays' hides member of supertype 'LibraryItem' and needs an 'override' modifier.
           fun loanDays(): Int {
-              ^
-      1 error
+              ^^^^^^^^
       ```
 
       The misspelling trap from Java still exists, though. A `fun tostring()` with no `override` compiles: it's just a new function that nobody calls, and `println` uses Any's `toString`, with its class name and hash code. The compiler can't know you *meant* to override. Only the exact name `toString` with `override` takes Any's place. From here on, this course writes `override` on every function that overrides another, `toString`, `equals` and `hashCode` included.
@@ -1264,10 +1264,9 @@ steps:
       ```
 
       ```javac
-      SavingsAccount.kt:3: error: cannot assign to 'balance': the 'setter' is private in 'BankAccount'
+      SavingsAccount.kt:4:9: error: cannot access 'balance': it is private in 'BankAccount'.
               balance += interest
-              ^
-      1 error
+              ^^^^^^^
       ```
 
       Every SavingsAccount object has a balance: it's in the BankAccount part of the object, and reading it works, since the getter is public. But writing it is `private set`, so only BankAccount's own code may change it, and SavingsAccount's code isn't BankAccount's code. The same goes for private functions: a subclass can't call them.
@@ -1745,10 +1744,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:3: error: unresolved reference: raiseShield
+      Main.kt:3:10: error: unresolved reference 'raiseShield' on receiver of type 'Adventurer'.
           hero.raiseShield()
-               ^
-      1 error
+               ^^^^^^^^^^^
       ```
 
       The compiler checks each call against the variable's type. It doesn't run the program, so it doesn't know which object will be in `hero` when the call happens: some other line could put an Archer there. It only knows that `hero` holds some Adventurer, and not every Adventurer has `raiseShield`. With `val hero = Knight("Oren")` the call compiles. (Module 36 shows how to get back to the Knight when a program needs to.)
@@ -2571,10 +2569,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:2: error: cannot create an instance of an abstract class
+      Main.kt:2:19: error: cannot create an instance of an abstract class.
           val mystery = Instrument("Mystery")
-                        ^
-      1 error
+                        ^^^^^^^^^^^^^^^^^^^^^
       ```
 
       Think about what `mystery.play()` would have to do: call `sound()`, which has no code to run. So Kotlin doesn't let an abstract class's object exist on its own. Instrument's constructor still runs, but only as the first part of building a Flute or a Drum.
@@ -2601,10 +2598,10 @@ steps:
       ```
 
       ```javac
-      Harp.kt:1: error: class 'Harp' is not abstract and does not implement abstract member public abstract fun sound(): String defined in Instrument
+      Harp.kt:1:1: error: class 'Harp' is not abstract and does not implement abstract base class member:
+      fun sound(): String
       class Harp(name: String) : Instrument(name)
-        ^
-      1 error
+      ^^^^^^^^^^
       ```
 
       - The fix is to write Harp's `sound()`. The compiler's other way out, making Harp abstract too, means no harps could be made either. That fits only for a group of instruments, such as a `StringInstrument` between Instrument and Harp that leaves `sound()` to each of its own subclasses.
@@ -2648,7 +2645,7 @@ steps:
             abstract fun price(): Int
 
             fun label(): String {
-                  return "$code: ${price()} dollars"
+                return "$code: ${price()} dollars"
             }
         }
       Letter.kt: |
@@ -2676,7 +2673,7 @@ steps:
             abstract fun price(): Int
 
             fun label(): String {
-                  return "$code: ${price()} dollars"
+                return "$code: ${price()} dollars"
             }
         }
       Letter.kt: |
@@ -2708,7 +2705,7 @@ steps:
           println(Pallet("T-41", 0).price())
       - call: |
           val big = Pallet("T-99", 40)
-          println("${big.code} ${big.price()}")
+          println("${big.price()} ${big.label()}")
           println(Pallet("T-2", 1).label())
         hidden: true
       - call: |
@@ -2801,7 +2798,7 @@ steps:
             }
         solution:
           LibraryItem.kt: |
-            abstract class LibraryItem(private val title: String) {
+            abstract class LibraryItem(val title: String) {
                 abstract fun loanDays(): Int
 
                 fun dueDay(today: Int): Int {
@@ -2828,7 +2825,7 @@ steps:
                 println("${audio.title}: day ${audio.dueDay(10)}")
             }
         hints:
-          - "The header is `abstract class LibraryItem(private val title: String)`. The constructor and the title work as in any class."
+          - "The header is `abstract class LibraryItem(val title: String)`: the constructor parameter is also a readable property. The constructor and the title work as in any class."
           - "The abstract function is `abstract fun loanDays(): Int`, with no body. `dueDay` returns `today + loanDays()`, and each object's own `loanDays` runs."
         require:
           - pattern: \babstract\s+class\s+LibraryItem\b
