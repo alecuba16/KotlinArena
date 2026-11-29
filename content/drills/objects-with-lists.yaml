@@ -4,191 +4,157 @@ drills:
     after: list-as-instance-variable
     classes: |
       class Jar {
-          private ArrayList<String> sweets;
+          private val sweets = mutableListOf<String>()
 
-          public Jar() {
-              this.sweets = new ArrayList<>();
+          fun put(sweet: String) {
+              sweets.add(sweet)
           }
 
-          public void put(String sweet) {
-              this.sweets.add(sweet);
-          }
-
-          public int count() {
-              return this.sweets.size();
+          fun count(): Int {
+              return sweets.size
           }
       }
     body: |
-      Jar red = new Jar();
-      Jar blue = new Jar();
-      Jar mine = red;
-      red.put("toffee");
-      mine.put("mint");
-      blue.put("gum");
-      System.out.println(red.count() + " " + blue.count() + " " + mine.count());
-    why: "The constructor makes a new list for each Jar, so there are two jars with a list each. `mine = red` makes no third jar: `mine` refers to the red one, so the mint goes into the red jar too. Red has 2, blue has 1, and `mine` is red."
+      val red = Jar()
+      val blue = Jar()
+      val mine = red
+      red.put("toffee")
+      mine.put("mint")
+      blue.put("gum")
+      println("${red.count()} ${blue.count()} ${mine.count()}")
+    why: "Each Jar's property initializer makes a new list for it, so there are two jars with a list each. `val mine = red` makes no third jar: `mine` refers to the red one, so the mint goes into the red jar too. Red has 2, blue has 1, and `mine` is red."
 
   - type: predict
     after: going-through-the-list
     classes: |
       class SpiceRack {
-          private ArrayList<String> spices;
+          private val spices = mutableListOf<String>()
 
-          public SpiceRack() {
-              this.spices = new ArrayList<>();
+          fun add(spice: String) {
+              spices.add(spice)
           }
 
-          public void add(String spice) {
-              this.spices.add(spice);
-          }
-
-          public int countLongerThan(int letters) {
-              int count = 0;
-              for (String spice : this.spices) {
-                  if (spice.length() > letters) {
-                      count++;
+          fun countLongerThan(letters: Int): Int {
+              var count = 0
+              for (spice in spices) {
+                  if (spice.length > letters) {
+                      count++
                   }
               }
-              return count;
+              return count
           }
       }
     body: |
-      SpiceRack rack = new SpiceRack();
-      rack.add("salt");
-      rack.add("pepper");
-      rack.add("cumin");
-      rack.add("dill");
-      System.out.println(rack.countLongerThan(4) + " " + rack.countLongerThan(5));
+      val rack = SpiceRack()
+      rack.add("salt")
+      rack.add("pepper")
+      rack.add("cumin")
+      rack.add("dill")
+      println("${rack.countLongerThan(4)} ${rack.countLongerThan(5)}")
     why: "The names are 4, 6, 5 and 4 letters long. Longer than 4 are `pepper` and `cumin`, so 2. Longer than 5 is only `pepper`, so 1: `cumin` has exactly 5 letters, and `>` doesn't count equal."
 
   - type: predict
     after: totals-from-the-list
     classes: |
-      class Balloon {
-          private int air;
-
-          public Balloon(int air) {
-              this.air = air;
+      class Balloon(private var air: Int) {
+          fun inflate(more: Int) {
+              air = air + more
           }
 
-          public void inflate(int more) {
-              this.air = this.air + more;
-          }
-
-          public int getAir() {
-              return this.air;
+          fun getAir(): Int {
+              return air
           }
       }
 
       class Party {
-          private ArrayList<Balloon> balloons;
+          private val balloons = mutableListOf<Balloon>()
 
-          public Party() {
-              this.balloons = new ArrayList<>();
+          fun add(balloon: Balloon) {
+              balloons.add(balloon)
           }
 
-          public void add(Balloon balloon) {
-              this.balloons.add(balloon);
-          }
-
-          public int totalAir() {
-              int total = 0;
-              for (Balloon balloon : this.balloons) {
-                  total = total + balloon.getAir();
+          fun totalAir(): Int {
+              var total = 0
+              for (balloon in balloons) {
+                  total = total + balloon.getAir()
               }
-              return total;
+              return total
           }
       }
     body: |
-      Party party = new Party();
-      Balloon red = new Balloon(10);
-      party.add(red);
-      party.add(new Balloon(5));
-      System.out.println(party.totalAir());
-      red.inflate(20);
-      party.add(red);
-      System.out.println(party.totalAir());
+      val party = Party()
+      val red = Balloon(10)
+      party.add(red)
+      party.add(Balloon(5))
+      println(party.totalAir())
+      red.inflate(20)
+      party.add(red)
+      println(party.totalAir())
     why: "First 10 + 5 is 15. Then the red balloon grows to 30, and the list holds a reference to it, not a copy, so the party sees the change. Adding `red` again puts a second reference to the same balloon on the list: 30 + 5 + 30 is 65."
 
   - type: predict
     after: printing-the-owner
     classes: |
       class Sandwich {
-          private ArrayList<String> fillings;
+          private val fillings = mutableListOf<String>()
 
-          public Sandwich() {
-              this.fillings = new ArrayList<>();
+          fun add(filling: String) {
+              fillings.add(filling)
           }
 
-          public void add(String filling) {
-              this.fillings.add(filling);
-          }
-
-          public String toString() {
-              String text = "bread";
-              for (String filling : this.fillings) {
-                  text = text + ", " + filling;
+          override fun toString(): String {
+              var text = "bread"
+              for (filling in fillings) {
+                  text = text + ", " + filling
               }
-              return text + ", bread";
+              return text + ", bread"
           }
       }
     body: |
-      Sandwich lunch = new Sandwich();
-      System.out.println(lunch);
-      lunch.add("cheese");
-      lunch.add("tomato");
-      System.out.println("Lunch: " + lunch);
-    why: "toString starts with `bread`, adds `, ` and a filling for each filling, and ends with `, bread`. With no fillings the loop doesn't run, so it's just the two slices. Joining `lunch` to a String with `+` calls its toString too."
+      val lunch = Sandwich()
+      println(lunch)
+      lunch.add("cheese")
+      lunch.add("tomato")
+      println("Lunch: $lunch")
+    why: "toString starts with `bread`, adds `, ` and a filling for each filling, and ends with `, bread`. With no fillings the loop doesn't run, so it's just the two slices. Joining `lunch` into a String template calls its toString too."
 
   - type: predict
     after: finding-an-object
     classes: |
-      class Peak {
-          private String name;
-          private int meters;
-
-          public Peak(String name, int meters) {
-              this.name = name;
-              this.meters = meters;
+      class Peak(private val name: String, private val meters: Int) {
+          fun getName(): String {
+              return name
           }
 
-          public String getName() {
-              return this.name;
-          }
-
-          public int getMeters() {
-              return this.meters;
+          fun getMeters(): Int {
+              return meters
           }
       }
 
       class Range {
-          private ArrayList<Peak> peaks;
+          private val peaks = mutableListOf<Peak>()
 
-          public Range() {
-              this.peaks = new ArrayList<>();
+          fun add(peak: Peak) {
+              peaks.add(peak)
           }
 
-          public void add(Peak peak) {
-              this.peaks.add(peak);
-          }
-
-          public Peak highest() {
-              Peak best = null;
-              for (Peak peak : this.peaks) {
-                  if (best == null || peak.getMeters() >= best.getMeters()) {
-                      best = peak;
+          fun highest(): Peak? {
+              var best: Peak? = null
+              for (peak in peaks) {
+                  if (best == null || peak.getMeters() >= best!!.getMeters()) {
+                      best = peak
                   }
               }
-              return best;
+              return best
           }
       }
     body: |
-      Range range = new Range();
-      System.out.println(range.highest());
-      range.add(new Peak("Ash", 900));
-      range.add(new Peak("Birch", 1200));
-      range.add(new Peak("Cedar", 1200));
-      System.out.println(range.highest().getName());
+      val range = Range()
+      println(range.highest())
+      range.add(Peak("Ash", 900))
+      range.add(Peak("Birch", 1200))
+      range.add(Peak("Cedar", 1200))
+      println(range.highest()!!.getName())
     why: "With no peaks the loop never runs, so `best` stays `null`, and printing it prints `null`. Birch and Cedar are equally high, and with `>=` a peak as high as the best one takes its place, so the last of them, Cedar, wins. With `>` it would be Birch."
 
   - type: fill
@@ -196,288 +162,232 @@ drills:
     prompt: "Fill in the expression that gives each library its list, so the program prints the output shown."
     classes: |
       class Library {
-          private ArrayList<String> titles;
+          private val titles = [[mutableListOf<String>()‖mutableListOf()]]
 
-          public Library() {
-              this.titles = [[new ArrayList<>()‖new ArrayList<String>()]];
+          fun add(title: String) {
+              titles.add(title)
           }
 
-          public void add(String title) {
-              this.titles.add(title);
-          }
-
-          public int size() {
-              return this.titles.size();
+          fun size(): Int {
+              return titles.size
           }
       }
     body: |
-      Library library = new Library();
-      library.add("Dune");
-      library.add("Emma");
-      System.out.println(library.size());
-    why: "The constructor makes a new, empty list with `new ArrayList<>()` and keeps it in the instance variable. Without it, `titles` would stay `null`, and the first `add` would crash with a NullPointerException."
+      val library = Library()
+      library.add("Dune")
+      library.add("Emma")
+      println(library.size())
+    why: "The property initializer makes a new, empty list with `mutableListOf<String>()` and keeps it in the property. Kotlin wouldn't even let you leave a non-null list property without a value: an uninitialized list property has to be a `MutableList<String>?` and would be `null` until given a list."
 
   - type: fill
     after: finding-an-object
     prompt: "Fill in what `find` returns when no dog has the name."
     classes: |
-      class Dog {
-          private String name;
-
-          public Dog(String name) {
-              this.name = name;
+      class Dog(private val name: String) {
+          fun getName(): String {
+              return name
           }
 
-          public String getName() {
-              return this.name;
-          }
-
-          public String toString() {
-              return this.name;
+          override fun toString(): String {
+              return name
           }
       }
 
       class Kennel {
-          private ArrayList<Dog> dogs;
+          private val dogs = mutableListOf<Dog>()
 
-          public Kennel() {
-              this.dogs = new ArrayList<>();
+          fun add(dog: Dog) {
+              dogs.add(dog)
           }
 
-          public void add(Dog dog) {
-              this.dogs.add(dog);
-          }
-
-          public Dog find(String name) {
-              for (Dog dog : this.dogs) {
-                  if (dog.getName().equals(name)) {
-                      return dog;
+          fun find(name: String): Dog? {
+              for (dog in dogs) {
+                  if (dog.getName() == name) {
+                      return dog
                   }
               }
-              return [[null]];
+              return [[null]]
           }
       }
     body: |
-      Kennel kennel = new Kennel();
-      kennel.add(new Dog("Rex"));
-      System.out.println(kennel.find("Rex") + " " + kennel.find("Fido"));
-    why: "The method must return a Dog, and when no dog matched there's none to give. `null` means *no object*, and it's allowed wherever an object is expected. The caller checks for it before calling the result's methods."
+      val kennel = Kennel()
+      kennel.add(Dog("Rex"))
+      println("${kennel.find("Rex")} ${kennel.find("Fido")}")
+    why: "The function's return type is `Dog?`, and when no dog matched there's none to give. `null` means *no object*, and it's allowed wherever a `Dog?` is expected. The caller checks for it before calling the result's functions."
 
   - type: bug
     after: list-as-instance-variable
     prompt: "The program should print `1`, but it crashes with a NullPointerException. Which line is wrong?"
     classes: |
       class StampAlbum {
-          private ArrayList<String> stamps;
+          private var stamps: MutableList<String>? = null
 
-          public StampAlbum() {
-              ArrayList<String> stamps = new ArrayList<>(); // BUG
+          init {
+              val stamps = mutableListOf<String>() // BUG
           }
 
-          public void add(String stamp) {
-              this.stamps.add(stamp);
+          fun add(stamp: String) {
+              stamps!!.add(stamp)
           }
 
-          public int count() {
-              return this.stamps.size();
+          fun count(): Int {
+              return stamps!!.size
           }
       }
     body: |
-      StampAlbum album = new StampAlbum();
-      album.add("Penny Black");
-      System.out.println(album.count());
-    fix: this.stamps = new ArrayList<>();
-    why: "With a type in front, `ArrayList<String> stamps = ...` declares a new local variable in the constructor, which is gone when the constructor ends. The instance variable `this.stamps` is never set, so it stays `null`, and `add` crashes. Without the type, and with `this.`, the list goes into the instance variable."
+      val album = StampAlbum()
+      album.add("Penny Black")
+      println(album.count())
+    fix: stamps = mutableListOf<String>()
+    why: "With `val` in front, `val stamps = ...` declares a new local variable inside `init`, which is gone when `init` ends. The property `stamps` keeps its `null`, and `add`'s `!!` crashes. Without the `val`, the initializer goes to the property: `stamps = mutableListOf<String>()`."
 
   - type: bug
     after: clearing-and-removing
-    prompt: "`cancel` should remove the score it's given, and it keeps its `int` parameter. The program should print `Scores: [3, 7]`. Which line is wrong?"
+    prompt: "`cancel` should remove the score it's given, and it keeps its `Int` parameter. The program should print `Scores: [3, 7]`. Which line is wrong?"
     classes: |
       class Scorecard {
-          private ArrayList<Integer> scores;
+          private val scores = mutableListOf<Int>()
 
-          public Scorecard() {
-              this.scores = new ArrayList<>();
+          fun add(score: Int) {
+              scores.add(score)
           }
 
-          public void add(int score) {
-              this.scores.add(score);
+          fun cancel(score: Int) {
+              scores.removeAt(score) // BUG
           }
 
-          public void cancel(int score) {
-              this.scores.remove(score); // BUG
-          }
-
-          public String toString() {
-              return "Scores: " + this.scores;
+          override fun toString(): String {
+              return "Scores: $scores"
           }
       }
     body: |
-      Scorecard card = new Scorecard();
-      card.add(3);
-      card.add(0);
-      card.add(7);
-      card.cancel(0);
-      System.out.println(card);
-    fix: this.scores.remove(Integer.valueOf(score));
-    why: "`score` is an `int`, and `remove` with an `int` removes by index (module 14). `cancel(0)` removes index 0, the 3, and prints `Scores: [0, 7]`. `Integer.valueOf(score)` makes it the value to look for."
+      val card = Scorecard()
+      card.add(3)
+      card.add(0)
+      card.add(7)
+      card.cancel(0)
+      println(card)
+    fix: scores.remove(score)
+    why: "`removeAt` removes by index (module 14). `cancel(0)` removes index 0, the 3, and prints `Scores: [0, 7]`. `remove(score)` looks for the score value and removes the first copy of it."
 
   - type: bug
     after: totals-from-the-list
     prompt: "The tab's total should be 12. Which line is wrong?"
     classes: |
-      class Snack {
-          private String name;
-          private int price;
-
-          public Snack(String name, int price) {
-              this.name = name;
-              this.price = price;
-          }
-
-          public int getPrice() {
-              return this.price;
+      class Snack(private val name: String, private val price: Int) {
+          fun getPrice(): Int {
+              return price
           }
       }
 
       class Tab {
-          private ArrayList<Snack> snacks;
+          private val snacks = mutableListOf<Snack>()
 
-          public Tab() {
-              this.snacks = new ArrayList<>();
+          fun add(snack: Snack) {
+              snacks.add(snack)
           }
 
-          public void add(Snack snack) {
-              this.snacks.add(snack);
-          }
-
-          public int total() {
-              int total = 0;
-              for (Snack snack : this.snacks) {
-                  total = snack.getPrice(); // BUG
+          fun total(): Int {
+              var total = 0
+              for (snack in snacks) {
+                  total = snack.getPrice() // BUG
               }
-              return total;
+              return total
           }
       }
     body: |
-      Tab tab = new Tab();
-      tab.add(new Snack("tea", 3));
-      tab.add(new Snack("cake", 4));
-      tab.add(new Snack("jam", 5));
-      System.out.println(tab.total());
-    fix: total = total + snack.getPrice();
-    why: "Each round sets `total` to one snack's price, forgetting what was there, so the method returns the last price, 5. A sum adds each price to the total so far: `total = total + snack.getPrice();`."
+      val tab = Tab()
+      tab.add(Snack("tea", 3))
+      tab.add(Snack("cake", 4))
+      tab.add(Snack("jam", 5))
+      println(tab.total())
+    fix: total = total + snack.getPrice()
+    why: "Each round sets `total` to one snack's price, forgetting what was there, so the function returns the last price, 5. A sum adds each price to the total so far: `total = total + snack.getPrice()`."
 
   - type: compiles
     after: list-as-instance-variable
     classes: |
       class Deck {
-          private ArrayList<String> cards;
+          private val cards = mutableListOf<String>()
 
-          public Deck() {
-              this.cards = new ArrayList<>();
-          }
-
-          public int size() {
-              return this.cards.size();
+          fun size(): Int {
+              return cards.size
           }
       }
     body: |
-      Deck deck = new Deck();
-      deck.cards.add("ace");
-      System.out.println(deck.size());
-    why: "No. `cards` is private, so only Deck's own code may use it, and javac says `cards has private access in Deck`. To let `main` add cards, Deck needs a method for it, such as `public void add(String card)`."
+      val deck = Deck()
+      deck.cards.add("ace")
+      println(deck.size())
+    why: "No. `cards` is private, so only Deck's own code may use it, and the compiler says `cannot access 'cards': it is private in 'Deck'`. To let `main` add cards, Deck needs a function for it, such as `fun add(card: String)`."
 
   - type: compiles
     after: objects-on-the-list
     classes: |
-      class Book {
-          private String title;
-
-          public Book(String title) {
-              this.title = title;
-          }
-
-          public String toString() {
-              return this.title;
+      class Book(private val title: String) {
+          override fun toString(): String {
+              return title
           }
       }
 
       class Shelf {
-          private ArrayList<Book> books;
+          private val books = mutableListOf<Book>()
 
-          public Shelf() {
-              this.books = new ArrayList<>();
+          fun add(book: Book) {
+              books.add(book)
           }
 
-          public void add(Book book) {
-              this.books.add(book);
+          fun add(title: String) {
+              books.add(Book(title))
           }
 
-          public void add(String title) {
-              this.books.add(new Book(title));
-          }
-
-          public String toString() {
-              return "Shelf: " + this.books;
+          override fun toString(): String {
+              return "Shelf: $books"
           }
       }
     body: |
-      Shelf shelf = new Shelf();
-      shelf.add("Emma");
-      shelf.add(new Book("Dune"));
-      System.out.println(shelf);
-    why: "Yes. The two `add` methods have different parameter types, so Java picks the one that matches each call (module 21). The one that takes a String makes the Book itself, so only Book objects ever go on the `ArrayList<Book>`."
+      val shelf = Shelf()
+      shelf.add("Emma")
+      shelf.add(Book("Dune"))
+      println(shelf)
+    why: "Yes. The two `add` functions have different parameter types, so Kotlin picks the one that matches each call (module 21). The one that takes a String makes the Book itself, so only Book objects ever go on the `MutableList<Book>`."
 
   - type: choice
     after: list-as-instance-variable
-    prompt: "A `Recipe` keeps its ingredients in `private ArrayList<String> ingredients;`. Where should the list be made?"
+    prompt: "A `Recipe` keeps its ingredients in a property. Where should the list be made?"
     choices:
-      - "In the constructor: `this.ingredients = new ArrayList<>();`"
+      - "In the property's declaration: `private val ingredients = mutableListOf<String>()`"
       - "In `addIngredient`, just before the ingredient is added"
-      - "Nowhere: the declaration already makes an empty list"
+      - "Nowhere: the type alone already makes an empty list"
       - "In `main`, before the recipe is made"
     answer: 1
-    why: "The constructor runs once for each new recipe, so each recipe gets one list of its own, ready before any method uses it. Made in `addIngredient`, a new list would replace the old one at every add, and only the last ingredient would be left. The declaration alone leaves the variable `null`, and a list in `main` isn't the recipe's own."
+    why: "The property initializer runs once for each new recipe, so each recipe gets one list of its own, ready before any function uses it. Made in `addIngredient`, a `val` property couldn't be replaced at every add, and the type alone doesn't make a list: Kotlin demands that the property be given one, right in its declaration or in `init`. A list in `main` isn't the recipe's own."
 
   - type: choice
     after: printing-the-owner
     prompt: "Book's toString returns its title. What does this print?"
     classes: |
-      class Book {
-          private String title;
-
-          public Book(String title) {
-              this.title = title;
-          }
-
-          public String toString() {
-              return this.title;
+      class Book(private val title: String) {
+          override fun toString(): String {
+              return title
           }
       }
 
-      class Shelf {
-          private String room;
-          private ArrayList<Book> books;
+      class Shelf(private val room: String) {
+          private val books = mutableListOf<Book>()
 
-          public Shelf(String room) {
-              this.room = room;
-              this.books = new ArrayList<>();
+          fun add(book: Book) {
+              books.add(book)
           }
 
-          public void add(Book book) {
-              this.books.add(book);
-          }
-
-          public String toString() {
-              return this.room + ": " + this.books;
+          override fun toString(): String {
+              return "$room: $books"
           }
       }
     body: |
-      Shelf shelf = new Shelf("Hall");
-      shelf.add(new Book("Emma"));
-      shelf.add(new Book("Dune"));
-      System.out.println(shelf);
+      val shelf = Shelf("Hall")
+      shelf.add(Book("Emma"))
+      shelf.add(Book("Dune"))
+      println(shelf)
     choices:
       - "`Hall: Emma, Dune`"
       - "`Hall: [Emma, Dune]`"
@@ -485,38 +395,38 @@ drills:
       - "`Hall: EmmaDune`"
     answer: 2
     verify: output
-    why: "Joining a list to a String writes it out as printing it would: in brackets, with each object's own toString and a comma and a space between them. For other text, build it in a loop."
+    why: "Joining a list into a String template writes it out as printing it would: in brackets, with each object's own toString and a comma and a space between them. For other text, build it in a loop."
 
   - type: choice
     after: rules-for-adding
-    prompt: "`ParkingGarage` adds cars only in `park`, which checks that there's a free spot. Which method, added to the class, would let a caller get past that rule?"
+    prompt: "`ParkingGarage` adds cars only in `park`, which checks that there's a free spot. Which function, added to the class, would let a caller get past that rule?"
     choices:
-      - "`public int count() { return this.cars.size(); }`"
-      - "`public ArrayList<Car> getCars() { return this.cars; }`"
-      - "`public boolean isParked(String plate)`"
-      - "`public String toString()`"
+      - "`fun count(): Int { return cars.size }`"
+      - "`fun getCars(): MutableList<Car> { return cars }`"
+      - "`fun isParked(plate: String): Boolean`"
+      - "`override fun toString(): String`"
     answer: 2
     why: "`getCars()` returns a reference to the garage's own list, not a copy, so a caller can write `garage.getCars().add(car)` and put a car on the list without `park`. The others only give back a number, a boolean or text, which can't change the list."
 
   - type: boss
     after: rules-for-adding
     prompt: |
-      A game's leaderboard keeps one score for each player. `Score.java` is ready, with `getPlayer()`, `getPoints()` and `setPoints(int points)`. In `Leaderboard.java`, write two methods:
+      A game's leaderboard keeps one score for each player. `Score.kt` is ready, with `getPlayer()`, `getPoints()` and `setPoints(points: Int)`. In `Leaderboard.kt`, write two functions:
 
-      - `submit(String player, int points)`: when the player has no score on the board yet, it adds a new Score. When the player already has one, the board keeps the higher of the two, so a lower score changes nothing.
+      - `submit(player: String, points: Int)`: when the player has no score on the board yet, it adds a new Score. When the player already has one, the board keeps the higher of the two, so a lower score changes nothing.
       - `best()` returns the Score with the most points, or `null` when the board is empty. On a tie, it returns the one that got on the board first.
 
       The check runs:
 
       ```java fragment
-      Leaderboard board = new Leaderboard();
-      System.out.println(board.best());
-      board.submit("Ada", 40);
-      board.submit("Ben", 55);
-      board.submit("Ada", 70);
-      board.submit("Ben", 30);
-      System.out.println(board);
-      System.out.println(board.best());
+      val board = Leaderboard()
+      println(board.best())
+      board.submit("Ada", 40)
+      board.submit("Ben", 55)
+      board.submit("Ada", 70)
+      board.submit("Ben", 30)
+      println(board)
+      println(board.best())
       ```
 
       and expects:
@@ -527,172 +437,140 @@ drills:
       Ada 70
       ```
     seed:
-      Leaderboard.java: |
-        import java.util.ArrayList;
+      Leaderboard.kt: |
+        class Leaderboard {
+            private val scores = mutableListOf<Score>()
 
-        public class Leaderboard {
-            private ArrayList<Score> scores;
+            // Write the functions submit and best here.
 
-            public Leaderboard() {
-                this.scores = new ArrayList<>();
-            }
-
-            // Write the methods submit and best here.
-
-            public String toString() {
-                return "" + this.scores;
+            override fun toString(): String {
+                return "$scores"
             }
         }
-      Score.java: |
-        public class Score {
-            private String player;
-            private int points;
-
-            public Score(String player, int points) {
-                this.player = player;
-                this.points = points;
+      Score.kt: |
+        class Score(private val player: String, private var points: Int) {
+            fun getPlayer(): String {
+                return player
             }
 
-            public String getPlayer() {
-                return this.player;
+            fun getPoints(): Int {
+                return points
             }
 
-            public int getPoints() {
-                return this.points;
+            fun setPoints(points: Int) {
+                this.points = points
             }
 
-            public void setPoints(int points) {
-                this.points = points;
-            }
-
-            public String toString() {
-                return this.player + " " + this.points;
+            override fun toString(): String {
+                return "$player $points"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Leaderboard board = new Leaderboard();
-                System.out.println(board.best());
-                board.submit("Ada", 40);
-                board.submit("Ben", 55);
-                board.submit("Ada", 70);
-                board.submit("Ben", 30);
-                System.out.println(board);
-                System.out.println(board.best());
-            }
+      Main.kt: |
+        fun main() {
+            val board = Leaderboard()
+            println(board.best())
+            board.submit("Ada", 40)
+            board.submit("Ben", 55)
+            board.submit("Ada", 70)
+            board.submit("Ben", 30)
+            println(board)
+            println(board.best())
         }
     solution:
-      Leaderboard.java: |
-        import java.util.ArrayList;
+      Leaderboard.kt: |
+        class Leaderboard {
+            private val scores = mutableListOf<Score>()
 
-        public class Leaderboard {
-            private ArrayList<Score> scores;
-
-            public Leaderboard() {
-                this.scores = new ArrayList<>();
-            }
-
-            public void submit(String player, int points) {
-                for (Score score : this.scores) {
-                    if (score.getPlayer().equals(player)) {
+            fun submit(player: String, points: Int) {
+                for (score in scores) {
+                    if (score.getPlayer() == player) {
                         if (points > score.getPoints()) {
-                            score.setPoints(points);
+                            score.setPoints(points)
                         }
-                        return;
+                        return
                     }
                 }
-                this.scores.add(new Score(player, points));
+                scores.add(Score(player, points))
             }
 
-            public Score best() {
-                Score best = null;
-                for (Score score : this.scores) {
-                    if (best == null || score.getPoints() > best.getPoints()) {
-                        best = score;
+            fun best(): Score? {
+                var best: Score? = null
+                for (score in scores) {
+                    if (best == null || score.getPoints() > best!!.getPoints()) {
+                        best = score
                     }
                 }
-                return best;
+                return best
             }
 
-            public String toString() {
-                return "" + this.scores;
+            override fun toString(): String {
+                return "$scores"
             }
         }
-      Score.java: |
-        public class Score {
-            private String player;
-            private int points;
-
-            public Score(String player, int points) {
-                this.player = player;
-                this.points = points;
+      Score.kt: |
+        class Score(private val player: String, private var points: Int) {
+            fun getPlayer(): String {
+                return player
             }
 
-            public String getPlayer() {
-                return this.player;
+            fun getPoints(): Int {
+                return points
             }
 
-            public int getPoints() {
-                return this.points;
+            fun setPoints(points: Int) {
+                this.points = points
             }
 
-            public void setPoints(int points) {
-                this.points = points;
-            }
-
-            public String toString() {
-                return this.player + " " + this.points;
+            override fun toString(): String {
+                return "$player $points"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Leaderboard board = new Leaderboard();
-                System.out.println(board.best());
-                board.submit("Ada", 40);
-                board.submit("Ben", 55);
-                board.submit("Ada", 70);
-                board.submit("Ben", 30);
-                System.out.println(board);
-                System.out.println(board.best());
-            }
+      Main.kt: |
+        fun main() {
+            val board = Leaderboard()
+            println(board.best())
+            board.submit("Ada", 40)
+            board.submit("Ben", 55)
+            board.submit("Ada", 70)
+            board.submit("Ben", 30)
+            println(board)
+            println(board.best())
         }
     hints:
-      - "In `submit`, look for the player's Score first. When you find it, raise its points with `setPoints` if the new points are higher, and `return`, since the work is done. After the loop, nobody had that name: add `new Score(player, points)`."
-      - "`best` keeps the best Score so far, starting from `null`: `if (best == null || score.getPoints() > best.getPoints()) { best = score; }`. With `>`, a later score that only ties never takes the place of the first one. An empty board never runs the loop, so it returns `null`."
+      - "In `submit`, look for the player's Score first. When you find it, raise its points with `setPoints` if the new points are higher, and `return`, since the work is done. After the loop, nobody had that name: add `Score(player, points)`."
+      - "`best` keeps the best Score so far, starting from `null`: `var best: Score? = null`, then `if (best == null || score.getPoints() > best!!.getPoints()) { best = score }`. With `>`, a later score that only ties never takes the place of the first one. An empty board never runs the loop, so it returns `null`."
     require:
-      - pattern: \bpublic\s+void\s+submit\s*\(\s*String\s+\w+\s*,\s*int\s+\w+\s*\)
-        message: "Write the method as `public void submit(String player, int points)`."
-      - pattern: \bpublic\s+Score\s+best\s*\(\s*\)
-        message: "Write the method as `public Score best()`."
+      - pattern: \bfun\s+submit\s*\(\s*player:\s*String\s*,\s*points:\s*Int\s*\)
+        message: "Write the function as `fun submit(player: String, points: Int)`."
+      - pattern: \bfun\s+best\s*\(\s*\):\s*Score\s*\?
+        message: "Write the function as `fun best(): Score?`."
     tests:
       - call: |
-          Leaderboard board = new Leaderboard();
-          System.out.println(board.best());
-          board.submit("Ada", 40);
-          board.submit("Ben", 55);
-          board.submit("Ada", 70);
-          board.submit("Ben", 30);
-          System.out.println(board);
-          System.out.println(board.best());
+          val board = Leaderboard()
+          println(board.best())
+          board.submit("Ada", 40)
+          board.submit("Ben", 55)
+          board.submit("Ada", 70)
+          board.submit("Ben", 30)
+          println(board)
+          println(board.best())
       - call: |
-          Leaderboard board = new Leaderboard();
-          String name = "Ki";
-          board.submit(name + "m", 10);
-          board.submit("Kim", 10);
-          board.submit("Kim", 9);
-          board.submit("Lou", 10);
-          System.out.println(board);
-          System.out.println(board.best());
+          val board = Leaderboard()
+          val name = "Ki"
+          board.submit(name + "m", 10)
+          board.submit("Kim", 10)
+          board.submit("Kim", 9)
+          board.submit("Lou", 10)
+          println(board)
+          println(board.best())
         hidden: true
       - call: |
-          Leaderboard board = new Leaderboard();
-          board.submit("Mo", 5);
-          board.submit("Nia", 8);
-          board.submit("Oz", 3);
-          board.submit("Oz", 12);
-          System.out.println(board.best());
-          board.submit("Mo", 20);
-          System.out.println(board + " " + board.best());
+          val board = Leaderboard()
+          board.submit("Mo", 5)
+          board.submit("Nia", 8)
+          board.submit("Oz", 3)
+          board.submit("Oz", 12)
+          println(board.best())
+          board.submit("Mo", 20)
+          println("$board ${board.best()}")
         hidden: true
