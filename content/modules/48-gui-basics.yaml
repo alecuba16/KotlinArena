@@ -1,6 +1,3 @@
-# TODO(kotlin-engine): prose lightly translated Java -> Kotlin, but all code blocks
-# are still Java/JavaFX and intentionally untouched. Deep translation waits on the
-# engine decision (docs/kotlin-engine-research.md).
 id: gui-basics
 summary: Programs with windows, written with JavaFX. An Application and its start method, the window (a Stage) and the Scene it shows, labels, buttons, text fields and text areas, the layouts FlowPane, BorderPane, HBox, VBox and GridPane, spacing, padding and alignment, and windows built from layouts inside layouts. MOOC sections 13.1 and 13.2.
 steps:
@@ -8,7 +5,7 @@ steps:
     slug: first-window
     title: A first window
     text: |
-      Every program in this course so far has used the console: it printed lines of text and read the lines you typed, one after another. Most programs that people use every day look different. They open a **window** with text, buttons and fields to type in, and the user clicks and types wherever they like, in any order. That's a **graphical user interface**, or GUI for short. Part 13 builds them with **JavaFX**, a Kotlin library for windows.
+      Every program in this course so far has used the console: it printed lines of text and read the lines you typed, one after another. Most programs that people use every day look different. They open a **window** with text, buttons and fields to type in, and the user clicks and types wherever they like, in any order. That's a **graphical user interface**, or GUI for short. Part 13 builds them with **JavaFX**, a library for windows that Kotlin programs use on the JVM.
 
       ### JavaFX in Kotlin Arena
 
@@ -23,66 +20,64 @@ steps:
       A bus stop gets a small screen that shows the next bus:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label next = new Label("Line 4 to Harbor Square: 7:15");
-              stage.setScene(new Scene(next));
-              stage.setTitle("Stop 14");
-              stage.show();
+          override fun start(stage: Stage) {
+              val next = Label("Line 4 to Harbor Square: 7:15")
+              stage.setScene(Scene(next))
+              stage.setTitle("Stop 14")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
       The examples in these lessons show the window under the code, drawn as the program leaves it, with "The window as text" under the drawing (step 2 explains it). Here's the program, part by part:
 
-      - `public class Main extends Application`: `Application` is JavaFX's class for a program with windows, and Main inherits from it (module 34). Application is abstract, and its one abstract method is `start`, so Main has to write that method.
-      - `public void start(Stage stage)`: a **Stage** is a window. JavaFX makes the program's main window and calls `start` with it. What happens next is up to `start`: this one puts a label into the window, gives the window a title and shows it.
-      - `new Label("Line 4 to Harbor Square: 7:15")`: a **label** is a piece of text in a window, for the user to read but not to change.
-      - `stage.setScene(new Scene(next))`: a window shows a **Scene**, which holds what's in the window. This scene holds just the label. Step 2 puts more into a scene.
+      - `class Main : Application()`: `Application` is JavaFX's class for a program with windows, and Main inherits from it (module 34). Application has one method without a body, `start`, so Main has to write that method: `override fun start(stage: Stage)`.
+      - `stage`, the parameter of `start`: a **Stage** is a window. JavaFX makes the program's main window and calls `start` with it. What happens next is up to `start`: this one puts a label into the window, gives the window a title and shows it.
+      - `Label("Line 4 to Harbor Square: 7:15")`: a **label** is a piece of text in a window, for the user to read but not to change. As everywhere in Kotlin, there's no `new`: the class name followed by parentheses makes the object.
+      - `stage.setScene(Scene(next))`: a window shows a **Scene**, which holds what's in the window. This scene holds just the label. Step 2 puts more into a scene.
       - `stage.setTitle("Stop 14")` sets the text in the window's title bar.
       - `stage.show()` shows the window. Until then it's hidden: a `start` that never calls `show()` runs to its end, and no window appears.
-      - `launch(Main.class)` in `main` starts JavaFX. `launch` is a static method of Application, so Main can call it by its name alone. `Main.class` names the class itself, not an object of it: `launch` creates the Main object, gets the main window ready and calls `start`.
+      - `Application.launch(Main::class.java)` in `main` starts JavaFX. `launch` is a method of Application, so `main` names the class: `Main::class.java` is the class itself, not an object of it: `launch` creates the Main object, gets the main window ready and calls `start`.
       - Every JavaFX class the program names needs its import. Application, Scene, Label and Stage are in four packages (module 41), all starting with `javafx.`.
 
-      JavaFX creates the Main object itself, with the constructor that takes no values. So the class must be `public`, and it must have such a constructor. A class without a constructor of its own has one: Kotlin's default constructor.
+      JavaFX creates the Main object itself, with the constructor that takes no values. Kotlin's classes are public by default, and a primary constructor with no parameters is exactly that.
 
       ### When the program ends
 
       Where does the program go after `start`? Here each part prints a line, so you can follow it:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label next = new Label("Line 4 to Harbor Square: 7:15");
-              stage.setScene(new Scene(next));
-              stage.setTitle("Stop 14");
-              stage.show();
-              System.out.println("start: the window is ready");
+          override fun start(stage: Stage) {
+              val next = Label("Line 4 to Harbor Square: 7:15")
+              stage.setScene(Scene(next))
+              stage.setTitle("Stop 14")
+              stage.show()
+              println("start: the window is ready")
           }
+      }
 
-          public static void main(String[] args) {
-              System.out.println("main: before launch");
-              launch(Main.class);
-              System.out.println("main: after launch");
-          }
+      fun main() {
+          println("main: before launch")
+          Application.launch(Main::class.java)
+          println("main: after launch")
       }
       ```
 
@@ -96,101 +91,96 @@ steps:
 
       **Your turn:** the next stop on the line gets a screen too. Fill in the four blanks: Main is a JavaFX application, the window's title is `Stop 15`, it shows the label `Line 4 to Harbor Square: 7:19`, and `main` starts JavaFX. The window it should show is drawn below.
     fill: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.stage.Stage
 
-      public class Main extends [[Application]] {
+      class Main : [[Application]]() {
 
-          @Override
-          public void start(Stage stage) {
-              Label next = new Label("Line 4 to Harbor Square: 7:19");
-              stage.setScene(new Scene(next));
-              stage.[[setTitle]]("Stop 15");
-              stage.[[show]]();
-          }
-
-          public static void main(String[] args) {
-              [[launch‖Application.launch]](Main.class);
+          override fun start(stage: Stage) {
+              val next = Label("Line 4 to Harbor Square: 7:19")
+              stage.setScene(Scene(next))
+              stage.[[setTitle]]("Stop 15")
+              stage.[[show]]()
           }
       }
+
+      fun main() {
+          [[launch‖Application.launch]](Main::class.java)
+      }
     hints:
-      - "A program with a window extends JavaFX's class for such programs, the one imported from `javafx.application`."
-      - "The window's methods are `setTitle` for the title bar and `show` to make it appear. `main` starts JavaFX with `launch(Main.class)`."
+      - "A program with a window inherits from JavaFX's class for such programs, the one imported from `javafx.application`."
+      - "The window's methods are `setTitle` for the title bar and `show` to make it appear. `main` starts JavaFX with `Application.launch(Main::class.java)`."
     tests:
       - events: []
     more:
       - task: |
           The screen at stop 16 runs without an error, but no window ever appears. Two lines are missing, one in `start` and one in `main`: add them. The window's title is `Stop 16`, and it shows the label `Line 4 to Harbor Square: 7:23`.
         seed: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  Label next = new Label("Line 4 to Harbor Square: 7:23");
-                  stage.setScene(new Scene(next));
-                  stage.setTitle("Stop 16");
+              override fun start(stage: Stage) {
+                  val next = Label("Line 4 to Harbor Square: 7:23")
+                  stage.setScene(Scene(next))
+                  stage.setTitle("Stop 16")
               }
+          }
 
-              public static void main(String[] args) {
-
-              }
+          fun main() {
           }
         solution: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  Label next = new Label("Line 4 to Harbor Square: 7:23");
-                  stage.setScene(new Scene(next));
-                  stage.setTitle("Stop 16");
-                  stage.show();
-              }
-
-              public static void main(String[] args) {
-                  launch(Main.class);
+              override fun start(stage: Stage) {
+                  val next = Label("Line 4 to Harbor Square: 7:23")
+                  stage.setScene(Scene(next))
+                  stage.setTitle("Stop 16")
+                  stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         hints:
-          - "Nothing calls `start` yet: JavaFX calls it only after `main` starts JavaFX with `launch(Main.class);`."
-          - "Even then, a window stays hidden until `start` calls `stage.show();`."
+          - "Nothing calls `start` yet: JavaFX calls it only after `main` starts JavaFX with `Application.launch(Main::class.java)`."
+          - "Even then, a window stays hidden until `start` calls `stage.show()`."
         tests:
           - events: []
       - task: |
           Stop 17's screen prints a few lines on its way. A stage that was never given a title has the title `null`. What does the program print?
         predict: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  System.out.println("Title: " + stage.getTitle());
-                  stage.setTitle("Stop 17");
-                  stage.setScene(new Scene(new Label("Line 4 to Harbor Square: 7:27")));
-                  stage.show();
-                  System.out.println("Title: " + stage.getTitle());
+              override fun start(stage: Stage) {
+                  println("Title: ${stage.getTitle()}")
+                  stage.setTitle("Stop 17")
+                  stage.setScene(Scene(Label("Line 4 to Harbor Square: 7:27")))
+                  stage.show()
+                  println("Title: ${stage.getTitle()}")
               }
+          }
 
-              public static void main(String[] args) {
-                  System.out.println("Starting");
-                  launch(Main.class);
-                  System.out.println("Closed");
-              }
+          fun main() {
+              println("Starting")
+              Application.launch(Main::class.java)
+              println("Closed")
           }
         hints:
           - "`main` runs first. `launch` calls `start`, and `start` runs to its end before `launch` returns."
@@ -214,43 +204,42 @@ steps:
       The simplest layout is **FlowPane**. A café prints a slip for each order, with buttons for the size of the cup:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label order = new Label("Order 17: oat latte");
-              Button small = new Button("Small");
-              Button medium = new Button("Medium");
-              Button large = new Button("Large");
+          override fun start(stage: Stage) {
+              val order = Label("Order 17: oat latte")
+              val small = Button("Small")
+              val medium = Button("Medium")
+              val large = Button("Large")
 
-              FlowPane slip = new FlowPane();
-              slip.getChildren().add(order);
-              slip.getChildren().add(small);
-              slip.getChildren().add(medium);
-              slip.getChildren().add(large);
+              val slip = FlowPane()
+              slip.getChildren().add(order)
+              slip.getChildren().add(small)
+              slip.getChildren().add(medium)
+              slip.getChildren().add(large)
 
-              Scene scene = new Scene(slip);
-              stage.setScene(scene);
-              stage.setTitle("Order slip");
-              stage.show();
+              val scene = Scene(slip)
+              stage.setScene(scene)
+              stage.setTitle("Order slip")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
-      - `new Button("Small")` is a **button** with the text Small. The user can click it, but for now nothing happens when they do: module 49 makes a click run code.
+      - `Button("Small")` is a **button** with the text Small. The user can click it, but for now nothing happens when they do: module 49 makes a click run code.
       - A FlowPane puts its children side by side, from left to right, and goes on in a new row when the window is too narrow for them, the way words flow in a paragraph.
-      - `slip.getChildren()` is the pane's list of children. It's a `List<Node>`, so `add`, `size`, `get`, `remove` and the others work as they do on an ArrayList. (Its type is `ObservableList<Node>`: a list that tells JavaFX when it changes, so the window can change with it.)
+      - `slip.getChildren()` is the pane's list of children. It's a `List<Node>`, so `add`, `size`, `get`, `remove` and the others work as they do on a MutableList. (Its type is `ObservableList<Node>`: a list that tells JavaFX when it changes, so the window can change with it.)
       - The order of the list is the order in the window. The label is first because it was added first.
 
       Layouts come from the package `javafx.scene.layout`, and controls from `javafx.scene.control`.
@@ -272,37 +261,36 @@ steps:
 
       ### Shorter ways to add
 
-      `slip.getChildren().addAll(order, small, medium, large);` adds the four nodes in one call, in the order given. A FlowPane can also take its children in its constructor: `new FlowPane(order, small, medium, large)` makes the same slip.
+      `slip.getChildren().addAll(order, small, medium, large)` adds the four nodes in one call, in the order given. A FlowPane can also take its children in its constructor: `FlowPane(order, small, medium, large)` makes the same slip.
 
-      Since the children are a list, a loop can fill it too. The café's milks, from an array:
+      Since the children are a list, a loop can fill it too. The café's milks, from a list:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              String[] milks = {"Whole", "Oat", "Soy", "None"};
-              FlowPane slip = new FlowPane();
-              slip.getChildren().add(new Label("Milk:"));
-              for (String milk : milks) {
-                  slip.getChildren().add(new Button(milk));
+          override fun start(stage: Stage) {
+              val milks = listOf("Whole", "Oat", "Soy", "None")
+              val slip = FlowPane()
+              slip.getChildren().add(Label("Milk:"))
+              for (milk in milks) {
+                  slip.getChildren().add(Button(milk))
               }
 
-              stage.setScene(new Scene(slip));
-              stage.setTitle("Order slip");
-              stage.show();
+              stage.setScene(Scene(slip))
+              stage.setTitle("Order slip")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -320,155 +308,146 @@ steps:
       ```
 
       ```java window
-      import java.nio.file.Files;
-      import java.nio.file.Paths;
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import java.nio.file.Files
+      import java.nio.file.Paths
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) throws Exception {
-              FlowPane slip = new FlowPane();
-              slip.getChildren().add(new Label("Milk:"));
-              for (String milk : Files.readAllLines(Paths.get("milks.txt"))) {
-                  slip.getChildren().add(new Button(milk));
+          override fun start(stage: Stage) {
+              val slip = FlowPane()
+              slip.getChildren().add(Label("Milk:"))
+              for (milk in Files.readAllLines(Paths.get("milks.txt"))) {
+                  slip.getChildren().add(Button(milk))
               }
 
-              stage.setScene(new Scene(slip));
-              stage.setTitle("Order slip");
-              stage.show();
+              stage.setScene(Scene(slip))
+              stage.setTitle("Order slip")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
-      `readAllLines` can throw an IOException, which is a checked exception. Application declares its `start` with `throws Exception`, so yours may say the same, and then reading needs no `try`. If the file can't be read, `start` stops with the exception, and the program ends with an error, as it does when an exception isn't caught.
+      `readAllLines` can throw an IOException when the file can't be read. In Java, such a method has to say `throws`, and the caller has to catch it or say `throws` too; in Kotlin there are no checked exceptions, so `start` needs no `throws` and no `try` here. If the file can't be read, `start` stops with the exception, and the program ends with an error, as it does when an exception isn't caught.
 
       ### The window's size
 
-      `new Scene(slip, 360, 120)` gives the scene a width and a height, in pixels. Without them, JavaFX makes the window just big enough for what it holds. The challenges don't check sizes, so they leave them out.
+      `Scene(slip, 360.0, 120.0)` gives the scene a width and a height, in pixels. Without them, JavaFX makes the window just big enough for what it holds. The challenges don't check sizes, so they leave them out.
 
       **Your turn:** the café's slip for tea. Build this window: its title is `Tea order`, and the scene's root is a FlowPane that holds, in this order, the label `Order 21: green tea` and the buttons `Pot`, `Cup` and `To go`. No spacing, padding or sizes. The window it should show is drawn below.
     seed: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              FlowPane slip = new FlowPane();
+          override fun start(stage: Stage) {
+              val slip = FlowPane()
 
-              stage.setScene(new Scene(slip));
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(slip))
+              stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     solution: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              FlowPane slip = new FlowPane();
-              slip.getChildren().add(new Label("Order 21: green tea"));
-              slip.getChildren().add(new Button("Pot"));
-              slip.getChildren().add(new Button("Cup"));
-              slip.getChildren().add(new Button("To go"));
+          override fun start(stage: Stage) {
+              val slip = FlowPane()
+              slip.getChildren().add(Label("Order 21: green tea"))
+              slip.getChildren().add(Button("Pot"))
+              slip.getChildren().add(Button("Cup"))
+              slip.getChildren().add(Button("To go"))
 
-              stage.setScene(new Scene(slip));
-              stage.setTitle("Tea order");
-              stage.show();
+              stage.setScene(Scene(slip))
+              stage.setTitle("Tea order")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
     hints:
       - "Each node goes into `slip.getChildren()`, the pane's list of children, in the order it should appear. The title belongs to the stage."
-      - "`slip.getChildren().add(new Label(\"Order 21: green tea\"));`, then a `new Button(...)` for each button, and `stage.setTitle(\"Tea order\");`."
+      - "`slip.getChildren().add(Label(\"Order 21: green tea\"))`, then a `Button(...)` for each button, and `stage.setTitle(\"Tea order\")`."
     tests:
       - events: []
     more:
       - task: |
           The café's syrups are in the file `syrups.txt`, one per line. Build the slip that offers them: the window's title is `Syrups`, and its root is a FlowPane holding the label `Add a syrup:` and then a button for each line of the file, in the file's order. For the file shown below, the window should look like the drawing under it.
         seed: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Button;
-          import javafx.scene.control.Label;
-          import javafx.scene.layout.FlowPane;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.layout.FlowPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  FlowPane slip = new FlowPane();
+              override fun start(stage: Stage) {
+                  val slip = FlowPane()
 
-                  stage.setScene(new Scene(slip));
-                  stage.setTitle("Syrups");
-                  stage.show();
+                  stage.setScene(Scene(slip))
+                  stage.setTitle("Syrups")
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         solution: |
-          import java.nio.file.Files;
-          import java.nio.file.Paths;
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Button;
-          import javafx.scene.control.Label;
-          import javafx.scene.layout.FlowPane;
-          import javafx.stage.Stage;
+          import java.nio.file.Files
+          import java.nio.file.Paths
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Button
+          import javafx.scene.control.Label
+          import javafx.scene.layout.FlowPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) throws Exception {
-                  FlowPane slip = new FlowPane();
-                  slip.getChildren().add(new Label("Add a syrup:"));
-                  for (String syrup : Files.readAllLines(Paths.get("syrups.txt"))) {
-                      slip.getChildren().add(new Button(syrup));
+              override fun start(stage: Stage) {
+                  val slip = FlowPane()
+                  slip.getChildren().add(Label("Add a syrup:"))
+                  for (syrup in Files.readAllLines(Paths.get("syrups.txt"))) {
+                      slip.getChildren().add(Button(syrup))
                   }
 
-                  stage.setScene(new Scene(slip));
-                  stage.setTitle("Syrups");
-                  stage.show();
-              }
-
-              public static void main(String[] args) {
-                  launch(Main.class);
+                  stage.setScene(Scene(slip))
+                  stage.setTitle("Syrups")
+                  stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         hints:
-          - "Read the lines with `Files.readAllLines(Paths.get(\"syrups.txt\"))`, which needs `import java.nio.file.Files;` and `import java.nio.file.Paths;`. It can throw an IOException, so add `throws Exception` to the header of `start`."
-          - "Add the label first, then loop over the lines and add a `new Button(syrup)` for each one."
+          - "Read the lines with `Files.readAllLines(Paths.get(\"syrups.txt\"))`, which needs `import java.nio.file.Files` and `import java.nio.file.Paths`. It can throw an IOException, but Kotlin has no checked exceptions, so `start` needs no `throws`."
+          - "Add the label first, then loop over the lines and add a `Button(syrup)` for each one."
         tests:
           - files:
               syrups.txt: |
@@ -493,36 +472,35 @@ steps:
       - task: |
           The slip for order 30 is drafted in one FlowPane and then built in another. A node can be in one place at a time. `add(1, cup)` puts `cup` at index 1 of the list. What does the program print?
         predict: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Button;
-          import javafx.scene.control.Label;
-          import javafx.scene.layout.FlowPane;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Button
+          import javafx.scene.control.Label
+          import javafx.scene.layout.FlowPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  Label note = new Label("No sugar");
-                  Button cup = new Button("Cup");
-                  FlowPane draft = new FlowPane(note, cup);
-                  FlowPane slip = new FlowPane(new Label("Order 30: cocoa"));
-                  System.out.println(draft.getChildren().size() + " " + slip.getChildren().size());
+              override fun start(stage: Stage) {
+                  val note = Label("No sugar")
+                  val cup = Button("Cup")
+                  val draft = FlowPane(note, cup)
+                  val slip = FlowPane(Label("Order 30: cocoa"))
+                  println("${draft.getChildren().size} ${slip.getChildren().size}")
 
-                  slip.getChildren().add(note);
-                  System.out.println(draft.getChildren().size() + " " + slip.getChildren().size());
+                  slip.getChildren().add(note)
+                  println("${draft.getChildren().size} ${slip.getChildren().size}")
 
-                  slip.getChildren().add(1, cup);
-                  System.out.println(slip.getChildren().indexOf(note) + " " + draft.getChildren().isEmpty());
+                  slip.getChildren().add(1, cup)
+                  println("${slip.getChildren().indexOf(note)} ${draft.getChildren().isEmpty()}")
 
-                  stage.setScene(new Scene(slip));
-                  stage.show();
+                  stage.setScene(Scene(slip))
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "At first `draft` holds the note and the cup, and `slip` holds one label. Adding `note` to `slip` takes it out of `draft`."
@@ -539,36 +517,35 @@ steps:
       A **TextField** is a box for one line of text. The catalog search of a library:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label what = new Label("Find a book:");
-              TextField search = new TextField();
-              search.setPromptText("Title or author");
-              Button go = new Button("Search");
+          override fun start(stage: Stage) {
+              val what = Label("Find a book:")
+              val search = TextField()
+              search.setPromptText("Title or author")
+              val go = Button("Search")
 
-              FlowPane bar = new FlowPane(what, search, go);
-              stage.setScene(new Scene(bar));
-              stage.setTitle("City Library");
-              stage.show();
+              val bar = FlowPane(what, search, go)
+              stage.setScene(Scene(bar))
+              stage.setTitle("City Library")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
-      - `new TextField()` makes an empty field. `new TextField("Dune")` would start with the text Dune in it.
+      - `TextField()` makes an empty field. `TextField("Dune")` would start with the text Dune in it.
       - `setPromptText("Title or author")` sets the field's **prompt text**: a hint, shown in gray while the field is empty (JavaFX's own look also hides it while the field has the keyboard focus). It isn't the field's text: `getText()` never returns it.
       - In the window as text, a text field shows its text in quotes (here it's empty, `""`), and then its prompt text.
 
@@ -577,32 +554,31 @@ steps:
       An example can have an `events` block after it: clicks and typing that Kotlin Arena does after `start`, as if you had done them in the drawn window. The drawing then shows the window after them. Here, someone types The Hobbit into the search field:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label what = new Label("Find a book:");
-              TextField search = new TextField();
-              search.setPromptText("Title or author");
-              Button go = new Button("Search");
+          override fun start(stage: Stage) {
+              val what = Label("Find a book:")
+              val search = TextField()
+              search.setPromptText("Title or author")
+              val go = Button("Search")
 
-              FlowPane bar = new FlowPane(what, search, go);
-              stage.setScene(new Scene(bar));
-              stage.setTitle("City Library");
-              stage.show();
+              val bar = FlowPane(what, search, go)
+              stage.setScene(Scene(bar))
+              stage.setTitle("City Library")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -617,30 +593,29 @@ steps:
       A **TextArea** holds several lines of text. A `\n` in its text starts a new line, as it does in a String you print. `setWrapText(true)` makes a line that is too long for the area go on in the next line, instead of running past the area's edge:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label about = new Label("A note for the librarian:");
-              TextArea note = new TextArea("Page 112 is torn.\nThe cover is fine.");
-              note.setWrapText(true);
+          override fun start(stage: Stage) {
+              val about = Label("A note for the librarian:")
+              val note = TextArea("Page 112 is torn.\nThe cover is fine.")
+              note.setWrapText(true)
 
-              FlowPane form = new FlowPane(about, note);
-              stage.setScene(new Scene(form));
-              stage.setTitle("Return a book");
-              stage.show();
+              val form = FlowPane(about, note)
+              stage.setScene(Scene(form))
+              stage.setTitle("Return a book")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -662,35 +637,34 @@ steps:
       A window for renewing a loan, with the program filling in what it already knows:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.TextArea
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              TextField card = new TextField();
-              card.setText("10442211");
-              card.setEditable(false);
-              System.out.println("The card number has " + card.getLength() + " digits");
+          override fun start(stage: Stage) {
+              val card = TextField()
+              card.setText("10442211")
+              card.setEditable(false)
+              println("The card number has ${card.getLength()} digits")
 
-              TextArea history = new TextArea("Borrowed on May 2");
-              history.appendText("\nRenewed on May 23");
-              System.out.println(history.getText());
+              val history = TextArea("Borrowed on May 2")
+              history.appendText("\nRenewed on May 23")
+              println(history.getText())
 
-              FlowPane form = new FlowPane(card, history);
-              stage.setScene(new Scene(form));
-              stage.setTitle("Renew a loan");
-              stage.show();
+              val form = FlowPane(card, history)
+              stage.setScene(Scene(form))
+              stage.setTitle("Renew a loan")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -707,30 +681,29 @@ steps:
       `start` runs before the user does anything. So `getText()` in `start` returns the text that the program put into the field, never what the user types later:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              TextField name = new TextField();
-              name.setPromptText("Your name");
-              FlowPane form = new FlowPane(new Label("Name:"), name);
-              System.out.println("In start, the field holds [" + name.getText() + "]");
+          override fun start(stage: Stage) {
+              val name = TextField()
+              name.setPromptText("Your name")
+              val form = FlowPane(Label("Name:"), name)
+              println("In start, the field holds [${name.getText()}]")
 
-              stage.setScene(new Scene(form));
-              stage.setTitle("New member");
-              stage.show();
+              stage.setScene(Scene(form))
+              stage.setTitle("New member")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -758,61 +731,59 @@ steps:
 
       No spacing, padding or sizes. The window it should show is drawn below.
     seed: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              FlowPane form = new FlowPane();
+          override fun start(stage: Stage) {
+              val form = FlowPane()
 
-              stage.setScene(new Scene(form));
-              stage.setTitle("Renew a loan");
-              stage.show();
+              stage.setScene(Scene(form))
+              stage.setTitle("Renew a loan")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
     solution: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.FlowPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              TextField card = new TextField();
-              card.setPromptText("8 digits");
-              TextField book = new TextField();
-              book.setPromptText("Title");
+          override fun start(stage: Stage) {
+              val card = TextField()
+              card.setPromptText("8 digits")
+              val book = TextField()
+              book.setPromptText("Title")
 
-              FlowPane form = new FlowPane();
-              form.getChildren().addAll(new Label("Card number"), card, new Label("Book"), book, new Button("Renew"));
+              val form = FlowPane()
+              form.getChildren().addAll(Label("Card number"), card, Label("Book"), book, Button("Renew"))
 
-              stage.setScene(new Scene(form));
-              stage.setTitle("Renew a loan");
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(form))
+              stage.setTitle("Renew a loan")
+              stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
-      - "TextField needs its import: `import javafx.scene.control.TextField;`. Make each field, then give it its prompt text with `setPromptText(\"8 digits\")`."
-      - "Keep each field in a variable, so you can set its prompt text before adding it: `form.getChildren().addAll(new Label(\"Card number\"), card, ...);`."
+      - "TextField needs its import: `import javafx.scene.control.TextField`. Make each field, then give it its prompt text with `setPromptText(\"8 digits\")`."
+      - "Keep each field in a variable, so you can set its prompt text before adding it: `form.getChildren().addAll(Label(\"Card number\"), card, ...)`."
     tests:
       - events: []
       - events: |
@@ -823,36 +794,35 @@ steps:
       - task: |
           The returns desk tries out the methods of text fields and text areas. What does the program print?
         predict: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.TextArea;
-          import javafx.scene.control.TextField;
-          import javafx.scene.layout.FlowPane;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.TextArea
+          import javafx.scene.control.TextField
+          import javafx.scene.layout.FlowPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  TextField title = new TextField("Dune");
-                  title.setPromptText("Title");
-                  title.appendText(" Messiah");
-                  System.out.println(title.getText() + " " + title.getLength());
-                  title.clear();
-                  System.out.println("[" + title.getText() + "] " + title.getPromptText());
+              override fun start(stage: Stage) {
+                  val title = TextField("Dune")
+                  title.setPromptText("Title")
+                  title.appendText(" Messiah")
+                  println("${title.getText()} ${title.getLength()}")
+                  title.clear()
+                  println("[${title.getText()}] ${title.getPromptText()}")
 
-                  TextArea note = new TextArea("Due on Friday");
-                  note.appendText("\nRenewed once");
-                  note.setText(note.getText().toUpperCase());
-                  System.out.println(note.getText().split("\n")[1]);
+                  val note = TextArea("Due on Friday")
+                  note.appendText("\nRenewed once")
+                  note.setText(note.getText().toUpperCase())
+                  println(note.getText().split("\n")[1])
 
-                  stage.setScene(new Scene(new FlowPane(title, note)));
-                  stage.show();
+                  stage.setScene(Scene(FlowPane(title, note)))
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "`appendText` adds to the end, so the field holds `Dune Messiah`: 12 characters, the space too. `clear()` empties the text, but the prompt text stays."
@@ -869,71 +839,67 @@ steps:
 
           No spacing, padding or sizes. For the file shown below, the window should look like the drawing under it.
         seed: |
-          import java.nio.file.Files;
-          import java.nio.file.Paths;
-          import java.util.List;
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.scene.control.PasswordField;
-          import javafx.scene.control.TextField;
-          import javafx.scene.layout.FlowPane;
-          import javafx.stage.Stage;
+          import java.nio.file.Files
+          import java.nio.file.Paths
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.scene.control.PasswordField
+          import javafx.scene.control.TextField
+          import javafx.scene.layout.FlowPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) throws Exception {
-                  List<String> lines = Files.readAllLines(Paths.get("member.txt"));
-                  FlowPane form = new FlowPane();
+              override fun start(stage: Stage) {
+                  val lines = Files.readAllLines(Paths.get("member.txt"))
+                  val form = FlowPane()
 
-                  stage.setScene(new Scene(form));
-                  stage.setTitle("Renewals");
-                  stage.show();
+                  stage.setScene(Scene(form))
+                  stage.setTitle("Renewals")
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         solution: |
-          import java.nio.file.Files;
-          import java.nio.file.Paths;
-          import java.util.List;
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.scene.control.PasswordField;
-          import javafx.scene.control.TextField;
-          import javafx.scene.layout.FlowPane;
-          import javafx.stage.Stage;
+          import java.nio.file.Files
+          import java.nio.file.Paths
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.scene.control.PasswordField
+          import javafx.scene.control.TextField
+          import javafx.scene.layout.FlowPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) throws Exception {
-                  List<String> lines = Files.readAllLines(Paths.get("member.txt"));
-                  FlowPane form = new FlowPane();
+              override fun start(stage: Stage) {
+                  val lines = Files.readAllLines(Paths.get("member.txt"))
+                  val form = FlowPane()
 
-                  TextField name = new TextField(lines.get(0));
-                  name.setEditable(false);
-                  TextField card = new TextField(lines.get(1));
-                  card.setEditable(false);
-                  PasswordField pin = new PasswordField();
-                  pin.setPromptText("4 digits");
-                  form.getChildren().addAll(new Label("Member"), name, new Label("Card"), card, new Label("PIN"), pin);
+                  val name = TextField(lines[0])
+                  name.setEditable(false)
+                  val card = TextField(lines[1])
+                  card.setEditable(false)
+                  val pin = PasswordField()
+                  pin.setPromptText("4 digits")
+                  form.getChildren().addAll(Label("Member"), name, Label("Card"), card, Label("PIN"), pin)
 
-                  stage.setScene(new Scene(form));
-                  stage.setTitle("Renewals");
-                  stage.show();
-              }
-
-              public static void main(String[] args) {
-                  launch(Main.class);
+                  stage.setScene(Scene(form))
+                  stage.setTitle("Renewals")
+                  stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         hints:
-          - "`lines.get(0)` is the name and `lines.get(1)` the card number. `new TextField(lines.get(0))` makes a field that starts with that text."
+          - "`lines[0]` is the name and `lines[1]` the card number. `TextField(lines[0])` makes a field that starts with that text."
           - "Call `setEditable(false)` on both text fields, and `setPromptText(\"4 digits\")` on the PasswordField. Then add the six nodes in the order of the task."
         tests:
           - files:
@@ -958,33 +924,32 @@ steps:
       ### A recipe card
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.layout.BorderPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              BorderPane card = new BorderPane();
-              card.setTop(new Label("Lentil soup"));
-              card.setLeft(new Label("Serves 4"));
-              card.setCenter(new TextArea("Fry the onion.\nAdd the lentils and the stock.\nSimmer for 25 minutes."));
-              card.setRight(new Label("45 min"));
-              card.setBottom(new Button("Print"));
+          override fun start(stage: Stage) {
+              val card = BorderPane()
+              card.setTop(Label("Lentil soup"))
+              card.setLeft(Label("Serves 4"))
+              card.setCenter(TextArea("Fry the onion.\nAdd the lentils and the stock.\nSimmer for 25 minutes."))
+              card.setRight(Label("45 min"))
+              card.setBottom(Button("Print"))
 
-              stage.setScene(new Scene(card));
-              stage.setTitle("Recipe card");
-              stage.show();
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -992,36 +957,35 @@ steps:
       - The top and bottom regions run across the whole width. The left and right regions sit between them, at the sides, and the center gets all the room that's left.
       - In the window as text, each node of a BorderPane starts with its region: `top: Label "Lentil soup"`. The regions are always listed in the same order, top, left, center, right, bottom, whatever order the code set them in.
 
-      `new BorderPane(node)` makes a BorderPane with that node in the center.
+      `BorderPane(node)` makes a BorderPane with that node in the center.
 
       ### Empty regions
 
       A region that is never set stays empty, and an empty region takes no room. A card with only a title and the method:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.layout.BorderPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              BorderPane card = new BorderPane();
-              card.setTop(new Label("Toast"));
-              card.setCenter(new TextArea("Toast the bread.\nButter it while it's hot."));
+          override fun start(stage: Stage) {
+              val card = BorderPane()
+              card.setTop(Label("Toast"))
+              card.setCenter(TextArea("Toast the bread.\nButter it while it's hot."))
 
-              stage.setScene(new Scene(card));
-              stage.setTitle("Recipe card");
-              stage.show();
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -1029,36 +993,35 @@ steps:
 
       ### Replacing what's in a region
 
-      Setting a region again replaces its node: the old node leaves the window. `setCenter(null)` empties the center. `getTop()`, `getCenter()` and the others return the node in a region, as a `Node` (or `null` for an empty region), and `card.getChildren()` is the list of the nodes in all the regions together:
+      Setting a region again replaces its node: the old node leaves the window. `setCenter(null)` empties the center. `getTop()`, `getCenter()` and the others return the node in a region, as a `Node?` (or `null` for an empty region), and `card.getChildren()` is the list of the nodes in all the regions together:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.layout.BorderPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              BorderPane card = new BorderPane();
-              Label draft = new Label("Pea soup");
-              card.setTop(draft);
-              card.setCenter(new TextArea("Boil the peas."));
-              card.setTop(new Label("Pea and mint soup"));
-              System.out.println("The draft title is in the window: " + (draft.getParent() != null));
-              System.out.println("Nodes in the card: " + card.getChildren().size());
+          override fun start(stage: Stage) {
+              val card = BorderPane()
+              val draft = Label("Pea soup")
+              card.setTop(draft)
+              card.setCenter(TextArea("Boil the peas."))
+              card.setTop(Label("Pea and mint soup"))
+              println("The draft title is in the window: ${draft.getParent() != null}")
+              println("Nodes in the card: ${card.getChildren().size}")
 
-              stage.setScene(new Scene(card));
-              stage.setTitle("Recipe card");
-              stage.show();
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -1074,36 +1037,35 @@ steps:
       A label's text can be bigger, or in another kind of letters. `setFont` takes a **Font**, from the package `javafx.scene.text`: `Font.font("Serif", 22)` is the Serif family, 22 points high. Every computer that runs JavaFX has its four own families: `System` (the one JavaFX uses unless told otherwise), `Serif`, `SansSerif` and `Monospaced`. Other family names, such as `Arial`, work only on computers that have that family, so this course uses only these four.
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.layout.BorderPane;
-      import javafx.scene.text.Font;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label dish = new Label("Lentil soup");
-              dish.setFont(Font.font("Serif", 22));
-              Label time = new Label("45 min");
-              time.setFont(Font.font("Monospaced", 13));
+          override fun start(stage: Stage) {
+              val dish = Label("Lentil soup")
+              dish.setFont(Font.font("Serif", 22))
+              val time = Label("45 min")
+              time.setFont(Font.font("Monospaced", 13))
 
-              BorderPane card = new BorderPane();
-              card.setTop(dish);
-              card.setCenter(new TextArea("Fry the onion.\nAdd the lentils and the stock."));
-              card.setRight(time);
+              val card = BorderPane()
+              card.setTop(dish)
+              card.setCenter(TextArea("Fry the onion.\nAdd the lentils and the stock."))
+              card.setRight(time)
 
-              stage.setScene(new Scene(card));
-              stage.setTitle("Recipe card");
-              stage.show();
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -1111,36 +1073,35 @@ steps:
 
       **Your turn:** a card for a mushroom risotto. Fill in the three blanks, so that the dish's name is in the top region, the method in the center and the servings at the bottom. The window it should show is drawn below.
     fill: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextArea;
-      import javafx.scene.layout.BorderPane;
-      import javafx.scene.text.Font;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label dish = new Label("Mushroom risotto");
-              dish.setFont(Font.font("Serif", 20));
-              TextArea method = new TextArea("Soften the onion.\nStir in the rice, then the stock.");
-              Label serves = new Label("Serves 2");
+          override fun start(stage: Stage) {
+              val dish = Label("Mushroom risotto")
+              dish.setFont(Font.font("Serif", 20))
+              val method = TextArea("Soften the onion.\nStir in the rice, then the stock.")
+              val serves = Label("Serves 2")
 
-              BorderPane card = new BorderPane();
-              card.[[setTop]](dish);
-              card.[[setCenter]](method);
-              card.[[setBottom]](serves);
+              val card = BorderPane()
+              card.[[setTop]](dish)
+              card.[[setCenter]](method)
+              card.[[setBottom]](serves)
 
-              stage.setScene(new Scene(card));
-              stage.setTitle("Recipe card");
-              stage.show();
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
     hints:
       - "Each region has its own method: `setTop`, `setRight`, `setBottom`, `setLeft` and `setCenter`."
@@ -1149,40 +1110,39 @@ steps:
       - events: []
     more:
       - task: |
-          A card for a leek pie changes its mind a few times. `card.getChildren()` is the list of nodes in all of a BorderPane's regions, and `getTop()` returns a Node, which the program casts to a Label (module 36). What does the program print?
+          A card for a leek pie changes its mind a few times. `card.getChildren()` is the list of nodes in all of a BorderPane's regions, and `getTop()` returns a Node?, which the program casts to a Label with `as` (module 36). What does the program print?
         predict: |
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.scene.layout.BorderPane;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.scene.layout.BorderPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  BorderPane card = new BorderPane();
-                  Label dish = new Label("Leek pie");
-                  card.setTop(dish);
-                  card.setBottom(new Label("Serves 6"));
-                  card.setLeft(new Label("Vegetarian"));
-                  System.out.println(card.getChildren().size());
+              override fun start(stage: Stage) {
+                  val card = BorderPane()
+                  val dish = Label("Leek pie")
+                  card.setTop(dish)
+                  card.setBottom(Label("Serves 6"))
+                  card.setLeft(Label("Vegetarian"))
+                  println(card.getChildren().size)
 
-                  card.setTop(new Label("Leek and potato pie"));
-                  System.out.println(card.getChildren().size() + " " + (dish.getParent() == null));
+                  card.setTop(Label("Leek and potato pie"))
+                  println("${card.getChildren().size} ${dish.getParent() == null}")
 
-                  card.setLeft(null);
-                  card.setCenter(dish);
-                  Label top = (Label) card.getTop();
-                  System.out.println(card.getChildren().size() + " " + top.getText());
+                  card.setLeft(null)
+                  card.setCenter(dish)
+                  val top = card.getTop() as Label
+                  println("${card.getChildren().size} ${top.getText()}")
 
-                  stage.setScene(new Scene(card));
-                  stage.show();
+                  stage.setScene(Scene(card))
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "Three regions are set at first. Setting the top again replaces `dish`, so the card still holds three nodes, and `dish` is in none of them."
@@ -1197,79 +1157,75 @@ steps:
 
           The left region stays empty. The text area doesn't wrap its lines, and it stays editable. For the file shown below, the window should look like the drawing under it.
         seed: |
-          import java.nio.file.Files;
-          import java.nio.file.Paths;
-          import java.util.List;
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.scene.control.TextArea;
-          import javafx.scene.layout.BorderPane;
-          import javafx.scene.text.Font;
-          import javafx.stage.Stage;
+          import java.nio.file.Files
+          import java.nio.file.Paths
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.scene.control.TextArea
+          import javafx.scene.layout.BorderPane
+          import javafx.scene.text.Font
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) throws Exception {
-                  List<String> lines = Files.readAllLines(Paths.get("recipe.txt"));
-                  BorderPane card = new BorderPane();
+              override fun start(stage: Stage) {
+                  val lines = Files.readAllLines(Paths.get("recipe.txt"))
+                  val card = BorderPane()
 
-                  stage.setScene(new Scene(card));
-                  stage.setTitle("Recipe card");
-                  stage.show();
+                  stage.setScene(Scene(card))
+                  stage.setTitle("Recipe card")
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         solution: |
-          import java.nio.file.Files;
-          import java.nio.file.Paths;
-          import java.util.List;
-          import javafx.application.Application;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Label;
-          import javafx.scene.control.TextArea;
-          import javafx.scene.layout.BorderPane;
-          import javafx.scene.text.Font;
-          import javafx.stage.Stage;
+          import java.nio.file.Files
+          import java.nio.file.Paths
+          import javafx.application.Application
+          import javafx.scene.Scene
+          import javafx.scene.control.Label
+          import javafx.scene.control.TextArea
+          import javafx.scene.layout.BorderPane
+          import javafx.scene.text.Font
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) throws Exception {
-                  List<String> lines = Files.readAllLines(Paths.get("recipe.txt"));
-                  BorderPane card = new BorderPane();
+              override fun start(stage: Stage) {
+                  val lines = Files.readAllLines(Paths.get("recipe.txt"))
+                  val card = BorderPane()
 
-                  Label dish = new Label(lines.get(0));
-                  dish.setFont(Font.font("Serif", 20));
-                  card.setTop(dish);
-                  card.setRight(new Label(lines.get(1)));
+                  val dish = Label(lines[0])
+                  dish.setFont(Font.font("Serif", 20))
+                  card.setTop(dish)
+                  card.setRight(Label(lines[1]))
 
-                  String steps = "";
-                  for (int i = 2; i < lines.size(); i++) {
+                  var steps = ""
+                  for (i in 2 until lines.size) {
                       if (i > 2) {
-                          steps = steps + "\n";
+                          steps += "\n"
                       }
-                      steps = steps + lines.get(i);
+                      steps += lines[i]
                   }
-                  card.setCenter(new TextArea(steps));
-                  card.setBottom(new Label((lines.size() - 2) + " steps"));
+                  card.setCenter(TextArea(steps))
+                  card.setBottom(Label("${lines.size - 2} steps"))
 
-                  stage.setScene(new Scene(card));
-                  stage.setTitle("Recipe card");
-                  stage.show();
-              }
-
-              public static void main(String[] args) {
-                  launch(Main.class);
+                  stage.setScene(Scene(card))
+                  stage.setTitle("Recipe card")
+                  stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         hints:
-          - "`lines.get(0)` is the dish and `lines.get(1)` the time. The steps are the lines from index 2 on: a loop from 2 to `lines.size() - 1`."
-          - "Build the area's text in a String with a loop that adds `\\n` before every step but the first. The number of steps is `lines.size() - 2`."
+          - "`lines[0]` is the dish and `lines[1]` the time. The steps are the lines from index 2 on: a loop over `2 until lines.size`."
+          - "Build the area's text in a String with a loop that adds `\\n` before every step but the first. The number of steps is `lines.size - 2`."
         tests:
           - files:
               recipe.txt: |
@@ -1311,44 +1267,43 @@ steps:
       An **HBox** puts its children in one row, from left to right, and a **VBox** in one column, from top to bottom. Neither wraps. A scoreboard for a football match:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.VBox;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label home = new Label("Harbor Rovers 2");
-              Label away = new Label("Mill Town 1");
-              Label time = new Label("67 minutes played");
-              VBox board = new VBox(home, away, time);
+          override fun start(stage: Stage) {
+              val home = Label("Harbor Rovers 2")
+              val away = Label("Mill Town 1")
+              val time = Label("67 minutes played")
+              val board = VBox(home, away, time)
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Scoreboard");
-              stage.show();
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
-      An HBox is made the same way, `new HBox(home, away, time)`, and it would show the three labels side by side. Both have `getChildren()`, as FlowPane has.
+      An HBox is made the same way, `HBox(home, away, time)`, and it would show the three labels side by side. Both have `getChildren()`, as FlowPane has.
 
       ### Spacing
 
-      Without anything more, the children touch each other. **Spacing** is the room between two children, in pixels: `new VBox(10, home, away, time)` (the spacing comes first), or `board.setSpacing(10)` later. In the window as text it reads `VBox spacing 10`.
+      Without anything more, the children touch each other. **Spacing** is the room between two children, in pixels: `VBox(10.0, home, away, time)` (the spacing comes first), or `board.setSpacing(10.0)` later. In the window as text it reads `VBox spacing 10`.
 
       ### Padding
 
       **Padding** is room inside a pane, between its edge and its children. `setPadding` takes an **Insets** object, from `javafx.geometry`:
 
-      - `new Insets(12)`: 12 pixels on all four sides
-      - `new Insets(4, 12, 8, 12)`: top, right, bottom, left, in that order: clockwise, starting at the top
+      - `Insets(12.0)`: 12 pixels on all four sides
+      - `Insets(4.0, 12.0, 8.0, 12.0)`: top, right, bottom, left, in that order: clockwise, starting at the top
 
       The window as text shows `padding 12` for the same padding on every side, and the four values, `padding 4 12 8 12`, otherwise. Every layout has `setPadding`.
 
@@ -1359,33 +1314,32 @@ steps:
       The scoreboard with all three:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.geometry.Pos;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.VBox;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label home = new Label("Harbor Rovers 2");
-              Label away = new Label("Mill Town 1");
-              Label time = new Label("67 minutes played");
-              VBox board = new VBox(10, home, away, time);
-              board.setPadding(new Insets(12));
-              board.setAlignment(Pos.CENTER);
+          override fun start(stage: Stage) {
+              val home = Label("Harbor Rovers 2")
+              val away = Label("Mill Town 1")
+              val time = Label("67 minutes played")
+              val board = VBox(10.0, home, away, time)
+              board.setPadding(Insets(12.0))
+              board.setAlignment(Pos.CENTER)
 
-              stage.setScene(new Scene(board, 240, 140));
-              stage.setTitle("Scoreboard");
-              stage.show();
+              stage.setScene(Scene(board, 240.0, 140.0))
+              stage.setTitle("Scoreboard")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -1398,107 +1352,103 @@ steps:
       A phone's dial pad is a grid of buttons, and two nested loops make the digits 1 to 9:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.GridPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.GridPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              GridPane keypad = new GridPane();
-              keypad.setHgap(4);
-              keypad.setVgap(4);
-              keypad.setPadding(new Insets(8));
+          override fun start(stage: Stage) {
+              val keypad = GridPane()
+              keypad.setHgap(4.0)
+              keypad.setVgap(4.0)
+              keypad.setPadding(Insets(8.0))
 
-              TextField number = new TextField();
-              number.setPromptText("Number");
-              keypad.add(number, 0, 0, 3, 1);
+              val number = TextField()
+              number.setPromptText("Number")
+              keypad.add(number, 0, 0, 3, 1)
 
-              for (int row = 1; row <= 3; row++) {
-                  for (int column = 0; column < 3; column++) {
-                      int digit = (row - 1) * 3 + column + 1;
-                      keypad.add(new Button("" + digit), column, row);
+              for (row in 1..3) {
+                  for (column in 0..2) {
+                      val digit = (row - 1) * 3 + column + 1
+                      keypad.add(Button("$digit"), column, row)
                   }
               }
-              keypad.add(new Button("0"), 1, 4);
+              keypad.add(Button("0"), 1, 4)
 
-              stage.setScene(new Scene(keypad));
-              stage.setTitle("Phone");
-              stage.show();
+              stage.setScene(Scene(keypad))
+              stage.setTitle("Phone")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
       - `keypad.add(number, 0, 0, 3, 1)` puts the field into column 0 of row 0, and lets it **span** 3 columns and 1 row: it's as wide as the three columns of buttons below it.
       - The outer loop goes through rows 1 to 3, and the inner loop through the columns of each row. In row 1 the digits are 1, 2 and 3, in row 2 they are 4, 5 and 6, and so on: `(row - 1) * 3 + column + 1`.
-      - `"" + digit` turns the number into a String for the button's text.
+      - The string template `"$digit"` turns the number into the button's text.
       - The 0 sits alone in row 4, in the middle column. Cells that nothing is added to stay empty.
 
       In the window as text, each node of a grid starts with its cell, column first, as in `add`: `(1, 4) Button "0"`. The cells are listed row by row, and a node that spans more than one cell says so: `(0, 0) span 3x1 TextField ""` is 3 columns wide and 1 row high. `GridPane.getColumnIndex(node)` and `GridPane.getRowIndex(node)` return the column and the row a node was added to.
 
       **Your turn:** a scoreboard at the end of a match. Build it: the title is `Scoreboard`, and the root is a VBox with the spacing 6, the padding 10 at the top and the bottom and 20 on the left and the right, and the alignment `CENTER`. It holds the labels `Harbor Rovers 2`, `Mill Town 1` and `Full time`, in that order. No size for the scene. The window it should show is drawn below.
     seed: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.VBox;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              VBox board = new VBox();
+          override fun start(stage: Stage) {
+              val board = VBox()
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Scoreboard");
-              stage.show();
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
     solution: |
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.geometry.Pos;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.VBox;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              VBox board = new VBox();
-              board.setSpacing(6);
-              board.setPadding(new Insets(10, 20, 10, 20));
-              board.setAlignment(Pos.CENTER);
-              board.getChildren().addAll(new Label("Harbor Rovers 2"), new Label("Mill Town 1"), new Label("Full time"));
+          override fun start(stage: Stage) {
+              val board = VBox()
+              board.setSpacing(6.0)
+              board.setPadding(Insets(10.0, 20.0, 10.0, 20.0))
+              board.setAlignment(Pos.CENTER)
+              board.getChildren().addAll(Label("Harbor Rovers 2"), Label("Mill Town 1"), Label("Full time"))
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Scoreboard");
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
-      - "The gap between a VBox's children is its spacing, the place of its children is its alignment (a Pos constant), and the empty edge around them is its padding (an Insets). Insets and Pos need `import javafx.geometry.Insets;` and `import javafx.geometry.Pos;`."
-      - "`board.setSpacing(6);` and `board.setAlignment(Pos.CENTER);`. Insets takes the top, the right, the bottom and the left, in that order: `new Insets(10, 20, 10, 20)`."
+      - "The gap between a VBox's children is its spacing, the place of its children is its alignment (a Pos constant), and the empty edge around them is its padding (an Insets). Insets and Pos need `import javafx.geometry.Insets` and `import javafx.geometry.Pos`."
+      - "`board.setSpacing(6.0)` and `board.setAlignment(Pos.CENTER)`. Insets takes the top, the right, the bottom and the left, in that order: `Insets(10.0, 20.0, 10.0, 20.0)`."
     tests:
       - events: []
     more:
@@ -1508,114 +1458,110 @@ steps:
           - rows 0 to 2: the digit buttons, `7 8 9`, then `4 5 6`, then `1 2 3`, each row from column 0 to column 2
           - row 3: the buttons `Clear` in column 0, `0` in column 1 and `Open` in column 2
 
-          Make the nine digit buttons with two nested `for` loops, one for the rows and one for the columns (the check counts the `new Button` in your code: one in the loops and three for row 3). The window it should show is drawn below.
+          Make the nine digit buttons with two nested `for` loops, one for the rows and one for the columns (the check counts the `Button(` calls in your code: one in the loops and three for row 3). The window it should show is drawn below.
         seed: |
-          import javafx.application.Application;
-          import javafx.geometry.Insets;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Button;
-          import javafx.scene.layout.GridPane;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.geometry.Insets
+          import javafx.scene.Scene
+          import javafx.scene.layout.GridPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  GridPane keypad = new GridPane();
+              override fun start(stage: Stage) {
+                  val keypad = GridPane()
 
-                  stage.setScene(new Scene(keypad));
-                  stage.setTitle("Gate");
-                  stage.show();
-              }
-
-              public static void main(String[] args) {
-                  launch(Main.class);
+                  stage.setScene(Scene(keypad))
+                  stage.setTitle("Gate")
+                  stage.show()
               }
           }
+
+          fun main() {
+              Application.launch(Main::class.java)
+          }
         solution: |
-          import javafx.application.Application;
-          import javafx.geometry.Insets;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Button;
-          import javafx.scene.layout.GridPane;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.geometry.Insets
+          import javafx.scene.Scene
+          import javafx.scene.control.Button
+          import javafx.scene.layout.GridPane
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  GridPane keypad = new GridPane();
-                  keypad.setHgap(5);
-                  keypad.setVgap(5);
-                  keypad.setPadding(new Insets(10));
+              override fun start(stage: Stage) {
+                  val keypad = GridPane()
+                  keypad.setHgap(5.0)
+                  keypad.setVgap(5.0)
+                  keypad.setPadding(Insets(10.0))
 
-                  for (int row = 0; row < 3; row++) {
-                      for (int column = 0; column < 3; column++) {
-                          int digit = (2 - row) * 3 + column + 1;
-                          keypad.add(new Button("" + digit), column, row);
+                  for (row in 0..2) {
+                      for (column in 0..2) {
+                          val digit = (2 - row) * 3 + column + 1
+                          keypad.add(Button("$digit"), column, row)
                       }
                   }
-                  keypad.add(new Button("Clear"), 0, 3);
-                  keypad.add(new Button("0"), 1, 3);
-                  keypad.add(new Button("Open"), 2, 3);
+                  keypad.add(Button("Clear"), 0, 3)
+                  keypad.add(Button("0"), 1, 3)
+                  keypad.add(Button("Open"), 2, 3)
 
-                  stage.setScene(new Scene(keypad));
-                  stage.setTitle("Gate");
-                  stage.show();
+                  stage.setScene(Scene(keypad))
+                  stage.setTitle("Gate")
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "Which digit starts row 0, which starts row 1, and which starts row 2? How much does the first digit change from one row to the next?"
           - "Row 2 starts with 1, row 1 with 4 and row 0 with 7: the first digit of a row is `(2 - row) * 3 + 1`. Add the column to it for the digit in each cell."
-          - "`keypad.add(new Button(\"\" + digit), column, row);` takes the column first. The gaps are `setHgap(5)` and `setVgap(5)`, and the padding `new Insets(10)`."
+          - "`keypad.add(Button(\"$digit\"), column, row)` takes the column first. The gaps are `setHgap(5.0)` and `setVgap(5.0)`, and the padding `Insets(10.0)`."
         require:
           - pattern: \bfor\s*\(
             min: 2
             message: Make the digit buttons with two nested for loops, one for the rows and one for the columns.
-          - pattern: \bnew\s+Button\b
+          - pattern: \bButton\s*\(
             max: 4
-            message: "Make the nine digit buttons in the loops, with one `new Button` there, and the three buttons of row 3 on their own: four `new Button` in all."
+            message: "Make the nine digit buttons in the loops, with one `Button(` call there, and the three buttons of row 3 on their own: four `Button(` calls in all."
         tests:
           - events: []
       - task: |
           A few questions about a grid, padding and a box's settings. `getAlignment()` returns a Pos, which prints as its name. What does the program print?
         predict: |
-          import javafx.application.Application;
-          import javafx.geometry.Insets;
-          import javafx.scene.Scene;
-          import javafx.scene.control.Button;
-          import javafx.scene.layout.GridPane;
-          import javafx.scene.layout.VBox;
-          import javafx.stage.Stage;
+          import javafx.application.Application
+          import javafx.geometry.Insets
+          import javafx.scene.Scene
+          import javafx.scene.control.Button
+          import javafx.scene.layout.GridPane
+          import javafx.scene.layout.VBox
+          import javafx.stage.Stage
 
-          public class Main extends Application {
+          class Main : Application() {
 
-              @Override
-              public void start(Stage stage) {
-                  GridPane keypad = new GridPane();
-                  Button seven = new Button("7");
-                  keypad.add(seven, 0, 2);
-                  keypad.add(new Button("8"), 1, 2);
-                  System.out.println(GridPane.getColumnIndex(seven) + " " + GridPane.getRowIndex(seven));
+              override fun start(stage: Stage) {
+                  val keypad = GridPane()
+                  val seven = Button("7")
+                  keypad.add(seven, 0, 2)
+                  keypad.add(Button("8"), 1, 2)
+                  println("${GridPane.getColumnIndex(seven)} ${GridPane.getRowIndex(seven)}")
 
-                  Insets padding = new Insets(4, 8, 12, 16);
-                  keypad.setPadding(padding);
-                  System.out.println(padding.getRight() + padding.getLeft());
+                  val padding = Insets(4.0, 8.0, 12.0, 16.0)
+                  keypad.setPadding(padding)
+                  println("${padding.getRight()} ${padding.getLeft()}")
 
-                  VBox box = new VBox(keypad);
-                  System.out.println(box.getAlignment() + " " + box.getSpacing());
+                  val box = VBox(keypad)
+                  println("${box.getAlignment()} ${box.getSpacing()}")
 
-                  stage.setScene(new Scene(box));
-                  stage.show();
+                  stage.setScene(Scene(box))
+                  stage.show()
               }
+          }
 
-              public static void main(String[] args) {
-                  launch(Main.class);
-              }
+          fun main() {
+              Application.launch(Main::class.java)
           }
         hints:
           - "`add(seven, 0, 2)` takes the column first: column 0, row 2."
@@ -1630,45 +1576,44 @@ steps:
       ### A scoreboard, nested
 
       ```java window
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.geometry.Pos;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.BorderPane;
-      import javafx.scene.layout.HBox;
-      import javafx.scene.layout.VBox;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              HBox score = new HBox(20, new Label("Harbor Rovers"), new Label("2 : 1"), new Label("Mill Town"));
-              score.setPadding(new Insets(10));
-              score.setAlignment(Pos.CENTER);
+          override fun start(stage: Stage) {
+              val score = HBox(20.0, Label("Harbor Rovers"), Label("2 : 1"), Label("Mill Town"))
+              score.setPadding(Insets(10.0))
+              score.setAlignment(Pos.CENTER)
 
-              VBox goals = new VBox(4, new Label("12' Okafor"), new Label("40' Lindqvist"), new Label("77' Mbeki"));
-              goals.setPadding(new Insets(10));
+              val goals = VBox(4.0, Label("12' Okafor"), Label("40' Lindqvist"), Label("77' Mbeki"))
+              goals.setPadding(Insets(10.0))
 
-              HBox buttons = new HBox(8, new Button("Previous match"), new Button("Next match"));
-              buttons.setPadding(new Insets(10));
-              buttons.setAlignment(Pos.CENTER_RIGHT);
+              val buttons = HBox(8.0, Button("Previous match"), Button("Next match"))
+              buttons.setPadding(Insets(10.0))
+              buttons.setAlignment(Pos.CENTER_RIGHT)
 
-              BorderPane board = new BorderPane();
-              board.setTop(score);
-              board.setCenter(goals);
-              board.setBottom(buttons);
+              val board = BorderPane()
+              board.setTop(score)
+              board.setCenter(goals)
+              board.setBottom(buttons)
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Scoreboard");
-              stage.show();
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
@@ -1679,63 +1624,62 @@ steps:
       A window like this makes `start` long, and the parts get mixed up. Methods help, as they did in every program before: a method can build one part of the window and return it. Its return type is the class of the part (`HBox`, `VBox`, `GridPane`), or a more general one, such as `Parent` or `Node`. The same scoreboard:
 
       ```java window
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.geometry.Pos;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.layout.BorderPane;
-      import javafx.scene.layout.HBox;
-      import javafx.scene.layout.VBox;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              String[] scorers = {"12' Okafor", "40' Lindqvist", "77' Mbeki"};
-              BorderPane board = new BorderPane();
-              board.setTop(score("Harbor Rovers", 2, 1, "Mill Town"));
-              board.setCenter(goals(scorers));
-              board.setBottom(buttons());
+          override fun start(stage: Stage) {
+              val scorers = arrayOf("12' Okafor", "40' Lindqvist", "77' Mbeki")
+              val board = BorderPane()
+              board.setTop(score("Harbor Rovers", 2, 1, "Mill Town"))
+              board.setCenter(goals(scorers))
+              board.setBottom(buttons())
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Scoreboard");
-              stage.show();
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
           }
 
-          private HBox score(String home, int homeGoals, int awayGoals, String away) {
-              HBox score = new HBox(20, new Label(home), new Label(homeGoals + " : " + awayGoals), new Label(away));
-              score.setPadding(new Insets(10));
-              score.setAlignment(Pos.CENTER);
-              return score;
+          private fun score(home: String, homeGoals: Int, awayGoals: Int, away: String): HBox {
+              val score = HBox(20.0, Label(home), Label("$homeGoals : $awayGoals"), Label(away))
+              score.setPadding(Insets(10.0))
+              score.setAlignment(Pos.CENTER)
+              return score
           }
 
-          private VBox goals(String[] scorers) {
-              VBox goals = new VBox(4);
-              goals.setPadding(new Insets(10));
-              for (String scorer : scorers) {
-                  goals.getChildren().add(new Label(scorer));
+          private fun goals(scorers: Array<String>): VBox {
+              val goals = VBox(4.0)
+              goals.setPadding(Insets(10.0))
+              for (scorer in scorers) {
+                  goals.getChildren().add(Label(scorer))
               }
-              return goals;
+              return goals
           }
 
-          private HBox buttons() {
-              HBox buttons = new HBox(8, new Button("Previous match"), new Button("Next match"));
-              buttons.setPadding(new Insets(10));
-              buttons.setAlignment(Pos.CENTER_RIGHT);
-              return buttons;
+          private fun buttons(): HBox {
+              val buttons = HBox(8.0, Button("Previous match"), Button("Next match"))
+              buttons.setPadding(Insets(10.0))
+              buttons.setAlignment(Pos.CENTER_RIGHT)
+              return buttons
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
       ```
 
       - `start` now reads like a summary of the window: a score on top, the goals in the middle, buttons at the bottom.
-      - The methods aren't `static`: they are methods of the Main object that JavaFX created, as `start` is.
+      - The methods are ordinary methods of the Main object that JavaFX created, as `start` is.
       - `score` takes the teams and the goals as parameters, so the same method could build the line of any match.
       - `goals` takes an array of the scorers and makes a label for each, so it works for a match of any number of goals.
 
@@ -1753,109 +1697,107 @@ steps:
 
       The window it should show is drawn below.
     seed: |
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.geometry.Pos;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.BorderPane;
-      import javafx.scene.layout.GridPane;
-      import javafx.scene.layout.HBox;
-      import javafx.scene.text.Font;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.GridPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label header = new Label("Apply for a library card");
-              header.setFont(Font.font("Serif", 18));
+          override fun start(stage: Stage) {
+              val header = Label("Apply for a library card")
+              header.setFont(Font.font("Serif", 18))
 
-              BorderPane root = new BorderPane();
-              root.setTop(header);
-              root.setCenter(form());
-              root.setBottom(buttons());
+              val root = BorderPane()
+              root.setTop(header)
+              root.setCenter(form())
+              root.setBottom(buttons())
 
-              stage.setScene(new Scene(root));
-              stage.setTitle("New library card");
-              stage.show();
+              stage.setScene(Scene(root))
+              stage.setTitle("New library card")
+              stage.show()
           }
 
-          private GridPane form() {
-              GridPane form = new GridPane();
-              return form;
+          private fun form(): GridPane {
+              val form = GridPane()
+              return form
           }
 
-          private HBox buttons() {
-              HBox buttons = new HBox();
-              return buttons;
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+          private fun buttons(): HBox {
+              val buttons = HBox()
+              return buttons
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     solution: |
-      import javafx.application.Application;
-      import javafx.geometry.Insets;
-      import javafx.geometry.Pos;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.control.Label;
-      import javafx.scene.control.TextField;
-      import javafx.scene.layout.BorderPane;
-      import javafx.scene.layout.GridPane;
-      import javafx.scene.layout.HBox;
-      import javafx.scene.text.Font;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.GridPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Label header = new Label("Apply for a library card");
-              header.setFont(Font.font("Serif", 18));
+          override fun start(stage: Stage) {
+              val header = Label("Apply for a library card")
+              header.setFont(Font.font("Serif", 18))
 
-              BorderPane root = new BorderPane();
-              root.setTop(header);
-              root.setCenter(form());
-              root.setBottom(buttons());
+              val root = BorderPane()
+              root.setTop(header)
+              root.setCenter(form())
+              root.setBottom(buttons())
 
-              stage.setScene(new Scene(root));
-              stage.setTitle("New library card");
-              stage.show();
+              stage.setScene(Scene(root))
+              stage.setTitle("New library card")
+              stage.show()
           }
 
-          private GridPane form() {
-              GridPane form = new GridPane();
-              form.setHgap(8);
-              form.setVgap(8);
-              form.setPadding(new Insets(10));
-              String[] names = {"Name", "Email", "Branch"};
-              for (int row = 0; row < names.length; row++) {
-                  form.add(new Label(names[row]), 0, row);
-                  form.add(new TextField(), 1, row);
+          private fun form(): GridPane {
+              val form = GridPane()
+              form.setHgap(8.0)
+              form.setVgap(8.0)
+              form.setPadding(Insets(10.0))
+              val names = arrayOf("Name", "Email", "Branch")
+              for (row in names.indices) {
+                  form.add(Label(names[row]), 0, row)
+                  form.add(TextField(), 1, row)
               }
-              return form;
+              return form
           }
 
-          private HBox buttons() {
-              HBox buttons = new HBox(8, new Button("Cancel"), new Button("Apply"));
-              buttons.setPadding(new Insets(10));
-              buttons.setAlignment(Pos.CENTER_RIGHT);
-              return buttons;
+          private fun buttons(): HBox {
+              val buttons = HBox(8.0, Button("Cancel"), Button("Apply"))
+              buttons.setPadding(Insets(10.0))
+              buttons.setAlignment(Pos.CENTER_RIGHT)
+              return buttons
           }
+      }
 
-          public static void main(String[] args) {
-              launch(Main.class);
-          }
+      fun main() {
+          Application.launch(Main::class.java)
       }
     hints:
       - "`add(node, column, row)` takes the column first: each label goes into column 0 and its field into column 1 of the same row, one row per name. A loop over the three names saves writing each row."
-      - "In `form()`: `form.add(new Label(\"Name\"), 0, 0);` and `form.add(new TextField(), 1, 0);`, and the same for rows 1 and 2 (or a loop over the three names). Then `setHgap(8)`, `setVgap(8)` and `setPadding(new Insets(10))`."
-      - "In `buttons()`: `new HBox(8, new Button(\"Cancel\"), new Button(\"Apply\"))` gives the spacing and the buttons at once. Add `setPadding(new Insets(10))` and `setAlignment(Pos.CENTER_RIGHT)`."
+      - "In `form()`: `form.add(Label(\"Name\"), 0, 0)` and `form.add(TextField(), 1, 0)`, and the same for rows 1 and 2 (or a loop over the three names). Then `setHgap(8.0)`, `setVgap(8.0)` and `setPadding(Insets(10.0))`."
+      - "In `buttons()`: `HBox(8.0, Button(\"Cancel\"), Button(\"Apply\"))` gives the spacing and the buttons at once. Add `setPadding(Insets(10.0))` and `setAlignment(Pos.CENTER_RIGHT)`."
     tests:
       - events: []
       - events: |
@@ -1867,17 +1809,17 @@ steps:
       - task: |
           Step 1's bus stop gets a board with all its departures. First the data. The file `departures.txt` has a line for each bus, such as `7:15;4;Harbor Square`: the time, the line and where it goes, with semicolons between them. In `BusTime.java`, write the class `BusTime`:
 
-          - a constructor `BusTime(String clock, String route, String towards)`
-          - the methods `getClock()`, `getRoute()` and `getTowards()`
-          - a static method `fromText(String text)`, which returns a new BusTime made from a line of the file
+          - a constructor `BusTime(clock: String, route: String, towards: String)`, with each value kept in a property
+          - the properties `clock`, `route` and `towards`
+          - a companion object method `fromText(text: String)`, which returns a new BusTime made from a line of the file
           - `toString()`, which returns the departure like `7:15 line 4 to Harbor Square`
 
           `Main.java` is ready: it shows a VBox with a label for each of three departures, made with your class. The check runs:
 
           ```java fragment
-          BusTime bus = BusTime.fromText("7:15;4;Harbor Square");
-          System.out.println(bus.getRoute() + " leaves at " + bus.getClock());
-          System.out.println(bus);
+          val bus = BusTime.fromText("7:15;4;Harbor Square")
+          println("${bus.route} leaves at ${bus.clock}")
+          println(bus)
           ```
 
           and expects:
@@ -1888,112 +1830,90 @@ steps:
           ```
         seed:
           BusTime.java: |
-            public class BusTime {
+            class BusTime {
 
             }
           Main.java: |
-            import javafx.application.Application;
-            import javafx.scene.Scene;
-            import javafx.scene.control.Label;
-            import javafx.scene.layout.VBox;
-            import javafx.stage.Stage;
+            import javafx.application.Application
+            import javafx.scene.Scene
+            import javafx.scene.control.Label
+            import javafx.scene.layout.VBox
+            import javafx.stage.Stage
 
-            public class Main extends Application {
+            class Main : Application() {
 
-                @Override
-                public void start(Stage stage) {
-                    String[] lines = {"7:15;4;Harbor Square", "7:22;11;Airport", "7:30;4;Harbor Square"};
-                    VBox board = new VBox(4);
-                    for (String text : lines) {
-                        BusTime bus = BusTime.fromText(text);
-                        board.getChildren().add(new Label(bus.toString()));
+                override fun start(stage: Stage) {
+                    val lines = arrayOf("7:15;4;Harbor Square", "7:22;11;Airport", "7:30;4;Harbor Square")
+                    val board = VBox(4.0)
+                    for (text in lines) {
+                        val bus = BusTime.fromText(text)
+                        board.getChildren().add(Label(bus.toString()))
                     }
 
-                    stage.setScene(new Scene(board));
-                    stage.setTitle("Stop 14 departures");
-                    stage.show();
+                    stage.setScene(Scene(board))
+                    stage.setTitle("Stop 14 departures")
+                    stage.show()
                 }
+            }
 
-                public static void main(String[] args) {
-                    launch(Main.class);
-                }
+            fun main() {
+                Application.launch(Main::class.java)
             }
         solution:
           BusTime.java: |
-            public class BusTime {
-                private String clock;
-                private String route;
-                private String towards;
+            class BusTime(val clock: String, val route: String, val towards: String) {
 
-                public BusTime(String clock, String route, String towards) {
-                    this.clock = clock;
-                    this.route = route;
-                    this.towards = towards;
+                override fun toString(): String {
+                    return "$clock line $route to $towards"
                 }
 
-                public static BusTime fromText(String text) {
-                    String[] parts = text.split(";");
-                    return new BusTime(parts[0], parts[1], parts[2]);
-                }
-
-                public String getClock() {
-                    return this.clock;
-                }
-
-                public String getRoute() {
-                    return this.route;
-                }
-
-                public String getTowards() {
-                    return this.towards;
-                }
-
-                @Override
-                public String toString() {
-                    return this.clock + " line " + this.route + " to " + this.towards;
+                companion object {
+                    fun fromText(text: String): BusTime {
+                        val parts = text.split(";")
+                        return BusTime(parts[0], parts[1], parts[2])
+                    }
                 }
             }
           Main.java: |
-            import javafx.application.Application;
-            import javafx.scene.Scene;
-            import javafx.scene.control.Label;
-            import javafx.scene.layout.VBox;
-            import javafx.stage.Stage;
+            import javafx.application.Application
+            import javafx.scene.Scene
+            import javafx.scene.control.Label
+            import javafx.scene.layout.VBox
+            import javafx.stage.Stage
 
-            public class Main extends Application {
+            class Main : Application() {
 
-                @Override
-                public void start(Stage stage) {
-                    String[] lines = {"7:15;4;Harbor Square", "7:22;11;Airport", "7:30;4;Harbor Square"};
-                    VBox board = new VBox(4);
-                    for (String text : lines) {
-                        BusTime bus = BusTime.fromText(text);
-                        board.getChildren().add(new Label(bus.toString()));
+                override fun start(stage: Stage) {
+                    val lines = arrayOf("7:15;4;Harbor Square", "7:22;11;Airport", "7:30;4;Harbor Square")
+                    val board = VBox(4.0)
+                    for (text in lines) {
+                        val bus = BusTime.fromText(text)
+                        board.getChildren().add(Label(bus.toString()))
                     }
 
-                    stage.setScene(new Scene(board));
-                    stage.setTitle("Stop 14 departures");
-                    stage.show();
-                }
-
-                public static void main(String[] args) {
-                    launch(Main.class);
+                    stage.setScene(Scene(board))
+                    stage.setTitle("Stop 14 departures")
+                    stage.show()
                 }
             }
+
+            fun main() {
+                Application.launch(Main::class.java)
+            }
         hints:
-          - "Three private String instance variables, a constructor that stores them, and a getter for each. `toString` puts them together: `this.clock + \" line \" + this.route + \" to \" + this.towards`."
-          - "In `fromText`, `text.split(\";\")` gives an array of the three parts, in the file's order: time, line, destination. Return `new BusTime(parts[0], parts[1], parts[2])`. The method is `public static BusTime fromText(String text)`."
+          - "A primary constructor with three `val` parameters keeps the values in properties. `toString` puts them together: `\"$clock line $route to $towards\"`."
+          - "In `fromText`, `text.split(\";\")` gives a list of the three parts, in the file's order: time, line, destination. Return `BusTime(parts[0], parts[1], parts[2])`. The method goes in the companion object, so `BusTime.fromText(...)` finds it."
         tests:
           - call: |
-              BusTime bus = BusTime.fromText("7:15;4;Harbor Square");
-              System.out.println(bus.getRoute() + " leaves at " + bus.getClock());
-              System.out.println(bus);
+              val bus = BusTime.fromText("7:15;4;Harbor Square")
+              println("${bus.route} leaves at ${bus.clock}")
+              println(bus)
           - call: |
-              BusTime late = BusTime.fromText("23:40;N2;Old Town");
-              System.out.println(late.getTowards() + "|" + late.getRoute() + "|" + late.getClock());
-              System.out.println(late);
-              BusTime own = new BusTime("6:05", "11", "Airport");
-              System.out.println(own + " / " + own.getTowards());
+              val late = BusTime.fromText("23:40;N2;Old Town")
+              println("${late.towards}|${late.route}|${late.clock}")
+              println(late)
+              val own = BusTime("6:05", "11", "Airport")
+              println("$own / ${own.towards}")
             hidden: true
       - task: |
           Now the board itself, with `BusTime` from the last challenge ready in `BusTime.java`. Build the window: the title is `Stop 14 departures`, and the root is a BorderPane with:
@@ -2001,157 +1921,113 @@ steps:
           - top: the label `Departures from stop 14`
           - center: a GridPane with the gaps 12 between columns and 4 between rows, and the padding 10 on every side. Row 0 holds the labels `Time`, `Line` and `To`, in columns 0 to 2. Below it, a row for each departure of `departures.txt`, in the file's order: labels with its time, its line and its destination, in the same columns.
 
-          Write a helper method `addRow(GridPane grid, int row, String first, String second, String third)` (it returns nothing) that adds the three labels of one row, and use it for every row, the first one too. For the file shown below, the window should look like the drawing under it.
+          Write a helper method `addRow(grid: GridPane, row: Int, first: String, second: String, third: String)` (it returns nothing) that adds the three labels of one row, and use it for every row, the first one too. For the file shown below, the window should look like the drawing under it.
         seed:
           Main.java: |
-            import java.nio.file.Files;
-            import java.nio.file.Paths;
-            import java.util.List;
-            import javafx.application.Application;
-            import javafx.geometry.Insets;
-            import javafx.scene.Scene;
-            import javafx.scene.control.Label;
-            import javafx.scene.layout.BorderPane;
-            import javafx.scene.layout.GridPane;
-            import javafx.stage.Stage;
+            import java.nio.file.Files
+            import java.nio.file.Paths
+            import javafx.application.Application
+            import javafx.geometry.Insets
+            import javafx.scene.Scene
+            import javafx.scene.control.Label
+            import javafx.scene.layout.BorderPane
+            import javafx.scene.layout.GridPane
+            import javafx.stage.Stage
 
-            public class Main extends Application {
+            class Main : Application() {
 
-                @Override
-                public void start(Stage stage) throws Exception {
-                    List<String> lines = Files.readAllLines(Paths.get("departures.txt"));
-                    BorderPane board = new BorderPane();
+                override fun start(stage: Stage) {
+                    val lines = Files.readAllLines(Paths.get("departures.txt"))
+                    val board = BorderPane()
 
-                    stage.setScene(new Scene(board));
-                    stage.setTitle("Stop 14 departures");
-                    stage.show();
-                }
-
-                public static void main(String[] args) {
-                    launch(Main.class);
+                    stage.setScene(Scene(board))
+                    stage.setTitle("Stop 14 departures")
+                    stage.show()
                 }
             }
+
+            fun main() {
+                Application.launch(Main::class.java)
+            }
           BusTime.java: |
-            public class BusTime {
-                private String clock;
-                private String route;
-                private String towards;
+            class BusTime(val clock: String, val route: String, val towards: String) {
 
-                public BusTime(String clock, String route, String towards) {
-                    this.clock = clock;
-                    this.route = route;
-                    this.towards = towards;
+                override fun toString(): String {
+                    return "$clock line $route to $towards"
                 }
 
-                public static BusTime fromText(String text) {
-                    String[] parts = text.split(";");
-                    return new BusTime(parts[0], parts[1], parts[2]);
-                }
-
-                public String getClock() {
-                    return this.clock;
-                }
-
-                public String getRoute() {
-                    return this.route;
-                }
-
-                public String getTowards() {
-                    return this.towards;
-                }
-
-                @Override
-                public String toString() {
-                    return this.clock + " line " + this.route + " to " + this.towards;
+                companion object {
+                    fun fromText(text: String): BusTime {
+                        val parts = text.split(";")
+                        return BusTime(parts[0], parts[1], parts[2])
+                    }
                 }
             }
         solution:
           Main.java: |
-            import java.nio.file.Files;
-            import java.nio.file.Paths;
-            import java.util.List;
-            import javafx.application.Application;
-            import javafx.geometry.Insets;
-            import javafx.scene.Scene;
-            import javafx.scene.control.Label;
-            import javafx.scene.layout.BorderPane;
-            import javafx.scene.layout.GridPane;
-            import javafx.stage.Stage;
+            import java.nio.file.Files
+            import java.nio.file.Paths
+            import javafx.application.Application
+            import javafx.geometry.Insets
+            import javafx.scene.Scene
+            import javafx.scene.control.Label
+            import javafx.scene.layout.BorderPane
+            import javafx.scene.layout.GridPane
+            import javafx.stage.Stage
 
-            public class Main extends Application {
+            class Main : Application() {
 
-                @Override
-                public void start(Stage stage) throws Exception {
-                    List<String> lines = Files.readAllLines(Paths.get("departures.txt"));
-                    BorderPane board = new BorderPane();
-                    board.setTop(new Label("Departures from stop 14"));
+                override fun start(stage: Stage) {
+                    val lines = Files.readAllLines(Paths.get("departures.txt"))
+                    val board = BorderPane()
+                    board.setTop(Label("Departures from stop 14"))
 
-                    GridPane grid = new GridPane();
-                    grid.setHgap(12);
-                    grid.setVgap(4);
-                    grid.setPadding(new Insets(10));
-                    addRow(grid, 0, "Time", "Line", "To");
-                    for (int i = 0; i < lines.size(); i++) {
-                        BusTime bus = BusTime.fromText(lines.get(i));
-                        addRow(grid, i + 1, bus.getClock(), bus.getRoute(), bus.getTowards());
+                    val grid = GridPane()
+                    grid.setHgap(12.0)
+                    grid.setVgap(4.0)
+                    grid.setPadding(Insets(10.0))
+                    addRow(grid, 0, "Time", "Line", "To")
+                    for (i in lines.indices) {
+                        val bus = BusTime.fromText(lines[i])
+                        addRow(grid, i + 1, bus.clock, bus.route, bus.towards)
                     }
-                    board.setCenter(grid);
+                    board.setCenter(grid)
 
-                    stage.setScene(new Scene(board));
-                    stage.setTitle("Stop 14 departures");
-                    stage.show();
+                    stage.setScene(Scene(board))
+                    stage.setTitle("Stop 14 departures")
+                    stage.show()
                 }
 
-                private void addRow(GridPane grid, int row, String first, String second, String third) {
-                    grid.add(new Label(first), 0, row);
-                    grid.add(new Label(second), 1, row);
-                    grid.add(new Label(third), 2, row);
-                }
-
-                public static void main(String[] args) {
-                    launch(Main.class);
+                private fun addRow(grid: GridPane, row: Int, first: String, second: String, third: String) {
+                    grid.add(Label(first), 0, row)
+                    grid.add(Label(second), 1, row)
+                    grid.add(Label(third), 2, row)
                 }
             }
+
+            fun main() {
+                Application.launch(Main::class.java)
+            }
           BusTime.java: |
-            public class BusTime {
-                private String clock;
-                private String route;
-                private String towards;
+            class BusTime(val clock: String, val route: String, val towards: String) {
 
-                public BusTime(String clock, String route, String towards) {
-                    this.clock = clock;
-                    this.route = route;
-                    this.towards = towards;
+                override fun toString(): String {
+                    return "$clock line $route to $towards"
                 }
 
-                public static BusTime fromText(String text) {
-                    String[] parts = text.split(";");
-                    return new BusTime(parts[0], parts[1], parts[2]);
-                }
-
-                public String getClock() {
-                    return this.clock;
-                }
-
-                public String getRoute() {
-                    return this.route;
-                }
-
-                public String getTowards() {
-                    return this.towards;
-                }
-
-                @Override
-                public String toString() {
-                    return this.clock + " line " + this.route + " to " + this.towards;
+                companion object {
+                    fun fromText(text: String): BusTime {
+                        val parts = text.split(";")
+                        return BusTime(parts[0], parts[1], parts[2])
+                    }
                 }
             }
         hints:
-          - "`addRow` puts its three texts into the columns 0, 1 and 2 of the given row: `grid.add(new Label(first), 0, row);` and so on. The header is `addRow(grid, 0, \"Time\", \"Line\", \"To\");`."
-          - "The departure on line `i` of the file (counting from 0) goes into row `i + 1`, below the header. Make it with `BusTime.fromText(lines.get(i))`, and pass its time, line and destination to `addRow`."
+          - "`addRow` puts its three texts into the columns 0, 1 and 2 of the given row: `grid.add(Label(first), 0, row)` and so on. The header is `addRow(grid, 0, \"Time\", \"Line\", \"To\")`."
+          - "The departure on line `i` of the file (counting from 0) goes into row `i + 1`, below the header. Make it with `BusTime.fromText(lines[i])`, and pass its time, line and destination to `addRow`."
         require:
-          - pattern: void\s+addRow\s*\(\s*GridPane\s+\w+\s*,\s*int\s+\w+\s*,\s*String\s+\w+\s*,\s*String\s+\w+\s*,\s*String\s+\w+\s*\)
-            message: "Write the helper method `void addRow(GridPane grid, int row, String first, String second, String third)`, which returns nothing."
+          - pattern: fun\s+addRow\s*\(\s*grid:\s*GridPane\s*,\s*row:\s*Int\s*,\s*first:\s*String\s*,\s*second:\s*String\s*,\s*third:\s*String\s*\)
+            message: "Write the helper method `fun addRow(grid: GridPane, row: Int, first: String, second: String, third: String)`, which returns nothing."
         tests:
           - files:
               departures.txt: |
