@@ -230,6 +230,12 @@ Kotlin Arena is one of four sites that teach a language the same way, free.
 
 Found a mistake in a lesson, or a program that behaves differently than on a real JDK? Every challenge on the site has a "Report a problem" link that opens an issue with your code filled in, or you can [open an issue](https://github.com/AntonyPerez0/Java-Arena/issues/new) here.
 
+## minikotlin
+
+The Kotlin engine this course is moving to is [minikotlin](https://minikotlin.run), by Uğur Toprakdeviren. The site adopts its shipped WebAssembly binary as-is while the engine swap is in progress. minikotlin has no public source repository and no license file, so all rights stay with the author.
+
+Do not copy or ship anything from this repository that comes from minikotlin without the author's approval first. The other components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## License and credits
 
 - **Site code**, and the Pro Track's projects in `pro-track/`: MIT. See [LICENSE](LICENSE) for what it covers.
