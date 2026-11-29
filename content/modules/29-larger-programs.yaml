@@ -1,11 +1,11 @@
 id: larger-programs
-summary: Programs bigger than a screen, built from everything so far. Turning a written description into a plan of classes and building it one piece at a time, statistics from input with invalid values skipped, a command program that answers bad input instead of crashing, questions answered about the records of a file, and a look back at all of Java Programming I. MOOC sections 7.3 and 7.4.
+summary: Programs bigger than a screen, built from everything so far. Turning a written description into a plan of classes and building it one piece at a time, statistics from input with invalid values skipped, a command program that answers bad input instead of crashing, questions answered about the records of a file, and a look back at all of Kotlin Programming I. MOOC sections 7.3 and 7.4.
 steps:
   - id: larger-programs-planning
     slug: planning
     title: From a description to a plan
     text: |
-      The MOOC's section 7.3 is a set of larger programming exercises. Larger doesn't mean new tools: every program in this module uses things you've already learned. What changes is the size. A program of a hundred lines can't be written from top to bottom and then run for the first time. It needs a plan, and it's built one small piece at a time, with a run after every piece. This module does that for three kinds of programs that come up again and again, and then looks back at the whole of Java Programming I.
+      The MOOC's section 7.3 is a set of larger programming exercises. Larger doesn't mean new tools: every program in this module uses things you've already learned. What changes is the size. A program of a hundred lines can't be written from top to bottom and then run for the first time. It needs a plan, and it's built one small piece at a time, with a run after every piece. This module does that for three kinds of programs that come up again and again, and then looks back at the whole of Kotlin Programming I.
 
       ### From a description to its parts
 
@@ -18,110 +18,87 @@ steps:
       | Look for | In this description | It becomes |
       | --- | --- | --- |
       | A thing with values of its own | a game, with a name and minutes | a class for the data: `Game` |
-      | Questions about all of them together | how many, how long in all, the longest | a class for the logic: `GameNight`, with a list of games and a method for each question |
+      | Questions about all of them together | how many, how long in all, the longest | a class for the logic: `GameNight`, with a list of games and a function for each question |
       | What's typed and what's printed | lines like `Azul,35`, the empty line, the results | the part that reads input and prints: here, `main` |
 
-      This is the split of module 25. The logic class doesn't read or print anything: its methods take values as parameters and give answers back as return values, and only the input part talks with the user. Module 25 put that part in a `UserInterface` class. A program that reads once and then prints once can keep it in `main`.
+      This is the split of module 25. The logic class doesn't read or print anything: its functions take values as parameters and give answers back as return values, and only the input part talks with the user. Module 25 put that part in a `UserInterface` class. A program that reads once and then prints once can keep it in `main`.
 
       ### One piece at a time
 
       Build the parts in the order they depend on each other: the data first, then the logic, and the reading and printing last. Run the program after each piece.
 
-      1. `Game`: a constructor, getters and a toString. Try it with `System.out.println(new Game("Azul", 35));`.
+      1. `Game`: a primary constructor and a toString. Try it with `println(Game("Azul", 35))`.
       2. `GameNight`: the list, `add` and `count` first. Try them with a few calls in `main`, then add `totalMinutes` and `longest`, one at a time.
       3. The input part: a loop that reads lines until an empty one, splits each line and adds a Game.
 
       While `GameNight` is being written, `main` is a **test drive**: a few calls whose answers you can check by hand.
 
       ```java fragment
-      GameNight night = new GameNight();
-      night.add(new Game("Azul", 35));
-      night.add(new Game("Carcassonne", 50));
-      System.out.println(night.count() + " " + night.totalMinutes());
-      System.out.println(night.longest());
+      val night = GameNight()
+      night.add(Game("Azul", 35))
+      night.add(Game("Carcassonne", 50))
+      println("${night.count()} ${night.totalMinutes()}")
+      println(night.longest())
       ```
 
-      A method you haven't written yet can get a **placeholder**: a body that only returns something of the right type, such as `return 0;` or `return null;`. Then the class compiles, and the methods that are ready can be tried. (A method that returns a value can't be left empty: javac says `missing return statement`.) Come back to every placeholder, though: its answer is wrong.
+      A function you haven't written yet can get a **placeholder**: a body that only returns something of the right type, such as `return 0` or `return null`. Then the class compiles, and the functions that are ready can be tried. (A function with a return type can't be left empty: the compiler says `expected a return value`. A `Unit` function, one that returns nothing, can.) Come back to every placeholder, though: its answer is wrong.
 
       When each piece works on its own, `main` gets its real job. Here's the finished program:
 
       ```java run
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              GameNight night = new GameNight();
-              while (true) {
-                  String line = scanner.nextLine();
-                  if (line.isEmpty()) {
-                      break;
-                  }
-                  String[] parts = line.split(",");
-                  night.add(new Game(parts[0], Integer.valueOf(parts[1])));
-              }
-              System.out.println("Games played: " + night.count());
-              System.out.println("Minutes in all: " + night.totalMinutes());
-              System.out.println("Longest: " + night.longest());
+      // ==== Game.kt ====
+      class Game(val name: String, val minutes: Int) {
+          override fun toString(): String {
+              return "$name ($minutes min)"
           }
       }
-      // ==== Game.java ====
-      public class Game {
-          private String name;
-          private int minutes;
+      // ==== GameNight.kt ====
+      class GameNight {
+          private val games = mutableListOf<Game>()
 
-          public Game(String name, int minutes) {
-              this.name = name;
-              this.minutes = minutes;
+          fun add(game: Game) {
+              games.add(game)
           }
 
-          public String getName() {
-              return this.name;
+          fun count(): Int {
+              return games.size
           }
 
-          public int getMinutes() {
-              return this.minutes;
-          }
-
-          public String toString() {
-              return this.name + " (" + this.minutes + " min)";
-          }
-      }
-      // ==== GameNight.java ====
-      import java.util.ArrayList;
-
-      public class GameNight {
-          private ArrayList<Game> games;
-
-          public GameNight() {
-              this.games = new ArrayList<>();
-          }
-
-          public void add(Game game) {
-              this.games.add(game);
-          }
-
-          public int count() {
-              return this.games.size();
-          }
-
-          public int totalMinutes() {
-              int total = 0;
-              for (Game game : this.games) {
-                  total += game.getMinutes();
+          fun totalMinutes(): Int {
+              var total = 0
+              for (game in games) {
+                  total += game.minutes
               }
-              return total;
+              return total
           }
 
-          public Game longest() {
-              Game longest = null;
-              for (Game game : this.games) {
-                  if (longest == null || game.getMinutes() > longest.getMinutes()) {
-                      longest = game;
+          fun longest(): Game? {
+              var longest: Game? = null
+              for (game in games) {
+                  if (longest == null || game.minutes > longest.minutes) {
+                      longest = game
                   }
               }
-              return longest;
+              return longest
           }
+      }
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val night = GameNight()
+          while (true) {
+              val line = scanner.nextLine()
+              if (line.isEmpty()) {
+                  break
+              }
+              val parts = line.split(",")
+              night.add(Game(parts[0], parts[1].toInt()))
+          }
+          println("Games played: ${night.count()}")
+          println("Minutes in all: ${night.totalMinutes()}")
+          println("Longest: ${night.longest()}")
       }
       ```
 
@@ -143,14 +120,14 @@ steps:
       - `longest` starts from `null`, which means "no game yet", so the first game always becomes the longest so far. With no games at all, it returns `null`.
       - If the program misbehaves now, the classes are already known to work from their test drives, so the mistake is most likely in the part written last.
 
-      **Your turn:** friends plan a movie marathon: films watched one after another. The plan is the same as for the game night: `Film` for the data (ready), `Marathon` for the logic, and `main` for the input (the next challenge). `Marathon.java` has placeholders that compile but give wrong answers. Write its four methods:
+      **Your turn:** friends plan a movie marathon: films watched one after another. The plan is the same as for the game night: `Film` for the data (ready), `Marathon` for the logic, and `main` for the input (the next challenge). `Marathon.kt` has placeholders that compile but give wrong answers. Write its four functions:
 
-      - `add(Film film)` adds the film to the list.
+      - `add(film: Film)` adds the film to the list.
       - `count()` returns how many films there are.
       - `totalMinutes()` returns the films' minutes added up.
       - `shortest()` returns the shortest film, or `null` when there are no films. If two films are equally short, it returns the one added first.
 
-      Marathon doesn't print anything. `Main.java` is a test drive, and it prints:
+      Marathon doesn't print anything. `Main.kt` is a test drive, and it prints:
 
       ```
       0 0 null
@@ -159,161 +136,114 @@ steps:
       ```
     seed:
       Marathon.java: |
-        import java.util.ArrayList;
+        class Marathon {
+            private val films = mutableListOf<Film>()
 
-        public class Marathon {
-            private ArrayList<Film> films;
-
-            public Marathon() {
-                this.films = new ArrayList<>();
-            }
-
-            public void add(Film film) {
+            fun add(film: Film) {
                 // Replace the placeholders with the real code.
             }
 
-            public int count() {
-                return 0;
+            fun count(): Int {
+                return 0
             }
 
-            public int totalMinutes() {
-                return 0;
+            fun totalMinutes(): Int {
+                return 0
             }
 
-            public Film shortest() {
-                return null;
+            fun shortest(): Film? {
+                return null
             }
         }
       Film.java: |
-        public class Film {
-            private String title;
-            private int minutes;
-
-            public Film(String title, int minutes) {
-                this.title = title;
-                this.minutes = minutes;
-            }
-
-            public String getTitle() {
-                return this.title;
-            }
-
-            public int getMinutes() {
-                return this.minutes;
-            }
-
-            public String toString() {
-                return this.title + " (" + this.minutes + " min)";
+        class Film(val title: String, val minutes: Int) {
+            override fun toString(): String {
+                return "$title ($minutes min)"
             }
         }
       Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Marathon marathon = new Marathon();
-                System.out.println(marathon.count() + " " + marathon.totalMinutes() + " " + marathon.shortest());
-                marathon.add(new Film("Night Train", 118));
-                marathon.add(new Film("Paper Moons", 95));
-                marathon.add(new Film("Summer Rain", 102));
-                System.out.println(marathon.count() + " " + marathon.totalMinutes());
-                System.out.println(marathon.shortest());
-            }
+        fun main() {
+            val marathon = Marathon()
+            println("${marathon.count()} ${marathon.totalMinutes()} ${marathon.shortest()}")
+            marathon.add(Film("Night Train", 118))
+            marathon.add(Film("Paper Moons", 95))
+            marathon.add(Film("Summer Rain", 102))
+            println("${marathon.count()} ${marathon.totalMinutes()}")
+            println(marathon.shortest())
         }
     solution:
       Marathon.java: |
-        import java.util.ArrayList;
+        class Marathon {
+            private val films = mutableListOf<Film>()
 
-        public class Marathon {
-            private ArrayList<Film> films;
-
-            public Marathon() {
-                this.films = new ArrayList<>();
+            fun add(film: Film) {
+                // Replace the placeholders with the real code.
+                films.add(film)
             }
 
-            public void add(Film film) {
-                this.films.add(film);
+            fun count(): Int {
+                return films.size
             }
 
-            public int count() {
-                return this.films.size();
-            }
-
-            public int totalMinutes() {
-                int total = 0;
-                for (Film film : this.films) {
-                    total += film.getMinutes();
+            fun totalMinutes(): Int {
+                var total = 0
+                for (film in films) {
+                    total += film.minutes
                 }
-                return total;
+                return total
             }
 
-            public Film shortest() {
-                Film shortest = null;
-                for (Film film : this.films) {
-                    if (shortest == null || film.getMinutes() < shortest.getMinutes()) {
-                        shortest = film;
+            fun shortest(): Film? {
+                var shortest: Film? = null
+                for (film in films) {
+                    if (shortest == null || film.minutes < shortest.minutes) {
+                        shortest = film
                     }
                 }
-                return shortest;
+                return shortest
             }
         }
       Film.java: |
-        public class Film {
-            private String title;
-            private int minutes;
-
-            public Film(String title, int minutes) {
-                this.title = title;
-                this.minutes = minutes;
-            }
-
-            public String getTitle() {
-                return this.title;
-            }
-
-            public int getMinutes() {
-                return this.minutes;
-            }
-
-            public String toString() {
-                return this.title + " (" + this.minutes + " min)";
+        class Film(val title: String, val minutes: Int) {
+            override fun toString(): String {
+                return "$title ($minutes min)"
             }
         }
       Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Marathon marathon = new Marathon();
-                System.out.println(marathon.count() + " " + marathon.totalMinutes() + " " + marathon.shortest());
-                marathon.add(new Film("Night Train", 118));
-                marathon.add(new Film("Paper Moons", 95));
-                marathon.add(new Film("Summer Rain", 102));
-                System.out.println(marathon.count() + " " + marathon.totalMinutes());
-                System.out.println(marathon.shortest());
-            }
+        fun main() {
+            val marathon = Marathon()
+            println("${marathon.count()} ${marathon.totalMinutes()} ${marathon.shortest()}")
+            marathon.add(Film("Night Train", 118))
+            marathon.add(Film("Paper Moons", 95))
+            marathon.add(Film("Summer Rain", 102))
+            println("${marathon.count()} ${marathon.totalMinutes()}")
+            println(marathon.shortest())
         }
     hints:
-      - "`add` puts the film in `this.films`, and `count` is the list's `size()`. `totalMinutes` adds up `film.getMinutes()` in a for-each loop."
-      - "For `shortest`, start with `Film shortest = null;` and go through the list. Replace it when it's still `null`, or when the film has fewer minutes (`<`, so that the first of two equal films stays). Return it after the loop."
+      - "`add` puts the film in `films`, and `count` is the list's `size`. `totalMinutes` adds up `film.minutes` in a for loop."
+      - "For `shortest`, start with `var shortest: Film? = null` and go through the list. Replace it when it's still `null`, or when the film has fewer minutes (`<`, so that the first of two equal films stays). Return it after the loop."
     forbid:
-      - pattern: \bclass\s+Marathon\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Film\b
-        message: "Marathon doesn't print. Its methods return their answers, and `main` prints them."
+      - pattern: \bclass\s+Marathon\b[\s\S]*\bprintln\b[\s\S]*\bclass\s+Film\b
+        message: "Marathon doesn't print. Its functions return their answers, and `main` prints them."
     tests:
       - name: The test drive
       - call: |
-          Marathon m = new Marathon();
-          m.add(new Film("Owl Song", 90));
-          m.add(new Film("Blue Hour", 90));
-          m.add(new Film("The Long Road", 200));
-          System.out.println(m.count() + " " + m.totalMinutes() + " " + m.shortest());
+          val m = Marathon()
+          m.add(Film("Owl Song", 90))
+          m.add(Film("Blue Hour", 90))
+          m.add(Film("The Long Road", 200))
+          println("${m.count()} ${m.totalMinutes()} ${m.shortest()}")
         hidden: true
       - call: |
-          Marathon m = new Marathon();
-          m.add(new Film("Solo", 61));
-          System.out.println(m.shortest() + " " + m.count());
-          m.add(new Film("Short Cut", 12));
-          System.out.println(m.shortest().getTitle() + " " + m.totalMinutes());
+          val m = Marathon()
+          m.add(Film("Solo", 61))
+          println("${m.shortest()} ${m.count()}")
+          m.add(Film("Short Cut", 12))
+          println("${m.shortest()!!.title} ${m.totalMinutes()}")
         hidden: true
     more:
       - task: |
-          Now the input part of the movie marathon. `Film.java` and `Marathon.java` are ready. In `Main.java`, read films until an empty line. Each line has a title and a length in minutes, separated by a comma, like `Night Train,118`. Add a Film to the marathon for each line. Then, using the marathon's methods (`count()`, `totalMinutes()` and `shortest()`), print:
+          Now the input part of the movie marathon. `Film.kt` and `Marathon.kt` are ready. In `Main.kt`, read films until an empty line. Each line has a title and a length in minutes, separated by a comma, like `Night Train,118`. Add a Film to the marathon for each line. Then, using the marathon's functions (`count()`, `totalMinutes()` and `shortest()`), print:
 
           - `Films: ` and the number of films,
           - `Watching time: ` and the total as hours and minutes, like `5 h 15 min`: always both numbers, such as `3 h 0 min`,
@@ -328,166 +258,118 @@ steps:
           ```
         seed:
           Main.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    Marathon marathon = new Marathon();
-                    // Read the films here, and then print the results.
-                }
+            fun main() {
+                val scanner = Scanner(System.`in`)
+                val marathon = Marathon()
+                // Read the films here, and then print the results.
             }
           Film.java: |
-            public class Film {
-                private String title;
-                private int minutes;
-
-                public Film(String title, int minutes) {
-                    this.title = title;
-                    this.minutes = minutes;
-                }
-
-                public String getTitle() {
-                    return this.title;
-                }
-
-                public int getMinutes() {
-                    return this.minutes;
-                }
-
-                public String toString() {
-                    return this.title + " (" + this.minutes + " min)";
+            class Film(val title: String, val minutes: Int) {
+                override fun toString(): String {
+                    return "$title ($minutes min)"
                 }
             }
           Marathon.java: |
-            import java.util.ArrayList;
+            class Marathon {
+                private val films = mutableListOf<Film>()
 
-            public class Marathon {
-                private ArrayList<Film> films;
-
-                public Marathon() {
-                    this.films = new ArrayList<>();
+                fun add(film: Film) {
+                    films.add(film)
                 }
 
-                public void add(Film film) {
-                    this.films.add(film);
+                fun count(): Int {
+                    return films.size
                 }
 
-                public int count() {
-                    return this.films.size();
-                }
-
-                public int totalMinutes() {
-                    int total = 0;
-                    for (Film film : this.films) {
-                        total += film.getMinutes();
+                fun totalMinutes(): Int {
+                    var total = 0
+                    for (film in films) {
+                        total += film.minutes
                     }
-                    return total;
+                    return total
                 }
 
-                public Film shortest() {
-                    Film shortest = null;
-                    for (Film film : this.films) {
-                        if (shortest == null || film.getMinutes() < shortest.getMinutes()) {
-                            shortest = film;
+                fun shortest(): Film? {
+                    var shortest: Film? = null
+                    for (film in films) {
+                        if (shortest == null || film.minutes < shortest.minutes) {
+                            shortest = film
                         }
                     }
-                    return shortest;
+                    return shortest
                 }
             }
         solution:
           Main.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    Marathon marathon = new Marathon();
-                    // Read the films here, and then print the results.
-                    while (true) {
-                        String line = scanner.nextLine();
-                        if (line.isEmpty()) {
-                            break;
-                        }
-                        String[] parts = line.split(",");
-                        marathon.add(new Film(parts[0], Integer.valueOf(parts[1])));
+            fun main() {
+                val scanner = Scanner(System.`in`)
+                val marathon = Marathon()
+                // Read the films here, and then print the results.
+                while (true) {
+                    val line = scanner.nextLine()
+                    if (line.isEmpty()) {
+                        break
                     }
-                    if (marathon.count() == 0) {
-                        System.out.println("No films");
-                    } else {
-                        int total = marathon.totalMinutes();
-                        System.out.println("Films: " + marathon.count());
-                        System.out.println("Watching time: " + total / 60 + " h " + total % 60 + " min");
-                        System.out.println("Shortest: " + marathon.shortest());
-                    }
+                    val parts = line.split(",")
+                    marathon.add(Film(parts[0], parts[1].toInt()))
+                }
+                if (marathon.count() == 0) {
+                    println("No films")
+                } else {
+                    val total = marathon.totalMinutes()
+                    println("Films: ${marathon.count()}")
+                    println("Watching time: ${total / 60} h ${total % 60} min")
+                    println("Shortest: ${marathon.shortest()}")
                 }
             }
           Film.java: |
-            public class Film {
-                private String title;
-                private int minutes;
-
-                public Film(String title, int minutes) {
-                    this.title = title;
-                    this.minutes = minutes;
-                }
-
-                public String getTitle() {
-                    return this.title;
-                }
-
-                public int getMinutes() {
-                    return this.minutes;
-                }
-
-                public String toString() {
-                    return this.title + " (" + this.minutes + " min)";
+            class Film(val title: String, val minutes: Int) {
+                override fun toString(): String {
+                    return "$title ($minutes min)"
                 }
             }
           Marathon.java: |
-            import java.util.ArrayList;
+            class Marathon {
+                private val films = mutableListOf<Film>()
 
-            public class Marathon {
-                private ArrayList<Film> films;
-
-                public Marathon() {
-                    this.films = new ArrayList<>();
+                fun add(film: Film) {
+                    films.add(film)
                 }
 
-                public void add(Film film) {
-                    this.films.add(film);
+                fun count(): Int {
+                    return films.size
                 }
 
-                public int count() {
-                    return this.films.size();
-                }
-
-                public int totalMinutes() {
-                    int total = 0;
-                    for (Film film : this.films) {
-                        total += film.getMinutes();
+                fun totalMinutes(): Int {
+                    var total = 0
+                    for (film in films) {
+                        total += film.minutes
                     }
-                    return total;
+                    return total
                 }
 
-                public Film shortest() {
-                    Film shortest = null;
-                    for (Film film : this.films) {
-                        if (shortest == null || film.getMinutes() < shortest.getMinutes()) {
-                            shortest = film;
+                fun shortest(): Film? {
+                    var shortest: Film? = null
+                    for (film in films) {
+                        if (shortest == null || film.minutes < shortest.minutes) {
+                            shortest = film
                         }
                     }
-                    return shortest;
+                    return shortest
                 }
             }
         hints:
-          - "The loop of the game night's `main`: read a line, `break` when it `isEmpty()`, split it at the comma, and add `new Film(parts[0], Integer.valueOf(parts[1]))` to the marathon."
+          - "The loop of the game night's `main`: read a line, `break` when it `isEmpty()`, split it at the comma, and add `Film(parts[0], parts[1].toInt())` to the marathon."
           - "After the loop, check `marathon.count() == 0` first. The hours are `total / 60`, and the minutes left over are `total % 60`."
         require:
           - pattern: \.totalMinutes\s*\(\s*\)
-            message: "Use the Marathon's methods for the answers: `marathon.totalMinutes()` gives the total."
+            message: "Use the Marathon's functions for the answers: `marathon.totalMinutes()` gives the total."
           - pattern: \.shortest\s*\(\s*\)
-            message: "Use the Marathon's methods for the answers: `marathon.shortest()` gives the shortest film."
+            message: "Use the Marathon's functions for the answers: `marathon.shortest()` gives the shortest film."
         tests:
           - stdin: |+
               Night Train,118
@@ -509,48 +391,40 @@ steps:
       - task: |
           A bus timetable is being built one piece at a time. Times are written as numbers, so 615 is 6:15. `nextAfter` is written, and `count` is still a placeholder. What does this test drive print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  Timetable bus = new Timetable();
-                  bus.add(615);
-                  bus.add(640);
-                  bus.add(710);
-                  System.out.println(bus.nextAfter(600));
-                  System.out.println(bus.nextAfter(640));
-                  System.out.println(bus.nextAfter(800));
-                  System.out.println(bus.count());
-              }
+          fun main() {
+              val bus = Timetable()
+              bus.add(615)
+              bus.add(640)
+              bus.add(710)
+              println(bus.nextAfter(600))
+              println(bus.nextAfter(640))
+              println(bus.nextAfter(800))
+              println(bus.count())
           }
-          // ==== Timetable.java ====
-          import java.util.ArrayList;
+          // ==== Timetable.kt ====
+          class Timetable {
+              private val departures = mutableListOf<Int>()
 
-          public class Timetable {
-              private ArrayList<Integer> departures;
-
-              public Timetable() {
-                  this.departures = new ArrayList<>();
+              fun add(time: Int) {
+                  departures.add(time)
               }
 
-              public void add(int time) {
-                  this.departures.add(time);
-              }
-
-              public int nextAfter(int time) {
-                  for (int departure : this.departures) {
+              fun nextAfter(time: Int): Int {
+                  for (departure in departures) {
                       if (departure > time) {
-                          return departure;
+                          return departure
                       }
                   }
-                  return -1;
+                  return -1
               }
 
-              public int count() {
-                  return 0;
+              fun count(): Int {
+                  return 0
               }
           }
         hints:
           - "`nextAfter` returns the first departure that's later than the time. Is 640 later than 640?"
-          - "When no departure is later, the loop ends and the method returns -1. `count` returns 0 whatever the list holds: it's a placeholder."
+          - "When no departure is later, the loop ends and the function returns -1. `count` returns 0 whatever the list holds: it's a placeholder."
 
   - id: larger-programs-statistics
     slug: statistics-from-input
@@ -565,46 +439,44 @@ steps:
       A bowling league types in the scores of the evening's games, one per line. A game of bowling scores from 0 to 300 points, so any other number is a typing mistake:
 
       ```java run
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int games = 0;
-              int skipped = 0;
-              int total = 0;
-              int best = 0;
-              int highGames = 0;
-              while (true) {
-                  String line = scanner.nextLine();
-                  if (line.equals("end")) {
-                      break;
-                  }
-                  int score = Integer.valueOf(line);
-                  if (score < 0 || score > 300) {
-                      skipped++;
-                      continue;
-                  }
-                  games++;
-                  total += score;
-                  if (score > best) {
-                      best = score;
-                  }
-                  if (score >= 200) {
-                      highGames++;
-                  }
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          var games = 0
+          var skipped = 0
+          var total = 0
+          var best = 0
+          var highGames = 0
+          while (true) {
+              val line = scanner.nextLine()
+              if (line == "end") {
+                  break
               }
-              System.out.println("Games: " + games);
-              System.out.println("Skipped: " + skipped);
-              if (games == 0) {
-                  System.out.println("No games to report");
-              } else {
-                  double average = (double) total / games;
-                  double highShare = 100.0 * highGames / games;
-                  System.out.println("Average: " + average);
-                  System.out.println("Best: " + best);
-                  System.out.println("200 or more: " + highShare + "%");
+              val score = line.toInt()
+              if (score < 0 || score > 300) {
+                  skipped++
+                  continue
               }
+              games++
+              total += score
+              if (score > best) {
+                  best = score
+              }
+              if (score >= 200) {
+                  highGames++
+              }
+          }
+          println("Games: $games")
+          println("Skipped: $skipped")
+          if (games == 0) {
+              println("No games to report")
+          } else {
+              val average = total.toDouble() / games
+              val highShare = 100.0 * highGames / games
+              println("Average: $average")
+              println("Best: $best")
+              println("200 or more: $highShare%")
           }
       }
       ```
@@ -635,14 +507,14 @@ steps:
 
       ### Shares as percentages
 
-      A share is the part divided by the whole, times 100. With two `int` values, the division drops the decimals (module 4), so the order matters. Start with `100.0`, a double, and the whole calculation keeps its decimals:
+      A share is the part divided by the whole, times 100. With two `Int` values, the division drops the decimals (module 4), so the order matters. Start with `100.0`, a Double, and the whole calculation keeps its decimals:
 
       ```java main
-      int high = 2;
-      int games = 5;
-      System.out.println(high / games * 100);
-      System.out.println(100 * high / games);
-      System.out.println(100.0 * high / games);
+      val high = 2
+      val games = 5
+      println(high / games * 100)
+      println(100 * high / games)
+      println(100.0 * high / games)
       ```
 
       ```output
@@ -651,13 +523,13 @@ steps:
       40.0
       ```
 
-      `2 / 5` is 0 with `int` values, and 0 times 100 is still 0.
+      `2 / 5` is 0 with `Int` values, and 0 times 100 is still 0.
 
-      A double can print many decimals, and two calculations that are the same on paper don't always give the same last digit. A double holds a value such as one third only approximately. Each step's result is rounded to the nearest double, so doing the same steps in another order can change the last digit:
+      A Double can print many decimals, and two calculations that are the same on paper don't always give the same last digit. A Double holds a value such as one third only approximately. Each step's result is rounded to the nearest Double, so doing the same steps in another order can change the last digit:
 
       ```java main
-      System.out.println(100.0 * 1 / 3);
-      System.out.println((double) 1 / 3 * 100);
+      println(100.0 * 1 / 3)
+      println(1.0 / 3 * 100)
       ```
 
       ```output
@@ -681,44 +553,42 @@ steps:
       Under 30 min: 50.0%
       ```
     fill: |
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int runners = 0;
-              int skipped = 0;
-              int total = 0;
-              int fastest = 180;
-              int underHalfHour = 0;
-              while (true) {
-                  String line = scanner.nextLine();
-                  if (line.equals("[[end]]")) {
-                      break;
-                  }
-                  int time = Integer.valueOf(line);
-                  if (time < 15 [[||]] time > 180) {
-                      skipped++;
-                      continue;
-                  }
-                  runners++;
-                  total += time;
-                  if (time [[<‖<=]] fastest) {
-                      fastest = time;
-                  }
-                  if (time < 30) {
-                      underHalfHour++;
-                  }
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          var runners = 0
+          var skipped = 0
+          var total = 0
+          var fastest = 180
+          var underHalfHour = 0
+          while (true) {
+              val line = scanner.nextLine()
+              if (line == "[[end]]") {
+                  break
               }
-              System.out.println("Runners: " + runners);
-              System.out.println("Skipped: " + skipped);
-              if (runners == 0) {
-                  System.out.println("No runners");
-              } else {
-                  System.out.println("Average: " + (double) total / runners + " min");
-                  System.out.println("Fastest: " + fastest + " min");
-                  System.out.println("Under 30 min: " + 100.0 * underHalfHour / [[runners]] + "%");
+              val time = line.toInt()
+              if (time < 15 [[||]] time > 180) {
+                  skipped++
+                  continue
               }
+              runners++
+              total += time
+              if (time [[<‖<=]] fastest) {
+                  fastest = time
+              }
+              if (time < 30) {
+                  underHalfHour++
+              }
+          }
+          println("Runners: $runners")
+          println("Skipped: $skipped")
+          if (runners == 0) {
+              println("No runners")
+          } else {
+              println("Average: ${total.toDouble() / runners} min")
+              println("Fastest: $fastest min")
+              println("Under 30 min: ${100.0 * underHalfHour / [[runners]]}%")
           }
       }
     hints:
@@ -750,7 +620,7 @@ steps:
 
           - `Fish caught: ` and the number of fish caught, kept and released together.
           - If at least one fish was caught: `Released: `, the share of released fish as a percentage, calculated as `100.0 * released / caught`, and `%`.
-          - If at least one fish was kept: `Average length: `, the average length of the kept fish (calculated with `(double)`) and ` cm`, and then `Longest: `, the longest fish's length and ` cm`.
+          - If at least one fish was kept: `Average length: `, the average length of the kept fish (calculated with `toDouble()`) and ` cm`, and then `Longest: `, the longest fish's length and ` cm`.
 
           For the input shown, the program prints:
 
@@ -761,49 +631,45 @@ steps:
           Longest: 52 cm
           ```
         seed: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
+          fun main() {
+              val scanner = Scanner(System.`in`)
 
-              }
           }
         solution: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int caught = 0;
-                  int released = 0;
-                  int kept = 0;
-                  int total = 0;
-                  int longest = 0;
-                  while (true) {
-                      int length = Integer.valueOf(scanner.nextLine());
-                      if (length == 0) {
-                          break;
-                      }
-                      caught++;
-                      if (length < 25) {
-                          released++;
-                          continue;
-                      }
-                      kept++;
-                      total += length;
-                      if (length > longest) {
-                          longest = length;
-                      }
+          fun main() {
+              val scanner = Scanner(System.`in`)
+              var caught = 0
+              var released = 0
+              var kept = 0
+              var total = 0
+              var longest = 0
+              while (true) {
+                  val length = scanner.nextLine().toInt()
+                  if (length == 0) {
+                      break
                   }
-                  System.out.println("Fish caught: " + caught);
-                  if (caught > 0) {
-                      System.out.println("Released: " + 100.0 * released / caught + "%");
+                  caught++
+                  if (length < 25) {
+                      released++
+                      continue
                   }
-                  if (kept > 0) {
-                      System.out.println("Average length: " + (double) total / kept + " cm");
-                      System.out.println("Longest: " + longest + " cm");
+                  kept++
+                  total += length
+                  if (length > longest) {
+                      longest = length
                   }
+              }
+              println("Fish caught: $caught")
+              if (caught > 0) {
+                  println("Released: ${100.0 * released / caught}%")
+              }
+              if (kept > 0) {
+                  println("Average length: ${total.toDouble() / kept} cm")
+                  println("Longest: $longest cm")
               }
           }
         hints:
@@ -842,98 +708,94 @@ steps:
           Days in a row over 2 hours: 2
           ```
         seed: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int days = 0;
-                  int total = 0;
-                  int most = 0;
-                  int run = 0;
-                  int longestRun = 0;
-                  while (true) {
-                      String line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      int minutes = Integer.valueOf(line);
-                      if (minutes < 0 && minutes > 1440) {
-                          continue;
-                      }
-                      days++;
-                      total += minutes;
-                      if (minutes > most) {
-                          most = minutes;
-                      }
-                      if (minutes > 120) {
-                          run++;
-                          if (run > longestRun) {
-                              longestRun = run;
-                          }
-                      } else {
-                          run = 0;
-                      }
+          fun main() {
+              val scanner = Scanner(System.`in`)
+              var days = 0
+              var total = 0
+              var most = 0
+              var run = 0
+              var longestRun = 0
+              while (true) {
+                  val line = scanner.nextLine()
+                  if (line == "end") {
+                      break
                   }
-                  if (days == 0) {
-                      System.out.println("No days logged");
+                  val minutes = line.toInt()
+                  if (minutes < 0 && minutes > 1440) {
+                      continue
+                  }
+                  days++
+                  total += minutes
+                  if (minutes > most) {
+                      most = minutes
+                  }
+                  if (minutes > 120) {
+                      run++
+                      if (run > longestRun) {
+                          longestRun = run
+                      }
                   } else {
-                      double average = total / days;
-                      System.out.println("Days: " + days);
-                      System.out.println("Average: " + average + " min");
-                      System.out.println("Most: " + most + " min");
-                      System.out.println("Days in a row over 2 hours: " + longestRun);
+                      run = 0
                   }
+              }
+              if (days == 0) {
+                  println("No days logged")
+              } else {
+                  val average = total / days
+                  println("Days: $days")
+                  println("Average: $average min")
+                  println("Most: $most min")
+                  println("Days in a row over 2 hours: $longestRun")
               }
           }
         solution: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int days = 0;
-                  int total = 0;
-                  int most = 0;
-                  int run = 0;
-                  int longestRun = 0;
-                  while (true) {
-                      String line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      int minutes = Integer.valueOf(line);
-                      if (minutes < 0 || minutes > 1440) {
-                          continue;
-                      }
-                      days++;
-                      total += minutes;
-                      if (minutes > most) {
-                          most = minutes;
-                      }
-                      if (minutes > 120) {
-                          run++;
-                          if (run > longestRun) {
-                              longestRun = run;
-                          }
-                      } else {
-                          run = 0;
-                      }
+          fun main() {
+              val scanner = Scanner(System.`in`)
+              var days = 0
+              var total = 0
+              var most = 0
+              var run = 0
+              var longestRun = 0
+              while (true) {
+                  val line = scanner.nextLine()
+                  if (line == "end") {
+                      break
                   }
-                  if (days == 0) {
-                      System.out.println("No days logged");
+                  val minutes = line.toInt()
+                  if (minutes < 0 || minutes > 1440) {
+                      continue
+                  }
+                  days++
+                  total += minutes
+                  if (minutes > most) {
+                      most = minutes
+                  }
+                  if (minutes > 120) {
+                      run++
+                      if (run > longestRun) {
+                          longestRun = run
+                      }
                   } else {
-                      double average = (double) total / days;
-                      System.out.println("Days: " + days);
-                      System.out.println("Average: " + average + " min");
-                      System.out.println("Most: " + most + " min");
-                      System.out.println("Days in a row over 2 hours: " + longestRun);
+                      run = 0
                   }
+              }
+              if (days == 0) {
+                  println("No days logged")
+              } else {
+                  val average = total.toDouble() / days
+                  println("Days: $days")
+                  println("Average: $average min")
+                  println("Most: $most min")
+                  println("Days in a row over 2 hours: $longestRun")
               }
           }
         hints:
           - "2000 was counted as a day, and it even made the run of long days one day longer. Can a number be below 0 **and** above 1440 at the same time? The rule's `if` must be true when either one holds."
-          - "`total / days` divides two `int` values, so the decimals are gone before the result is stored in the double. Cast first: `(double) total / days`."
+          - "`total / days` divides two `Int` values, so the decimals are gone before the result is stored in the Double. Convert first: `total.toDouble() / days`."
         tests:
           - stdin: |
               95
@@ -988,122 +850,91 @@ steps:
       - `quit`: ends the program.
 
       ```java run
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              FoodBank bank = new FoodBank();
-              bank.add(new Volunteer("Ada"));
-              bank.add(new Volunteer("Ben"));
-              UserInterface ui = new UserInterface(scanner, bank);
-              ui.start();
+      // ==== Volunteer.kt ====
+      class Volunteer(private val name: String) {
+          private var hours = 0
+
+          fun addHours(hours: Int) {
+              this.hours += hours
+          }
+
+          override fun toString(): String {
+              return "$name: $hours hours"
           }
       }
-      // ==== Volunteer.java ====
-      public class Volunteer {
-          private String name;
-          private int hours;
+      // ==== FoodBank.kt ====
+      class FoodBank {
+          private val volunteers = mutableListOf<Volunteer>()
 
-          public Volunteer(String name) {
-              this.name = name;
-              this.hours = 0;
+          fun add(volunteer: Volunteer) {
+              volunteers.add(volunteer)
           }
 
-          public String getName() {
-              return this.name;
-          }
-
-          public int getHours() {
-              return this.hours;
-          }
-
-          public void addHours(int hours) {
-              this.hours += hours;
-          }
-
-          public String toString() {
-              return this.name + ": " + this.hours + " hours";
-          }
-      }
-      // ==== FoodBank.java ====
-      import java.util.ArrayList;
-
-      public class FoodBank {
-          private ArrayList<Volunteer> volunteers;
-
-          public FoodBank() {
-              this.volunteers = new ArrayList<>();
-          }
-
-          public void add(Volunteer volunteer) {
-              this.volunteers.add(volunteer);
-          }
-
-          public Volunteer find(String name) {
-              for (Volunteer volunteer : this.volunteers) {
-                  if (volunteer.getName().equals(name)) {
-                      return volunteer;
+          fun find(name: String): Volunteer? {
+              for (volunteer in volunteers) {
+                  if (volunteer.name == name) {
+                      return volunteer
                   }
               }
-              return null;
+              return null
           }
 
-          public int totalHours() {
-              int total = 0;
-              for (Volunteer volunteer : this.volunteers) {
-                  total += volunteer.getHours();
+          fun totalHours(): Int {
+              var total = 0
+              for (volunteer in volunteers) {
+                  total += volunteer.hours
               }
-              return total;
+              return total
           }
       }
-      // ==== UserInterface.java ====
-      import java.util.Scanner;
-
-      public class UserInterface {
-          private Scanner scanner;
-          private FoodBank bank;
-
-          public UserInterface(Scanner scanner, FoodBank bank) {
-              this.scanner = scanner;
-              this.bank = bank;
-          }
-
-          public void start() {
+      // ==== UserInterface.kt ====
+      class UserInterface(private val scanner: Scanner, private val bank: FoodBank) {
+          fun start() {
               while (true) {
-                  System.out.print("> ");
-                  String command = this.scanner.nextLine();
-                  if (command.equals("quit")) {
-                      System.out.println("Thank you!");
-                      break;
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Thank you!")
+                      break
                   }
-                  if (command.equals("log")) {
-                      String name = this.scanner.nextLine();
-                      int hours = this.toNumber(this.scanner.nextLine());
-                      Volunteer volunteer = this.bank.find(name);
+                  if (command == "log") {
+                      val name = scanner.nextLine()
+                      val hours = toNumber(scanner.nextLine())
+                      val volunteer = bank.find(name)
                       if (volunteer == null) {
-                          System.out.println("No volunteer called " + name);
+                          println("No volunteer called $name")
                       } else if (hours < 1 || hours > 12) {
-                          System.out.println("Hours must be a whole number from 1 to 12");
+                          println("Hours must be a whole number from 1 to 12")
                       } else {
-                          volunteer.addHours(hours);
-                          System.out.println(volunteer);
+                          volunteer.addHours(hours)
+                          println(volunteer)
                       }
-                  } else if (command.equals("total")) {
-                      System.out.println("Total: " + this.bank.totalHours() + " hours");
+                  } else if (command == "total") {
+                      println("Total: ${bank.totalHours()} hours")
                   } else {
-                      System.out.println("Unknown command: " + command);
+                      println("Unknown command: $command")
                   }
               }
           }
 
-          private int toNumber(String text) {
+          private fun toNumber(text: String): Int {
               try {
-                  return Integer.valueOf(text);
-              } catch (Exception e) {
-                  return -1;
+                  return text.toInt()
+              } catch (e: Exception) {
+                  return -1
               }
           }
+      }
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val bank = FoodBank()
+          bank.add(Volunteer("Ada"))
+          bank.add(Volunteer("Ben"))
+          val ui = UserInterface(scanner, bank)
+          ui.start()
       }
       ```
 
@@ -1147,23 +978,23 @@ steps:
 
       ### Is it a number?
 
-      `Integer.valueOf("five")` throws a NumberFormatException, and without a `catch` the program would crash. Module 20's `try` and `catch` turn the crash into an answer. The helper method `toNumber` returns the number, or `-1` when the text isn't a whole number:
+      `"five".toInt()` throws a NumberFormatException, and without a `catch` the program would crash. Module 20's `try` and `catch` turn the crash into an answer. The helper function `toNumber` returns the number, or `-1` when the text isn't a whole number:
 
       ```java fragment
-      private int toNumber(String text) {
+      private fun toNumber(text: String): Int {
           try {
-              return Integer.valueOf(text);
-          } catch (Exception e) {
-              return -1;
+              return text.toInt()
+          } catch (e: Exception) {
+              return -1
           }
       }
       ```
 
-      - When `Integer.valueOf` succeeds, `return` hands the number back right away. When it throws, Java jumps to the `catch` block, and that returns `-1`.
+      - When `toInt` succeeds, `return` hands the number back right away. When it throws, Kotlin jumps to the `catch` block, and that returns `-1`.
       - `-1` works as a signal because no valid number of hours is negative. The range check after it catches `-1` together with `0`, `40` and every other number outside 1 to 12, so one message covers them all.
-      - The method is `private` (module 18): it's a helper for the user interface itself, and no other class needs it.
+      - The function is `private` (module 18): it's a helper for the user interface itself, and no other class needs it.
 
-      **Your turn:** neighbors share tools through a tool library. `Tool.java`, `ToolLibrary.java` and `Main.java` are ready: the library has a drill, a ladder and a saw, `find` returns the tool with the given name or `null`, and `isAvailable()` tells whether a tool is on the shelf. In `UserInterface.java`, `return` already checks its tool. `borrow` reads two lines, the tool and the person, but it has no checks yet, and unknown commands get no answer. Add:
+      **Your turn:** neighbors share tools through a tool library. `Tool.kt`, `ToolLibrary.kt` and `Main.kt` are ready: the library has a drill, a ladder and a saw, `find` returns the tool with the given name or `null`, and `isAvailable()` tells whether a tool is on the shelf. In `UserInterface.kt`, `return` already checks its tool. `borrow` reads two lines, the tool and the person, but it has no checks yet, and unknown commands get no answer. Add:
 
       - in `borrow`, when there's no tool by that name: `No tool called ` and the name,
       - in `borrow`, when the tool is lent out: `The `, the name and ` is lent out`,
@@ -1186,44 +1017,36 @@ steps:
       ```
     seed:
       UserInterface.java: |
-        import java.util.Scanner;
+        import java.util.Scanner
 
-        public class UserInterface {
-            private Scanner scanner;
-            private ToolLibrary library;
-
-            public UserInterface(Scanner scanner, ToolLibrary library) {
-                this.scanner = scanner;
-                this.library = library;
-            }
-
-            public void start() {
+        class UserInterface(private val scanner: Scanner, private val library: ToolLibrary) {
+            fun start() {
                 while (true) {
-                    System.out.print("> ");
-                    String command = this.scanner.nextLine();
-                    if (command.equals("quit")) {
-                        System.out.println("Bye");
-                        break;
+                    print("> ")
+                    val command = scanner.nextLine()
+                    if (command == "quit") {
+                        println("Bye")
+                        break
                     }
-                    if (command.equals("borrow")) {
-                        String name = this.scanner.nextLine();
-                        String person = this.scanner.nextLine();
-                        Tool tool = this.library.find(name);
+                    if (command == "borrow") {
+                        val name = scanner.nextLine()
+                        val person = scanner.nextLine()
+                        val tool = library.find(name)
                         // Add the checks here.
-                        tool.lendTo(person);
-                        System.out.println(person + " borrowed the " + name);
-                    } else if (command.equals("return")) {
-                        String name = this.scanner.nextLine();
-                        Tool tool = this.library.find(name);
+                        tool.lendTo(person)
+                        println("$person borrowed the $name")
+                    } else if (command == "return") {
+                        val name = scanner.nextLine()
+                        val tool = library.find(name)
                         if (tool == null) {
-                            System.out.println("No tool called " + name);
+                            println("No tool called $name")
                         } else {
-                            tool.giveBack();
-                            System.out.println("The " + name + " is back on the shelf");
+                            tool.giveBack()
+                            println("The $name is back on the shelf")
                         }
-                    } else if (command.equals("tools")) {
-                        for (Tool tool : this.library.tools()) {
-                            System.out.println(tool);
+                    } else if (command == "tools") {
+                        for (tool in library.tools()) {
+                            println(tool)
                         }
                     }
                     // Answer unknown commands here.
@@ -1231,210 +1054,166 @@ steps:
             }
         }
       Tool.java: |
-        public class Tool {
-            private String name;
-            private String borrower;
+        class Tool(private val name: String) {
+            private var borrower: String? = null
 
-            public Tool(String name) {
-                this.name = name;
-                this.borrower = null;
+            fun isAvailable(): Boolean {
+                return borrower == null
             }
 
-            public String getName() {
-                return this.name;
+            fun lendTo(person: String) {
+                borrower = person
             }
 
-            public boolean isAvailable() {
-                return this.borrower == null;
+            fun giveBack() {
+                borrower = null
             }
 
-            public void lendTo(String person) {
-                this.borrower = person;
-            }
-
-            public void giveBack() {
-                this.borrower = null;
-            }
-
-            public String toString() {
-                if (this.borrower == null) {
-                    return this.name + ": on the shelf";
+            override fun toString(): String {
+                if (borrower == null) {
+                    return "$name: on the shelf"
                 }
-                return this.name + ": lent to " + this.borrower;
+                return "$name: lent to $borrower"
             }
         }
       ToolLibrary.java: |
-        import java.util.ArrayList;
+        class ToolLibrary {
+            private val tools = mutableListOf<Tool>()
 
-        public class ToolLibrary {
-            private ArrayList<Tool> tools;
-
-            public ToolLibrary() {
-                this.tools = new ArrayList<>();
+            fun add(tool: Tool) {
+                tools.add(tool)
             }
 
-            public void add(Tool tool) {
-                this.tools.add(tool);
-            }
-
-            public Tool find(String name) {
-                for (Tool tool : this.tools) {
-                    if (tool.getName().equals(name)) {
-                        return tool;
+            fun find(name: String): Tool? {
+                for (tool in tools) {
+                    if (tool.name == name) {
+                        return tool
                     }
                 }
-                return null;
+                return null
             }
 
-            public ArrayList<Tool> tools() {
-                return this.tools;
+            fun tools(): MutableList<Tool> {
+                return tools
             }
         }
       Main.java: |
-        import java.util.Scanner;
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                ToolLibrary library = new ToolLibrary();
-                library.add(new Tool("drill"));
-                library.add(new Tool("ladder"));
-                library.add(new Tool("saw"));
-                UserInterface ui = new UserInterface(scanner, library);
-                ui.start();
-            }
+        fun main() {
+            val scanner = Scanner(System.`in`)
+            val library = ToolLibrary()
+            library.add(Tool("drill"))
+            library.add(Tool("ladder"))
+            library.add(Tool("saw"))
+            val ui = UserInterface(scanner, library)
+            ui.start()
         }
     solution:
       UserInterface.java: |
-        import java.util.Scanner;
+        import java.util.Scanner
 
-        public class UserInterface {
-            private Scanner scanner;
-            private ToolLibrary library;
-
-            public UserInterface(Scanner scanner, ToolLibrary library) {
-                this.scanner = scanner;
-                this.library = library;
-            }
-
-            public void start() {
+        class UserInterface(private val scanner: Scanner, private val library: ToolLibrary) {
+            fun start() {
                 while (true) {
-                    System.out.print("> ");
-                    String command = this.scanner.nextLine();
-                    if (command.equals("quit")) {
-                        System.out.println("Bye");
-                        break;
+                    print("> ")
+                    val command = scanner.nextLine()
+                    if (command == "quit") {
+                        println("Bye")
+                        break
                     }
-                    if (command.equals("borrow")) {
-                        String name = this.scanner.nextLine();
-                        String person = this.scanner.nextLine();
-                        Tool tool = this.library.find(name);
+                    if (command == "borrow") {
+                        val name = scanner.nextLine()
+                        val person = scanner.nextLine()
+                        val tool = library.find(name)
                         // Add the checks here.
                         if (tool == null) {
-                            System.out.println("No tool called " + name);
+                            println("No tool called $name")
                         } else if (!tool.isAvailable()) {
-                            System.out.println("The " + name + " is lent out");
+                            println("The $name is lent out")
                         } else {
-                            tool.lendTo(person);
-                            System.out.println(person + " borrowed the " + name);
+                            tool.lendTo(person)
+                            println("$person borrowed the $name")
                         }
-                    } else if (command.equals("return")) {
-                        String name = this.scanner.nextLine();
-                        Tool tool = this.library.find(name);
+                    } else if (command == "return") {
+                        val name = scanner.nextLine()
+                        val tool = library.find(name)
                         if (tool == null) {
-                            System.out.println("No tool called " + name);
+                            println("No tool called $name")
                         } else {
-                            tool.giveBack();
-                            System.out.println("The " + name + " is back on the shelf");
+                            tool.giveBack()
+                            println("The $name is back on the shelf")
                         }
-                    } else if (command.equals("tools")) {
-                        for (Tool tool : this.library.tools()) {
-                            System.out.println(tool);
+                    } else if (command == "tools") {
+                        for (tool in library.tools()) {
+                            println(tool)
                         }
                     } else {
-                        System.out.println("Unknown command: " + command);
+                        println("Unknown command: $command")
                     }
                     // Answer unknown commands here.
                 }
             }
         }
       Tool.java: |
-        public class Tool {
-            private String name;
-            private String borrower;
+        class Tool(private val name: String) {
+            private var borrower: String? = null
 
-            public Tool(String name) {
-                this.name = name;
-                this.borrower = null;
+            fun isAvailable(): Boolean {
+                return borrower == null
             }
 
-            public String getName() {
-                return this.name;
+            fun lendTo(person: String) {
+                borrower = person
             }
 
-            public boolean isAvailable() {
-                return this.borrower == null;
+            fun giveBack() {
+                borrower = null
             }
 
-            public void lendTo(String person) {
-                this.borrower = person;
-            }
-
-            public void giveBack() {
-                this.borrower = null;
-            }
-
-            public String toString() {
-                if (this.borrower == null) {
-                    return this.name + ": on the shelf";
+            override fun toString(): String {
+                if (borrower == null) {
+                    return "$name: on the shelf"
                 }
-                return this.name + ": lent to " + this.borrower;
+                return "$name: lent to $borrower"
             }
         }
       ToolLibrary.java: |
-        import java.util.ArrayList;
+        class ToolLibrary {
+            private val tools = mutableListOf<Tool>()
 
-        public class ToolLibrary {
-            private ArrayList<Tool> tools;
-
-            public ToolLibrary() {
-                this.tools = new ArrayList<>();
+            fun add(tool: Tool) {
+                tools.add(tool)
             }
 
-            public void add(Tool tool) {
-                this.tools.add(tool);
-            }
-
-            public Tool find(String name) {
-                for (Tool tool : this.tools) {
-                    if (tool.getName().equals(name)) {
-                        return tool;
+            fun find(name: String): Tool? {
+                for (tool in tools) {
+                    if (tool.name == name) {
+                        return tool
                     }
                 }
-                return null;
+                return null
             }
 
-            public ArrayList<Tool> tools() {
-                return this.tools;
+            fun tools(): MutableList<Tool> {
+                return tools
             }
         }
       Main.java: |
-        import java.util.Scanner;
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                ToolLibrary library = new ToolLibrary();
-                library.add(new Tool("drill"));
-                library.add(new Tool("ladder"));
-                library.add(new Tool("saw"));
-                UserInterface ui = new UserInterface(scanner, library);
-                ui.start();
-            }
+        fun main() {
+            val scanner = Scanner(System.`in`)
+            val library = ToolLibrary()
+            library.add(Tool("drill"))
+            library.add(Tool("ladder"))
+            library.add(Tool("saw"))
+            val ui = UserInterface(scanner, library)
+            ui.start()
         }
     hints:
-      - "Follow the model of `return`: `if (tool == null)` comes first, since calling a method of `null` crashes. Then `else if (!tool.isAvailable())`, and the lending goes in the last `else`."
-      - "The answer to unknown commands is one more `else` at the end of the chain, after the `tools` branch: `else { System.out.println(\"Unknown command: \" + command); }`."
+      - "Follow the model of `return`: `if (tool == null)` comes first, since calling a function of `null` crashes. Then `else if (!tool.isAvailable())`, and the lending goes in the last `else`."
+      - "The answer to unknown commands is one more `else` at the end of the chain, after the `tools` branch: `else { println(\"Unknown command: $command\") }`."
     tests:
       - stdin: |
           borrow
@@ -1481,7 +1260,7 @@ steps:
         hidden: true
     more:
       - task: |
-          A café's cake counter sells cakes by the slice. `Cake.java`, `CakeCounter.java` and `Main.java` are ready: the counter has a carrot cake of 8 slices and a lemon tart of 4, `find` returns the cake with the given name or `null`, and a cake has `getName()`, `getSlices()` and `sell(int slices)`. In `UserInterface.java`, write the `sell` command. It reads two lines: the cake's name, and how many slices. Read both lines first, and then check, in this order:
+          A café's cake counter sells cakes by the slice. `Cake.kt`, `CakeCounter.kt` and `Main.kt` are ready: the counter has a carrot cake of 8 slices and a lemon tart of 4, `find` returns the cake with the given name or `null`, and a cake has `name`, `slices` and `sell(slices: Int)`. In `UserInterface.kt`, write the `sell` command. It reads two lines: the cake's name, and how many slices. Read both lines first, and then check, in this order:
 
           1. No cake by that name: print `No cake called ` and the name.
           2. The slices aren't a whole number of at least 1 (such as `two`, `0` or `-3`): print `Slices must be a whole number, 1 or more`.
@@ -1503,226 +1282,162 @@ steps:
           ```
         seed:
           UserInterface.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class UserInterface {
-                private Scanner scanner;
-                private CakeCounter counter;
-
-                public UserInterface(Scanner scanner, CakeCounter counter) {
-                    this.scanner = scanner;
-                    this.counter = counter;
-                }
-
-                public void start() {
+            class UserInterface(private val scanner: Scanner, private val counter: CakeCounter) {
+                fun start() {
                     while (true) {
-                        System.out.print("> ");
-                        String command = this.scanner.nextLine();
-                        if (command.equals("close")) {
-                            System.out.println("Closed");
-                            break;
+                        print("> ")
+                        val command = scanner.nextLine()
+                        if (command == "close") {
+                            println("Closed")
+                            break
                         }
-                        if (command.equals("sell")) {
+                        if (command == "sell") {
                             // Write the sell command here.
-                        } else if (command.equals("cakes")) {
-                            for (Cake cake : this.counter.cakes()) {
-                                System.out.println(cake);
+                        } else if (command == "cakes") {
+                            for (cake in counter.cakes()) {
+                                println(cake)
                             }
                         } else {
-                            System.out.println("Unknown command: " + command);
+                            println("Unknown command: $command")
                         }
                     }
                 }
             }
           Cake.java: |
-            public class Cake {
-                private String name;
-                private int slices;
-
-                public Cake(String name, int slices) {
-                    this.name = name;
-                    this.slices = slices;
+            class Cake(val name: String, private var slices: Int) {
+                fun sell(slices: Int) {
+                    this.slices -= slices
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                public int getSlices() {
-                    return this.slices;
-                }
-
-                public void sell(int slices) {
-                    this.slices -= slices;
-                }
-
-                public String toString() {
-                    return this.name + ": " + this.slices + " slices";
+                override fun toString(): String {
+                    return "$name: $slices slices"
                 }
             }
           CakeCounter.java: |
-            import java.util.ArrayList;
+            class CakeCounter {
+                private val cakes = mutableListOf<Cake>()
 
-            public class CakeCounter {
-                private ArrayList<Cake> cakes;
-
-                public CakeCounter() {
-                    this.cakes = new ArrayList<>();
+                fun add(cake: Cake) {
+                    cakes.add(cake)
                 }
 
-                public void add(Cake cake) {
-                    this.cakes.add(cake);
-                }
-
-                public Cake find(String name) {
-                    for (Cake cake : this.cakes) {
-                        if (cake.getName().equals(name)) {
-                            return cake;
+                fun find(name: String): Cake? {
+                    for (cake in cakes) {
+                        if (cake.name == name) {
+                            return cake
                         }
                     }
-                    return null;
+                    return null
                 }
 
-                public ArrayList<Cake> cakes() {
-                    return this.cakes;
+                fun cakes(): MutableList<Cake> {
+                    return cakes
                 }
             }
           Main.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    CakeCounter counter = new CakeCounter();
-                    counter.add(new Cake("carrot cake", 8));
-                    counter.add(new Cake("lemon tart", 4));
-                    UserInterface ui = new UserInterface(scanner, counter);
-                    ui.start();
-                }
+            fun main() {
+                val scanner = Scanner(System.`in`)
+                val counter = CakeCounter()
+                counter.add(Cake("carrot cake", 8))
+                counter.add(Cake("lemon tart", 4))
+                val ui = UserInterface(scanner, counter)
+                ui.start()
             }
         solution:
           UserInterface.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class UserInterface {
-                private Scanner scanner;
-                private CakeCounter counter;
-
-                public UserInterface(Scanner scanner, CakeCounter counter) {
-                    this.scanner = scanner;
-                    this.counter = counter;
-                }
-
-                public void start() {
+            class UserInterface(private val scanner: Scanner, private val counter: CakeCounter) {
+                fun start() {
                     while (true) {
-                        System.out.print("> ");
-                        String command = this.scanner.nextLine();
-                        if (command.equals("close")) {
-                            System.out.println("Closed");
-                            break;
+                        print("> ")
+                        val command = scanner.nextLine()
+                        if (command == "close") {
+                            println("Closed")
+                            break
                         }
-                        if (command.equals("sell")) {
+                        if (command == "sell") {
                             // Write the sell command here.
-                            String name = this.scanner.nextLine();
-                            int slices = this.toNumber(this.scanner.nextLine());
-                            Cake cake = this.counter.find(name);
+                            val name = scanner.nextLine()
+                            val slices = toNumber(scanner.nextLine())
+                            val cake = counter.find(name)
                             if (cake == null) {
-                                System.out.println("No cake called " + name);
+                                println("No cake called $name")
                             } else if (slices < 1) {
-                                System.out.println("Slices must be a whole number, 1 or more");
-                            } else if (cake.getSlices() < slices) {
-                                System.out.println("Not enough " + name + ": " + cake.getSlices() + " left");
+                                println("Slices must be a whole number, 1 or more")
+                            } else if (cake.slices < slices) {
+                                println("Not enough $name: ${cake.slices} left")
                             } else {
-                                cake.sell(slices);
-                                System.out.println("Sold " + slices + " of " + name + ", " + cake.getSlices() + " left");
+                                cake.sell(slices)
+                                println("Sold $slices of $name, ${cake.slices} left")
                             }
-                        } else if (command.equals("cakes")) {
-                            for (Cake cake : this.counter.cakes()) {
-                                System.out.println(cake);
+                        } else if (command == "cakes") {
+                            for (cake in counter.cakes()) {
+                                println(cake)
                             }
                         } else {
-                            System.out.println("Unknown command: " + command);
+                            println("Unknown command: $command")
                         }
                     }
                 }
 
-                private int toNumber(String text) {
+                private fun toNumber(text: String): Int {
                     try {
-                        return Integer.valueOf(text);
-                    } catch (Exception e) {
-                        return -1;
+                        return text.toInt()
+                    } catch (e: Exception) {
+                        return -1
                     }
                 }
             }
           Cake.java: |
-            public class Cake {
-                private String name;
-                private int slices;
-
-                public Cake(String name, int slices) {
-                    this.name = name;
-                    this.slices = slices;
+            class Cake(val name: String, private var slices: Int) {
+                fun sell(slices: Int) {
+                    this.slices -= slices
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                public int getSlices() {
-                    return this.slices;
-                }
-
-                public void sell(int slices) {
-                    this.slices -= slices;
-                }
-
-                public String toString() {
-                    return this.name + ": " + this.slices + " slices";
+                override fun toString(): String {
+                    return "$name: $slices slices"
                 }
             }
           CakeCounter.java: |
-            import java.util.ArrayList;
+            class CakeCounter {
+                private val cakes = mutableListOf<Cake>()
 
-            public class CakeCounter {
-                private ArrayList<Cake> cakes;
-
-                public CakeCounter() {
-                    this.cakes = new ArrayList<>();
+                fun add(cake: Cake) {
+                    cakes.add(cake)
                 }
 
-                public void add(Cake cake) {
-                    this.cakes.add(cake);
-                }
-
-                public Cake find(String name) {
-                    for (Cake cake : this.cakes) {
-                        if (cake.getName().equals(name)) {
-                            return cake;
+                fun find(name: String): Cake? {
+                    for (cake in cakes) {
+                        if (cake.name == name) {
+                            return cake
                         }
                     }
-                    return null;
+                    return null
                 }
 
-                public ArrayList<Cake> cakes() {
-                    return this.cakes;
+                fun cakes(): MutableList<Cake> {
+                    return cakes
                 }
             }
           Main.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    CakeCounter counter = new CakeCounter();
-                    counter.add(new Cake("carrot cake", 8));
-                    counter.add(new Cake("lemon tart", 4));
-                    UserInterface ui = new UserInterface(scanner, counter);
-                    ui.start();
-                }
+            fun main() {
+                val scanner = Scanner(System.`in`)
+                val counter = CakeCounter()
+                counter.add(Cake("carrot cake", 8))
+                counter.add(Cake("lemon tart", 4))
+                val ui = UserInterface(scanner, counter)
+                ui.start()
             }
         hints:
           - "Read the name and the number's line right at the start of the branch, before any `if`. Then `find` the cake, and check `cake == null` first."
-          - "Copy the lesson's `toNumber` method into the class, and call `this.toNumber(this.scanner.nextLine())`. It returns `-1` for text that isn't a number, so `slices < 1` catches that too. Compare `cake.getSlices() < slices` before selling."
+          - "Copy the lesson's `toNumber` function into the class, and call `toNumber(scanner.nextLine())`. It returns `-1` for text that isn't a number, so `slices < 1` catches that too. Compare `cake.slices < slices` before selling."
         require:
           - pattern: \bcatch\s*\(
             message: "Turn the slices into a number inside a `try`, with a `catch` for text that isn't a whole number."
@@ -1784,31 +1499,26 @@ steps:
       - task: |
           A music school books its practice rooms with commands. `book` should read a room's name and then a number of hours. What does this program print? Follow each line of input: which part of the program reads it?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<String> rooms = new ArrayList<>();
-                  rooms.add("studio");
-                  rooms.add("attic");
-                  Scanner scanner = new Scanner("book\ncellar\n3\nbook\nattic\n2\nquit\n");
-                  while (true) {
-                      String command = scanner.nextLine();
-                      if (command.equals("quit")) {
-                          break;
+          fun main() {
+              val rooms = mutableListOf("studio", "attic")
+              val scanner = Scanner("book\ncellar\n3\nbook\nattic\n2\nquit\n")
+              while (true) {
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      break
+                  }
+                  if (command == "book") {
+                      val room = scanner.nextLine()
+                      if (room !in rooms) {
+                          println("No room called $room")
+                          continue
                       }
-                      if (command.equals("book")) {
-                          String room = scanner.nextLine();
-                          if (!rooms.contains(room)) {
-                              System.out.println("No room called " + room);
-                              continue;
-                          }
-                          int hours = Integer.valueOf(scanner.nextLine());
-                          System.out.println(room + " booked for " + hours + " hours");
-                      } else {
-                          System.out.println("Unknown command: " + command);
-                      }
+                      val hours = scanner.nextLine().toInt()
+                      println("$room booked for $hours hours")
+                  } else {
+                      println("Unknown command: $command")
                   }
               }
           }
@@ -1834,111 +1544,87 @@ steps:
       ```
 
       ```java run
-      import java.nio.file.Paths;
-      import java.util.Scanner;
+      import java.nio.file.Paths
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              CabinList cabins = readCabins("cabins.csv");
-              Scanner scanner = new Scanner(System.in);
-              int people = Integer.valueOf(scanner.nextLine());
-              System.out.println("Cabins with " + people + " beds or more:");
-              for (Cabin cabin : cabins.withBeds(people)) {
-                  System.out.println(cabin);
-              }
-              System.out.println("Beds in all: " + cabins.totalBeds());
-              Cabin cheapest = cabins.cheapestFor(people);
-              if (cheapest == null) {
-                  System.out.println("No cabin fits " + people);
-              } else {
-                  System.out.println("Cheapest for " + people + ": " + cheapest);
-              }
-          }
-
-          public static CabinList readCabins(String fileName) {
-              CabinList cabins = new CabinList();
-              try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                  scanner.nextLine();
-                  while (scanner.hasNextLine()) {
-                      String[] parts = scanner.nextLine().split(",");
-                      if (parts.length < 3) {
-                          continue;
-                      }
-                      cabins.add(new Cabin(parts[0], Integer.valueOf(parts[1]), Integer.valueOf(parts[2])));
-                  }
-              } catch (Exception e) {
-                  System.out.println("Error: " + e.getMessage());
-              }
-              return cabins;
+      // ==== Cabin.kt ====
+      class Cabin(private val name: String, val beds: Int, private val price: Int) {
+          override fun toString(): String {
+              return "$name ($beds beds, $price euros)"
           }
       }
-      // ==== Cabin.java ====
-      public class Cabin {
-          private String name;
-          private int beds;
-          private int price;
+      // ==== CabinList.kt ====
+      class CabinList {
+          private val cabins = mutableListOf<Cabin>()
 
-          public Cabin(String name, int beds, int price) {
-              this.name = name;
-              this.beds = beds;
-              this.price = price;
+          fun add(cabin: Cabin) {
+              cabins.add(cabin)
           }
 
-          public int getBeds() {
-              return this.beds;
+          fun withBeds(people: Int): MutableList<Cabin> {
+              val fitting = mutableListOf<Cabin>()
+              for (cabin in cabins) {
+                  if (cabin.beds >= people) {
+                      fitting.add(cabin)
+                  }
+              }
+              return fitting
           }
 
-          public int getPrice() {
-              return this.price;
+          fun totalBeds(): Int {
+              var total = 0
+              for (cabin in cabins) {
+                  total += cabin.beds
+              }
+              return total
           }
 
-          public String toString() {
-              return this.name + " (" + this.beds + " beds, " + this.price + " euros)";
+          fun cheapestFor(people: Int): Cabin? {
+              var cheapest: Cabin? = null
+              for (cabin in cabins) {
+                  if (cabin.beds < people) {
+                      continue
+                  }
+                  if (cheapest == null || cabin.price < cheapest.price) {
+                      cheapest = cabin
+                  }
+              }
+              return cheapest
           }
       }
-      // ==== CabinList.java ====
-      import java.util.ArrayList;
 
-      public class CabinList {
-          private ArrayList<Cabin> cabins;
-
-          public CabinList() {
-              this.cabins = new ArrayList<>();
-          }
-
-          public void add(Cabin cabin) {
-              this.cabins.add(cabin);
-          }
-
-          public ArrayList<Cabin> withBeds(int people) {
-              ArrayList<Cabin> fitting = new ArrayList<>();
-              for (Cabin cabin : this.cabins) {
-                  if (cabin.getBeds() >= people) {
-                      fitting.add(cabin);
+      fun readCabins(fileName: String): CabinList {
+          val cabins = CabinList()
+          try {
+              val scanner = Scanner(Paths.get(fileName))
+              scanner.nextLine()
+              while (scanner.hasNextLine()) {
+                  val parts = scanner.nextLine().split(",")
+                  if (parts.size < 3) {
+                      continue
                   }
+                  cabins.add(Cabin(parts[0], parts[1].toInt(), parts[2].toInt()))
               }
-              return fitting;
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
           }
+          return cabins
+      }
 
-          public int totalBeds() {
-              int total = 0;
-              for (Cabin cabin : this.cabins) {
-                  total += cabin.getBeds();
-              }
-              return total;
+      fun main() {
+          val cabins = readCabins("cabins.csv")
+          val scanner = Scanner(System.`in`)
+          val people = scanner.nextLine().toInt()
+          println("Cabins with $people beds or more:")
+          for (cabin in cabins.withBeds(people)) {
+              println(cabin)
           }
-
-          public Cabin cheapestFor(int people) {
-              Cabin cheapest = null;
-              for (Cabin cabin : this.cabins) {
-                  if (cabin.getBeds() < people) {
-                      continue;
-                  }
-                  if (cheapest == null || cabin.getPrice() < cheapest.getPrice()) {
-                      cheapest = cabin;
-                  }
-              }
-              return cheapest;
+          println("Beds in all: ${cabins.totalBeds()}")
+          val cheapest = cabins.cheapestFor(people)
+          if (cheapest == null) {
+              println("No cabin fits $people")
+          } else {
+              println("Cheapest for $people: $cheapest")
           }
       }
       ```
@@ -1958,9 +1644,9 @@ steps:
 
       ### Reading: one line, one object
 
-      `readCabins` is module 20's reading loop, with one check added. `Old Mill,2` splits into only two parts, and `parts[2]` would throw an exception. Inside the `try`, that would end the reading at that line, and the cabins after it would be lost. `parts.length < 3` catches the line first, and `continue` skips it, so Pine Hill and Fox Den are still read. That's why the beds add up to 24: Old Mill isn't in the list.
+      `readCabins` is module 20's reading loop, with one check added. `Old Mill,2` splits into only two parts, and `parts[2]` would throw an exception. Inside the `try`, that would end the reading at that line, and the cabins after it would be lost. `parts.size < 3` catches the line first, and `continue` skips it, so Pine Hill and Fox Den are still read. That's why the beds add up to 24: Old Mill isn't in the list.
 
-      One record per line keeps the reading simple: every line is split in the same way, and every line becomes one object. The method returns the whole CabinList, so `main` starts with a single line, and the questions never see the file at all.
+      One record per line keeps the reading simple: every line is split in the same way, and every line becomes one object. The function returns the whole CabinList, so `main` starts with a single line, and the questions never see the file at all.
 
       ### Three kinds of questions
 
@@ -1968,9 +1654,9 @@ steps:
 
       - **A filter**: the records that match a condition. `withBeds` puts them in a new list and returns it, so the caller decides what to do with them: print them, count them or ask more questions about them.
       - **A total**: add up one value of every record, as in `totalBeds`.
-      - **The best match**: of the records that match, the one that's best in some way. `cheapestFor` combines the two others. `continue` skips the cabins that are too small, and the rest compete as in step 1's `longest`: the best so far starts as `null`, and a cabin takes its place when it's cheaper. When no cabin fits, the method returns `null`, and `main` prints `No cabin fits 9` for a group of 9.
+      - **The best match**: of the records that match, the one that's best in some way. `cheapestFor` combines the two others. `continue` skips the cabins that are too small, and the rest compete as in step 1's `longest`: the best so far starts as `null`, and a cabin takes its place when it's cheaper. When no cabin fits, the function returns `null`, and `main` prints `No cabin fits 9` for a group of 9.
 
-      **Your turn:** a city's charging stations for electric cars are in the file `stations.csv`. After a header line, each line has a station's name, how many of its chargers are free, and how many chargers it has in all, like `Harbor,3,6`. Some lines are broken: an empty line, or a line with fewer than three values. `Station.java` is ready, and so is `main`, which asks the questions. In `Main.java`, complete `readStations`: turn each line into a `Station` and add it to the list, and skip every line that splits into fewer than three parts. For the file shown below, the program prints:
+      **Your turn:** a city's charging stations for electric cars are in the file `stations.csv`. After a header line, each line has a station's name, how many of its chargers are free, and how many chargers it has in all, like `Harbor,3,6`. Some lines are broken: an empty line, or a line with fewer than three values. `Station.kt` is ready, and so is `main`, which asks the questions. In `Main.kt`, complete `readStations`: turn each line into a `Station` and add it to the list, and skip every line that splits into fewer than three parts. For the file shown below, the program prints:
 
       ```
       Stations: 4
@@ -1982,144 +1668,96 @@ steps:
       ```
     seed:
       Main.java: |
-        import java.nio.file.Paths;
-        import java.util.ArrayList;
-        import java.util.Scanner;
+        import java.nio.file.Paths
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Station> stations = readStations("stations.csv");
-                System.out.println("Stations: " + stations.size());
-                System.out.println("Nothing free at:");
-                int free = 0;
-                Station biggest = null;
-                for (Station station : stations) {
-                    if (station.getFree() == 0) {
-                        System.out.println(station.getName());
-                    }
-                    free += station.getFree();
-                    if (biggest == null || station.getChargers() > biggest.getChargers()) {
-                        biggest = station;
-                    }
+        fun readStations(fileName: String): MutableList<Station> {
+            val stations = mutableListOf<Station>()
+            try {
+                val scanner = Scanner(Paths.get(fileName))
+                scanner.nextLine()
+                while (scanner.hasNextLine()) {
+                    val line = scanner.nextLine()
+                    // Turn the line into a Station, and skip lines of fewer than three parts.
                 }
-                System.out.println("Free chargers in all: " + free);
-                if (biggest != null) {
-                    System.out.println("Most chargers: " + biggest.getName());
+            } catch (e: Exception) {
+                println("Error: ${e.message}")
+            }
+            return stations
+        }
+
+        fun main() {
+            val stations = readStations("stations.csv")
+            println("Stations: ${stations.size}")
+            println("Nothing free at:")
+            var free = 0
+            var biggest: Station? = null
+            for (station in stations) {
+                if (station.free == 0) {
+                    println(station.name)
+                }
+                free += station.free
+                if (biggest == null || station.chargers > biggest.chargers) {
+                    biggest = station
                 }
             }
-
-            public static ArrayList<Station> readStations(String fileName) {
-                ArrayList<Station> stations = new ArrayList<>();
-                try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                    scanner.nextLine();
-                    while (scanner.hasNextLine()) {
-                        String line = scanner.nextLine();
-                        // Turn the line into a Station, and skip lines of fewer than three parts.
-                    }
-                } catch (Exception e) {
-                    System.out.println("Error: " + e.getMessage());
-                }
-                return stations;
+            println("Free chargers in all: $free")
+            if (biggest != null) {
+                println("Most chargers: ${biggest.name}")
             }
         }
       Station.java: |
-        public class Station {
-            private String name;
-            private int free;
-            private int chargers;
-
-            public Station(String name, int free, int chargers) {
-                this.name = name;
-                this.free = free;
-                this.chargers = chargers;
-            }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public int getFree() {
-                return this.free;
-            }
-
-            public int getChargers() {
-                return this.chargers;
-            }
-        }
+        class Station(val name: String, val free: Int, val chargers: Int)
     solution:
       Main.java: |
-        import java.nio.file.Paths;
-        import java.util.ArrayList;
-        import java.util.Scanner;
+        import java.nio.file.Paths
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Station> stations = readStations("stations.csv");
-                System.out.println("Stations: " + stations.size());
-                System.out.println("Nothing free at:");
-                int free = 0;
-                Station biggest = null;
-                for (Station station : stations) {
-                    if (station.getFree() == 0) {
-                        System.out.println(station.getName());
+        fun readStations(fileName: String): MutableList<Station> {
+            val stations = mutableListOf<Station>()
+            try {
+                val scanner = Scanner(Paths.get(fileName))
+                scanner.nextLine()
+                while (scanner.hasNextLine()) {
+                    val line = scanner.nextLine()
+                    // Turn the line into a Station, and skip lines of fewer than three parts.
+                    val parts = line.split(",")
+                    if (parts.size < 3) {
+                        continue
                     }
-                    free += station.getFree();
-                    if (biggest == null || station.getChargers() > biggest.getChargers()) {
-                        biggest = station;
-                    }
+                    stations.add(Station(parts[0], parts[1].toInt(), parts[2].toInt()))
                 }
-                System.out.println("Free chargers in all: " + free);
-                if (biggest != null) {
-                    System.out.println("Most chargers: " + biggest.getName());
+            } catch (e: Exception) {
+                println("Error: ${e.message}")
+            }
+            return stations
+        }
+
+        fun main() {
+            val stations = readStations("stations.csv")
+            println("Stations: ${stations.size}")
+            println("Nothing free at:")
+            var free = 0
+            var biggest: Station? = null
+            for (station in stations) {
+                if (station.free == 0) {
+                    println(station.name)
+                }
+                free += station.free
+                if (biggest == null || station.chargers > biggest.chargers) {
+                    biggest = station
                 }
             }
-
-            public static ArrayList<Station> readStations(String fileName) {
-                ArrayList<Station> stations = new ArrayList<>();
-                try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                    scanner.nextLine();
-                    while (scanner.hasNextLine()) {
-                        String line = scanner.nextLine();
-                        // Turn the line into a Station, and skip lines of fewer than three parts.
-                        String[] parts = line.split(",");
-                        if (parts.length < 3) {
-                            continue;
-                        }
-                        stations.add(new Station(parts[0], Integer.valueOf(parts[1]), Integer.valueOf(parts[2])));
-                    }
-                } catch (Exception e) {
-                    System.out.println("Error: " + e.getMessage());
-                }
-                return stations;
+            println("Free chargers in all: $free")
+            if (biggest != null) {
+                println("Most chargers: ${biggest.name}")
             }
         }
       Station.java: |
-        public class Station {
-            private String name;
-            private int free;
-            private int chargers;
-
-            public Station(String name, int free, int chargers) {
-                this.name = name;
-                this.free = free;
-                this.chargers = chargers;
-            }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public int getFree() {
-                return this.free;
-            }
-
-            public int getChargers() {
-                return this.chargers;
-            }
-        }
+        class Station(val name: String, val free: Int, val chargers: Int)
     hints:
       - "Split the line at the commas with `line.split(\",\")`. An empty line splits into one part, the empty text, so the same check skips it too."
-      - "`if (parts.length < 3) { continue; }` skips a broken line. Then `stations.add(new Station(parts[0], Integer.valueOf(parts[1]), Integer.valueOf(parts[2])));`."
+      - "`if (parts.size < 3) { continue }` skips a broken line. Then `stations.add(Station(parts[0], parts[1].toInt(), parts[2].toInt()))`."
     tests:
       - files:
           stations.csv: |
@@ -2150,7 +1788,7 @@ steps:
         hidden: true
     more:
       - task: |
-          A school sports day saves its results in `results.csv`, one per line: the athlete's name, the event and the result in centimeters, like `Ada,long jump,412`. `Result.java` is ready, and so is `readResults`, which reads the file into a list. In `main`, read an event's name from the keyboard, and then print:
+          A school sports day saves its results in `results.csv`, one per line: the athlete's name, the event and the result in centimeters, like `Ada,long jump,412`. `Result.kt` is ready, and so is `readResults`, which reads the file into a list. In `main`, read an event's name from the keyboard, and then print:
 
           - every result in that event, in the file's order,
           - `Results: ` and how many results the event has,
@@ -2167,141 +1805,93 @@ steps:
           ```
         seed:
           Main.java: |
-            import java.nio.file.Paths;
-            import java.util.ArrayList;
-            import java.util.Scanner;
+            import java.nio.file.Paths
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Result> results = readResults("results.csv");
-                    Scanner scanner = new Scanner(System.in);
-                    String event = scanner.nextLine();
-                    // Answer the questions about the event here.
-                }
-
-                public static ArrayList<Result> readResults(String fileName) {
-                    ArrayList<Result> results = new ArrayList<>();
-                    try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                        while (scanner.hasNextLine()) {
-                            String[] parts = scanner.nextLine().split(",");
-                            if (parts.length < 3) {
-                                continue;
-                            }
-                            results.add(new Result(parts[0], parts[1], Integer.valueOf(parts[2])));
+            fun readResults(fileName: String): MutableList<Result> {
+                val results = mutableListOf<Result>()
+                try {
+                    val scanner = Scanner(Paths.get(fileName))
+                    while (scanner.hasNextLine()) {
+                        val parts = scanner.nextLine().split(",")
+                        if (parts.size < 3) {
+                            continue
                         }
-                    } catch (Exception e) {
-                        System.out.println("Error: " + e.getMessage());
+                        results.add(Result(parts[0], parts[1], parts[2].toInt()))
                     }
-                    return results;
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
                 }
+                return results
+            }
+
+            fun main() {
+                val results = readResults("results.csv")
+                val scanner = Scanner(System.`in`)
+                val event = scanner.nextLine()
+                // Answer the questions about the event here.
             }
           Result.java: |
-            public class Result {
-                private String name;
-                private String event;
-                private int centimeters;
-
-                public Result(String name, String event, int centimeters) {
-                    this.name = name;
-                    this.event = event;
-                    this.centimeters = centimeters;
-                }
-
-                public String getName() {
-                    return this.name;
-                }
-
-                public String getEvent() {
-                    return this.event;
-                }
-
-                public int getCentimeters() {
-                    return this.centimeters;
-                }
-
-                public String toString() {
-                    return this.name + " (" + this.centimeters + " cm)";
+            class Result(val name: String, val event: String, val centimeters: Int) {
+                override fun toString(): String {
+                    return "$name ($centimeters cm)"
                 }
             }
         solution:
           Main.java: |
-            import java.nio.file.Paths;
-            import java.util.ArrayList;
-            import java.util.Scanner;
+            import java.nio.file.Paths
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Result> results = readResults("results.csv");
-                    Scanner scanner = new Scanner(System.in);
-                    String event = scanner.nextLine();
-                    // Answer the questions about the event here.
-                    int count = 0;
-                    Result best = null;
-                    for (Result result : results) {
-                        if (!result.getEvent().equals(event)) {
-                            continue;
+            fun readResults(fileName: String): MutableList<Result> {
+                val results = mutableListOf<Result>()
+                try {
+                    val scanner = Scanner(Paths.get(fileName))
+                    while (scanner.hasNextLine()) {
+                        val parts = scanner.nextLine().split(",")
+                        if (parts.size < 3) {
+                            continue
                         }
-                        System.out.println(result);
-                        count++;
-                        if (best == null || result.getCentimeters() > best.getCentimeters()) {
-                            best = result;
-                        }
+                        results.add(Result(parts[0], parts[1], parts[2].toInt()))
                     }
-                    if (count == 0) {
-                        System.out.println("No results for " + event);
-                    } else {
-                        System.out.println("Results: " + count);
-                        System.out.println("Best: " + best);
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
+                }
+                return results
+            }
+
+            fun main() {
+                val results = readResults("results.csv")
+                val scanner = Scanner(System.`in`)
+                val event = scanner.nextLine()
+                // Answer the questions about the event here.
+                var count = 0
+                var best: Result? = null
+                for (result in results) {
+                    if (result.event != event) {
+                        continue
+                    }
+                    println(result)
+                    count++
+                    if (best == null || result.centimeters > best.centimeters) {
+                        best = result
                     }
                 }
-
-                public static ArrayList<Result> readResults(String fileName) {
-                    ArrayList<Result> results = new ArrayList<>();
-                    try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                        while (scanner.hasNextLine()) {
-                            String[] parts = scanner.nextLine().split(",");
-                            if (parts.length < 3) {
-                                continue;
-                            }
-                            results.add(new Result(parts[0], parts[1], Integer.valueOf(parts[2])));
-                        }
-                    } catch (Exception e) {
-                        System.out.println("Error: " + e.getMessage());
-                    }
-                    return results;
+                if (count == 0) {
+                    println("No results for $event")
+                } else {
+                    println("Results: $count")
+                    println("Best: $best")
                 }
             }
           Result.java: |
-            public class Result {
-                private String name;
-                private String event;
-                private int centimeters;
-
-                public Result(String name, String event, int centimeters) {
-                    this.name = name;
-                    this.event = event;
-                    this.centimeters = centimeters;
-                }
-
-                public String getName() {
-                    return this.name;
-                }
-
-                public String getEvent() {
-                    return this.event;
-                }
-
-                public int getCentimeters() {
-                    return this.centimeters;
-                }
-
-                public String toString() {
-                    return this.name + " (" + this.centimeters + " cm)";
+            class Result(val name: String, val event: String, val centimeters: Int) {
+                override fun toString(): String {
+                    return "$name ($centimeters cm)"
                 }
             }
         hints:
-          - "One for-each loop answers all three questions. Skip a result with `continue` when `!result.getEvent().equals(event)`, and print, count and compare the rest."
-          - "Keep `Result best = null;` before the loop, and replace it when it's `null` or when the result has more centimeters (`>`, so that the first of two equal ones stays). After the loop, a count of 0 means no results."
+          - "One for loop answers all three questions. Skip a result with `continue` when `result.event != event`, and print, count and compare the rest."
+          - "Keep `var best: Result? = null` before the loop, and replace it when it's `null` or when the result has more centimeters (`>`, so that the first of two equal ones stays). After the loop, a count of 0 means no results."
         tests:
           - stdin: long jump
             files:
@@ -2327,9 +1917,9 @@ steps:
                 Jan,Shot put,1200
             hidden: true
       - task: |
-          A weather log has one day per line in `weather.csv`: the date, the rain in millimeters and the day's highest temperature, like `May 1,0,17`. `Day.java` and `Main.java` are ready: `main` reads the file into a `WeatherLog` and asks it three questions. In `WeatherLog.java`, replace the placeholders:
+          A weather log has one day per line in `weather.csv`: the date, the rain in millimeters and the day's highest temperature, like `May 1,0,17`. `Day.kt` and `Main.kt` are ready: `main` reads the file into a `WeatherLog` and asks it three questions. In `WeatherLog.kt`, replace the placeholders:
 
-          - `add(Day day)` adds the day to the list.
+          - `add(day: Day)` adds the day to the list.
           - `rainyDays()` returns how many days had some rain (more than 0 mm).
           - `totalRain()` returns the rain of all the days added up.
           - `warmestDryDay()` returns the day with the highest temperature among the days with no rain, or `null` when there's no dry day. If two are equally warm, the first one.
@@ -2343,187 +1933,138 @@ steps:
           ```
         seed:
           WeatherLog.java: |
-            import java.util.ArrayList;
+            class WeatherLog {
+                private val days = mutableListOf<Day>()
 
-            public class WeatherLog {
-                private ArrayList<Day> days;
-
-                public WeatherLog() {
-                    this.days = new ArrayList<>();
-                }
-
-                public void add(Day day) {
+                fun add(day: Day) {
                     // Replace the placeholders with the real code.
                 }
 
-                public int rainyDays() {
-                    return 0;
+                fun rainyDays(): Int {
+                    return 0
                 }
 
-                public int totalRain() {
-                    return 0;
+                fun totalRain(): Int {
+                    return 0
                 }
 
-                public Day warmestDryDay() {
-                    return null;
+                fun warmestDryDay(): Day? {
+                    return null
                 }
             }
           Day.java: |
-            public class Day {
-                private String date;
-                private int rain;
-                private int temperature;
-
-                public Day(String date, int rain, int temperature) {
-                    this.date = date;
-                    this.rain = rain;
-                    this.temperature = temperature;
-                }
-
-                public int getRain() {
-                    return this.rain;
-                }
-
-                public int getTemperature() {
-                    return this.temperature;
-                }
-
-                public String toString() {
-                    return this.date + " (" + this.temperature + " degrees, " + this.rain + " mm)";
+            class Day(private val date: String, val rain: Int, val temperature: Int) {
+                override fun toString(): String {
+                    return "$date ($temperature degrees, $rain mm)"
                 }
             }
           Main.java: |
-            import java.nio.file.Paths;
-            import java.util.Scanner;
+            import java.nio.file.Paths
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    WeatherLog log = new WeatherLog();
-                    try (Scanner scanner = new Scanner(Paths.get("weather.csv"))) {
-                        while (scanner.hasNextLine()) {
-                            String[] parts = scanner.nextLine().split(",");
-                            if (parts.length < 3) {
-                                continue;
-                            }
-                            log.add(new Day(parts[0], Integer.valueOf(parts[1]), Integer.valueOf(parts[2])));
+            fun main() {
+                val log = WeatherLog()
+                try {
+                    val scanner = Scanner(Paths.get("weather.csv"))
+                    while (scanner.hasNextLine()) {
+                        val parts = scanner.nextLine().split(",")
+                        if (parts.size < 3) {
+                            continue
                         }
-                    } catch (Exception e) {
-                        System.out.println("Error: " + e.getMessage());
+                        log.add(Day(parts[0], parts[1].toInt(), parts[2].toInt()))
                     }
-                    System.out.println("Rainy days: " + log.rainyDays());
-                    System.out.println("Rain in all: " + log.totalRain() + " mm");
-                    Day warmest = log.warmestDryDay();
-                    if (warmest == null) {
-                        System.out.println("No dry days");
-                    } else {
-                        System.out.println("Warmest dry day: " + warmest);
-                    }
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
+                }
+                println("Rainy days: ${log.rainyDays()}")
+                println("Rain in all: ${log.totalRain()} mm")
+                val warmest = log.warmestDryDay()
+                if (warmest == null) {
+                    println("No dry days")
+                } else {
+                    println("Warmest dry day: $warmest")
                 }
             }
         solution:
           WeatherLog.java: |
-            import java.util.ArrayList;
+            class WeatherLog {
+                private val days = mutableListOf<Day>()
 
-            public class WeatherLog {
-                private ArrayList<Day> days;
-
-                public WeatherLog() {
-                    this.days = new ArrayList<>();
+                fun add(day: Day) {
+                    // Replace the placeholders with the real code.
+                    days.add(day)
                 }
 
-                public void add(Day day) {
-                    this.days.add(day);
-                }
-
-                public int rainyDays() {
-                    int count = 0;
-                    for (Day day : this.days) {
-                        if (day.getRain() > 0) {
-                            count++;
+                fun rainyDays(): Int {
+                    var count = 0
+                    for (day in days) {
+                        if (day.rain > 0) {
+                            count++
                         }
                     }
-                    return count;
+                    return count
                 }
 
-                public int totalRain() {
-                    int total = 0;
-                    for (Day day : this.days) {
-                        total += day.getRain();
+                fun totalRain(): Int {
+                    var total = 0
+                    for (day in days) {
+                        total += day.rain
                     }
-                    return total;
+                    return total
                 }
 
-                public Day warmestDryDay() {
-                    Day warmest = null;
-                    for (Day day : this.days) {
-                        if (day.getRain() > 0) {
-                            continue;
+                fun warmestDryDay(): Day? {
+                    var warmest: Day? = null
+                    for (day in days) {
+                        if (day.rain > 0) {
+                            continue
                         }
-                        if (warmest == null || day.getTemperature() > warmest.getTemperature()) {
-                            warmest = day;
+                        if (warmest == null || day.temperature > warmest.temperature) {
+                            warmest = day
                         }
                     }
-                    return warmest;
+                    return warmest
                 }
             }
           Day.java: |
-            public class Day {
-                private String date;
-                private int rain;
-                private int temperature;
-
-                public Day(String date, int rain, int temperature) {
-                    this.date = date;
-                    this.rain = rain;
-                    this.temperature = temperature;
-                }
-
-                public int getRain() {
-                    return this.rain;
-                }
-
-                public int getTemperature() {
-                    return this.temperature;
-                }
-
-                public String toString() {
-                    return this.date + " (" + this.temperature + " degrees, " + this.rain + " mm)";
+            class Day(private val date: String, val rain: Int, val temperature: Int) {
+                override fun toString(): String {
+                    return "$date ($temperature degrees, $rain mm)"
                 }
             }
           Main.java: |
-            import java.nio.file.Paths;
-            import java.util.Scanner;
+            import java.nio.file.Paths
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    WeatherLog log = new WeatherLog();
-                    try (Scanner scanner = new Scanner(Paths.get("weather.csv"))) {
-                        while (scanner.hasNextLine()) {
-                            String[] parts = scanner.nextLine().split(",");
-                            if (parts.length < 3) {
-                                continue;
-                            }
-                            log.add(new Day(parts[0], Integer.valueOf(parts[1]), Integer.valueOf(parts[2])));
+            fun main() {
+                val log = WeatherLog()
+                try {
+                    val scanner = Scanner(Paths.get("weather.csv"))
+                    while (scanner.hasNextLine()) {
+                        val parts = scanner.nextLine().split(",")
+                        if (parts.size < 3) {
+                            continue
                         }
-                    } catch (Exception e) {
-                        System.out.println("Error: " + e.getMessage());
+                        log.add(Day(parts[0], parts[1].toInt(), parts[2].toInt()))
                     }
-                    System.out.println("Rainy days: " + log.rainyDays());
-                    System.out.println("Rain in all: " + log.totalRain() + " mm");
-                    Day warmest = log.warmestDryDay();
-                    if (warmest == null) {
-                        System.out.println("No dry days");
-                    } else {
-                        System.out.println("Warmest dry day: " + warmest);
-                    }
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
+                }
+                println("Rainy days: ${log.rainyDays()}")
+                println("Rain in all: ${log.totalRain()} mm")
+                val warmest = log.warmestDryDay()
+                if (warmest == null) {
+                    println("No dry days")
+                } else {
+                    println("Warmest dry day: $warmest")
                 }
             }
         hints:
-          - "`rainyDays` is a count with a condition, `day.getRain() > 0`, and `totalRain` adds up `day.getRain()` for every day."
+          - "`rainyDays` is a count with a condition, `day.rain > 0`, and `totalRain` adds up `day.rain` for every day."
           - "`warmestDryDay` is a best match, like `cheapestFor` in the lesson: skip the rainy days with `continue`, and keep the warmest of the rest, starting from `null`. Use `>`, so that the first of two equally warm days stays."
         forbid:
-          - pattern: \bclass\s+WeatherLog\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Day\b
-            message: "WeatherLog doesn't print. Its methods return their answers, and `main` prints them."
+          - pattern: \bclass\s+WeatherLog\b[\s\S]*\bprintln\b[\s\S]*\bclass\s+Day\b
+            message: "WeatherLog doesn't print. Its functions return their answers, and `main` prints them."
         tests:
           - files:
               weather.csv: |
@@ -2546,34 +2087,34 @@ steps:
                 July 4,1,30
             hidden: true
           - call: |
-              WeatherLog log = new WeatherLog();
-              System.out.println(log.rainyDays() + " " + log.totalRain() + " " + log.warmestDryDay());
-              log.add(new Day("Mon", 0, -2));
-              log.add(new Day("Tue", 5, 3));
-              System.out.println(log.rainyDays() + " " + log.totalRain() + " " + log.warmestDryDay());
+              val log = WeatherLog()
+              println("${log.rainyDays()} ${log.totalRain()} ${log.warmestDryDay()}")
+              log.add(Day("Mon", 0, -2))
+              log.add(Day("Tue", 5, 3))
+              println("${log.rainyDays()} ${log.totalRain()} ${log.warmestDryDay()}")
             hidden: true
 
   - id: larger-programs-end-of-course-one
     slug: end-of-java-programming-1
-    title: The end of Java Programming I
+    title: The end of Kotlin Programming I
     text: |
-      This step ends the material of the MOOC's seventh part, and with it Java Programming I, the first half of the course. First, this module in one list. When a program is bigger than a screen:
+      This step ends the material of the MOOC's seventh part, and with it Kotlin Programming I, the first half of the course. First, this module in one list. When a program is bigger than a screen:
 
       1. Start from a description, and find its parts: a class for the data, a class for the logic, and the part that reads input and prints.
       2. Write down the rules for input before writing code: what ends it, what's valid, and what to print when nothing is.
-      3. Build the data class first, then the logic, and the input part last. Try each piece with a test drive, and use placeholders for methods that aren't written yet.
+      3. Build the data class first, then the logic, and the input part last. Try each piece with a test drive, and use placeholders for functions that aren't written yet.
       4. Let the logic answer with return values, `null` and `false` included, and let the input part turn those answers into messages.
       5. Read every line of a command before checking any of it, and answer bad input instead of crashing.
 
-      ### What Java Programming I covered
+      ### What Kotlin Programming I covered
 
       Every program in this module was built from the tools of the earlier ones. Here they are, part by part:
 
       - **Part 1:** printing, reading input with a Scanner, variables and their types, calculating, and choosing with `if`, `else if` and conditions joined with `&&`, `||` and `!`.
-      - **Part 2:** repeating with `while` and `for`, `break` and `continue`, and dividing a program into methods with parameters and return values.
-      - **Part 3:** finding bugs, lists and arrays, and taking text apart with the String methods and `split`.
-      - **Part 4:** classes and objects, with constructors, getters and `toString`, lists of objects, and reading files.
-      - **Part 5:** designing classes, overloading, primitive and reference variables, `null`, objects that use other objects, and `equals`.
+      - **Part 2:** repeating with `while` and `for`, `break` and `continue`, and dividing a program into functions with parameters and return values.
+      - **Part 3:** finding bugs, lists and arrays, and taking text apart with the String functions and `split`.
+      - **Part 4:** classes and objects, with primary constructors, properties and `toString`, lists of objects, and reading files.
+      - **Part 5:** designing classes, overloading, primitive and reference variables, `null`, objects that use other objects, and equality.
       - **Part 6:** lists inside objects, a user interface kept apart from the program's logic, and unit tests with JUnit.
       - **Part 7:** procedural and object-oriented programs side by side, sorting and searching, and this module's larger programs.
 
@@ -2590,49 +2131,37 @@ steps:
       Here's `Player`, ready for both challenges:
 
       ```java fragment
-      import java.util.ArrayList;
+      class Player(val name: String) {
+          private val games = mutableListOf<Int>()
 
-      public class Player {
-          private String name;
-          private ArrayList<Integer> games;
-
-          public Player(String name) {
-              this.name = name;
-              this.games = new ArrayList<>();
+          fun addGame(points: Int) {
+              games.add(points)
           }
 
-          public String getName() {
-              return this.name;
-          }
-
-          public void addGame(int points) {
-              this.games.add(points);
-          }
-
-          public int total() {
-              int total = 0;
-              for (int points : this.games) {
-                  total += points;
+          fun total(): Int {
+              var total = 0
+              for (points in games) {
+                  total += points
               }
-              return total;
+              return total
           }
 
-          public String toString() {
-              return this.name + ", total " + this.total() + ", games " + this.games;
+          override fun toString(): String {
+              return "$name, total ${total()}, games $games"
           }
       }
       ```
 
       ### What comes next
 
-      Java Programming II continues from part 8. It opens with a short recap of parts 1 to 7, and then brings the **hash map**: a collection that finds a value by its key, such as a phone number by a person's name. After that, its parts go on to inheritance and interfaces, streams, exceptions, writing files and graphical user interfaces, among other things. This site will add those modules later. Part 7, and with it Java Programming I, closes with [the MOOC's conclusion page](https://java-programming.mooc.fi/part-7/4-java-programming) on its own site.
+      Kotlin Programming II continues from part 8. It opens with a short recap of parts 1 to 7, and then brings the **hash map**: a collection that finds a value by its key, such as a phone number by a person's name. After that, its parts go on to inheritance and interfaces, lambdas and sequences, exceptions, writing files and graphical user interfaces, among other things. This site will add those modules later. Part 7, and with it Kotlin Programming I, closes with [the MOOC's conclusion page](https://java-programming.mooc.fi/part-7/4-java-programming) on its own site.
 
-      **Your turn:** the league's logic. `Player.java` is the class above, and `Main.java` is ready: it reads `league.csv` and gives each line to `add`, and then it tries the other methods out. In `League.java`, replace the placeholders:
+      **Your turn:** the league's logic. `Player.kt` is the class above, and `Main.kt` is ready: it reads `league.csv` and gives each line to `add`, and then it tries the other functions out. In `League.kt`, replace the placeholders:
 
-      - `find(String name)` returns the player with that name, or `null`.
-      - `add(String playerName, int points)` adds a game's points to the player. When there's no player by that name yet, it first creates one and adds it to the list.
+      - `find(name: String)` returns the player with that name, or `null`.
+      - `add(playerName: String, points: Int)` adds a game's points to the player. When there's no player by that name yet, it first creates one and adds it to the list.
       - `leader()` returns the player with the most points in all, or `null` when there are no players. If two players have the same total, the one added first.
-      - `playerNames()` returns a new list of the players' names in alphabetical order. Sort it with `Collections.sort`.
+      - `playerNames()` returns a new list of the players' names in alphabetical order. Sort it with `sort()`.
 
       League doesn't print anything. For the file shown below, the program prints:
 
@@ -2644,213 +2173,173 @@ steps:
       ```
     seed:
       League.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
+        class League {
+            private val players = mutableListOf<Player>()
 
-        public class League {
-            private ArrayList<Player> players;
-
-            public League() {
-                this.players = new ArrayList<>();
-            }
-
-            public Player find(String name) {
+            fun find(name: String): Player? {
                 // Replace the placeholders with the real code.
-                return null;
+                return null
             }
 
-            public void add(String playerName, int points) {
+            fun add(playerName: String, points: Int) {
             }
 
-            public Player leader() {
-                return null;
+            fun leader(): Player? {
+                return null
             }
 
-            public ArrayList<String> playerNames() {
-                return new ArrayList<>();
+            fun playerNames(): MutableList<String> {
+                return mutableListOf()
             }
         }
       Player.java: |
-        import java.util.ArrayList;
+        class Player(val name: String) {
+            private val games = mutableListOf<Int>()
 
-        public class Player {
-            private String name;
-            private ArrayList<Integer> games;
-
-            public Player(String name) {
-                this.name = name;
-                this.games = new ArrayList<>();
+            fun addGame(points: Int) {
+                games.add(points)
             }
 
-            public String getName() {
-                return this.name;
-            }
-
-            public void addGame(int points) {
-                this.games.add(points);
-            }
-
-            public int total() {
-                int total = 0;
-                for (int points : this.games) {
-                    total += points;
+            fun total(): Int {
+                var total = 0
+                for (points in games) {
+                    total += points
                 }
-                return total;
+                return total
             }
 
-            public String toString() {
-                return this.name + ", total " + this.total() + ", games " + this.games;
+            override fun toString(): String {
+                return "$name, total ${total()}, games $games"
             }
         }
       Main.java: |
-        import java.nio.file.Paths;
-        import java.util.Scanner;
+        import java.nio.file.Paths
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                League league = readLeague("league.csv");
-                System.out.println("Players: " + league.playerNames());
-                System.out.println("Leader: " + league.leader());
-                System.out.println(league.find("Priya"));
-                System.out.println(league.find("Pia"));
-            }
-
-            public static League readLeague(String fileName) {
-                League league = new League();
-                try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                    while (scanner.hasNextLine()) {
-                        String[] parts = scanner.nextLine().split(",");
-                        if (parts.length < 2) {
-                            continue;
-                        }
-                        league.add(parts[0], Integer.valueOf(parts[1]));
+        fun readLeague(fileName: String): League {
+            val league = League()
+            try {
+                val scanner = Scanner(Paths.get(fileName))
+                while (scanner.hasNextLine()) {
+                    val parts = scanner.nextLine().split(",")
+                    if (parts.size < 2) {
+                        continue
                     }
-                } catch (Exception e) {
-                    System.out.println("Error: " + e.getMessage());
+                    league.add(parts[0], parts[1].toInt())
                 }
-                return league;
+            } catch (e: Exception) {
+                println("Error: ${e.message}")
             }
+            return league
+        }
+
+        fun main() {
+            val league = readLeague("league.csv")
+            println("Players: ${league.playerNames()}")
+            println("Leader: ${league.leader()}")
+            println(league.find("Priya"))
+            println(league.find("Pia"))
         }
     solution:
       League.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
+        class League {
+            private val players = mutableListOf<Player>()
 
-        public class League {
-            private ArrayList<Player> players;
-
-            public League() {
-                this.players = new ArrayList<>();
-            }
-
-            public Player find(String name) {
+            fun find(name: String): Player? {
                 // Replace the placeholders with the real code.
-                for (Player player : this.players) {
-                    if (player.getName().equals(name)) {
-                        return player;
+                for (player in players) {
+                    if (player.name == name) {
+                        return player
                     }
                 }
-                return null;
+                return null
             }
 
-            public void add(String playerName, int points) {
-                Player player = this.find(playerName);
+            fun add(playerName: String, points: Int) {
+                var player = find(playerName)
                 if (player == null) {
-                    player = new Player(playerName);
-                    this.players.add(player);
+                    player = Player(playerName)
+                    players.add(player)
                 }
-                player.addGame(points);
+                player.addGame(points)
             }
 
-            public Player leader() {
-                Player leader = null;
-                for (Player player : this.players) {
+            fun leader(): Player? {
+                var leader: Player? = null
+                for (player in players) {
                     if (leader == null || player.total() > leader.total()) {
-                        leader = player;
+                        leader = player
                     }
                 }
-                return leader;
+                return leader
             }
 
-            public ArrayList<String> playerNames() {
-                ArrayList<String> names = new ArrayList<>();
-                for (Player player : this.players) {
-                    names.add(player.getName());
+            fun playerNames(): MutableList<String> {
+                val names = mutableListOf<String>()
+                for (player in players) {
+                    names.add(player.name)
                 }
-                Collections.sort(names);
-                return names;
+                names.sort()
+                return names
             }
         }
       Player.java: |
-        import java.util.ArrayList;
+        class Player(val name: String) {
+            private val games = mutableListOf<Int>()
 
-        public class Player {
-            private String name;
-            private ArrayList<Integer> games;
-
-            public Player(String name) {
-                this.name = name;
-                this.games = new ArrayList<>();
+            fun addGame(points: Int) {
+                games.add(points)
             }
 
-            public String getName() {
-                return this.name;
-            }
-
-            public void addGame(int points) {
-                this.games.add(points);
-            }
-
-            public int total() {
-                int total = 0;
-                for (int points : this.games) {
-                    total += points;
+            fun total(): Int {
+                var total = 0
+                for (points in games) {
+                    total += points
                 }
-                return total;
+                return total
             }
 
-            public String toString() {
-                return this.name + ", total " + this.total() + ", games " + this.games;
+            override fun toString(): String {
+                return "$name, total ${total()}, games $games"
             }
         }
       Main.java: |
-        import java.nio.file.Paths;
-        import java.util.Scanner;
+        import java.nio.file.Paths
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                League league = readLeague("league.csv");
-                System.out.println("Players: " + league.playerNames());
-                System.out.println("Leader: " + league.leader());
-                System.out.println(league.find("Priya"));
-                System.out.println(league.find("Pia"));
-            }
-
-            public static League readLeague(String fileName) {
-                League league = new League();
-                try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                    while (scanner.hasNextLine()) {
-                        String[] parts = scanner.nextLine().split(",");
-                        if (parts.length < 2) {
-                            continue;
-                        }
-                        league.add(parts[0], Integer.valueOf(parts[1]));
+        fun readLeague(fileName: String): League {
+            val league = League()
+            try {
+                val scanner = Scanner(Paths.get(fileName))
+                while (scanner.hasNextLine()) {
+                    val parts = scanner.nextLine().split(",")
+                    if (parts.size < 2) {
+                        continue
                     }
-                } catch (Exception e) {
-                    System.out.println("Error: " + e.getMessage());
+                    league.add(parts[0], parts[1].toInt())
                 }
-                return league;
+            } catch (e: Exception) {
+                println("Error: ${e.message}")
             }
+            return league
+        }
+
+        fun main() {
+            val league = readLeague("league.csv")
+            println("Players: ${league.playerNames()}")
+            println("Leader: ${league.leader()}")
+            println(league.find("Priya"))
+            println(league.find("Pia"))
         }
     hints:
-      - "`find` is the loop of step 3's `FoodBank.find`. `add` calls `this.find(playerName)` first. When that's `null`, it makes `new Player(playerName)`, adds it to `this.players` and keeps it in the variable, and then calls `addGame(points)` on the player either way."
-      - "`leader` is a best match that starts from `null` and compares `player.total()`, with `>` so that the first of two equal players stays. `playerNames` adds each player's `getName()` to a new `ArrayList<String>`, and calls `Collections.sort(names)` before returning it."
+      - "`find` is the loop of step 3's `FoodBank.find`. `add` calls `find(playerName)` first. When that's `null`, it makes `Player(playerName)`, adds it to `players` and keeps it in the variable, and then calls `addGame(points)` on the player either way."
+      - "`leader` is a best match that starts from `null` and compares `player.total()`, with `>` so that the first of two equal players stays. `playerNames` adds each player's `name` to a new `mutableListOf<String>()`, and calls `names.sort()` before returning it."
     require:
-      - pattern: Collections\s*\.\s*sort\s*\(
-        message: "Sort the names with `Collections.sort`."
+      - pattern: \.sort\s*\(
+        message: "Sort the names with `sort()`."
     forbid:
-      - pattern: \bclass\s+League\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Player\b
-        message: "League doesn't print. Its methods return their answers, and `main` prints them."
+      - pattern: \bclass\s+League\b[\s\S]*\bprintln\b[\s\S]*\bclass\s+Player\b
+        message: "League doesn't print. Its functions return their answers, and `main` prints them."
     tests:
       - files:
           league.csv: |
@@ -2864,26 +2353,26 @@ steps:
             Priya,7
             Jonas,8
       - call: |
-          League q = new League();
-          System.out.println(q.leader() + " " + q.playerNames() + " " + q.find("Ari"));
-          q.add("Zoe", 5);
-          q.add("Ari", 5);
-          q.add("Zoe", 0);
-          System.out.println(q.playerNames() + " " + q.leader());
-          System.out.println(q.find("Ari") + " " + q.find("ari"));
+          val q = League()
+          println("${q.leader()} ${q.playerNames()} ${q.find("Ari")}")
+          q.add("Zoe", 5)
+          q.add("Ari", 5)
+          q.add("Zoe", 0)
+          println("${q.playerNames()} ${q.leader()}")
+          println("${q.find("Ari")} ${q.find("ari")}")
         hidden: true
       - call: |
-          League q = new League();
-          q.add("Nils", 3);
-          q.add("Bea", 10);
-          q.add("Nils", 9);
-          ArrayList<String> names = q.playerNames();
-          names.add("Extra");
-          System.out.println(q.playerNames() + " " + q.leader().getName() + " " + q.find("Nils").total());
+          val q = League()
+          q.add("Nils", 3)
+          q.add("Bea", 10)
+          q.add("Nils", 9)
+          val names = q.playerNames()
+          names.add("Extra")
+          println("${q.playerNames()} ${q.leader()!!.name} ${q.find("Nils")!!.total()}")
         hidden: true
     more:
       - task: |
-          The league's user interface. `League.java` (with the methods of the previous challenge), `Player.java` and `Main.java` are ready: `main` reads `league.csv` into a League and starts the user interface. In `UserInterface.java`, the loop, `quit`, `leader`, the answer to unknown commands and the lesson's `toNumber` are ready too. Write the two empty branches:
+          The league's user interface. `League.kt` (with the functions of the previous challenge), `Player.kt` and `Main.kt` are ready: `main` reads `league.csv` into a League and starts the user interface. In `UserInterface.kt`, the loop, `quit`, `leader`, the answer to unknown commands and the lesson's `toNumber` are ready too. Write the two empty branches:
 
           - `add`, then a player's name and a line with the points: the points must be a whole number from 0 to 10, and otherwise print `Points must be a whole number from 0 to 10`. With valid points, add the game's points (a name that's new makes a new player) and print the player.
           - `compare`, then two lines, each with a player's name. Read both lines first. If the first player isn't in the league, print `No player called ` and that name, and otherwise the same for the second. When both are there, print who has more points in all, the one with more points first, like `Priya is ahead of Mia: 24 to 15`. When their totals are the same, print the two names in the order they were typed, like `Mia and Jonas are tied at 15`.
@@ -2903,338 +2392,282 @@ steps:
           ```
         seed:
           UserInterface.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class UserInterface {
-                private Scanner scanner;
-                private League league;
-
-                public UserInterface(Scanner scanner, League league) {
-                    this.scanner = scanner;
-                    this.league = league;
-                }
-
-                public void start() {
+            class UserInterface(private val scanner: Scanner, private val league: League) {
+                fun start() {
                     while (true) {
-                        System.out.print("> ");
-                        String command = this.scanner.nextLine();
-                        if (command.equals("quit")) {
-                            System.out.println("Good night");
-                            break;
+                        print("> ")
+                        val command = scanner.nextLine()
+                        if (command == "quit") {
+                            println("Good night")
+                            break
                         }
-                        if (command.equals("leader")) {
-                            Player leader = this.league.leader();
+                        if (command == "leader") {
+                            val leader = league.leader()
                             if (leader == null) {
-                                System.out.println("No players yet");
+                                println("No players yet")
                             } else {
-                                System.out.println("Leader: " + leader);
+                                println("Leader: $leader")
                             }
-                        } else if (command.equals("add")) {
+                        } else if (command == "add") {
                             // Write the add command here.
-                        } else if (command.equals("compare")) {
+                        } else if (command == "compare") {
                             // Write the compare command here.
                         } else {
-                            System.out.println("Unknown command: " + command);
+                            println("Unknown command: $command")
                         }
                     }
                 }
 
-                private int toNumber(String text) {
+                private fun toNumber(text: String): Int {
                     try {
-                        return Integer.valueOf(text);
-                    } catch (Exception e) {
-                        return -1;
+                        return text.toInt()
+                    } catch (e: Exception) {
+                        return -1
                     }
                 }
             }
           League.java: |
-            import java.util.ArrayList;
-            import java.util.Collections;
+            class League {
+                private val players = mutableListOf<Player>()
 
-            public class League {
-                private ArrayList<Player> players;
-
-                public League() {
-                    this.players = new ArrayList<>();
-                }
-
-                public Player find(String name) {
-                    for (Player player : this.players) {
-                        if (player.getName().equals(name)) {
-                            return player;
+                fun find(name: String): Player? {
+                    for (player in players) {
+                        if (player.name == name) {
+                            return player
                         }
                     }
-                    return null;
+                    return null
                 }
 
-                public void add(String playerName, int points) {
-                    Player player = this.find(playerName);
+                fun add(playerName: String, points: Int) {
+                    var player = find(playerName)
                     if (player == null) {
-                        player = new Player(playerName);
-                        this.players.add(player);
+                        player = Player(playerName)
+                        players.add(player)
                     }
-                    player.addGame(points);
+                    player.addGame(points)
                 }
 
-                public Player leader() {
-                    Player leader = null;
-                    for (Player player : this.players) {
+                fun leader(): Player? {
+                    var leader: Player? = null
+                    for (player in players) {
                         if (leader == null || player.total() > leader.total()) {
-                            leader = player;
+                            leader = player
                         }
                     }
-                    return leader;
+                    return leader
                 }
 
-                public ArrayList<String> playerNames() {
-                    ArrayList<String> names = new ArrayList<>();
-                    for (Player player : this.players) {
-                        names.add(player.getName());
+                fun playerNames(): MutableList<String> {
+                    val names = mutableListOf<String>()
+                    for (player in players) {
+                        names.add(player.name)
                     }
-                    Collections.sort(names);
-                    return names;
+                    names.sort()
+                    return names
                 }
             }
           Player.java: |
-            import java.util.ArrayList;
+            class Player(val name: String) {
+                private val games = mutableListOf<Int>()
 
-            public class Player {
-                private String name;
-                private ArrayList<Integer> games;
-
-                public Player(String name) {
-                    this.name = name;
-                    this.games = new ArrayList<>();
+                fun addGame(points: Int) {
+                    games.add(points)
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                public void addGame(int points) {
-                    this.games.add(points);
-                }
-
-                public int total() {
-                    int total = 0;
-                    for (int points : this.games) {
-                        total += points;
+                fun total(): Int {
+                    var total = 0
+                    for (points in games) {
+                        total += points
                     }
-                    return total;
+                    return total
                 }
 
-                public String toString() {
-                    return this.name + ", total " + this.total() + ", games " + this.games;
+                override fun toString(): String {
+                    return "$name, total ${total()}, games $games"
                 }
             }
           Main.java: |
-            import java.nio.file.Paths;
-            import java.util.Scanner;
+            import java.nio.file.Paths
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    League league = readLeague("league.csv");
-                    Scanner scanner = new Scanner(System.in);
-                    UserInterface ui = new UserInterface(scanner, league);
-                    ui.start();
-                }
-
-                public static League readLeague(String fileName) {
-                    League league = new League();
-                    try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                        while (scanner.hasNextLine()) {
-                            String[] parts = scanner.nextLine().split(",");
-                            if (parts.length < 2) {
-                                continue;
-                            }
-                            league.add(parts[0], Integer.valueOf(parts[1]));
+            fun readLeague(fileName: String): League {
+                val league = League()
+                try {
+                    val scanner = Scanner(Paths.get(fileName))
+                    while (scanner.hasNextLine()) {
+                        val parts = scanner.nextLine().split(",")
+                        if (parts.size < 2) {
+                            continue
                         }
-                    } catch (Exception e) {
-                        System.out.println("Error: " + e.getMessage());
+                        league.add(parts[0], parts[1].toInt())
                     }
-                    return league;
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
                 }
+                return league
+            }
+
+            fun main() {
+                val league = readLeague("league.csv")
+                val scanner = Scanner(System.`in`)
+                val ui = UserInterface(scanner, league)
+                ui.start()
             }
         solution:
           UserInterface.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class UserInterface {
-                private Scanner scanner;
-                private League league;
-
-                public UserInterface(Scanner scanner, League league) {
-                    this.scanner = scanner;
-                    this.league = league;
-                }
-
-                public void start() {
+            class UserInterface(private val scanner: Scanner, private val league: League) {
+                fun start() {
                     while (true) {
-                        System.out.print("> ");
-                        String command = this.scanner.nextLine();
-                        if (command.equals("quit")) {
-                            System.out.println("Good night");
-                            break;
+                        print("> ")
+                        val command = scanner.nextLine()
+                        if (command == "quit") {
+                            println("Good night")
+                            break
                         }
-                        if (command.equals("leader")) {
-                            Player leader = this.league.leader();
+                        if (command == "leader") {
+                            val leader = league.leader()
                             if (leader == null) {
-                                System.out.println("No players yet");
+                                println("No players yet")
                             } else {
-                                System.out.println("Leader: " + leader);
+                                println("Leader: $leader")
                             }
-                        } else if (command.equals("add")) {
+                        } else if (command == "add") {
                             // Write the add command here.
-                            String name = this.scanner.nextLine();
-                            int points = this.toNumber(this.scanner.nextLine());
+                            val name = scanner.nextLine()
+                            val points = toNumber(scanner.nextLine())
                             if (points < 0 || points > 10) {
-                                System.out.println("Points must be a whole number from 0 to 10");
+                                println("Points must be a whole number from 0 to 10")
                             } else {
-                                this.league.add(name, points);
-                                System.out.println(this.league.find(name));
+                                league.add(name, points)
+                                println(league.find(name))
                             }
-                        } else if (command.equals("compare")) {
+                        } else if (command == "compare") {
                             // Write the compare command here.
-                            String first = this.scanner.nextLine();
-                            String second = this.scanner.nextLine();
-                            Player one = this.league.find(first);
-                            Player two = this.league.find(second);
+                            val first = scanner.nextLine()
+                            val second = scanner.nextLine()
+                            val one = league.find(first)
+                            val two = league.find(second)
                             if (one == null) {
-                                System.out.println("No player called " + first);
+                                println("No player called $first")
                             } else if (two == null) {
-                                System.out.println("No player called " + second);
+                                println("No player called $second")
                             } else if (one.total() > two.total()) {
-                                System.out.println(first + " is ahead of " + second + ": " + one.total() + " to " + two.total());
+                                println("$first is ahead of $second: ${one.total()} to ${two.total()}")
                             } else if (two.total() > one.total()) {
-                                System.out.println(second + " is ahead of " + first + ": " + two.total() + " to " + one.total());
+                                println("$second is ahead of $first: ${two.total()} to ${one.total()}")
                             } else {
-                                System.out.println(first + " and " + second + " are tied at " + one.total());
+                                println("$first and $second are tied at ${one.total()}")
                             }
                         } else {
-                            System.out.println("Unknown command: " + command);
+                            println("Unknown command: $command")
                         }
                     }
                 }
 
-                private int toNumber(String text) {
+                private fun toNumber(text: String): Int {
                     try {
-                        return Integer.valueOf(text);
-                    } catch (Exception e) {
-                        return -1;
+                        return text.toInt()
+                    } catch (e: Exception) {
+                        return -1
                     }
                 }
             }
           League.java: |
-            import java.util.ArrayList;
-            import java.util.Collections;
+            class League {
+                private val players = mutableListOf<Player>()
 
-            public class League {
-                private ArrayList<Player> players;
-
-                public League() {
-                    this.players = new ArrayList<>();
-                }
-
-                public Player find(String name) {
-                    for (Player player : this.players) {
-                        if (player.getName().equals(name)) {
-                            return player;
+                fun find(name: String): Player? {
+                    for (player in players) {
+                        if (player.name == name) {
+                            return player
                         }
                     }
-                    return null;
+                    return null
                 }
 
-                public void add(String playerName, int points) {
-                    Player player = this.find(playerName);
+                fun add(playerName: String, points: Int) {
+                    var player = find(playerName)
                     if (player == null) {
-                        player = new Player(playerName);
-                        this.players.add(player);
+                        player = Player(playerName)
+                        players.add(player)
                     }
-                    player.addGame(points);
+                    player.addGame(points)
                 }
 
-                public Player leader() {
-                    Player leader = null;
-                    for (Player player : this.players) {
+                fun leader(): Player? {
+                    var leader: Player? = null
+                    for (player in players) {
                         if (leader == null || player.total() > leader.total()) {
-                            leader = player;
+                            leader = player
                         }
                     }
-                    return leader;
+                    return leader
                 }
 
-                public ArrayList<String> playerNames() {
-                    ArrayList<String> names = new ArrayList<>();
-                    for (Player player : this.players) {
-                        names.add(player.getName());
+                fun playerNames(): MutableList<String> {
+                    val names = mutableListOf<String>()
+                    for (player in players) {
+                        names.add(player.name)
                     }
-                    Collections.sort(names);
-                    return names;
+                    names.sort()
+                    return names
                 }
             }
           Player.java: |
-            import java.util.ArrayList;
+            class Player(val name: String) {
+                private val games = mutableListOf<Int>()
 
-            public class Player {
-                private String name;
-                private ArrayList<Integer> games;
-
-                public Player(String name) {
-                    this.name = name;
-                    this.games = new ArrayList<>();
+                fun addGame(points: Int) {
+                    games.add(points)
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                public void addGame(int points) {
-                    this.games.add(points);
-                }
-
-                public int total() {
-                    int total = 0;
-                    for (int points : this.games) {
-                        total += points;
+                fun total(): Int {
+                    var total = 0
+                    for (points in games) {
+                        total += points
                     }
-                    return total;
+                    return total
                 }
 
-                public String toString() {
-                    return this.name + ", total " + this.total() + ", games " + this.games;
+                override fun toString(): String {
+                    return "$name, total ${total()}, games $games"
                 }
             }
           Main.java: |
-            import java.nio.file.Paths;
-            import java.util.Scanner;
+            import java.nio.file.Paths
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    League league = readLeague("league.csv");
-                    Scanner scanner = new Scanner(System.in);
-                    UserInterface ui = new UserInterface(scanner, league);
-                    ui.start();
-                }
-
-                public static League readLeague(String fileName) {
-                    League league = new League();
-                    try (Scanner scanner = new Scanner(Paths.get(fileName))) {
-                        while (scanner.hasNextLine()) {
-                            String[] parts = scanner.nextLine().split(",");
-                            if (parts.length < 2) {
-                                continue;
-                            }
-                            league.add(parts[0], Integer.valueOf(parts[1]));
+            fun readLeague(fileName: String): League {
+                val league = League()
+                try {
+                    val scanner = Scanner(Paths.get(fileName))
+                    while (scanner.hasNextLine()) {
+                        val parts = scanner.nextLine().split(",")
+                        if (parts.size < 2) {
+                            continue
                         }
-                    } catch (Exception e) {
-                        System.out.println("Error: " + e.getMessage());
+                        league.add(parts[0], parts[1].toInt())
                     }
-                    return league;
+                } catch (e: Exception) {
+                    println("Error: ${e.message}")
                 }
+                return league
+            }
+
+            fun main() {
+                val league = readLeague("league.csv")
+                val scanner = Scanner(System.`in`)
+                val ui = UserInterface(scanner, league)
+                ui.start()
             }
         hints:
           - "Each branch reads all its lines before any check, like `log` in the lesson. `add` needs `toNumber`, then the league's `add` and `find`; `compare` needs `find` twice and each player's `total()`."
-          - "In `add`, `this.toNumber(...)` gives -1 for text that isn't a number, so `points < 0 || points > 10` catches it; after adding, the player is in the league even if new, so `find` gives it back to print. `compare` checks the first player for `null`, then the second, and only then compares their totals: the first ahead, the second ahead, or tied."
+          - "In `add`, `toNumber(...)` gives -1 for text that isn't a number, so `points < 0 || points > 10` catches it; after adding, the player is in the league even if new, so `find` gives it back to print. `compare` checks the first player for `null`, then the second, and only then compares their totals: the first ahead, the second ahead, or tied."
         tests:
           - stdin: |
               add
@@ -3320,61 +2753,43 @@ steps:
                 Mia,1
             hidden: true
       - task: |
-          One last trace through the tools of Java Programming I: a class of your own, a list of objects, `split`, loops inside loops, references and sorting. What does this program print? Look closely at what `tallies` holds.
+          One last trace through the tools of Kotlin Programming I: a class of your own, a list of objects, `split`, loops inside loops, references and sorting. What does this program print? Look closely at what `tallies` holds.
         predict: |
-          import java.util.ArrayList;
-          import java.util.Collections;
+          // ==== Tally.kt ====
+          class Tally(val label: String) {
+              private var count = 0
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Tally> tallies = new ArrayList<>();
-                  Tally yes = new Tally("yes");
-                  tallies.add(yes);
-                  tallies.add(new Tally("no"));
-                  tallies.add(yes);
-                  String[] votes = "yes,no,yes,maybe".split(",");
-                  for (String vote : votes) {
-                      for (Tally tally : tallies) {
-                          if (tally.getLabel().equals(vote)) {
-                              tally.add();
-                          }
-                      }
-                  }
-                  ArrayList<Integer> counts = new ArrayList<>();
-                  for (Tally tally : tallies) {
-                      counts.add(tally.getCount());
-                  }
-                  Collections.sort(counts);
-                  System.out.println(tallies.size());
-                  System.out.println(yes);
-                  System.out.println(counts);
+              fun add() {
+                  count++
+              }
+
+              override fun toString(): String {
+                  return "$label: $count"
               }
           }
-          // ==== Tally.java ====
-          public class Tally {
-              private String label;
-              private int count;
 
-              public Tally(String label) {
-                  this.label = label;
-                  this.count = 0;
+          fun main() {
+              val tallies = mutableListOf<Tally>()
+              val yes = Tally("yes")
+              tallies.add(yes)
+              tallies.add(Tally("no"))
+              tallies.add(yes)
+              val votes = "yes,no,yes,maybe".split(",")
+              for (vote in votes) {
+                  for (tally in tallies) {
+                      if (tally.label == vote) {
+                          tally.add()
+                      }
+                  }
               }
-
-              public String getLabel() {
-                  return this.label;
+              val counts = mutableListOf<Int>()
+              for (tally in tallies) {
+                  counts.add(tally.count)
               }
-
-              public int getCount() {
-                  return this.count;
-              }
-
-              public void add() {
-                  this.count++;
-              }
-
-              public String toString() {
-                  return this.label + ": " + this.count;
-              }
+              counts.sort()
+              println(tallies.size)
+              println(yes)
+              println(counts)
           }
         hints:
           - "There are only two Tally objects, but the list holds three references: the `yes` tally is in it twice (module 22). So every `yes` vote finds it twice."
