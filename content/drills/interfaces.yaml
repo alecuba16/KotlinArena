@@ -35,10 +35,10 @@ drills:
     body: |
       val humidifier = Humidifier()
       humidifier.turnOn()
-      val first = humidifier.isOn
+      val first = humidifier.isOn()
       humidifier.fill(2)
       humidifier.turnOn()
-      println("$first ${humidifier.isOn}")
+      println("$first ${humidifier.isOn()}")
     why: "The interface only lists the headers: what `turnOn` does is up to Humidifier. Its `turnOn` does nothing while there's no water, so `first` is `false`. After `fill(2)`, the second `turnOn` switches it on."
 
   - type: predict
@@ -85,7 +85,7 @@ drills:
       val battery: Chargeable = drone
       power.turnOn()
       battery.charge(15)
-      println("${drone.isOn} ${drone.batteryPercent()} ${battery.batteryPercent()}")
+      println("${drone.isOn()} ${drone.batteryPercent()} ${battery.batteryPercent()}")
     why: "`power` and `battery` aren't copies: all three variables refer to the one Drone object. Through `power` only Switchable's functions can be called, and through `battery` only Chargeable's, but both change the same drone. It's on, with 40 + 15 = 55 percent, whichever variable you ask."
 
   - type: predict
@@ -110,7 +110,7 @@ drills:
           }
       }
     pre: |
-      fun dearest(items: List<Priced>): Priced {
+      fun dearest(items: MutableList<Priced>): Priced {
           var best = items[0]
           for (item in items) {
               if (item.price() > best.price()) {
@@ -187,25 +187,26 @@ drills:
     body: |
       val device: Switchable = Dehumidifier()
       device.turnOn()
-      println(device.isOn)
+      println(device.isOn())
     why: "A class *implements* an interface, and Kotlin writes that with the same colon as for a superclass: `class Dehumidifier : Switchable`. There are no parentheses after an interface's name, and there is no `implements` keyword at all."
 
   - type: fill
     after: collection-interface
     prompt: "Fill in the blank, a type, so that `average` accepts both the list and the set."
     pre: |
-      fun average(numbers: [[Collection]]<Int>): Int {
+      fun average(numbers: [[Iterable]]<Int>): Int {
           var sum = 0
           for (number in numbers) {
               sum += number
           }
-          return sum / numbers.size
+          return sum / numbers.count()
       }
+    answer: Iterable
     body: |
       val list = mutableListOf(10, 20, 20)
       val set = list.toSet()
       println("${average(list)} ${average(set)}")
-    why: "List and Set both sit under Collection, so a `Collection<Int>` parameter takes either. With `List<Int>`, the call with the set wouldn't compile, and with `Set<Int>`, the call with the list. The list averages 50 / 3, which is 16 in Int division, and the set, which keeps 20 once, averages 30 / 2 = 15."
+    why: "List and Set both sit under Iterable, the interface of anything a for loop can go through, so an `Iterable<Int>` parameter takes either. With `List<Int>`, the call with the set wouldn't compile, and with `Set<Int>`, the call with the list. The list averages 50 / 3, which is 16 in Int division, and the set, which keeps 20 once, averages 30 / 2 = 15."
 
   - type: bug
     after: promise
@@ -236,7 +237,7 @@ drills:
     body: |
       val fountain = Fountain()
       fountain.turnOn()
-      println(fountain.isOn)
+      println(fountain.isOn())
     fix: 'override fun turnOff() {'
     why: "The functions an interface lists are there to be overridden, and Kotlin doesn't allow a class to quietly hide one behind its own function with the same name: the compiler says `turnOff hides member of supertype and needs override`. Every function that implements an interface's function is written with `override`."
 

@@ -33,7 +33,7 @@ steps:
           val heater = Heater("hall", 21)
           println(heater)
           heater.turnOn()
-          println(heater.isOn)
+          println(heater.isOn())
           println(heater)
           heater.turnOff()
           println(heater.degrees)
@@ -45,7 +45,7 @@ steps:
           fun isOn(): Boolean
       }
       // ==== Heater.kt ====
-      class Heater(private val room: String, private val degrees: Int) : Switchable {
+      class Heater(private val room: String, val degrees: Int) : Switchable {
           var on = false
               private set
 
@@ -113,10 +113,10 @@ steps:
       ```
 
       ```javac
-      GardenLight.kt:1: error: class 'GardenLight' is not abstract and does not implement abstract member public abstract fun isOn(): Boolean defined in Switchable
+      GardenLight.kt:1:1: error: class 'GardenLight' is not abstract and does not implement abstract member:
+      fun isOn(): Boolean
       class GardenLight : Switchable {
-             ^
-      1 error
+      ^^^^^^^^^^^^^^^^^
       ```
 
       It's the same message as for module 34's horn without a `sound()`. To the compiler, the functions an interface lists are abstract functions, and a class that implements the interface must write every one of them.
@@ -154,10 +154,9 @@ steps:
       ```
 
       ```javac
-      GardenLight.kt:1: error: function 'isOn' is not implemented and does not override anything in 'GardenLight'
-      class GardenLight : Switchable {
-             ^
-      1 error
+      GardenLight.kt:13:9: error: 'isOn' hides member of supertype 'Switchable' and needs an 'override' modifier.
+          fun isOn(): String { // wrong return type
+              ^^^^
       ```
 
       It's the rule module 34 gave for overriding: the header must match the one that came before, whether that was a superclass's function or an interface's. Switchable promises an `isOn` that returns a Boolean, so GardenLight's must too.
@@ -176,7 +175,7 @@ steps:
       val sprinkler = Sprinkler("front lawn")
       println(sprinkler)
       sprinkler.turnOn()
-      println(sprinkler.isOn)
+      println(sprinkler.isOn())
       println(sprinkler)
       ```
 
@@ -203,7 +202,7 @@ steps:
             val sprinkler = Sprinkler("front lawn")
             println(sprinkler)
             sprinkler.turnOn()
-            println(sprinkler.isOn)
+            println(sprinkler.isOn())
             println(sprinkler)
         }
     solution:
@@ -242,7 +241,7 @@ steps:
             val sprinkler = Sprinkler("front lawn")
             println(sprinkler)
             sprinkler.turnOn()
-            println(sprinkler.isOn)
+            println(sprinkler.isOn())
             println(sprinkler)
         }
     hints:
@@ -259,24 +258,24 @@ steps:
           val sprinkler = Sprinkler("front lawn")
           println(sprinkler)
           sprinkler.turnOn()
-          println(sprinkler.isOn)
+          println(sprinkler.isOn())
           println(sprinkler)
       - call: |
           val back = Sprinkler("back yard")
           val roses = Sprinkler("roses")
           back.turnOn()
           back.turnOn()
-          println("${back.isOn} ${roses.isOn}")
+          println("${back.isOn()} ${roses.isOn()}")
           back.turnOff()
           roses.turnOn()
           println("$back / $roses")
         hidden: true
       - call: |
           val device: Switchable = Sprinkler("hedge")
-          println(device.isOn)
+          println(device.isOn())
           device.turnOn()
           device.turnOff()
-          println("${device.isOn} $device")
+          println("${device.isOn()} $device")
         hidden: true
     more:
       - task: |
@@ -285,15 +284,15 @@ steps:
           fun main() {
               val fan = CeilingFan()
               fan.faster()
-              println("${fan.isOn} ${fan.speed}")
+              println("${fan.isOn()} ${fan.speed}")
               fan.turnOn()
               fan.faster()
               fan.faster()
               fan.faster()
               fan.turnOn()
-              println("${fan.isOn} ${fan.speed}")
+              println("${fan.isOn()} ${fan.speed}")
               fan.turnOff()
-              println("${fan.isOn} ${fan.speed}")
+              println("${fan.isOn()} ${fan.speed}")
           }
           // ==== Switchable.kt ====
           interface Switchable {
@@ -364,9 +363,9 @@ steps:
             fun main() {
                 val door = GarageDoor()
                 door.turnOn()
-                println("${door.isOn} ${door.isOpen()}")
+                println("${door.isOn()} ${door.isOpen()}")
                 door.turnOff()
-                println("${door.isOn} ${door.isOpen()}")
+                println("${door.isOn()} ${door.isOpen()}")
             }
         solution:
           GarageDoor.kt: |
@@ -400,9 +399,9 @@ steps:
             fun main() {
                 val door = GarageDoor()
                 door.turnOn()
-                println("${door.isOn} ${door.isOpen()}")
+                println("${door.isOn()} ${door.isOpen()}")
                 door.turnOff()
-                println("${door.isOn} ${door.isOpen()}")
+                println("${door.isOn()} ${door.isOpen()}")
             }
         hints:
           - "The compiler finds two problems: `turnOn` is missing `override`, and the class has no `isOn()` at all. `isOpen` has another name, so it doesn't count as Switchable's `isOn`."
@@ -417,10 +416,10 @@ steps:
           - name: The program's output
           - call: |
               val door = GarageDoor()
-              println(door.isOn)
+              println(door.isOn())
               val button: Switchable = door
               button.turnOn()
-              println("${door.isOpen()} ${button.isOn}")
+              println("${door.isOpen()} ${button.isOn()}")
             hidden: true
 
   - id: interfaces-several
@@ -442,7 +441,7 @@ steps:
           light.turnOn()
           println(heater)
           println(light)
-          println("${heater.isOn} ${light.isOn}")
+          println("${heater.isOn()} ${light.isOn()}")
       }
       // ==== Switchable.kt ====
       interface Switchable {
@@ -534,7 +533,7 @@ steps:
           println(vacuum.batteryPercent())
           vacuum.turnOff()
           vacuum.charge(45)
-          println("${vacuum.batteryPercent()}%, on: ${vacuum.isOn}")
+          println("${vacuum.batteryPercent()}%, on: ${vacuum.isOn()}")
       }
       // ==== Switchable.kt ====
       interface Switchable {
@@ -624,7 +623,7 @@ steps:
       println(scooter.batteryPercent())
       scooter.turnOn()
       scooter.ride(3)
-      println("${scooter.isOn} ${scooter.batteryPercent()}")
+      println("${scooter.isOn()} ${scooter.batteryPercent()}")
       scooter.charge(50)
       println(scooter.batteryPercent())
       ```
@@ -659,7 +658,7 @@ steps:
             println(scooter.batteryPercent())
             scooter.turnOn()
             scooter.ride(3)
-            println("${scooter.isOn} ${scooter.batteryPercent()}")
+            println("${scooter.isOn()} ${scooter.batteryPercent()}")
             scooter.charge(50)
             println(scooter.batteryPercent())
         }
@@ -719,7 +718,7 @@ steps:
             println(scooter.batteryPercent())
             scooter.turnOn()
             scooter.ride(3)
-            println("${scooter.isOn} ${scooter.batteryPercent()}")
+            println("${scooter.isOn()} ${scooter.batteryPercent()}")
             scooter.charge(50)
             println(scooter.batteryPercent())
         }
@@ -739,7 +738,7 @@ steps:
           println(scooter.batteryPercent())
           scooter.turnOn()
           scooter.ride(3)
-          println("${scooter.isOn} ${scooter.batteryPercent()}")
+          println("${scooter.isOn()} ${scooter.batteryPercent()}")
           scooter.charge(50)
           println(scooter.batteryPercent())
       - call: |
@@ -750,7 +749,7 @@ steps:
           scooter.charge(7)
           scooter.turnOff()
           scooter.ride(1)
-          println("${scooter.isOn} ${scooter.batteryPercent()}")
+          println("${scooter.isOn()} ${scooter.batteryPercent()}")
           scooter.charge(0)
           println(scooter.batteryPercent())
         hidden: true
@@ -760,7 +759,7 @@ steps:
           println(battery.batteryPercent())
           val power: Switchable = ElectricScooter(0)
           power.turnOn()
-          println(power.isOn)
+          println(power.isOn())
         hidden: true
     more:
       - task: |
@@ -952,7 +951,7 @@ steps:
           println(device)
 
           device = GardenLight("patio")
-          println(device.isOn)
+          println(device.isOn())
           device.turnOn()
           println(device)
       }
@@ -1060,10 +1059,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:3: error: unresolved reference: degrees
+      Main.kt:3:20: error: unresolved reference 'degrees' on receiver of type 'Switchable'.
           println(device.degrees)
-                     ^
-      1 error
+                         ^^^^^^^
       ```
 
       The compiler knows only that `device` holds some Switchable, and a garden light or a sprinkler has no degrees. These are module 34's two rules again:
@@ -1088,10 +1086,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:2: error: interface Switchable does not have constructors
+      Main.kt:2:18: error: interface 'interface Switchable : Any' does not have constructors.
           val device = Switchable()
-                   ^
-      1 error
+                       ^^^^^^^^^^
       ```
 
       An interface has no code to run, so there are no Switchable objects as such. Every object comes from a class, and a Switchable variable refers to an object of some class that implements Switchable, or to nothing (`null`).
@@ -1323,7 +1320,7 @@ steps:
           - "`var device: Switchable = Heater(\"bedroom\", 19)` works as a start. Then an `if` gives `device` a new CeilingFan when the word is `fan`. Compare Strings with `==`."
           - "After the `if`, `device.turnOn()` and `println(device)` work for either device: each object runs its own `turnOn` and its own `toString`."
         require:
-          - pattern: \bSwitchable\s+\w+\s*[:=]
+          - pattern: \w+\s*:\s*Switchable\b
             message: "Declare one variable of type `Switchable`, such as `var device: Switchable`."
           - pattern: \.turnOn\s*\(
             max: 1
@@ -1470,15 +1467,21 @@ steps:
     solution:
       Checkout.kt: |
         class Checkout {
-            var total = 0
-                private set
-            var items = 0
-                private set
+            private var totalDollars = 0
+            private var items = 0
 
             fun scan(item: Priced) {
                 println("${item.label()}: ${item.price()} dollars")
-                total += item.price()
+                totalDollars += item.price()
                 items++
+            }
+
+            fun total(): Int {
+                return totalDollars
+            }
+
+            fun itemCount(): Int {
+                return items
             }
         }
       Priced.kt: |
@@ -1514,7 +1517,7 @@ steps:
             println("Total: ${checkout.total()} dollars for ${checkout.itemCount()} items")
         }
     hints:
-      - "Checkout needs two properties: the total and the number of items, each with a private setter. Neither of them cares whether an item is a product or a repair."
+      - "Checkout needs two private properties: the total and the number of items. Neither of them cares whether an item is a product or a repair. `total()` and `itemCount()` return them."
       - "The function is `fun scan(item: Priced)`. It prints `${item.label()}: ${item.price()} dollars`, adds `item.price()` to the total, and adds one to the count."
     require:
       - pattern: \bfun\s+scan\s*\(\s*\w+\s*:\s*Priced\s*\)
@@ -2220,10 +2223,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:3: error: type mismatch: inferred type is List<String> but MutableList<String> was expected
+      Main.kt:3:19: error: argument type mismatch: actual type is 'List<String>', but 'MutableList<String>' was expected.
           println(count(stops))
-                        ^
-      1 error
+                        ^^^^^
       ```
 
       So `List<String>` is usually the better parameter type: it accepts a MutableList and a read-only list alike, and it keeps the function honest. The rest of this module writes List for its read-only parameters.
@@ -3054,7 +3056,7 @@ steps:
 
             }
           Appliance.kt: |
-            abstract class Appliance(private val name: String) {
+            abstract class Appliance(val name: String) {
                 abstract fun watts(): Int
 
                 override fun toString(): String {
@@ -3101,7 +3103,7 @@ steps:
                 }
             }
           Appliance.kt: |
-            abstract class Appliance(private val name: String) {
+            abstract class Appliance(val name: String) {
                 abstract fun watts(): Int
 
                 override fun toString(): String {
