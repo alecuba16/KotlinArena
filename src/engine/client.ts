@@ -125,6 +125,16 @@ function failEngine(message: string) {
   compileWorker = null;
 }
 
+/** The kotlin-engine flag: set to "1" in localStorage to compile Kotlin with minikotlin instead of
+ * Java with javac. Workers can't read localStorage, so the page reads it and passes it along. */
+export function kotlinEngineOn(): boolean {
+  try {
+    return localStorage.getItem("kotlin-engine") === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** Start downloading and starting the engine (no-op if already started or ready). */
 export function ensureEngine() {
   if (!engineSupported()) {
@@ -160,7 +170,7 @@ export function ensureEngine() {
     if (worker === compileWorker) failEngine(e.message || "The Java engine stopped unexpectedly");
   };
   setStatus({ state: "loading", loaded: 0, total: 1, stage: "download" });
-  worker.postMessage({ type: "init", base: engineBase() });
+  worker.postMessage({ type: "init", base: engineBase(), kotlinEngine: kotlinEngineOn() });
 }
 
 /** Resolves once the engine is ready, or rejects with its error. */

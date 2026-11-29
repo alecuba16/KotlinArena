@@ -25,6 +25,9 @@ export type CompileResult = {
   output?: string;
   /** Set when the compiler itself failed (not the learner's code). */
   internalError?: string;
+  /** Kotlin engine only: where each line of the concatenated source came from, so a diagnostic's
+   *   line can be mapped back to the learner's own file. */
+  lineMap?: ({ file: string; line: number } | null)[];
 };
 
 /** One run's input: stdin text, plus optional starter files (text, or the bytes of a binary file such as a PNG) and command-line arguments. */
