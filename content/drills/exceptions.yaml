@@ -3,236 +3,228 @@ drills:
   - type: predict
     after: try-and-catch
     body: |
-      int total = 0;
+      var total = 0
       try {
-          for (String part : "3,4,x,5".split(",")) {
-              total += Integer.parseInt(part);
+          for (part in "3,4,x,5".split(",")) {
+              total += part.toInt()
           }
-      } catch (NumberFormatException e) {
-          total = -total;
+      } catch (e: NumberFormatException) {
+          total = -total
       }
-      System.out.println(total);
+      println(total)
     why: "The `try` holds the whole loop, so the exception from `x` ends the loop too, and 5 is never added. The `catch` block turns the 7 added so far into -7."
 
   - type: predict
     after: choosing-what-to-catch
     body: |
-      String text = "5:x";
+      val text = "5:x"
       try {
-          String[] parts = text.split(":");
-          System.out.print(Integer.parseInt(parts[1]) + " ");
-      } catch (IllegalArgumentException e) {
-          System.out.print("A ");
-      } catch (RuntimeException e) {
-          System.out.print("B ");
+          val parts = text.split(":")
+          print("${parts[1].toInt()} ")
+      } catch (e: IllegalArgumentException) {
+          print("A ")
+      } catch (e: RuntimeException) {
+          print("B ")
       } finally {
-          System.out.println("C");
+          println("C")
       }
-    why: "`parseInt(\"x\")` throws a NumberFormatException, which is an IllegalArgumentException, so the first `catch` block matches and the second is skipped. The `finally` block runs either way."
+    why: "`\"x\".toInt()` throws a NumberFormatException, which is an IllegalArgumentException, so the first `catch` block matches and the second is skipped. The `finally` block runs either way."
 
   - type: predict
     after: try-with-resources
     classes: |
-      class Valve implements AutoCloseable {
-          public Valve() {
-              System.out.print("open ");
+      class Valve : AutoCloseable {
+          init {
+              print("open ")
           }
 
-          @Override
-          public void close() {
-              System.out.print("closed ");
+          override fun close() {
+              print("closed ")
           }
       }
     body: |
-      try (Valve valve = new Valve()) {
-          System.out.print("flow ");
-          int liters = 10 / 0;
-          System.out.print(liters + " ");
-      } catch (ArithmeticException e) {
-          System.out.print("caught ");
+      try {
+          Valve().use { valve ->
+              print("flow ")
+              val liters = 10 / 0
+              print("$liters ")
+          }
+      } catch (e: ArithmeticException) {
+          print("caught ")
       } finally {
-          System.out.println("end");
+          println("end")
       }
-    why: "The resource is created first, then the `try` block runs until `10 / 0` throws. The resource is closed as soon as the `try` block ends, before the `catch` block runs, and `finally` comes last."
+    why: "The resource is opened first, then the `use` block runs until `10 / 0` throws. The resource is closed as soon as the block ends, before the `catch` block runs, and `finally` comes last."
 
   - type: predict
     after: throwing-exceptions
     classes: |
-      class CargoLift {
-          private int top;
-          private int floor;
+      class CargoLift(private val top: Int) {
+          private var floor = 0
 
-          public CargoLift(int top) {
-              this.top = top;
-          }
-
-          public void goTo(int floor) {
-              if (floor < 0 || floor > this.top) {
-                  throw new IllegalArgumentException("no floor " + floor);
+          fun goTo(floor: Int) {
+              if (floor < 0 || floor > top) {
+                  throw IllegalArgumentException("no floor $floor")
               }
-              this.floor = floor;
+              this.floor = floor
           }
 
-          public int getFloor() {
-              return this.floor;
+          fun getFloor(): Int {
+              return floor
           }
       }
     body: |
-      CargoLift lift = new CargoLift(4);
-      int[] requests = {3, 6, -1};
-      for (int request : requests) {
+      val lift = CargoLift(4)
+      val requests = listOf(3, 6, -1)
+      for (request in requests) {
           try {
-              lift.goTo(request);
-          } catch (IllegalArgumentException e) {
-              System.out.print(e.getMessage() + ", ");
+              lift.goTo(request)
+          } catch (e: IllegalArgumentException) {
+              print("${e.message}, ")
           }
       }
-      System.out.println("at " + lift.getFloor());
+      println("at ${lift.getFloor()}")
     why: "Floors 6 and -1 don't exist, so `goTo` throws before it changes `floor`, and the `catch` block prints each message. The lift stays where the last accepted request took it: floor 3."
 
   - type: predict
     after: details-of-an-exception
     body: |
-      IllegalArgumentException a = new IllegalArgumentException("no seat 9");
-      IllegalArgumentException b = new IllegalArgumentException();
-      System.out.println(a.getMessage() + " / " + b.getMessage() + " / " + b);
-    why: "`getMessage()` returns the text the exception was created with. `b` got none, so its message is `null`. Printing an exception shows its class with the package, followed by a colon and the message only when there is one."
+      val a = IllegalArgumentException("no seat 9")
+      val b = IllegalArgumentException()
+      println("${a.message} / ${b.message} / $b")
+    why: "`e.message` returns the text the exception was created with. `b` got none, so its message is `null`. Printing an exception shows its class with the package, followed by a colon and the message only when there is one."
 
   - type: fill
-    after: throwing-exceptions
-    prompt: "Fill in the blank, a word, so that `check` passes its exception on to the code that called it."
+    after: checked-exceptions
+    prompt: "Fill in the blank, a word, so that the program catches the exception and prints its message."
     pre: |
-      public static void check(String name) [[throws]] Exception {
-          if (name.isEmpty()) {
-              throw new Exception("No file name");
+      fun check(code: String) {
+          if (code.isEmpty()) {
+              throw Exception("No code")
           }
-          System.out.println("Reading " + name);
+          println("Checking $code")
       }
     body: |
       try {
-          check("report.txt");
-          check("");
-      } catch (Exception e) {
-          System.out.println(e.getMessage());
+          check("4455")
+          check("")
+      } [[catch]] (e: Exception) {
+          println(e.message)
       }
-    why: "`new Exception(...)` is a checked exception, so `check` must either catch it or declare it. `throws Exception` in the header passes it on, and the `catch` block in `main` prints its message."
+    why: "The `try` block holds the calls that might throw, and the `catch` block runs when one does: it prints the exception's message. In Java, `check` also needed `throws Exception` in its header; in Kotlin nothing is checked, so the `catch` alone is the safety net."
 
   - type: fill
     after: details-of-an-exception
     prompt: "Fill in the blank, so that the program prints only the exception's message: `Index 12 out of bounds for length 10`."
     body: |
       try {
-          int[] seats = new int[10];
-          seats[12] = 1;
-      } catch (ArrayIndexOutOfBoundsException e) {
-          System.out.println(e.[[getMessage‖getLocalizedMessage]]());
+          val seats = IntArray(10)
+          seats[12] = 1
+      } catch (e: ArrayIndexOutOfBoundsException) {
+          println(e.[[message‖toString]])
       }
-    why: "`e.getMessage()` returns just the message. Printing `e` itself would put the class in front: `java.lang.ArrayIndexOutOfBoundsException: Index 12 out of bounds for length 10`."
+    why: "`e.message` returns just the message. Printing `e` itself would put the class in front: `java.lang.ArrayIndexOutOfBoundsException: Index 12 out of bounds for length 10`."
 
   - type: bug
     after: choosing-what-to-catch
     prompt: "The program should print `Not a number: 3 cm` and then `0`, but it crashes. Which line is wrong?"
     body: |
-      String input = "3 cm";
-      int cm = 0;
+      val input = "3 cm"
+      var cm = 0
       try {
-          cm = Integer.parseInt(input);
-      } catch (ArithmeticException e) { // BUG
-          System.out.println("Not a number: " + input);
+          cm = input.toInt()
+      } catch (e: ArithmeticException) { // BUG
+          println("Not a number: $input")
       }
-      System.out.println(cm);
-    fix: "} catch (NumberFormatException e) {"
-    why: "`parseInt` throws a NumberFormatException, and a `catch` block for ArithmeticException doesn't match it, so the exception goes on and crashes the program. The `catch` must name the class that's thrown, or one of its parents."
+      println(cm)
+    fix: "} catch (e: NumberFormatException) {"
+    why: "`toInt()` throws a NumberFormatException, and a `catch` block for ArithmeticException doesn't match it, so the exception goes on and crashes the program. The `catch` must name the class that's thrown, or one of its parents."
 
   - type: bug
     after: throwing-exceptions
     prompt: "Seat 2 can't be reserved twice: the program should print `Seat 2 is taken`. Which line is wrong?"
     classes: |
       class SeatRow {
-          private boolean[] taken;
+          private val taken = BooleanArray(8)
 
-          public SeatRow() {
-              this.taken = new boolean[8];
-          }
-
-          public void reserve(int seat) {
-              if (this.taken[seat]) {
-                  new IllegalStateException("Seat " + seat + " is taken"); // BUG
+          fun reserve(seat: Int) {
+              if (taken[seat]) {
+                  IllegalStateException("Seat $seat is taken") // BUG
               }
-              this.taken[seat] = true;
+              taken[seat] = true
           }
       }
     body: |
-      SeatRow row = new SeatRow();
-      row.reserve(2);
+      val row = SeatRow()
+      row.reserve(2)
       try {
-          row.reserve(2);
-          System.out.println("Booked twice");
-      } catch (IllegalStateException e) {
-          System.out.println(e.getMessage());
+          row.reserve(2)
+          println("Booked twice")
+      } catch (e: IllegalStateException) {
+          println(e.message)
       }
-    fix: "throw new IllegalStateException(\"Seat \" + seat + \" is taken\");"
-    why: "`new IllegalStateException(...)` only creates the exception object. Without `throw`, nothing happens to it: the method goes on and marks the seat once more. `throw` stops the method and sends the exception to the caller."
+    fix: "throw IllegalStateException(\"Seat $seat is taken\")"
+    why: "`IllegalStateException(...)` only creates the exception object. Without `throw`, nothing happens to it: the function goes on and marks the seat once more. `throw` stops the function and sends the exception to the caller."
 
   - type: compiles
     after: throwing-exceptions
     pre: |
-      public static int floorNumber(int floor) {
+      fun floorNumber(floor: Int): Int {
           if (floor < 0) {
-              throw new IllegalArgumentException("No floor " + floor);
+              throw IllegalArgumentException("No floor $floor")
           }
-          return floor;
-      }
+          return floor
+          }
     body: |
-      System.out.println(floorNumber(3));
-    why: "Yes. IllegalArgumentException is a RuntimeException, so it's unchecked: the method needs no `throws`, and the call needs no `try`. It prints 3."
+      println(floorNumber(3))
+    why: "Yes. No exception is checked in Kotlin, so the function needs no `throws` and the call needs no `try`. It prints 3. (In Java this also compiled, because IllegalArgumentException was a RuntimeException, which was unchecked.)"
 
   - type: compiles
     after: checked-exceptions
     pre: |
-      public static String readName() throws Exception {
-          return "Ada";
-      }
+      fun readName(): String {
+          throw Exception("no file")
+          }
     body: |
-      System.out.println(readName());
-    why: "No. `throws Exception` in the header is enough, even though `readName` never throws: whoever calls it must catch the exception or declare it, and `main` does neither. javac says `unreported exception Exception; must be caught or declared to be thrown`."
+      println(readName())
+    why: "No, but not because of the compiler: the code compiles, since Kotlin checks no exceptions anywhere, and then it crashes at run time with `no file`. In Java this didn't compile at all: javac said `unreported exception Exception; must be caught or declared to be thrown`."
 
   - type: choice
     after: checked-exceptions
-    prompt: "Which of these exceptions does javac make you catch or declare?"
+    prompt: "In Java, which of these exceptions did javac make you catch or declare?"
     choices:
       - "`NumberFormatException`"
       - "`ArrayIndexOutOfBoundsException`"
       - "`IOException`"
       - "`IllegalArgumentException`"
     answer: 3
-    why: "IOException is a checked exception: it isn't a RuntimeException. The other three are RuntimeExceptions, which are unchecked, so javac leaves them to you."
+    why: "IOException is a checked exception: it isn't a RuntimeException. The other three are RuntimeExceptions, which are unchecked, so javac left them to you. In Kotlin the question has no answer: no exception is checked."
 
   - type: choice
     after: exceptions-and-interfaces
-    prompt: "An interface has the method `String next() throws IOException;`. Which header compiles in a class that implements it? (InterruptedException is a checked exception, and it isn't a kind of IOException.)"
+    prompt: "An interface has the function `fun isValid(code: String): Boolean`. A class that implements it reads a file inside `isValid`, which can throw a `NoSuchFileException` at run time. Which statement is true?"
     choices:
-      - "`public String next() throws Exception`"
-      - "`public String next()`"
-      - "`String next() throws IOException`"
-      - "`public String next() throws InterruptedException`"
-    answer: 2
-    why: "An implementation may throw fewer checked exceptions than the interface says, even none. `Exception` is broader than IOException, and InterruptedException is a checked exception the interface doesn't list, so javac refuses both. Without `public`, the method would be less visible than the interface's."
+      - "The class doesn't compile: the interface's header says nothing about exceptions"
+      - "The class compiles, and the caller catches the exception or crashes when the file is missing"
+      - "The class compiles only with `throws IOException` on `isValid`"
+      - "The class must use `use` to be allowed to read the file"
+    answer: 1
+    why: "Kotlin checks no exceptions, so the implementation may throw whatever it needs to, and no header anywhere has to say so. It's the caller that decides whether to catch. In Java the interface would have needed `throws IOException` for this, and the header would have forced every caller to be ready."
 
   - type: boss
     after: details-of-an-exception
     prompt: |
-      Write the method `toMinutes(String time)`, which turns a time of day written as `hours:minutes`, such as `7:05` or `23:59`, into minutes after midnight. When the text isn't such a time, it throws an IllegalArgumentException with the message `Not a time: ` followed by the text. That's the case when there isn't exactly one colon, when a part isn't a whole number, or when the hours aren't 0 to 23 or the minutes 0 to 59.
+      Write the function `toMinutes(time: String)`, which turns a time of day written as `hours:minutes`, such as `7:05` or `23:59`, into minutes after midnight. When the text isn't such a time, it throws an IllegalArgumentException with the message `Not a time: ` followed by the text. That's the case when there isn't exactly one colon, when a part isn't a whole number, or when the hours aren't 0 to 23 or the minutes 0 to 59.
 
       The check runs:
 
       ```java fragment
-      System.out.println(toMinutes("7:05"));
+      println(toMinutes("7:05"))
       try {
-          toMinutes("7.05");
-          System.out.println("accepted");
-      } catch (IllegalArgumentException e) {
-          System.out.println(e.getMessage());
+          toMinutes("7.05")
+          println("accepted")
+      } catch (e: IllegalArgumentException) {
+          println(e.message)
       }
       ```
 
@@ -243,75 +235,71 @@ drills:
       Not a time: 7.05
       ```
     seed: |
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(toMinutes("7:05"));
-              try {
-                  toMinutes("7.05");
-                  System.out.println("accepted");
-              } catch (IllegalArgumentException e) {
-                  System.out.println(e.getMessage());
-              }
+      fun main() {
+          println(toMinutes("7:05"))
+          try {
+              toMinutes("7.05")
+              println("accepted")
+          } catch (e: IllegalArgumentException) {
+              println(e.message)
           }
-
-          // Write the method toMinutes here.
       }
-    solution: |
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(toMinutes("7:05"));
-              try {
-                  toMinutes("7.05");
-                  System.out.println("accepted");
-              } catch (IllegalArgumentException e) {
-                  System.out.println(e.getMessage());
-              }
-          }
 
-          public static int toMinutes(String time) {
-              String[] parts = time.split(":");
-              if (parts.length != 2 || time.endsWith(":")) {
-                  throw new IllegalArgumentException("Not a time: " + time);
-              }
-              int hours;
-              int minutes;
-              try {
-                  hours = Integer.parseInt(parts[0]);
-                  minutes = Integer.parseInt(parts[1]);
-              } catch (NumberFormatException e) {
-                  throw new IllegalArgumentException("Not a time: " + time);
-              }
-              if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
-                  throw new IllegalArgumentException("Not a time: " + time);
-              }
-              return hours * 60 + minutes;
+      // Write the function toMinutes here.
+    solution: |
+      fun main() {
+          println(toMinutes("7:05"))
+          try {
+              toMinutes("7.05")
+              println("accepted")
+          } catch (e: IllegalArgumentException) {
+              println(e.message)
           }
+      }
+
+      fun toMinutes(time: String): Int {
+          val parts = time.split(":")
+          if (parts.size != 2 || time.endsWith(":")) {
+              throw IllegalArgumentException("Not a time: $time")
+          }
+          val hours: Int
+          val minutes: Int
+          try {
+              hours = parts[0].toInt()
+              minutes = parts[1].toInt()
+          } catch (e: NumberFormatException) {
+              throw IllegalArgumentException("Not a time: $time")
+          }
+          if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+              throw IllegalArgumentException("Not a time: $time")
+          }
+          return hours * 60 + minutes
       }
     hints:
-      - "Split at the colon and check `parts.length` first. `split` drops empty parts at the end, so also refuse a text that ends with a colon. Then parse both parts inside a `try`, and in `catch (NumberFormatException e)` throw your own IllegalArgumentException with the right message."
-      - "Last, check the ranges of the hours and the minutes, and throw again if either is out of range. Only a time that passes every check gets to `return hours * 60 + minutes;`."
+      - "Split at the colon and check `parts.size` first. `split` drops empty parts at the end, so also refuse a text that ends with a colon. Then parse both parts inside a `try`, and in `catch (e: NumberFormatException)` throw your own IllegalArgumentException with the right message."
+      - "Last, check the ranges of the hours and the minutes, and throw again if either is out of range. Only a time that passes every check gets to `return hours * 60 + minutes`."
     require:
-      - pattern: \bthrow\s+new\s+IllegalArgumentException\s*\(
-        message: "Refuse a text that isn't a time with `throw new IllegalArgumentException(...)`."
+      - pattern: \bthrow\s+IllegalArgumentException\s*\(
+        message: "Refuse a text that isn't a time with `throw IllegalArgumentException(...)`."
     tests:
       - call: |
-          System.out.println(toMinutes("7:05"));
+          println(toMinutes("7:05"))
           try {
-              toMinutes("7.05");
-              System.out.println("accepted");
-          } catch (IllegalArgumentException e) {
-              System.out.println(e.getMessage());
+              toMinutes("7.05")
+              println("accepted")
+          } catch (e: IllegalArgumentException) {
+              println(e.message)
           }
       - call: |
-          System.out.println(toMinutes("0:00") + " " + toMinutes("23:59") + " " + toMinutes("12:30"));
+          println("${toMinutes("0:00")} ${toMinutes("23:59")} ${toMinutes("12:30")}")
         hidden: true
       - call: |
-          String[] times = {"24:00", "12:60", "12:3x", "12", "1:2:3", "-1:30", ":45"};
-          for (String time : times) {
+          val times = listOf("24:00", "12:60", "12:3x", "12", "1:2:3", "-1:30", ":45")
+          for (time in times) {
               try {
-                  System.out.println(toMinutes(time));
-              } catch (IllegalArgumentException e) {
-                  System.out.println(e.getMessage());
+                  println(toMinutes(time))
+              } catch (e: IllegalArgumentException) {
+                  println(e.message)
               }
           }
         hidden: true
