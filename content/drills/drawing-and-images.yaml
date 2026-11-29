@@ -4,97 +4,97 @@ drills:
     after: canvas
     prompt: "This code runs inside `start`. What does it print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.paint.Color orange = javafx.scene.paint.Color.rgb(255, 128, 0);
-      System.out.println(orange);
-      System.out.println(orange.equals(javafx.scene.paint.Color.web("#ff8000")));
-    why: "Printing a Color shows its red, green and blue as two hexadecimal digits each (255 is `ff`, 128 is `80` and 0 is `00`), and then its opacity, `ff` for fully opaque. `Color.web(\"#ff8000\")` is the same color written as a web color code, and two colors with the same amounts are `equals`."
+      val orange = javafx.scene.paint.Color.rgb(255, 128, 0)
+      println(orange)
+      println(orange == javafx.scene.paint.Color.web("#ff8000"))
+    why: "Printing a Color shows its red, green and blue as two hexadecimal digits each (255 is `ff`, 128 is `80` and 0 is `00`), and then its opacity, `ff` for fully opaque. `Color.web(\"#ff8000\")` is the same color written as a web color code, and two colors with the same amounts are equal, so `==` prints `true`."
 
   - type: predict
     after: canvas
     prompt: "This code runs inside `start`. What does it print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.canvas.Canvas canvas = new javafx.scene.canvas.Canvas(100, 50);
-      javafx.scene.canvas.GraphicsContext pen = canvas.getGraphicsContext2D();
-      System.out.println(pen.getFill() + " " + pen.getLineWidth());
-      pen.setFill(javafx.scene.paint.Color.RED);
-      pen.fillRect(0, 0, 10, 10);
-      pen.setStroke(javafx.scene.paint.Color.BLUE);
-      System.out.println(pen.getFill() + " " + (canvas.getGraphicsContext2D() == pen));
+      val canvas = javafx.scene.canvas.Canvas(100.0, 50.0)
+      val pen = canvas.getGraphicsContext2D()
+      println("${pen.getFill()} ${pen.getLineWidth()}")
+      pen.setFill(javafx.scene.paint.Color.RED)
+      pen.fillRect(0.0, 0.0, 10.0, 10.0)
+      pen.setStroke(javafx.scene.paint.Color.BLUE)
+      println("${pen.getFill()} ${canvas.getGraphicsContext2D() == pen}")
     why: "A new GraphicsContext fills in black with a line width of 1.0. The fill color stays red after `fillRect`, and `setStroke` changes only the stroke color. A canvas has one GraphicsContext, so asking for it again returns the same object."
 
   - type: predict
     after: pixels
     prompt: "This code runs inside `start`. What does it print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.image.WritableImage image = new javafx.scene.image.WritableImage(3, 2);
-      System.out.println(image.getWidth() + " " + image.getPixelReader().getColor(0, 0));
-      image.getPixelWriter().setColor(2, 1, javafx.scene.paint.Color.rgb(0, 0, 255));
-      javafx.scene.paint.Color pixel = image.getPixelReader().getColor(2, 1);
-      System.out.println(pixel.getRed() + " " + pixel.getBlue());
+      val image = javafx.scene.image.WritableImage(3, 2)
+      println("${image.getWidth()} ${image.getPixelReader().getColor(0, 0)}")
+      image.getPixelWriter().setColor(2, 1, javafx.scene.paint.Color.rgb(0, 0, 255))
+      val pixel = image.getPixelReader().getColor(2, 1)
+      println("${pixel.getRed()} ${pixel.getBlue()}")
     why: "An image's width is a double, `3.0`. A new WritableImage is fully transparent: black with an opacity of `00`. A Color's amounts go from 0.0 to 1.0, so the blue pixel has red `0.0` and blue `1.0`, not 255."
 
   - type: predict
     after: tiling
     prompt: What does this print?
     body: |
-      int w = 3;
-      String plain = "";
-      String mirrored = "";
-      for (int x = 0; x < 2 * w; x++) {
-          plain += x % w;
-          int fromX = x % w;
+      val w = 3
+      var plain = ""
+      var mirrored = ""
+      for (x in 0 until 2 * w) {
+          plain += x % w
+          var fromX = x % w
           if (x / w % 2 == 1) {
-              fromX = w - 1 - fromX;
+              fromX = w - 1 - fromX
           }
-          mirrored += fromX;
+          mirrored += fromX
       }
-      System.out.println(plain);
-      System.out.println(mirrored);
+      println(plain)
+      println(mirrored)
     why: "`x % w` starts over at 0 at the start of each tile: `012012`. `x / w` is the tile's number, 0 or 1, and in tile 1 the column is read from the other side, `w - 1 - x % w`: 2, 1, 0."
 
   - type: predict
     after: color-filters
     prompt: "This code runs inside `start`. What does it print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.paint.Color blue = javafx.scene.paint.Color.rgb(0, 0, 255);
-      int gray = (0 + 0 + 255) / 3;
-      System.out.println(javafx.scene.paint.Color.rgb(gray, gray, gray));
-      System.out.println(blue.grayscale());
-      System.out.println(blue.invert());
+      val blue = javafx.scene.paint.Color.rgb(0, 0, 255)
+      val gray = (0 + 0 + 255) / 3
+      println(javafx.scene.paint.Color.rgb(gray, gray, gray))
+      println(blue.grayscale())
+      println(blue.invert())
     why: "The average of 0, 0 and 255 is 85, `55` in hexadecimal. `grayscale()` takes only 7% of the blue, since blue looks dark to the eye: about 18, `12`. `invert()` turns each amount into its opposite, and the opposite of blue is yellow."
 
   - type: fill
     after: canvas
     prompt: "This code runs inside `start`. Fill in the method that returns the object that draws on the canvas. (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.canvas.Canvas canvas = new javafx.scene.canvas.Canvas(80, 60);
-      javafx.scene.canvas.GraphicsContext pen = canvas.[[getGraphicsContext2D]]();
-      pen.setStroke(javafx.scene.paint.Color.GREEN);
-      System.out.println(pen.getStroke());
+      val canvas = javafx.scene.canvas.Canvas(80.0, 60.0)
+      val pen = canvas.[[getGraphicsContext2D]]()
+      pen.setStroke(javafx.scene.paint.Color.GREEN)
+      println(pen.getStroke())
     why: "`getGraphicsContext2D()` returns the canvas's GraphicsContext, which keeps the colors and draws the shapes. JavaFX's `GREEN` is `0x008000`, a darker green than `rgb(0, 255, 0)`."
 
   - type: fill
     after: pixels
     prompt: "This code runs inside `start`. Fill in the method that returns the object that sets the image's pixels. (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.image.WritableImage image = new javafx.scene.image.WritableImage(2, 2);
-      image.[[getPixelWriter]]().setColor(1, 0, javafx.scene.paint.Color.YELLOW);
-      System.out.println(image.getPixelReader().getColor(1, 0));
+      val image = javafx.scene.image.WritableImage(2, 2)
+      image.[[getPixelWriter]]().setColor(1, 0, javafx.scene.paint.Color.YELLOW)
+      println(image.getPixelReader().getColor(1, 0))
     why: "A WritableImage's pixels are set through its PixelWriter, from `getPixelWriter()`, and read through its PixelReader. Yellow is all the red and all the green: `0xffff00ff`."
 
   - type: bug
     after: scaling-down
     prompt: "This code runs inside `start`. It should make a half-size copy of a 4 x 1 image by keeping every second pixel, so it should print `0x780000ff`, the color of the big image's pixel at x 2. Which line is wrong? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.image.WritableImage big = new javafx.scene.image.WritableImage(4, 1);
-      for (int x = 0; x < 4; x++) {
-          big.getPixelWriter().setColor(x, 0, javafx.scene.paint.Color.rgb(x * 60, 0, 0));
+      val big = javafx.scene.image.WritableImage(4, 1)
+      for (x in 0 until 4) {
+          big.getPixelWriter().setColor(x, 0, javafx.scene.paint.Color.rgb(x * 60, 0, 0))
       }
-      javafx.scene.image.WritableImage small = new javafx.scene.image.WritableImage(2, 1);
-      for (int x = 0; x < 2; x++) {
-          small.getPixelWriter().setColor(x, 0, big.getPixelReader().getColor(x / 2, 0)); // BUG
+      val small = javafx.scene.image.WritableImage(2, 1)
+      for (x in 0 until 2) {
+          small.getPixelWriter().setColor(x, 0, big.getPixelReader().getColor(x / 2, 0)) // BUG
       }
-      System.out.println(small.getPixelReader().getColor(1, 0));
+      println(small.getPixelReader().getColor(1, 0))
     fix: small.getPixelWriter().setColor(x, 0, big.getPixelReader().getColor(2 * x, 0));
     why: "Pixel x of the small image is pixel `2 * x` of the big one. `x / 2` reads pixel 0 for both small pixels, so the copy shows only the big image's first pixel."
 
@@ -102,30 +102,30 @@ drills:
     after: color-filters
     prompt: "This code runs inside `start`. It should print the average of the color's red, green and blue as whole numbers from 0 to 255, which is `100`. Which line is wrong? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.paint.Color color = javafx.scene.paint.Color.rgb(200, 100, 0);
-      int red = (int) Math.round(color.getRed() * 255);
-      int green = (int) Math.round(color.getGreen()); // BUG
-      int blue = (int) Math.round(color.getBlue() * 255);
-      System.out.println((red + green + blue) / 3);
-    fix: int green = (int) Math.round(color.getGreen() * 255);
+      val color = javafx.scene.paint.Color.rgb(200, 100, 0)
+      val red = Math.round(color.getRed() * 255).toInt()
+      val green = Math.round(color.getGreen()).toInt() // BUG
+      val blue = Math.round(color.getBlue() * 255).toInt()
+      println((red + green + blue) / 3)
+    fix: 'val green = Math.round(color.getGreen() * 255).toInt()'
     why: "`getGreen()` is between 0.0 and 1.0 (here about 0.39), so rounded on its own it's 0. Times 255 first, it's 100, as the other two amounts are."
 
   - type: compiles
     after: pixels
     prompt: "This code runs inside `start`. Does it compile? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.image.WritableImage image = new javafx.scene.image.WritableImage(4, 3);
-      int width = image.getWidth();
-      System.out.println(width);
-    why: "`getWidth()` returns a double, even for an image whose size is whole pixels, and Java doesn't turn a double into an int by itself: javac says `possible lossy conversion from double to int`. Write `int width = (int) image.getWidth();`."
+      val image = javafx.scene.image.WritableImage(4, 3)
+      val width = image.getWidth()
+      println(width)
+    why: "`getWidth()` returns a double, even for an image whose size is whole pixels, and Kotlin doesn't turn a double into an Int by itself: the compiler says `type mismatch: inferred type is Double but Int was expected`. Write `val width = image.getWidth().toInt()`."
 
   - type: compiles
     after: canvas
     prompt: "This code runs inside `start`. Does it compile? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.paint.Color red = new javafx.scene.paint.Color(255, 0, 0, 1);
-      System.out.println(red);
-    why: "It compiles: Color's constructor takes four doubles, and Java turns the ints into doubles. But it fails when it runs: the constructor wants amounts from 0.0 to 1.0, so it throws an IllegalArgumentException about the red value 255. For amounts from 0 to 255, use `Color.rgb(255, 0, 0)`."
+      val red = javafx.scene.paint.Color(255.0, 0.0, 0.0, 1.0)
+      println(red)
+    why: "It compiles: Color's constructor takes four doubles, and Kotlin has all four written as doubles. But it fails when it runs: the constructor wants amounts from 0.0 to 1.0, so it throws an IllegalArgumentException about the red value 255. For amounts from 0 to 255, use `Color.rgb(255, 0, 0)`."
 
   - type: choice
     after: canvas
@@ -152,65 +152,55 @@ drills:
   - type: boss
     after: mouse
     prompt: |
-      A mosaic maker sets clay stones on a grid. Write `start`: a canvas of 200 x 120 pixels in a Pane, and the window's title `Mosaic maker`. The canvas is a grid of squares 20 x 20 pixels, and a click anywhere in a square fills that whole square with sienna (`Color.SIENNA`): the square whose top left corner is at x `(int) event.getX() / 20 * 20`, and the same for y. A click at (25, 47) fills the square from (20, 40), 20 wide and 20 high. Draw nothing else.
+      A mosaic maker sets clay stones on a grid. Write `start`: a canvas of 200 x 120 pixels in a Pane, and the window's title `Mosaic maker`. The canvas is a grid of squares 20 x 20 pixels, and a click anywhere in a square fills that whole square with sienna (`Color.SIENNA`): the square whose top left corner is at x `event.getX().toInt() / 20 * 20`, and the same for y. A click at (25, 47) fills the square from (20, 40), 20 wide and 20 high. Draw nothing else.
     seed: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.canvas.Canvas;
-      import javafx.scene.canvas.GraphicsContext;
-      import javafx.scene.layout.Pane;
-      import javafx.scene.paint.Color;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Canvas canvas = new Canvas(200, 120);
+          override fun start(stage: Stage) {
+              val canvas = Canvas(200.0, 120.0)
 
-              stage.setScene(new Scene(new Pane(canvas)));
-              stage.setTitle("Mosaic maker");
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Mosaic maker")
+              stage.show()
           }
       }
     solution: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.canvas.Canvas;
-      import javafx.scene.canvas.GraphicsContext;
-      import javafx.scene.layout.Pane;
-      import javafx.scene.paint.Color;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              Canvas canvas = new Canvas(200, 120);
-              GraphicsContext pen = canvas.getGraphicsContext2D();
-              pen.setFill(Color.SIENNA);
-              canvas.setOnMouseClicked(event -> {
-                  int x = (int) event.getX() / 20 * 20;
-                  int y = (int) event.getY() / 20 * 20;
-                  pen.fillRect(x, y, 20, 20);
-              });
+          override fun start(stage: Stage) {
+              val canvas = Canvas(200.0, 120.0)
+              val pen = canvas.getGraphicsContext2D()
+              pen.setFill(Color.SIENNA)
+              canvas.setOnMouseClicked { event ->
+                  val x = event.getX().toInt() / 20 * 20
+                  val y = event.getY().toInt() / 20 * 20
+                  pen.fillRect(x.toDouble(), y.toDouble(), 20.0, 20.0)
+              }
 
-              stage.setScene(new Scene(new Pane(canvas)));
-              stage.setTitle("Mosaic maker");
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Mosaic maker")
+              stage.show()
           }
       }
     hints:
       - "Get the canvas's GraphicsContext, set its fill to `Color.SIENNA`, and give the canvas a handler with `setOnMouseClicked`."
-      - "In the handler, `(int) event.getX() / 20` is the square's column (a whole-number division), and times 20 it's the square's left edge. Then `pen.fillRect(x, y, 20, 20);`."
+      - "In the handler, `event.getX().toInt() / 20` is the square's column (a whole-number division), and times 20 it's the square's left edge. Then `pen.fillRect(x.toDouble(), y.toDouble(), 20.0, 20.0)`."
     tests:
       - events: |
           click Canvas 1 at 25 47
@@ -224,9 +214,9 @@ drills:
   - type: boss
     after: tiling
     prompt: |
-      Write the method `public static WritableImage mirror(Image source)` in `Main`: it returns a new image of the same size, the source mirrored left to right, so the new image's pixel (x, y) is the source's pixel (width - 1 - x, y).
+      Write the function `fun mirror(source: Image): WritableImage` in `Main.kt`: it returns a new image of the same size, the source mirrored left to right, so the new image's pixel (x, y) is the source's pixel (width - 1 - x, y).
 
-      `Main` also has `sample(width, height)`, which makes an image whose pixel (x, y) has red `x * 30` and green `y * 60`, and `describe(image)`, which prints an image's size and the colors of its pixels, a row on each line. The check calls `describe(mirror(sample(3, 2)));` and expects:
+      `Main.kt` also has `sample(width, height)`, which makes an image whose pixel (x, y) has red `x * 30` and green `y * 60`, and `describe(image)`, which prints an image's size and the colors of its pixels, a row on each line. The check calls `describe(mirror(sample(3, 2)));` and expects:
 
       ```
       3 x 2
@@ -234,104 +224,100 @@ drills:
       0x3c3c00ff 0x1e3c00ff 0x003c00ff
       ```
     seed: |
-      import javafx.scene.image.Image;
-      import javafx.scene.image.PixelReader;
-      import javafx.scene.image.PixelWriter;
-      import javafx.scene.image.WritableImage;
-      import javafx.scene.paint.Color;
+      import javafx.scene.image.Image
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.paint.Color
 
-      public class Main {
-          public static void main(String[] args) {
-              describe(mirror(sample(3, 2)));
-          }
+      fun main() {
+          describe(mirror(sample(3, 2)))
+      }
 
-          public static WritableImage mirror(Image source) {
-              return null;
-          }
+      fun mirror(source: Image): WritableImage {
+          TODO()
+      }
 
-          // An image to try things on: pixel (x, y) has red x * 30 and green y * 60.
-          public static WritableImage sample(int width, int height) {
-              WritableImage image = new WritableImage(width, height);
-              PixelWriter writer = image.getPixelWriter();
-              for (int y = 0; y < height; y++) {
-                  for (int x = 0; x < width; x++) {
-                      writer.setColor(x, y, Color.rgb(x * 30, y * 60, 0));
-                  }
+      // An image to try things on: pixel (x, y) has red x * 30 and green y * 60.
+      fun sample(width: Int, height: Int): WritableImage {
+          val image = WritableImage(width, height)
+          val writer = image.getPixelWriter()
+          for (y in 0 until height) {
+              for (x in 0 until width) {
+                  writer.setColor(x, y, Color.rgb(x * 30, y * 60, 0))
               }
-              return image;
           }
+          return image
+      }
 
-          // Prints the size, then the color of every pixel, a row on each line.
-          public static void describe(Image image) {
-              int width = (int) image.getWidth();
-              int height = (int) image.getHeight();
-              System.out.println(width + " x " + height);
-              PixelReader reader = image.getPixelReader();
-              for (int y = 0; y < height; y++) {
-                  String row = "";
-                  for (int x = 0; x < width; x++) {
-                      row += " " + reader.getColor(x, y);
-                  }
-                  System.out.println(row.trim());
+      // Prints the size, then the color of every pixel, a row on each line.
+      fun describe(image: Image) {
+          val width = image.getWidth().toInt()
+          val height = image.getHeight().toInt()
+          println("$width x $height")
+          val reader = image.getPixelReader()
+          for (y in 0 until height) {
+              var row = ""
+              for (x in 0 until width) {
+                  row += " ${reader.getColor(x, y)}"
               }
+              println(row.trim())
           }
       }
     solution: |
-      import javafx.scene.image.Image;
-      import javafx.scene.image.PixelReader;
-      import javafx.scene.image.PixelWriter;
-      import javafx.scene.image.WritableImage;
-      import javafx.scene.paint.Color;
+      import javafx.scene.image.Image
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.paint.Color
 
-      public class Main {
-          public static void main(String[] args) {
-              describe(mirror(sample(3, 2)));
-          }
+      fun main() {
+          describe(mirror(sample(3, 2)))
+      }
 
-          public static WritableImage mirror(Image source) {
-              PixelReader reader = source.getPixelReader();
-              int width = (int) source.getWidth();
-              int height = (int) source.getHeight();
-              WritableImage result = new WritableImage(width, height);
-              PixelWriter writer = result.getPixelWriter();
-              for (int y = 0; y < height; y++) {
-                  for (int x = 0; x < width; x++) {
-                      writer.setColor(x, y, reader.getColor(width - 1 - x, y));
-                  }
+      fun mirror(source: Image): WritableImage {
+          val reader = source.getPixelReader()
+          val width = source.getWidth().toInt()
+          val height = source.getHeight().toInt()
+          val result = WritableImage(width, height)
+          val writer = result.getPixelWriter()
+          for (y in 0 until height) {
+              for (x in 0 until width) {
+                  writer.setColor(x, y, reader.getColor(width - 1 - x, y))
               }
-              return result;
           }
+          return result
+      }
 
-          // An image to try things on: pixel (x, y) has red x * 30 and green y * 60.
-          public static WritableImage sample(int width, int height) {
-              WritableImage image = new WritableImage(width, height);
-              PixelWriter writer = image.getPixelWriter();
-              for (int y = 0; y < height; y++) {
-                  for (int x = 0; x < width; x++) {
-                      writer.setColor(x, y, Color.rgb(x * 30, y * 60, 0));
-                  }
+      // An image to try things on: pixel (x, y) has red x * 30 and green y * 60.
+      fun sample(width: Int, height: Int): WritableImage {
+          val image = WritableImage(width, height)
+          val writer = image.getPixelWriter()
+          for (y in 0 until height) {
+              for (x in 0 until width) {
+                  writer.setColor(x, y, Color.rgb(x * 30, y * 60, 0))
               }
-              return image;
           }
+          return image
+      }
 
-          // Prints the size, then the color of every pixel, a row on each line.
-          public static void describe(Image image) {
-              int width = (int) image.getWidth();
-              int height = (int) image.getHeight();
-              System.out.println(width + " x " + height);
-              PixelReader reader = image.getPixelReader();
-              for (int y = 0; y < height; y++) {
-                  String row = "";
-                  for (int x = 0; x < width; x++) {
-                      row += " " + reader.getColor(x, y);
-                  }
-                  System.out.println(row.trim());
+      // Prints the size, then the color of every pixel, a row on each line.
+      fun describe(image: Image) {
+          val width = image.getWidth().toInt()
+          val height = image.getHeight().toInt()
+          println("$width x $height")
+          val reader = image.getPixelReader()
+          for (y in 0 until height) {
+              var row = ""
+              for (x in 0 until width) {
+                  row += " ${reader.getColor(x, y)}"
               }
+              println(row.trim())
           }
       }
     hints:
-      - "Make a WritableImage of the source's size (as ints) and get its PixelWriter and the source's PixelReader."
-      - "For each pixel, `writer.setColor(x, y, reader.getColor(width - 1 - x, y));`, and return the new image at the end."
+      - "Make a WritableImage of the source's size (as Ints) and get its PixelWriter and the source's PixelReader."
+      - "For each pixel, `writer.setColor(x, y, reader.getColor(width - 1 - x, y))`, and return the new image at the end."
     tests:
       - call: describe(mirror(sample(3, 2)));
       - call: describe(mirror(sample(5, 1)));
