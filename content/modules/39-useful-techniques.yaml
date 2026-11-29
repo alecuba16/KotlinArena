@@ -178,14 +178,14 @@ steps:
           ```
         seed: |
           fun main() {
-              val first = readLine()!!.toInt()
-              val every = readLine()!!.toInt()
+              val first = readln().toInt()
+              val every = readln().toInt()
 
           }
         solution: |
           fun main() {
-              val first = readLine()!!.toInt()
-              val every = readLine()!!.toInt()
+              val first = readln().toInt()
+              val every = readln().toInt()
               var count = 0
               for (day in first..30 step every) {
                   println("Water on day $day")
@@ -327,21 +327,21 @@ steps:
 
       ### Comparing the text
 
-      A StringBuilder has no `equals` of its own: two builders are never equal, even with the same text, unless they're the same object (modules 23 and 34), so a StringBuilder is never equal to a String either. To compare the text, turn it into a String first:
+      A StringBuilder has no `equals` of its own: `==` on two builders asks only whether they're the same object (modules 23 and 34), and the compiler refuses to compare a StringBuilder to a String with `==` at all. To compare the text, turn it into a String first:
 
       ```java main
       val word = "level"
       val backwards = StringBuilder(word).reverse()
-      println(backwards == word)
       println(backwards.toString() == word)
+      println(backwards == StringBuilder(word).reverse())
       ```
 
       ```output
-      false
       true
+      false
       ```
 
-      "level" reads the same backwards, but only the second line says so.
+      "level" reads the same backwards, but the builders on the second line are two objects, so `==` says `false` there.
 
       `+` and String templates are still the clearest way to join a few pieces in one expression, as in `return "$name ($age)"`. StringBuilder is for a text that grows in a loop.
 
@@ -997,10 +997,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:5: error: unresolved reference: GREN
+      Main.kt:6:23: error: unresolved reference 'GREN'.
           val light = Light.GREN
-                       ^
-      1 error
+                            ^^^^
       ```
 
       ### values, name and ordinal
@@ -1228,7 +1227,11 @@ steps:
       Module 21's CoffeeOrder kept its size in a String, `"medium"` unless the order said otherwise, and its constructor turned any size other than small, medium or large into a medium. As an enum, those three sizes are the only ones there are, and each one can carry its own volume and price:
 
       ```java run
-      enum class CupSize(val milliliters: Int, val price: Int)
+      enum class CupSize(val milliliters: Int, val price: Int) {
+          SMALL(250, 3),
+          MEDIUM(350, 4),
+          LARGE(450, 5)
+      }
 
       fun main() {
           val size = CupSize.MEDIUM
@@ -1484,10 +1487,11 @@ steps:
             fun change(dollars: Int): MutableList<Bill> {
                 val bills = mutableListOf<Bill>()
                 val kinds = Bill.values()
+                var left = dollars
                 for (i in kinds.size - 1 downTo 0) {
-                    while (dollars >= kinds[i].dollars) {
+                    while (left >= kinds[i].dollars) {
                         bills.add(kinds[i])
-                        dollars -= kinds[i].dollars
+                        left -= kinds[i].dollars
                     }
                 }
                 return bills
@@ -1542,7 +1546,8 @@ steps:
 
       ```crash
       Exception in thread "main" java.util.ConcurrentModificationException
-      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
       ```
 
       Module 14's fix was an index loop that goes backwards. That works for a list, which has indexes. An **iterator** is the general tool for going through a collection one element at a time, and it can remove the element it's on:
