@@ -56,7 +56,7 @@ steps:
       - `start` builds two scenes, each with a layout and nodes of its own, and the window starts with the route scene.
       - The handler of Settings calls `stage.setScene(settingsScene)`. The window shows the other scene at once, in place of everything it showed before.
       - The title belongs to the stage, not to a scene, so it stays `Sailing`. A handler can change it too, with `stage.setTitle(...)`.
-      - The lambdas use `stage`, `routeScene` and `settingsScene`: a parameter of `start` and two local variables. None of them changes after it gets its value, so they're effectively final, and a lambda may use them (module 49).
+      - The lambdas use `stage`, `routeScene` and `settingsScene`: a parameter of `start` and two local variables. A lambda may use them, and even change them (module 49); here none of them changes, which keeps the flow of the windows easy to follow.
       - The route scene isn't gone while the settings show. The variable `routeScene` still refers to it, with its label and its button, and Back shows it again.
 
       The window as text, and the checks of this module, see only the scene that the window shows at the end.
@@ -1383,7 +1383,7 @@ steps:
       - **HistoryView** makes new nodes at every call of `getView()`. Each visit to the history page gets a fresh VBox with fresh labels. That's fine, since the page has nothing to remember.
       - **ToursView** makes its nodes once, in its constructor, and keeps the layout in an instance variable. `getView()` returns the same VBox every time. So the view keeps what happens in it: in the example, `Ada` was typed, the user went to the history page and back, and the name was still in the field when Book was clicked.
 
-      ToursView's handler is a lambda in the constructor. It changes `this.placesLeft`, an instance variable of the view object, which the effectively final rule allows (module 49), and it uses the local variables `left`, `name` and `message`, which never change.
+      ToursView's handler is a lambda in the constructor. It changes `this.placesLeft`, a property of the view object, and it uses the local variables `left`, `name` and `message`, which never change.
 
       A view that builds new nodes in `getView()` can still show data that lasts, if it reads that data from an object that keeps it. Step 5 does that.
 
@@ -5104,9 +5104,9 @@ steps:
 
       ### A button for each cell
 
-      A grid of buttons is built with two nested loops, as module 47 went through a two-dimensional array, and `grid.add(button, column, row)` puts each button in its cell (module 48). Each button needs a handler that knows its cell. The first try uses the loop variables in the lambda:
+      A grid of buttons is built with two nested loops, as module 47 went through a two-dimensional array, and `grid.add(button, column, row)` puts each button in its cell (module 48). Each button needs a handler that knows its cell, and the loop variables can tell it, straight in the lambda:
 
-      ```java error
+      ```java window
       import javafx.application.Application
       import javafx.scene.Scene
       import javafx.scene.control.Button
@@ -5137,51 +5137,6 @@ steps:
       }
       ```
 
-      ```javac
-      Main.kt:15: error: cannot use 'row', captured by the enclosing lambda
-                      cell.setOnAction { println("Clicked row $row, column $column") }
-                                                              ^
-      Main.kt:15: error: cannot use 'column', captured by the enclosing lambda
-                      cell.setOnAction { println("Clicked row $row, column $column") }
-                                                                          ^
-      2 errors
-      ```
-
-      It's the effectively final rule of module 49 again. `row` and `column` change at every round of their loops, so a lambda can't use them. The cure is a copy: inside the inner loop, `int r = row;` and `int c = column;` declare new variables in every round, and each of them keeps its value from then on. So each button's lambda gets the copies of its own round, which are its own cell:
-
-      ```java window
-      import javafx.application.Application
-      import javafx.scene.Scene
-      import javafx.scene.control.Button
-      import javafx.scene.layout.GridPane
-      import javafx.stage.Stage
-
-      class Main : Application() {
-
-          override fun start(stage: Stage) {
-              val board = GridPane()
-              for (row in 0..<2) {
-                  for (column in 0..<3) {
-                      val r = row
-                      val c = column
-                      val cell = Button("?")
-                      cell.setOnAction { println("Clicked row $r, column $c") }
-                      board.add(cell, c, r)
-                  }
-              }
-
-              stage.setScene(Scene(board))
-              stage.setTitle("Board")
-              stage.show()
-          }
-
-      }
-
-      fun main() {
-          Application.launch(Main::class.java)
-      }
-      ```
-
       ```events
       click Button 5
       click Button 3
@@ -5192,7 +5147,7 @@ steps:
       Clicked row 0, column 2
       ```
 
-      The clicks were on the fifth and the third button, counted row by row. The variable `cell` is new in every round too, so a handler may use it to change its own button. (The variable of a for-each loop is also new in every round, so a lambda can use it without a copy.)
+      The clicks were on the fifth and the third button, counted row by row. It works: a Kotlin lambda may use `row` and `column` directly, since it captures the variables themselves, and `cell` is new in every round, so a handler may use it to change its own button. Java's compiler refused this program, with `local variables referenced from a lambda expression must be final or effectively final` twice, once per loop variable, because its lambdas may touch only variables that never change. Java's cure was a copy: inside the inner loop, `int r = row;` and `int c = column;` declared new variables in every round, and each button's lambda got the copies of its own round. Kotlin doesn't need the cure, so the direct version is the one to write. (The variable of a for-each loop is also new in every round, in both languages.)
 
       ### Number grab
 
@@ -5225,17 +5180,15 @@ steps:
               board.setPadding(Insets(10.0))
               for (row in 0..<numbers.size) {
                   for (column in 0..<numbers[row].size) {
-                      val r = row
-                      val c = column
-                      val cell = Button("${numbers[r][c]}")
+                      val cell = Button("${numbers[row][column]}")
                       cell.setOnAction {
-                          if (game.take(r, c)) {
-                              cell.setText("${game.ownerAt(r, c)} ${game.numberAt(r, c)}")
+                          if (game.take(row, column)) {
+                              cell.setText("${game.ownerAt(row, column)} ${game.numberAt(row, column)}")
                               status.setText("${game.turn()}'s turn")
                               score.setText("Red ${game.score("Red")}, Blue ${game.score("Blue")}")
                           }
                       }
-                      board.add(cell, c, r)
+                      board.add(cell, column, row)
                   }
               }
 
@@ -5256,10 +5209,6 @@ steps:
           private var red: Int = 0
           private var blue: Int = 0
           private val owners = Array(numbers.size) { arrayOfNulls<String>(numbers[0].size) }
-                init {
-              this.owners = arrayOfNulls<Array<String>>(numbers.size) { arrayOfNulls<String>(numbers[0].size) }
-              this.turn = "Red"
-          }
 
           fun numberAt(row: Int, column: Int): Int {
               return this.numbers[row][column]
@@ -5310,7 +5259,7 @@ steps:
 
       - Red took the 9, Blue the first 8, and Red the 7. The click on `Red 9`, a number that was taken already, changed nothing: `take` returned `false`, so the handler did nothing either. The handler doesn't know the rules; it forwards the click and shows what the game says.
       - A taken button shows who took it, like `Red 9`, and the label under the board says whose turn it is, above the score.
-      - `numbers[r][c]` is an int, and `"" + numbers[r][c]` makes it the button's text.
+      - `numbers[row][column]` is an int, and `"" + numbers[row][column]` makes it the button's text.
 
       ### When the game ends
 
@@ -5332,7 +5281,7 @@ steps:
 
       ### The end of part 13
 
-      This step ends the material of the MOOC's thirteenth part, about graphical user interfaces. Module 48 built windows with JavaFX: an Application whose `start` method gets the window, a Stage, and gives it a Scene, the controls Label, Button, TextField and TextArea, and the layouts FlowPane, BorderPane, HBox, VBox and GridPane, with spacing, padding and alignment, and layouts inside layouts. Module 49 made the windows react: event handlers given with `setOnAction` as lambdas, handlers that read and change the window, the effectively final rule and the places where a changing value can live instead, listeners that hear every change of a text field, buttons switched on and off, the work done in a plain class, and launch parameters. This module had applications with several views: scenes that replace each other, a frame whose center changes, views as classes, the logic apart from the views, and a larger app built in two parts. Part 14 comes next, with charts, drawing, images and sound, a larger game, and libraries. Part 13 ends with [the MOOC's summary page](https://java-programming.mooc.fi/part-13/6-summary) on its own site.
+      This step ends the material of the MOOC's thirteenth part, about graphical user interfaces. Module 48 built windows with JavaFX: an Application whose `start` method gets the window, a Stage, and gives it a Scene, the controls Label, Button, TextField and TextArea, and the layouts FlowPane, BorderPane, HBox, VBox and GridPane, with spacing, padding and alignment, and layouts inside layouts. Module 49 made the windows react: event handlers given with `setOnAction` as lambdas, handlers that read and change the window, what a lambda may do with the variables around it and where a changing value belongs, listeners that hear every change of a text field, buttons switched on and off, the work done in a plain class, and launch parameters. This module had applications with several views: scenes that replace each other, a frame whose center changes, views as classes, the logic apart from the views, and a larger app built in two parts. Part 14 comes next, with charts, drawing, images and sound, a larger game, and libraries. Part 13 ends with [the MOOC's summary page](https://java-programming.mooc.fi/part-13/6-summary) on its own site.
 
       **Your turn:** finish the game's logic. `NumberGrab.java` is the class from above, with two placeholder methods at its end, and `Main.java` is the window, which now shows `status()` in the label under the board. In NumberGrab:
 
@@ -5368,10 +5317,6 @@ steps:
             private var red: Int = 0
             private var blue: Int = 0
             private val owners = Array(numbers.size) { arrayOfNulls<String>(numbers[0].size) }
-                init {
-                this.owners = arrayOfNulls<Array<String>>(numbers.size) { arrayOfNulls<String>(numbers[0].size) }
-                this.turn = "Red"
-            }
 
             fun numberAt(row: Int, column: Int): Int {
                 return this.numbers[row][column]
@@ -5440,17 +5385,15 @@ steps:
                 board.setPadding(Insets(10.0))
                 for (row in 0..<numbers.size) {
                     for (column in 0..<numbers[row].size) {
-                        val r = row
-                        val c = column
-                        val cell = Button("${numbers[r][c]}")
+                        val cell = Button("${numbers[row][column]}")
                         cell.setOnAction {
-                            if (game.take(r, c)) {
-                                cell.setText("${game.ownerAt(r, c)} ${game.numberAt(r, c)}")
+                            if (game.take(row, column)) {
+                                cell.setText("${game.ownerAt(row, column)} ${game.numberAt(row, column)}")
                                 status.setText(game.status())
                                 score.setText("Red ${game.score("Red")}, Blue ${game.score("Blue")}")
                             }
                         }
-                        board.add(cell, c, r)
+                        board.add(cell, column, row)
                     }
                 }
 
@@ -5566,17 +5509,15 @@ steps:
                 board.setPadding(Insets(10.0))
                 for (row in 0..<numbers.size) {
                     for (column in 0..<numbers[row].size) {
-                        val r = row
-                        val c = column
-                        val cell = Button("${numbers[r][c]}")
+                        val cell = Button("${numbers[row][column]}")
                         cell.setOnAction {
-                            if (game.take(r, c)) {
-                                cell.setText("${game.ownerAt(r, c)} ${game.numberAt(r, c)}")
+                            if (game.take(row, column)) {
+                                cell.setText("${game.ownerAt(row, column)} ${game.numberAt(row, column)}")
                                 status.setText(game.status())
                                 score.setText("Red ${game.score("Red")}, Blue ${game.score("Blue")}")
                             }
                         }
-                        board.add(cell, c, r)
+                        board.add(cell, column, row)
                     }
                 }
 
@@ -5667,17 +5608,15 @@ steps:
                     board.setPadding(Insets(10.0))
                     for (row in 0..<numbers.size) {
                         for (column in 0..<numbers[row].size) {
-                            val r = row
-                            val c = column
-                            val cell = Button("${numbers[r][c]}")
+                            val cell = Button("${numbers[row][column]}")
                             cell.setOnAction {
-                                if (game.take(r, c)) {
-                                    cell.setText("${game.ownerAt(r, c)} ${game.numberAt(r, c)}")
+                                if (game.take(row, column)) {
+                                    cell.setText("${game.ownerAt(row, column)} ${game.numberAt(row, column)}")
                                     status.setText(game.status())
                                     score.setText("Red ${game.score("Red")}, Blue ${game.score("Blue")}")
                                 }
                             }
-                            board.add(cell, c, r)
+                            board.add(cell, column, row)
                         }
                     }
 
@@ -5795,12 +5734,10 @@ steps:
                     val cells = mutableListOf<Button>()
                     for (row in 0..<numbers.size) {
                         for (column in 0..<numbers[row].size) {
-                            val r = row
-                            val c = column
-                            val cell = Button("${numbers[r][c]}")
+                            val cell = Button("${numbers[row][column]}")
                             cell.setOnAction {
-                                if (game.take(r, c)) {
-                                    cell.setText("${game.ownerAt(r, c)} ${game.numberAt(r, c)}")
+                                if (game.take(row, column)) {
+                                    cell.setText("${game.ownerAt(row, column)} ${game.numberAt(row, column)}")
                                     cell.setDisable(true)
                                     status.setText(game.status())
                                     score.setText("Red ${game.score("Red")}, Blue ${game.score("Blue")}")
@@ -5812,7 +5749,7 @@ steps:
                                 }
                             }
                             cells.add(cell)
-                            board.add(cell, c, r)
+                            board.add(cell, column, row)
                         }
                     }
 
@@ -5949,11 +5886,9 @@ steps:
                   val buttons = mutableListOf<Button>()
                   for (row in 0..<2) {
                       for (column in 0..<3) {
-                          val r = row
-                          val c = column
                           val button = Button("?")
-                          button.setOnAction { last.setText("row $r, column $c") }
-                          grid.add(button, c, r)
+                          button.setOnAction { last.setText("row $row, column $column") }
+                          grid.add(button, column, row)
                           buttons.add(button)
                       }
                   }
