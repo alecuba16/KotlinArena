@@ -1,7 +1,7 @@
 topic: hash-maps
 drills:
   - type: predict
-    after: keys-and-values
+    after: hash-maps-keys-and-values
     body: |
       val airports = mutableMapOf<String, String>()
       airports["AKL"] = "Auckland"
@@ -11,7 +11,7 @@ drills:
     why: "A lookup uses a key. `Auckland` is a value of this map, not a key, so `airports[\"Auckland\"]` finds nothing and gives `null`. The key that leads to Auckland is `AKL`."
 
   - type: predict
-    after: one-value-per-key
+    after: hash-maps-one-value-per-key
     body: |
       val plays = mutableMapOf<String, Int>()
       plays["Night Bus"] = 4
@@ -21,10 +21,11 @@ drills:
     why: "Keys must match exactly, and `night bus` has small letters, so it's a key of its own: two keys in all. The third assignment uses a key that's already there, so its 6 replaces the 4."
 
   - type: predict
-    after: objects-as-values
+    after: hash-maps-objects-as-values
     classes: |
       class Stop {
-          private var listens = 0
+          var listens = 0
+              private set
 
           fun listen() {
               listens++
@@ -42,18 +43,20 @@ drills:
     why: "There's only one Stop object. A lookup gives a reference to it, not a copy, and `stops[9] = stop` links a second key to the same object. So all three `listen` calls change it, and key 8 leads to 3 listens."
 
   - type: predict
-    after: map-in-a-class
+    after: hash-maps-map-in-a-class
     body: |
       val counts = mutableMapOf<String, Int>()
       val reactions = ":fire: :eyes: :fire: :tada: :fire:".split(" ")
       for (r in reactions) {
           counts[r] = (counts[r] ?: 0) + 1
       }
-      println("${counts[\":fire:\"]} ${counts[\":tada:\"]} ${counts.size}")
+      val fires = counts[":fire:"]
+      val tadas = counts[":tada:"]
+      println("$fires $tadas ${counts.size}")
     why: "Each reaction's count starts from the fallback 0 and goes up by one every time it comes up. `:fire:` comes up three times, `:tada:` once, and there are three different reactions, so the map has three keys."
 
   - type: predict
-    after: going-through
+    after: hash-maps-going-through
     body: |
       val jars = mutableMapOf<String, Int>()
       jars["marmalade"] = 3
@@ -72,7 +75,7 @@ drills:
     why: "The last assignment replaces marmalade's 3 with 1, so the values are 1, 1 and 2: 4 in all, and two foods with fewer than 2 jars. The loop goes through the pairs in the map's own order, but a total and a count come out the same in any order."
 
   - type: fill
-    after: keys-and-values
+    after: hash-maps-keys-and-values
     prompt: "Fill in the type of the map's values."
     body: |
       val rooms = mutableMapOf<String, [[Int]]>()
@@ -81,7 +84,7 @@ drills:
     why: "The values are whole numbers, so the map is a `MutableMap<String, Int>`. The `!!` turns the `Int?` of the lookup into the plain Int that the sum needs."
 
   - type: fill
-    after: going-through
+    after: hash-maps-going-through
     prompt: "Fill in what gives the map's values, so that the program adds up the jars."
     body: |
       val jars = mutableMapOf<String, Int>()
@@ -95,7 +98,7 @@ drills:
     why: "`values` gives all the values of the map, here the counts 3 and 4. `keys` would give the keys, which are Strings, and a String can't go into `count`."
 
   - type: bug
-    after: keys-and-values
+    after: hash-maps-keys-and-values
     prompt: "The program should print `Salsa: 0`, but it doesn't compile. Which line is wrong?"
     body: |
       val jars = mutableMapOf<String, Int>()
@@ -106,7 +109,7 @@ drills:
     why: "There's no salsa in the map, so the lookup gives `null`, and its type is `Int?`, which can't be stored in a plain `Int`: the program doesn't compile. `jars[\"salsa\"] ?: 0` gives 0 for a key that isn't there, and adding `!!` instead would compile but crash."
 
   - type: bug
-    after: one-value-per-key
+    after: hash-maps-one-value-per-key
     prompt: "The map's codes are in capitals and should stay that way, and `typed` is what a user typed. The program should print `LIS: Lisbon`. Which line is wrong?"
     body: |
       val airports = mutableMapOf<String, String>()
@@ -118,7 +121,7 @@ drills:
     why: "`trim()` removes the spaces, but the code is still `lis`, and keys must match exactly, so the lookup gives `null`. Tidied into the form of the map's keys with `uppercase()`, it's `LIS`, which is in the map."
 
   - type: bug
-    after: map-in-a-class
+    after: hash-maps-map-in-a-class
     prompt: "The program should print `2`, but it prints `0`. `main` stays as it is. Which line is wrong?"
     classes: |
       class Tally {
@@ -142,7 +145,7 @@ drills:
     why: "`add` tidies each key, so both calls count under `HEL`. `count` looks up ` Hel` as it is, and that isn't a key of the map, so it gets the fallback 0. A key has to be tidied the same way when it's looked up as when it's added."
 
   - type: compiles
-    after: keys-and-values
+    after: hash-maps-keys-and-values
     body: |
       val jars = mutableMapOf<String, Int>()
       jars["marmalade"] = 3
@@ -150,7 +153,7 @@ drills:
     why: "No. A lookup gives an `Int?`, an Int or `null`, and `null + 1` has no answer, so the compiler refuses the sum. Say what to do with a missing key: `jars[\"marmalade\"]!! + 1` when the key is surely there, or `(jars[\"marmalade\"] ?: 0) + 1` for a fallback."
 
   - type: compiles
-    after: keys-and-values
+    after: hash-maps-keys-and-values
     body: |
       val airports = mutableMapOf<String, String>()
       airports["HEL"] = "Helsinki"
@@ -159,7 +162,7 @@ drills:
     why: "Yes. The lookup gives a String, or `null` for a missing key, and the compiler gives `city` the type `String?`, which can hold both. The program prints `null`. It doesn't crash, since nothing is called on `city`."
 
   - type: choice
-    after: one-value-per-key
+    after: hash-maps-one-value-per-key
     prompt: "`stock` is a `MutableMap<String, Int>` in which the key `\"rice\"` has the value 2. What does `stock[\"rice\"] = 5` do?"
     choices:
       - "It replaces the 2 with 5, so `rice` has the value 5"
@@ -170,7 +173,7 @@ drills:
     why: "A key has at most one value. Setting a key that's already in the map replaces its value, and the map keeps the same number of keys. To add to a count, get the old value first: `stock[\"rice\"] = stock[\"rice\"]!! + 5`."
 
   - type: choice
-    after: going-through
+    after: hash-maps-going-through
     prompt: "A `MutableMap<String, String>` gets the keys `YVR`, `HEL`, `LIS` and `CPT`, added in that order. In what order does `for ((code, city) in airports)` go through them?"
     choices:
       - "In the order they were added"
@@ -181,7 +184,7 @@ drills:
     why: "A hash map keeps each key where its hash code sends it, and the loop goes through the pairs in that order: for these four, `YVR`, `CPT`, `LIS`, `HEL`. It isn't random, but it's neither the adding order nor alphabetical, and other or more keys can change it. To go through the keys in a fixed order, copy them into a list and sort it."
 
   - type: boss
-    after: going-through
+    after: hash-maps-going-through
     prompt: |
       A museum's audio guide logs the stop numbers a visitor typed, on one line, separated by spaces, like `12 27 12 5 27 12`. Write the function `favoriteStop(log: String)`, which returns the number the visitor typed most often. If two numbers were typed equally often, it returns the smaller of them. The log always has at least one number. The check runs:
 
