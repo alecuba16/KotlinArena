@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { REPORT_ON_GITHUB, REPORT_URL, REPO_URL, reportAddress } from "../src/lib/site.ts";
 
 test("by default reports go to this repository's issues, and the source stays the repository", () => {
-  assert.equal(REPORT_URL, "https://github.com/AntonyPerez0/Java-Arena/issues/new");
-  assert.equal(REPO_URL, "https://github.com/AntonyPerez0/Java-Arena");
+  assert.equal(REPORT_URL, "https://github.com/alecuba16/KotlinArena/issues/new");
+  assert.equal(REPO_URL, "https://github.com/alecuba16/KotlinArena");
   assert.equal(REPORT_ON_GITHUB, true);
 });
 

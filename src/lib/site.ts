@@ -14,7 +14,7 @@ export const REPORT_ON_GITHUB = isGitHubIssue(REPORT_URL);
 
 /** The public address of the site: the deploy domain when the build was given SITE_URL (vite.config.ts
  * defines VITE_SITE_URL from it), the GitHub Pages address of the repository otherwise. */
-export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") || "https://alecuba16.github.io/KotlinArena";
+export const SITE_URL: string = (import.meta.env?.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") || "https://alecuba16.github.io/KotlinArena";
 
 /**
  * The address to put in shared links. The deployed site sets VITE_SITE_URL, so links point
@@ -22,7 +22,7 @@ export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undef
  * current origin is the only address that actually serves the page.
  */
 export function publicUrl(): string {
-  return import.meta.env.VITE_SITE_URL ? SITE_URL : location.origin;
+  return import.meta.env?.VITE_SITE_URL ? SITE_URL : location.origin;
 }
 
 /**
