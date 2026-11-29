@@ -1,51 +1,50 @@
 id: paradigms
-summary: Two ways of organizing a program. What a programming paradigm is, procedural programs made of steps and of methods that work on the values passed to them, the same programs made of objects that keep their own data and rules, what each style makes easy, and how Java programs combine the two. MOOC section 7.1.
+summary: Two ways of organizing a program. What a programming paradigm is, procedural programs made of steps and of functions that work on the values passed to them, the same programs made of objects that keep their own data and rules, what each style makes easy, and how Kotlin programs combine the two. MOOC section 7.1.
 steps:
   - id: paradigms-procedural
     slug: procedural
     title: Procedural programs
     text: |
-      You've written programs in two different styles already. Up to module 16, a program was `main` and a few static methods. From module 17 on, programs were made of objects too. This module gives the two styles their names, writes the same programs in both, and looks honestly at what each one makes easy.
+      You've written programs in two different styles already. Up to module 16, a program was `main` and a few top-level functions. From module 17 on, programs were made of objects too. This module gives the two styles their names, writes the same programs in both, and looks honestly at what each one makes easy.
 
       ### What a paradigm is
 
-      A **programming paradigm** is a style of programming: a set of ideas about what a program is made of and how its parts work together. Two programs can print exactly the same thing and still follow different paradigms. Many languages support more than one paradigm, and Java is one of them.
+      A **programming paradigm** is a style of programming: a set of ideas about what a program is made of and how its parts work together. Two programs can print exactly the same thing and still follow different paradigms. Many languages support more than one paradigm, and Kotlin is one of them.
 
       Module 21 already named one paradigm, **object-oriented programming**: a program is built from objects, and each object looks after its own data. This step is about another one.
 
       ### Procedural programming
 
-      In **procedural programming**, a program is a sequence of steps, run one after another. The data is kept in variables, and the work is split into **procedures**: named pieces of code that get the data they need as parameters and may hand back a result. In Java, a procedure is a method, usually a `static` method like the ones in module 10. The data and the methods stay apart: a method knows only what it's given, and the caller decides what to do with any answer it hands back. The C language, for example, is built around this style.
+      In **procedural programming**, a program is a sequence of steps, run one after another. The data is kept in variables, and the work is split into **procedures**: named pieces of code that get the data they need as parameters and may hand back a result. In Kotlin, a procedure is a function, usually a top-level function like the ones in module 10. The data and the functions stay apart: a function knows only what it's given, and the caller decides what to do with any answer it hands back. The C language, for example, is built around this style.
 
       Here's a program that keeps track of how far someone has read in a book, written procedurally:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              String title = "The Salt Road";
-              int pages = 240;
-              int page = 0;
-
-              page = read(page, 60, pages);
-              page = read(page, 100, pages);
-              printProgress(title, page, pages);
-
-              page = read(page, 120, pages);
-              printProgress(title, page, pages);
+      fun read(page: Int, count: Int, pages: Int): Int {
+          var page = page
+          page += count
+          if (page > pages) {
+              page = pages
           }
+          return page
+      }
 
-          public static int read(int page, int count, int pages) {
-              page = page + count;
-              if (page > pages) {
-                  page = pages;
-              }
-              return page;
-          }
+      fun printProgress(title: String, page: Int, pages: Int) {
+          val percent = 100 * page / pages
+          println("$title: page $page of $pages, $percent% read")
+      }
 
-          public static void printProgress(String title, int page, int pages) {
-              int percent = 100 * page / pages;
-              System.out.println(title + ": page " + page + " of " + pages + ", " + percent + "% read");
-          }
+      fun main() {
+          val title = "The Salt Road"
+          val pages = 240
+          var page = 0
+
+          page = read(page, 60, pages)
+          page = read(page, 100, pages)
+          printProgress(title, page, pages)
+
+          page = read(page, 120, pages)
+          printProgress(title, page, pages)
       }
       ```
 
@@ -56,18 +55,18 @@ steps:
 
       - `main` keeps the book's data in three local variables, and runs from top to bottom: read 60 pages, read 100 more, print, read 120 more, print.
       - `read` works out which page the reader is on after reading `count` more pages. It gets everything it needs as parameters, and it keeps a rule of the problem: nobody reads past the last page, so the third call stops at 240.
-      - `read` can't change the variable `page` of `main`, because a parameter gets a copy of the value (module 22). So it returns the new page, and `main` stores it: `page = read(page, 60, pages);`.
+      - `read` can't change the variable `page` of `main`, because a parameter gets a copy of the value (module 22). So it returns the new page, and `main` stores it: `page = read(page, 60, pages)`.
       - `printProgress` gets everything it prints as parameters too. `100 * page / pages` divides whole numbers, so 160 of 240 pages is 66%, with the decimals dropped.
 
       ### Strengths and weak spots
 
-      For a program this small, the procedural style is hard to beat. It all happens in `main`, in the order it's written, and each method is a small calculation that's easy to check on its own: `read(200, 60, 240)` returns 240, whatever the rest of the program does.
+      For a program this small, the procedural style is hard to beat. It all happens in `main`, in the order it's written, and each function is a small calculation that's easy to check on its own: `read(200, 60, 240)` returns 240, whatever the rest of the program does.
 
       The weak spots show up as a program grows:
 
-      - The title, the number of pages and the page reached belong together, but only their names say so. Every method that needs them has to be handed them one by one.
-      - The rule "not past the last page" is in `read`, but nothing makes `main` use `read`. The line `page = page + 500;` compiles and runs, and then the reader is on page 660 of a 240-page book.
-      - A call without `page =` in front of it, like `read(page, 60, pages);`, compiles too. It works out the new page and throws it away, and the program goes on as if nothing had been read.
+      - The title, the number of pages and the page reached belong together, but only their names say so. Every function that needs them has to be handed them one by one.
+      - The rule "not past the last page" is in `read`, but nothing makes `main` use `read`. The line `page += 500` compiles and runs, and then the reader is on page 660 of a 240-page book.
+      - A call without `page =` in front of it, like `read(page, 60, pages)`, compiles too. It works out the new page and throws it away, and the program goes on as if nothing had been read.
       - A second book needs three more variables, and every call has to be given the right ones.
 
       The next step writes the same program with an object, and comes back to these weak spots.
@@ -80,42 +79,41 @@ steps:
       Square 1
       ```
     fill: |
-      public class Main {
-          public static void main(String[] args) {
-              int square = 1;
-              square = move(square, 5);
-              System.out.println("Square " + square);
-              [[square]] = move(square, 28);
-              System.out.println("Square " + square);
-              square = move(square, -40);
-              System.out.println("Square " + square);
-          }
+      fun main() {
+          var square = 1
+          square = move(square, 5)
+          println("Square $square")
+          [[square]] = move(square, 28)
+          println("Square $square")
+          square = move(square, -40)
+          println("Square $square")
+      }
 
-          public static [[int]] move(int square, int steps) {
-              square = square + steps;
-              if (square > 30) {
-                  square = 30;
-              }
-              if (square < 1) {
-                  square = 1;
-              }
-              [[return]] square;
+      fun [[Int]] move(square: Int, steps: Int) {
+          var square = square
+          square += steps
+          if (square > 30) {
+              square = 30
           }
+          if (square < 1) {
+              square = 1
+          }
+          [[return]] square
       }
     hints:
-      - "`move` gives back a whole number, so its return type is `int`, and its last line hands the square back with `return`."
-      - "`move` can't change the variable of `main`. `main` has to store what it returns, as the first call does: `square = move(square, 28);`."
+      - "`move` gives back a whole number, so its return type is `Int`, and its last line hands the square back with `return`."
+      - "`move` can't change the variable of `main`. `main` has to store what it returns, as the first call does: `square = move(square, 28)`."
     tests:
       - name: The program
       - call: |
-          System.out.println(move(10, 4) + " " + move(27, 6) + " " + move(3, -5) + " " + move(30, 0));
+          println("${move(10, 4)} ${move(27, 6)} ${move(3, -5)} ${move(30, 0)}")
         hidden: true
     more:
       - task: |
-          A jigsaw puzzle has 500 pieces. `main` is ready, and it's procedural: it keeps the number of pieces already in place in a variable. Write the two methods it uses:
+          A jigsaw puzzle has 500 pieces. `main` is ready, and it's procedural: it keeps the number of pieces already in place in a variable. Write the two functions it uses:
 
-          - `place(int placed, int count, int total)` returns how many pieces are in place after `count` more are put in: `placed + count`, but never more than `total`, the number of pieces in the puzzle.
-          - `piecesLeft(int placed, int total)` returns how many pieces are still to be put in place.
+          - `place(placed: Int, count: Int, total: Int)` returns how many pieces are in place after `count` more are put in: `placed + count`, but never more than `total`, the number of pieces in the puzzle.
+          - `piecesLeft(placed: Int, total: Int)` returns how many pieces are still to be put in place.
 
           The program prints:
 
@@ -125,82 +123,78 @@ steps:
           Placed 500 pieces, 0 to go
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  int total = 500;
-                  int placed = 0;
-                  placed = place(placed, 120, total);
-                  System.out.println("Placed " + placed + " pieces, " + piecesLeft(placed, total) + " to go");
-                  placed = place(placed, 250, total);
-                  System.out.println("Placed " + placed + " pieces, " + piecesLeft(placed, total) + " to go");
-                  placed = place(placed, 200, total);
-                  System.out.println("Placed " + placed + " pieces, " + piecesLeft(placed, total) + " to go");
-              }
-
-              // Write the methods place and piecesLeft here.
+          fun main() {
+              val total = 500
+              var placed = 0
+              placed = place(placed, 120, total)
+              println("Placed $placed pieces, ${piecesLeft(placed, total)} to go")
+              placed = place(placed, 250, total)
+              println("Placed $placed pieces, ${piecesLeft(placed, total)} to go")
+              placed = place(placed, 200, total)
+              println("Placed $placed pieces, ${piecesLeft(placed, total)} to go")
           }
+
+          // Write the functions place and piecesLeft here.
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  int total = 500;
-                  int placed = 0;
-                  placed = place(placed, 120, total);
-                  System.out.println("Placed " + placed + " pieces, " + piecesLeft(placed, total) + " to go");
-                  placed = place(placed, 250, total);
-                  System.out.println("Placed " + placed + " pieces, " + piecesLeft(placed, total) + " to go");
-                  placed = place(placed, 200, total);
-                  System.out.println("Placed " + placed + " pieces, " + piecesLeft(placed, total) + " to go");
-              }
+          fun main() {
+              val total = 500
+              var placed = 0
+              placed = place(placed, 120, total)
+              println("Placed $placed pieces, ${piecesLeft(placed, total)} to go")
+              placed = place(placed, 250, total)
+              println("Placed $placed pieces, ${piecesLeft(placed, total)} to go")
+              placed = place(placed, 200, total)
+              println("Placed $placed pieces, ${piecesLeft(placed, total)} to go")
+          }
 
-              // Write the methods place and piecesLeft here.
-              public static int place(int placed, int count, int total) {
-                  placed = placed + count;
-                  if (placed > total) {
-                      placed = total;
-                  }
-                  return placed;
+          // Write the functions place and piecesLeft here.
+          fun place(placed: Int, count: Int, total: Int): Int {
+              var placed = placed
+              placed += count
+              if (placed > total) {
+                  placed = total
               }
+              return placed
+          }
 
-              public static int piecesLeft(int placed, int total) {
-                  return total - placed;
-              }
+          fun piecesLeft(placed: Int, total: Int): Int {
+              return total - placed
           }
         hints:
-          - "Both methods are `public static int`, with the parameters in the order given. `place` works like `read` in the book program: add first, then check the limit."
+          - "Both functions return an `Int`, with the parameters in the order given. `place` works like `read` in the book program: add first, then check the limit."
           - "In `place`, return `total` when `placed + count` is more than `total`, and `placed + count` otherwise. `piecesLeft` returns `total - placed`."
         tests:
           - name: The program
           - call: |
-              System.out.println(place(0, 3, 10) + " " + place(9, 3, 10) + " " + place(4, 0, 4) + " " + place(2, 8, 10));
+              println("${place(0, 3, 10)} ${place(9, 3, 10)} ${place(4, 0, 4)} ${place(2, 8, 10)}")
             hidden: true
           - call: |
-              System.out.println(piecesLeft(3, 10) + " " + piecesLeft(10, 10) + " " + piecesLeft(0, 25));
+              println("${piecesLeft(3, 10)} ${piecesLeft(10, 10)} ${piecesLeft(0, 25)}")
             hidden: true
       - task: |
           What does this program print? One of the calls doesn't store what `read` returns.
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  int page = 0;
-                  page = read(page, 50, 200);
-                  read(page, 30, 200);
-                  System.out.println(page);
-                  int next = read(page, 170, 200);
-                  System.out.println(next + " " + page);
-                  page = read(next, 10, 200);
-                  System.out.println(page);
-              }
+          fun main() {
+              var page = 0
+              page = read(page, 50, 200)
+              read(page, 30, 200)
+              println(page)
+              val next = read(page, 170, 200)
+              println("$next $page")
+              page = read(next, 10, 200)
+              println(page)
+          }
 
-              public static int read(int page, int count, int pages) {
-                  page = page + count;
-                  if (page > pages) {
-                      page = pages;
-                  }
-                  return page;
+          fun read(page: Int, count: Int, pages: Int): Int {
+              var page = page
+              page += count
+              if (page > pages) {
+                  page = pages
               }
+              return page
           }
         hints:
-          - "`read(page, 30, 200);` works out 80 and returns it, but nothing stores the answer. The variable `page` of `main` is still 50."
+          - "`read(page, 30, 200)` works out 80 and returns it, but nothing stores the answer. The variable `page` of `main` is still 50."
           - "`next` gets 50 + 170, which stops at 200. `page` doesn't change until the last line stores into it, and that call starts from `next`."
 
   - id: paradigms-objects
@@ -210,40 +204,31 @@ steps:
       Here's the reading program of the previous step once more, written with an object. The book's data, and the rule that guards it, move into a class, `Book`. `main` only creates a book and uses it:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Book book = new Book("The Salt Road", 240);
-              book.read(60);
-              book.read(100);
-              System.out.println(book);
+      // ==== Book.kt ====
+      class Book(private val title: String, private val pages: Int) {
+          private var page = 0
 
-              book.read(120);
-              System.out.println(book);
-          }
-      }
-      // ==== Book.java ====
-      public class Book {
-          private String title;
-          private int pages;
-          private int page;
-
-          public Book(String title, int pages) {
-              this.title = title;
-              this.pages = pages;
-              this.page = 0;
-          }
-
-          public void read(int count) {
-              this.page = this.page + count;
-              if (this.page > this.pages) {
-                  this.page = this.pages;
+          fun read(count: Int) {
+              page += count
+              if (page > pages) {
+                  page = pages
               }
           }
 
-          public String toString() {
-              int percent = 100 * this.page / this.pages;
-              return this.title + ": page " + this.page + " of " + this.pages + ", " + percent + "% read";
+          override fun toString(): String {
+              val percent = 100 * page / pages
+              return "$title: page $page of $pages, $percent% read"
           }
+      }
+
+      fun main() {
+          val book = Book("The Salt Road", 240)
+          book.read(60)
+          book.read(100)
+          println(book)
+
+          book.read(120)
+          println(book)
       }
       ```
 
@@ -254,10 +239,10 @@ steps:
 
       It prints exactly what the procedural version printed. Here's what moved where:
 
-      - The three local variables of `main` became the instance variables of `Book`. The data that belongs together is now in one object, and it's `private`, so only the code of `Book` can change it.
-      - `read` takes one parameter, the number of pages read. It finds the rest in its own object, as `this.page` and `this.pages`. It changes the object itself and returns nothing, so there's no result to forget to store.
+      - The three local variables of `main` became the properties of `Book`. The data that belongs together is now in one object, and it's `private`, so only the code of `Book` can change it.
+      - `read` takes one parameter, the number of pages read. It finds the rest in its own object, as `page` and `pages`. It changes the object itself and returns nothing, so there's no result to forget to store.
       - `printProgress` became `toString`, which builds the same line from the object's own data.
-      - The rule "not past the last page" is still in `read`, and now nothing can get around it. `book.page = 900;` in `main` doesn't compile, because `page` is private: javac says `page has private access in Book`. The only way to move the bookmark is `read`.
+      - The rule "not past the last page" is still in `read`, and now nothing can get around it. `book.page = 900` in `main` doesn't compile, because `page` is private: the compiler says `cannot assign to 'page': the 'page' is private in 'Book'`. The only way to move the bookmark is `read`.
       - `main` reads like a description of what happens: a book, 60 pages read, then 100 more.
 
       ### What each version makes easy
@@ -266,24 +251,24 @@ steps:
 
       | | Procedural | Object-oriented |
       | --- | --- | --- |
-      | Where the data is | local variables in `main` | instance variables of an object |
-      | How a method gets the data | as parameters, one by one | from its own object, with `this` |
-      | How a change is kept | the method returns the new value, and the caller stores it | the method changes the object |
+      | Where the data is | local variables in `main` | properties of an object |
+      | How a function gets the data | as parameters, one by one | from its own object |
+      | How a change is kept | the function returns the new value, and the caller stores it | the function changes the object |
       | Who can get around the rule | any code that has the variables | only the code of the class |
-      | A second book | three more variables | one more `new Book(...)` |
+      | A second book | three more variables | one more `Book(...)` |
 
-      - The procedural version is shorter: no class, no constructor, no `this`. It reads from top to bottom in one file, and every value a method uses is right there in its call. For a small program that runs once from start to end, that's often the simplest choice.
+      - The procedural version is shorter: no class, no primary constructor, and data reached by plain names. It reads from top to bottom in one file, and every value a function uses is right there in its call. For a small program that runs once from start to end, that's often the simplest choice.
       - The object version has more lines, but each part has one job. The book's data and its rule are in one place, and no other code can get around the rule. As the program grows, with more books or more things to do with a book, `main` stays short and the rules stay in `Book`.
 
-      ### Java and paradigms
+      ### Kotlin and paradigms
 
-      Java is mainly an object-oriented language: every method belongs to a class, and even `main` sits in the class `Main`. But the code inside the methods is usually procedural: statements that run one after another, with ifs and loops, just as in module 1. A program made only of `main` and static methods, like the one in the previous step, is a procedural program that happens to sit in a class. So in Java, the real question is how much of a program to organize into objects. The last step of this module comes back to that.
+      Kotlin is mainly an object-oriented language on the surface of its libraries: most values are objects with methods. But Kotlin code doesn't have to sit in a class. Top-level functions like the `read` of step 1 are procedures in their own right, and `main` itself can stand alone at the top level. So in Kotlin, the real question is how much of a program to organize into objects. The last step of this module comes back to that.
 
-      **Your turn:** here's the board game of the previous step, with an object. `Main.java` is ready. Write the class in `Piece.java`:
+      **Your turn:** here's the board game of the previous step, with an object. `Main.kt` is ready. Write the class in `Piece.kt`:
 
-      - `Piece(int lastSquare)`: a piece on square 1, on a board whose last square is `lastSquare`.
-      - `move(int steps)`: moves the piece by `steps` squares, but never past the last square, and never below square 1.
-      - `getSquare()`: returns the square the piece is on.
+      - `Piece(lastSquare: Int)`: a piece on square 1, on a board whose last square is `lastSquare`.
+      - `move(steps: Int)`: moves the piece by `steps` squares, but never past the last square, and never below square 1.
+      - `square`: the square the piece is on, readable from outside.
 
       The program prints:
 
@@ -294,82 +279,69 @@ steps:
       ```
     seed:
       Piece.java: |
-        public class Piece {
+        class Piece {
 
         }
       Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Piece piece = new Piece(30);
-                piece.move(5);
-                System.out.println("Square " + piece.getSquare());
-                piece.move(28);
-                System.out.println("Square " + piece.getSquare());
-                piece.move(-40);
-                System.out.println("Square " + piece.getSquare());
-            }
+        fun main() {
+            val piece = Piece(30)
+            piece.move(5)
+            println("Square ${piece.square}")
+            piece.move(28)
+            println("Square ${piece.square}")
+            piece.move(-40)
+            println("Square ${piece.square}")
         }
     solution:
       Piece.java: |
-        public class Piece {
-            private int lastSquare;
-            private int square;
+        class Piece(private val lastSquare: Int) {
+            var square = 1
+                private set
 
-            public Piece(int lastSquare) {
-                this.lastSquare = lastSquare;
-                this.square = 1;
-            }
-
-            public void move(int steps) {
-                this.square = this.square + steps;
-                if (this.square > this.lastSquare) {
-                    this.square = this.lastSquare;
+            fun move(steps: Int) {
+                square += steps
+                if (square > lastSquare) {
+                    square = lastSquare
                 }
-                if (this.square < 1) {
-                    this.square = 1;
+                if (square < 1) {
+                    square = 1
                 }
-            }
-
-            public int getSquare() {
-                return this.square;
             }
         }
       Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Piece piece = new Piece(30);
-                piece.move(5);
-                System.out.println("Square " + piece.getSquare());
-                piece.move(28);
-                System.out.println("Square " + piece.getSquare());
-                piece.move(-40);
-                System.out.println("Square " + piece.getSquare());
-            }
+        fun main() {
+            val piece = Piece(30)
+            piece.move(5)
+            println("Square ${piece.square}")
+            piece.move(28)
+            println("Square ${piece.square}")
+            piece.move(-40)
+            println("Square ${piece.square}")
         }
     hints:
-      - "The piece remembers two numbers, in private instance variables: the last square, given to the constructor, and the square it's on, which starts at 1."
-      - "`move` is the static `move` of the previous step, working on the object: add `steps` to `this.square`, then set it to `this.lastSquare` if it's past that, and to 1 if it's below 1."
+      - "The piece remembers two numbers: the last square, given to the constructor, and the square it's on, which starts at 1. Outside code only reads the square, so write `var square = 1` with `private set` on the next line."
+      - "`move` is the top-level `move` of the previous step, working on the object: add `steps` to `square`, then set it to `lastSquare` if it's past that, and to 1 if it's below 1."
     tests:
       - name: The program
       - call: |
-          Piece big = new Piece(50);
-          Piece small = new Piece(10);
-          big.move(20);
-          small.move(20);
-          System.out.println(big.getSquare() + " " + small.getSquare());
-          big.move(-30);
-          small.move(-3);
-          System.out.println(big.getSquare() + " " + small.getSquare());
+          val big = Piece(50)
+          val small = Piece(10)
+          big.move(20)
+          small.move(20)
+          println("${big.square} ${small.square}")
+          big.move(-30)
+          small.move(-3)
+          println("${big.square} ${small.square}")
         hidden: true
     more:
       - task: |
-          At a quiz night, a team gets 10 points for a right answer and loses 5 for a wrong one, but its score never goes below 0. The program in `Main.java` keeps two teams' scores procedurally. Rewrite it with objects. Write the class in `Team.java`:
+          At a quiz night, a team gets 10 points for a right answer and loses 5 for a wrong one, but its score never goes below 0. The program in `Main.kt` keeps two teams' scores procedurally. Rewrite it with objects. Write the class in `Team.kt`:
 
-          - `Team(String name)`: a team with 0 points.
-          - `answer(boolean right)`: adds 10 points for a right answer, and takes 5 off for a wrong one, but never below 0.
+          - `Team(name: String)`: a team with 0 points.
+          - `answer(right: Boolean)`: adds 10 points for a right answer, and takes 5 off for a wrong one, but never below 0.
           - `toString()`: returns the name and the points, like `Foxes: 15 points`.
 
-          Then change `main` so that it uses two Team objects instead of the four variables and the static method, which it doesn't need any more. The program prints what it does now:
+          Then change `main` so that it uses two Team objects instead of the four variables and the top-level function, which it doesn't need any more. The program prints what it does now:
 
           ```
           Foxes: 15 points
@@ -377,114 +349,105 @@ steps:
           ```
         seed:
           Team.java: |
-            public class Team {
+            class Team {
 
             }
           Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    String firstName = "Foxes";
-                    int firstPoints = 0;
-                    String secondName = "Owls";
-                    int secondPoints = 0;
+            fun main() {
+                val firstName = "Foxes"
+                var firstPoints = 0
+                val secondName = "Owls"
+                var secondPoints = 0
 
-                    firstPoints = answer(firstPoints, true);
-                    secondPoints = answer(secondPoints, false);
-                    firstPoints = answer(firstPoints, false);
-                    secondPoints = answer(secondPoints, true);
-                    firstPoints = answer(firstPoints, true);
-                    secondPoints = answer(secondPoints, false);
-                    secondPoints = answer(secondPoints, false);
+                firstPoints = answer(firstPoints, true)
+                secondPoints = answer(secondPoints, false)
+                firstPoints = answer(firstPoints, false)
+                secondPoints = answer(secondPoints, true)
+                firstPoints = answer(firstPoints, true)
+                secondPoints = answer(secondPoints, false)
+                secondPoints = answer(secondPoints, false)
 
-                    System.out.println(firstName + ": " + firstPoints + " points");
-                    System.out.println(secondName + ": " + secondPoints + " points");
+                println("$firstName: $firstPoints points")
+                println("$secondName: $secondPoints points")
+            }
+
+            fun answer(points: Int, right: Boolean): Int {
+                var points = points
+                if (right) {
+                    return points + 10
                 }
-
-                public static int answer(int points, boolean right) {
-                    if (right) {
-                        return points + 10;
-                    }
-                    points = points - 5;
-                    if (points < 0) {
-                        points = 0;
-                    }
-                    return points;
+                points -= 5
+                if (points < 0) {
+                    points = 0
                 }
+                return points
             }
         solution:
           Team.java: |
-            public class Team {
-                private String name;
-                private int points;
+            class Team(private val name: String) {
+                private var points = 0
 
-                public Team(String name) {
-                    this.name = name;
-                    this.points = 0;
-                }
-
-                public void answer(boolean right) {
+                fun answer(right: Boolean) {
                     if (right) {
-                        this.points = this.points + 10;
+                        points += 10
                     } else {
-                        this.points = this.points - 5;
-                        if (this.points < 0) {
-                            this.points = 0;
+                        points -= 5
+                        if (points < 0) {
+                            points = 0
                         }
                     }
                 }
 
-                public String toString() {
-                    return this.name + ": " + this.points + " points";
+                override fun toString(): String {
+                    return "$name: $points points"
                 }
             }
           Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Team foxes = new Team("Foxes");
-                    Team owls = new Team("Owls");
+            fun main() {
+                val foxes = Team("Foxes")
+                val owls = Team("Owls")
 
-                    foxes.answer(true);
-                    owls.answer(false);
-                    foxes.answer(false);
-                    owls.answer(true);
-                    foxes.answer(true);
-                    owls.answer(false);
-                    owls.answer(false);
+                foxes.answer(true)
+                owls.answer(false)
+                foxes.answer(false)
+                owls.answer(true)
+                foxes.answer(true)
+                owls.answer(false)
+                owls.answer(false)
 
-                    System.out.println(foxes);
-                    System.out.println(owls);
-                }
+                println(foxes)
+                println(owls)
             }
         hints:
-          - "The name and the points of one team become the private instance variables of Team. `answer` does what the static method did, but on `this.points`, and it returns nothing."
-          - "In `main`, create `Team foxes = new Team(\"Foxes\");` and one for the Owls, and turn each line like `firstPoints = answer(firstPoints, true);` into `foxes.answer(true);`. `System.out.println(foxes);` uses toString."
+          - "The name and the points of one team become the properties of Team. `answer` does what the top-level function did, but on `points`, and it returns nothing."
+          - "In `main`, create `val foxes = Team(\"Foxes\")` and one for the Owls, and turn each line like `firstPoints = answer(firstPoints, true)` into `foxes.answer(true)`. `println(foxes)` uses toString."
         require:
-          - pattern: new\s+Team\s*\(
+          - pattern: Team\s*\(
             min: 2
             message: "Create two Team objects in `main`, one for each team."
         forbid:
-          - pattern: \bstatic\s+int\s+answer\b
-            message: "The rule now lives in Team, so `main` doesn't need the static method `answer` any more."
+          - pattern: \bfun\s+answer\s*\(
+            message: "The rule now lives in Team, so `main` doesn't need the top-level function `answer` any more."
         tests:
           - name: The program
           - call: |
-              Team bees = new Team("Bees");
-              bees.answer(false);
-              bees.answer(true);
-              bees.answer(true);
-              bees.answer(false);
-              Team ants = new Team("Ants");
-              ants.answer(true);
-              System.out.println(bees);
-              System.out.println(ants + " / " + bees);
+              val bees = Team("Bees")
+              bees.answer(false)
+              bees.answer(true)
+              bees.answer(true)
+              bees.answer(false)
+              val ants = Team("Ants")
+              ants.answer(true)
+              println(bees)
+              println("$ants / $bees")
             hidden: true
       - task: |
-          Going the other way helps you see both styles. In a board game, each turn has a time limit. `TurnTimer.java` is an object version: `tick(int seconds)` counts the seconds down, never below 0, and `isOver()` tells when the time is up. `main` uses it. Leave `TurnTimer.java` as it is, to compare.
+          Going the other way helps you see both styles. In a board game, each turn has a time limit. `TurnTimer.kt` is an object version: `tick(seconds: Int)` counts the seconds down, never below 0, and `isOver()` tells when the time is up. `main` uses it. Leave `TurnTimer.kt` as it is, to compare.
 
-          Rewrite `main` procedurally, without the TurnTimer class. Keep the seconds left in an `int` variable in `main`, and write two static methods in `Main`:
+          Rewrite `main` procedurally, without the TurnTimer class. Keep the seconds left in an `Int` variable in `main`, and write two top-level functions:
 
-          - `tick(int seconds, int passed)` returns the seconds left after `passed` more seconds, but never below 0.
-          - `isOver(int seconds)` returns `true` when no seconds are left, and `false` otherwise.
+          - `tick(seconds: Int, passed: Int)` returns the seconds left after `passed` more seconds, but never below 0.
+          - `isOver(seconds: Int)` returns `true` when no seconds are left, and `false` otherwise.
 
           The program prints what it does now:
 
@@ -495,109 +458,86 @@ steps:
           ```
         seed:
           Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    TurnTimer timer = new TurnTimer(60);
-                    timer.tick(25);
-                    System.out.println(timer.getSeconds() + " seconds left");
-                    timer.tick(20);
-                    System.out.println(timer.getSeconds() + " seconds left");
-                    timer.tick(30);
-                    if (timer.isOver()) {
-                        System.out.println("Time's up!");
-                    } else {
-                        System.out.println(timer.getSeconds() + " seconds left");
-                    }
+            fun main() {
+                val timer = TurnTimer(60)
+                timer.tick(25)
+                println("${timer.seconds} seconds left")
+                timer.tick(20)
+                println("${timer.seconds} seconds left")
+                timer.tick(30)
+                if (timer.isOver()) {
+                    println("Time's up!")
+                } else {
+                    println("${timer.seconds} seconds left")
                 }
             }
           TurnTimer.java: |
-            public class TurnTimer {
-                private int seconds;
-
-                public TurnTimer(int seconds) {
-                    this.seconds = seconds;
-                }
-
-                public void tick(int passed) {
-                    this.seconds = this.seconds - passed;
-                    if (this.seconds < 0) {
-                        this.seconds = 0;
+            class TurnTimer(private var seconds: Int) {
+                fun tick(passed: Int) {
+                    seconds -= passed
+                    if (seconds < 0) {
+                        seconds = 0
                     }
                 }
 
-                public boolean isOver() {
-                    return this.seconds == 0;
-                }
-
-                public int getSeconds() {
-                    return this.seconds;
+                fun isOver(): Boolean {
+                    return seconds == 0
                 }
             }
         solution:
           Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    int seconds = 60;
-                    seconds = tick(seconds, 25);
-                    System.out.println(seconds + " seconds left");
-                    seconds = tick(seconds, 20);
-                    System.out.println(seconds + " seconds left");
-                    seconds = tick(seconds, 30);
-                    if (isOver(seconds)) {
-                        System.out.println("Time's up!");
-                    } else {
-                        System.out.println(seconds + " seconds left");
-                    }
-                }
-
-                public static int tick(int seconds, int passed) {
-                    seconds = seconds - passed;
-                    if (seconds < 0) {
-                        seconds = 0;
-                    }
-                    return seconds;
-                }
-
-                public static boolean isOver(int seconds) {
-                    return seconds == 0;
+            fun main() {
+                var seconds = 60
+                seconds = tick(seconds, 25)
+                println("$seconds seconds left")
+                seconds = tick(seconds, 20)
+                println("$seconds seconds left")
+                seconds = tick(seconds, 30)
+                if (isOver(seconds)) {
+                    println("Time's up!")
+                } else {
+                    println("$seconds seconds left")
                 }
             }
-          TurnTimer.java: |
-            public class TurnTimer {
-                private int seconds;
 
-                public TurnTimer(int seconds) {
-                    this.seconds = seconds;
+            fun tick(seconds: Int, passed: Int): Int {
+                var seconds = seconds
+                seconds -= passed
+                if (seconds < 0) {
+                    seconds = 0
                 }
+                return seconds
+            }
 
-                public void tick(int passed) {
-                    this.seconds = this.seconds - passed;
-                    if (this.seconds < 0) {
-                        this.seconds = 0;
+            fun isOver(seconds: Int): Boolean {
+                return seconds == 0
+            }
+          TurnTimer.java: |
+            class TurnTimer(private var seconds: Int) {
+                fun tick(passed: Int) {
+                    seconds -= passed
+                    if (seconds < 0) {
+                        seconds = 0
                     }
                 }
 
-                public boolean isOver() {
-                    return this.seconds == 0;
-                }
-
-                public int getSeconds() {
-                    return this.seconds;
+                fun isOver(): Boolean {
+                    return seconds == 0
                 }
             }
         hints:
-          - "The object's instance variable becomes a local variable of `main`: `int seconds = 60;`. Each `timer.tick(25);` becomes `seconds = tick(seconds, 25);`, which stores the answer."
-          - "`tick` gets the seconds as a parameter, takes `passed` off, sets the result to 0 if it's below 0, and returns it. `isOver(int seconds)` returns `seconds == 0`."
+          - "The object's property becomes a local variable of `main`: `var seconds = 60`. Each `timer.tick(25)` becomes `seconds = tick(seconds, 25)`, which stores the answer."
+          - "`tick` gets the seconds as a parameter, takes `passed` off, sets the result to 0 if it's below 0, and returns it. `isOver(seconds: Int)` returns `seconds == 0`."
         forbid:
-          - pattern: \bnew\s+TurnTimer\s*\(
-            message: "Write `main` without the TurnTimer class: keep the seconds in an `int` variable, and use your static methods."
+          - pattern: TurnTimer\s*\(
+            message: "Write `main` without the TurnTimer class: keep the seconds in an `Int` variable, and use your top-level functions."
         tests:
           - name: The program
           - call: |
-              System.out.println(tick(60, 25) + " " + tick(10, 25) + " " + tick(0, 5) + " " + tick(30, 30));
+              println("${tick(60, 25)} ${tick(10, 25)} ${tick(0, 5)} ${tick(30, 30)}")
             hidden: true
           - call: |
-              System.out.println(isOver(0) + " " + isOver(1) + " " + isOver(45));
+              println("${isOver(0)} ${isOver(1)} ${isOver(45)}")
             hidden: true
 
   - id: paradigms-procedural-commands
@@ -609,41 +549,39 @@ steps:
       Here's a box office that sells tickets for one concert, in a hall of 200 seats, written procedurally. Everything is in `main`: the program's state is two local variables, and its rules are `if`s inside the branches:
 
       ```java run
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int seats = 200;
-              int sold = 0;
-              while (true) {
-                  System.out.print("> ");
-                  String command = scanner.nextLine();
-                  if (command.equals("quit")) {
-                      System.out.println("Box office closed");
-                      break;
-                  }
-                  if (command.equals("sell")) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (sold + count > seats) {
-                          System.out.println("Sorry, tickets left: " + (seats - sold));
-                      } else {
-                          sold = sold + count;
-                          System.out.println("Sold! Tickets left: " + (seats - sold));
-                      }
-                  } else if (command.equals("refund")) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (count > sold) {
-                          System.out.println("Sorry, tickets sold: " + sold);
-                      } else {
-                          sold = sold - count;
-                          System.out.println("Refunded! Tickets left: " + (seats - sold));
-                      }
-                  } else if (command.equals("status")) {
-                      System.out.println("Sold: " + sold + ", left: " + (seats - sold));
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val seats = 200
+          var sold = 0
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Box office closed")
+                  break
+              }
+              if (command == "sell") {
+                  val count = scanner.nextLine().toInt()
+                  if (sold + count > seats) {
+                      println("Sorry, tickets left: ${seats - sold}")
                   } else {
-                      System.out.println("Unknown command: " + command);
+                      sold += count
+                      println("Sold! Tickets left: ${seats - sold}")
                   }
+              } else if (command == "refund") {
+                  val count = scanner.nextLine().toInt()
+                  if (count > sold) {
+                      println("Sorry, tickets sold: $sold")
+                  } else {
+                      sold -= count
+                      println("Refunded! Tickets left: ${seats - sold}")
+                  }
+              } else if (command == "status") {
+                  println("Sold: $sold, left: ${seats - sold}")
+              } else {
+                  println("Unknown command: $command")
               }
           }
       }
@@ -687,7 +625,7 @@ steps:
       - A second concert, such as an afternoon show with its own seats, means two more variables and a copy of every branch that uses them.
       - The only way to try the rules is to run the whole command loop on a list of commands, whether they're typed or fed to the program as input. The rules can't be tried on their own.
 
-      Static methods would help a little, as in step 1: `sold = sell(sold, count, seats);` could keep the check in one place. But a method returns only one value, so that call can't also say whether the sale went through. `main` needs to know that to print the right message, and it would have to find out by comparing `sold` before and after the call. The next step moves the state and the rules into a class instead.
+      Top-level functions would help a little, as in step 1: `sold = sell(sold, count, seats)` could keep the check in one place. But a function returns only one value, so that call can't also say whether the sale went through. `main` needs to know that to print the right message, and it would have to find out by comparing `sold` before and after the call. The next step moves the state and the rules into a class instead.
 
       **Your turn:** a bike-share station has 12 slots, and in the morning 5 of them hold a bike. The program is procedural: its state is two local variables, `slots` and `bikes`, and the commands `status` and `close` are ready. Add the two commands that change the state, as `else if` branches before the last `else`. Each one checks its own limit before it changes anything:
 
@@ -705,71 +643,67 @@ steps:
       > Station closed
       ```
     seed: |
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int slots = 12;
-              int bikes = 5;
-              while (true) {
-                  System.out.print("> ");
-                  String command = scanner.nextLine();
-                  if (command.equals("close")) {
-                      System.out.println("Station closed");
-                      break;
-                  }
-                  // Add the branches for rent and return before the last else.
-                  if (command.equals("status")) {
-                      System.out.println("Bikes: " + bikes + ", free slots: " + (slots - bikes));
-                  } else {
-                      System.out.println("Unknown command: " + command);
-                  }
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val slots = 12
+          var bikes = 5
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "close") {
+                  println("Station closed")
+                  break
+              }
+              // Add the branches for rent and return before the last else.
+              if (command == "status") {
+                  println("Bikes: $bikes, free slots: ${slots - bikes}")
+              } else {
+                  println("Unknown command: $command")
               }
           }
       }
     solution: |
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int slots = 12;
-              int bikes = 5;
-              while (true) {
-                  System.out.print("> ");
-                  String command = scanner.nextLine();
-                  if (command.equals("close")) {
-                      System.out.println("Station closed");
-                      break;
-                  }
-                  // Add the branches for rent and return before the last else.
-                  if (command.equals("status")) {
-                      System.out.println("Bikes: " + bikes + ", free slots: " + (slots - bikes));
-                  } else if (command.equals("rent")) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (count > bikes) {
-                          System.out.println("Sorry, bikes here: " + bikes);
-                      } else {
-                          bikes = bikes - count;
-                          System.out.println("Enjoy the ride! Bikes here: " + bikes);
-                      }
-                  } else if (command.equals("return")) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (bikes + count > slots) {
-                          System.out.println("Sorry, free slots: " + (slots - bikes));
-                      } else {
-                          bikes = bikes + count;
-                          System.out.println("Thanks! Bikes here: " + bikes);
-                      }
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val slots = 12
+          var bikes = 5
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "close") {
+                  println("Station closed")
+                  break
+              }
+              // Add the branches for rent and return before the last else.
+              if (command == "status") {
+                  println("Bikes: $bikes, free slots: ${slots - bikes}")
+              } else if (command == "rent") {
+                  val count = scanner.nextLine().toInt()
+                  if (count > bikes) {
+                      println("Sorry, bikes here: $bikes")
                   } else {
-                      System.out.println("Unknown command: " + command);
+                      bikes -= count
+                      println("Enjoy the ride! Bikes here: $bikes")
                   }
+              } else if (command == "return") {
+                  val count = scanner.nextLine().toInt()
+                  if (bikes + count > slots) {
+                      println("Sorry, free slots: ${slots - bikes}")
+                  } else {
+                      bikes += count
+                      println("Thanks! Bikes here: $bikes")
+                  }
+              } else {
+                  println("Unknown command: $command")
               }
           }
       }
     hints:
-      - "Each new branch is shaped like the box office's `sell`: `} else if (command.equals(\"rent\")) {`, then the number from the next line, with `Integer.valueOf(scanner.nextLine())`."
+      - "Each new branch is shaped like the box office's `sell`: `} else if (command == \"rent\") {`, then the number from the next line, with `scanner.nextLine().toInt()`."
       - "Check the limit first, and change `bikes` only when the command is allowed. `rent` is refused when `count > bikes`, and `return` when `bikes + count > slots`. The free slots are `slots - bikes`."
     tests:
       - stdin: |
@@ -822,90 +756,86 @@ steps:
           > Box office closed
           ```
         seed: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int seats = 200;
-                  int sold = 0;
-                  while (true) {
-                      System.out.print("> ");
-                      String command = scanner.nextLine();
-                      if (command.equals("quit")) {
-                          System.out.println("Box office closed");
-                          break;
-                      }
-                      if (command.equals("sell")) {
-                          int count = Integer.valueOf(scanner.nextLine());
-                          if (sold + count > seats) {
-                              System.out.println("Sorry, tickets left: " + (seats - sold));
-                          } else {
-                              sold = sold + count;
-                              System.out.println("Sold! Tickets left: " + (seats - sold));
-                          }
-                      } else if (command.equals("one")) {
-                          sold++;
-                          System.out.println("Sold! Tickets left: " + (seats - sold));
-                      } else if (command.equals("refund")) {
-                          int count = Integer.valueOf(scanner.nextLine());
-                          if (count > sold) {
-                              System.out.println("Sorry, tickets sold: " + sold);
-                          } else {
-                              sold = sold - count;
-                              System.out.println("Refunded! Tickets left: " + (seats - sold));
-                          }
-                      } else if (command.equals("status")) {
-                          System.out.println("Sold: " + sold + ", left: " + (seats - sold));
+          fun main() {
+              val scanner = Scanner(System.`in`)
+              val seats = 200
+              var sold = 0
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Box office closed")
+                      break
+                  }
+                  if (command == "sell") {
+                      val count = scanner.nextLine().toInt()
+                      if (sold + count > seats) {
+                          println("Sorry, tickets left: ${seats - sold}")
                       } else {
-                          System.out.println("Unknown command: " + command);
+                          sold += count
+                          println("Sold! Tickets left: ${seats - sold}")
                       }
+                  } else if (command == "one") {
+                      sold++
+                      println("Sold! Tickets left: ${seats - sold}")
+                  } else if (command == "refund") {
+                      val count = scanner.nextLine().toInt()
+                      if (count > sold) {
+                          println("Sorry, tickets sold: $sold")
+                      } else {
+                          sold -= count
+                          println("Refunded! Tickets left: ${seats - sold}")
+                      }
+                  } else if (command == "status") {
+                      println("Sold: $sold, left: ${seats - sold}")
+                  } else {
+                      println("Unknown command: $command")
                   }
               }
           }
         solution: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int seats = 200;
-                  int sold = 0;
-                  while (true) {
-                      System.out.print("> ");
-                      String command = scanner.nextLine();
-                      if (command.equals("quit")) {
-                          System.out.println("Box office closed");
-                          break;
-                      }
-                      if (command.equals("sell")) {
-                          int count = Integer.valueOf(scanner.nextLine());
-                          if (sold + count > seats) {
-                              System.out.println("Sorry, tickets left: " + (seats - sold));
-                          } else {
-                              sold = sold + count;
-                              System.out.println("Sold! Tickets left: " + (seats - sold));
-                          }
-                      } else if (command.equals("one")) {
-                          if (sold >= seats) {
-                              System.out.println("Sorry, sold out");
-                          } else {
-                              sold++;
-                              System.out.println("Sold! Tickets left: " + (seats - sold));
-                          }
-                      } else if (command.equals("refund")) {
-                          int count = Integer.valueOf(scanner.nextLine());
-                          if (count > sold) {
-                              System.out.println("Sorry, tickets sold: " + sold);
-                          } else {
-                              sold = sold - count;
-                              System.out.println("Refunded! Tickets left: " + (seats - sold));
-                          }
-                      } else if (command.equals("status")) {
-                          System.out.println("Sold: " + sold + ", left: " + (seats - sold));
+          fun main() {
+              val scanner = Scanner(System.`in`)
+              val seats = 200
+              var sold = 0
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Box office closed")
+                      break
+                  }
+                  if (command == "sell") {
+                      val count = scanner.nextLine().toInt()
+                      if (sold + count > seats) {
+                          println("Sorry, tickets left: ${seats - sold}")
                       } else {
-                          System.out.println("Unknown command: " + command);
+                          sold += count
+                          println("Sold! Tickets left: ${seats - sold}")
                       }
+                  } else if (command == "one") {
+                      if (sold >= seats) {
+                          println("Sorry, sold out")
+                      } else {
+                          sold++
+                          println("Sold! Tickets left: ${seats - sold}")
+                      }
+                  } else if (command == "refund") {
+                      val count = scanner.nextLine().toInt()
+                      if (count > sold) {
+                          println("Sorry, tickets sold: $sold")
+                      } else {
+                          sold -= count
+                          println("Refunded! Tickets left: ${seats - sold}")
+                      }
+                  } else if (command == "status") {
+                      println("Sold: $sold, left: ${seats - sold}")
+                  } else {
+                      println("Unknown command: $command")
                   }
               }
           }
@@ -948,29 +878,27 @@ steps:
       - task: |
           What does this program print? A room of a museum lets in at most 50 visitors at a time. The commands come from a String, so the program reads no input: `in` and `out` are each followed by a line with the size of a group.
         predict: |
-          import java.util.Scanner;
+          import java.util.Scanner
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner("in\n30\nout\n40\nin\n25\nout\n10\nend\n");
-                  int capacity = 50;
-                  int inside = 0;
-                  while (true) {
-                      String command = scanner.nextLine();
-                      if (command.equals("end")) {
-                          break;
-                      }
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (command.equals("in") && inside + count <= capacity) {
-                          inside = inside + count;
-                      } else if (command.equals("out") && count <= inside) {
-                          inside = inside - count;
-                      } else {
-                          System.out.println("refused: " + command + " " + count);
-                      }
+          fun main() {
+              val scanner = Scanner("in\n30\nout\n40\nin\n25\nout\n10\nend\n")
+              val capacity = 50
+              var inside = 0
+              while (true) {
+                  val command = scanner.nextLine()
+                  if (command == "end") {
+                      break
                   }
-                  System.out.println(inside);
+                  val count = scanner.nextLine().toInt()
+                  if (command == "in" && inside + count <= capacity) {
+                      inside += count
+                  } else if (command == "out" && count <= inside) {
+                      inside -= count
+                  } else {
+                      println("refused: $command $count")
+                  }
               }
+              println(inside)
           }
         hints:
           - "Keep track of `inside` command by command. After `in 30` it's 30, and `out 40` asks for more visitors than are inside."
@@ -980,76 +908,68 @@ steps:
     slug: object-commands
     title: The command program with a class
     text: |
-      Here's the box office again. The state and the rules that guard it move into a class, `Concert`, and the part of `main` that reads commands only calls its methods:
+      Here's the box office again. The state and the rules that guard it move into a class, `Concert`, and the part of `main` that reads commands only calls its functions:
 
       ```java run
-      import java.util.Scanner;
+      import java.util.Scanner
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              Concert concert = new Concert(200);
-              while (true) {
-                  System.out.print("> ");
-                  String command = scanner.nextLine();
-                  if (command.equals("quit")) {
-                      System.out.println("Box office closed");
-                      break;
-                  }
-                  if (command.equals("sell")) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (concert.sell(count)) {
-                          System.out.println("Sold! Tickets left: " + concert.ticketsLeft());
-                      } else {
-                          System.out.println("Sorry, tickets left: " + concert.ticketsLeft());
-                      }
-                  } else if (command.equals("refund")) {
-                      int count = Integer.valueOf(scanner.nextLine());
-                      if (concert.refund(count)) {
-                          System.out.println("Refunded! Tickets left: " + concert.ticketsLeft());
-                      } else {
-                          System.out.println("Sorry, tickets sold: " + concert.getSold());
-                      }
-                  } else if (command.equals("status")) {
-                      System.out.println("Sold: " + concert.getSold() + ", left: " + concert.ticketsLeft());
-                  } else {
-                      System.out.println("Unknown command: " + command);
-                  }
+      // ==== Concert.kt ====
+      class Concert(private val seats: Int) {
+          private var sold = 0
+
+          fun sell(count: Int): Boolean {
+              if (sold + count > seats) {
+                  return false
               }
+              sold += count
+              return true
+          }
+
+          fun refund(count: Int): Boolean {
+              if (count > sold) {
+                  return false
+              }
+              sold -= count
+              return true
+          }
+
+          val soldCount: Int
+              get() = sold
+
+          fun ticketsLeft(): Int {
+              return seats - sold
           }
       }
-      // ==== Concert.java ====
-      public class Concert {
-          private int seats;
-          private int sold;
 
-          public Concert(int seats) {
-              this.seats = seats;
-              this.sold = 0;
-          }
-
-          public boolean sell(int count) {
-              if (this.sold + count > this.seats) {
-                  return false;
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val concert = Concert(200)
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Box office closed")
+                  break
               }
-              this.sold = this.sold + count;
-              return true;
-          }
-
-          public boolean refund(int count) {
-              if (count > this.sold) {
-                  return false;
+              if (command == "sell") {
+                  val count = scanner.nextLine().toInt()
+                  if (concert.sell(count)) {
+                      println("Sold! Tickets left: ${concert.ticketsLeft()}")
+                  } else {
+                      println("Sorry, tickets left: ${concert.ticketsLeft()}")
+                  }
+              } else if (command == "refund") {
+                  val count = scanner.nextLine().toInt()
+                  if (concert.refund(count)) {
+                      println("Refunded! Tickets left: ${concert.ticketsLeft()}")
+                  } else {
+                      println("Sorry, tickets sold: ${concert.soldCount}")
+                  }
+              } else if (command == "status") {
+                  println("Sold: ${concert.soldCount}, left: ${concert.ticketsLeft()}")
+              } else {
+                  println("Unknown command: $command")
               }
-              this.sold = this.sold - count;
-              return true;
-          }
-
-          public int getSold() {
-              return this.sold;
-          }
-
-          public int ticketsLeft() {
-              return this.seats - this.sold;
           }
       }
       ```
@@ -1079,9 +999,10 @@ steps:
       > Box office closed
       ```
 
-      - `Concert` keeps the state, `seats` and `sold`, in private instance variables, and its methods keep the rules. `sell` and `refund` return `true` when they did what was asked and `false` when they refused, so the caller knows which message to print. The class never reads or prints anything, as in module 25.
+      - `Concert` keeps the state, `seats` and `sold`, in private properties, and its functions keep the rules. `sell` and `refund` return `true` when they did what was asked and `false` when they refused, so the caller knows which message to print. The class never reads or prints anything, as in module 25.
       - The loop in `main` reads the commands and prints the answers. It no longer knows how the limits are checked: it asks `concert.sell(count)` and looks at the answer.
       - The tickets left are worked out in one place, `ticketsLeft()`.
+      - `sold` is read from outside, so it's a property with a getter: `val soldCount: Int get() = sold`. The value stays private, and outside code reads it as `concert.soldCount`.
       - `main` isn't much shorter than before. The gain isn't in the number of lines, but in where things are, as the next section shows.
 
       ### Why it helps
@@ -1091,72 +1012,64 @@ steps:
       **A second concert.** The hall adds an afternoon show with 120 seats. That's one more object:
 
       ```java fragment
-      Concert afternoon = new Concert(120);
-      Concert evening = new Concert(200);
+      val afternoon = Concert(120)
+      val evening = Concert(200)
       ```
 
       Each object has its own `seats` and `sold`, and both follow the same rules, written once in the class. In the procedural version, the afternoon show needed two more variables and a copy of every branch. This step's second challenge sells tickets for both shows.
 
-      **A new command.** Say the box office adds `one`, which sells a single ticket at the door. In the class version, its branch calls `concert.sell(1)`, and it can't skip the check, because the check is inside `sell`. Every command that sells tickets goes through the same method, so a rule written once holds for all of them.
+      **A new command.** Say the box office adds `one`, which sells a single ticket at the door. In the class version, its branch calls `concert.sell(1)`, and it can't skip the check, because the check is inside `sell`. Every command that sells tickets goes through the same function, so a rule written once holds for all of them.
 
       **A test of the class alone.** The rules can be checked without the command loop, and without typing a single command. Here are two JUnit tests for them (module 26):
 
       ```java test
-      // ==== Concert.java ====
-      public class Concert {
-          private int seats;
-          private int sold;
+      // ==== Concert.kt ====
+      class Concert(private val seats: Int) {
+          private var sold = 0
 
-          public Concert(int seats) {
-              this.seats = seats;
-              this.sold = 0;
-          }
-
-          public boolean sell(int count) {
-              if (this.sold + count > this.seats) {
-                  return false;
+          fun sell(count: Int): Boolean {
+              if (sold + count > seats) {
+                  return false
               }
-              this.sold = this.sold + count;
-              return true;
+              sold += count
+              return true
           }
 
-          public boolean refund(int count) {
-              if (count > this.sold) {
-                  return false;
+          fun refund(count: Int): Boolean {
+              if (count > sold) {
+                  return false
               }
-              this.sold = this.sold - count;
-              return true;
+              sold -= count
+              return true
           }
 
-          public int getSold() {
-              return this.sold;
-          }
+          val soldCount: Int
+              get() = sold
 
-          public int ticketsLeft() {
-              return this.seats - this.sold;
+          fun ticketsLeft(): Int {
+              return seats - sold
           }
       }
-      // ==== ConcertTest.java ====
-      import static org.junit.Assert.assertEquals;
-      import static org.junit.Assert.assertFalse;
+      // ==== ConcertTest.kt ====
+      import org.junit.Assert.assertEquals
+      import org.junit.Assert.assertFalse
+      import org.junit.Test
 
-      import org.junit.Test;
-
-      public class ConcertTest {
+      class ConcertTest {
           @Test
-          public void cannotSellMoreThanTheSeats() {
-              Concert concert = new Concert(10);
-              concert.sell(8);
-              assertFalse(concert.sell(3));
-              assertEquals(2, concert.ticketsLeft());
+          fun cannotSellMoreThanTheSeats() {
+              val concert = Concert(10)
+              concert.sell(8)
+              assertFalse(concert.sell(3))
+              assertEquals(2, concert.ticketsLeft())
           }
 
           @Test
-          public void cannotRefundMoreThanWereSold() {
-              Concert concert = new Concert(10);
-              concert.sell(4);
-              assertFalse(concert.refund(5));
-              assertEquals(4, concert.getSold());
+          fun cannotRefundMoreThanWereSold() {
+              val concert = Concert(10)
+              concert.sell(4)
+              assertFalse(concert.refund(5))
+              assertEquals(4, concert.soldCount)
           }
       }
       ```
@@ -1174,19 +1087,19 @@ steps:
 
       Look at the class version once more. It isn't object-oriented all the way down. The command loop in `main` is a sequence of steps with a loop and ifs, and so is the body of `sell`: check the limit, change the count, return. That's procedural code. What the object adds is the organization: which data belongs together, and which code may change it.
 
-      That's how Java programs are usually written. Objects hold the data and the rules that guard it, and inside the methods, the code mostly runs step by step. A calculation that needs no data of its own often stays a static method, like `Math.max`, which takes two numbers and returns the larger one. And in a bigger program, the command loop would move into a user interface class that takes a Scanner, as in module 25, so that `main` only creates the objects.
+      That's how Kotlin programs are usually written. Objects hold the data and the rules that guard it, and inside the functions, the code mostly runs step by step. A calculation that needs no data of its own often stays a top-level function, like `maxOf`, which takes two numbers and returns the larger one. And in a bigger program, the command loop would move into a user interface class that takes a Scanner, as in module 25, so that `main` only creates the objects.
 
-      There are other paradigms too. In **functional programming**, for example, a program is built from functions that compute new values from the values they're given, instead of changing variables step by step. Java supports parts of that style as well, with lambdas and streams, which come later in the course (MOOC part 10).
+      There are other paradigms too. In **functional programming**, for example, a program is built from functions that compute new values from the values they're given, instead of changing variables step by step. Kotlin supports parts of that style as well: `val` and functions that return values instead of changing variables are already functional ideas, and lambdas and sequences come later in the course (MOOC part 10).
 
-      **Your turn:** now do the same to the bike-share station of the previous step. `Main.java` is its procedural version, with everything in `main`. Move the state and the rules into the class in `BikeDock.java`, and rewrite the branches of `main` so that they call its methods. The class needs:
+      **Your turn:** now do the same to the bike-share station of the previous step. `Main.kt` is its procedural version, with everything in `main`. Move the state and the rules into the class in `BikeDock.kt`, and rewrite the branches of `main` so that they call its functions. The class needs:
 
-      - `BikeDock(int slots, int bikes)`: a station with `slots` slots, `bikes` of which hold a bike.
-      - `rent(int count)`: if the station has at least `count` bikes, takes them and returns `true`. Otherwise it changes nothing and returns `false`.
-      - `bringBack(int count)`: if there are at least `count` free slots, puts the bikes in them and returns `true`. Otherwise it changes nothing and returns `false`.
-      - `getBikes()`: returns the number of bikes at the station.
+      - `BikeDock(slots: Int, bikes: Int)`: a station with `slots` slots, `bikes` of which hold a bike.
+      - `rent(count: Int)`: if the station has at least `count` bikes, takes them and returns `true`. Otherwise it changes nothing and returns `false`.
+      - `bringBack(count: Int)`: if there are at least `count` free slots, puts the bikes in them and returns `true`. Otherwise it changes nothing and returns `false`.
+      - `bikeCount`: the number of bikes at the station, readable from outside.
       - `freeSlots()`: returns the number of free slots.
 
-      The class doesn't print anything. `main` creates the station with `new BikeDock(12, 5)` and keeps no count of bikes of its own. The program prints what it did before. For the input shown:
+      The class doesn't print anything. `main` creates the station with `BikeDock(12, 5)` and keeps no count of bikes of its own. The program prints what it did before. For the input shown:
 
       ```
       > Enjoy the ride! Bikes here: 2
@@ -1198,130 +1111,117 @@ steps:
       ```
     seed:
       BikeDock.java: |
-        public class BikeDock {
+        class BikeDock {
             // Move the state and the rules of the station here.
         }
       Main.java: |
-        import java.util.Scanner;
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                int slots = 12;
-                int bikes = 5;
-                while (true) {
-                    System.out.print("> ");
-                    String command = scanner.nextLine();
-                    if (command.equals("close")) {
-                        System.out.println("Station closed");
-                        break;
-                    }
-                    if (command.equals("status")) {
-                        System.out.println("Bikes: " + bikes + ", free slots: " + (slots - bikes));
-                    } else if (command.equals("rent")) {
-                        int count = Integer.valueOf(scanner.nextLine());
-                        if (count > bikes) {
-                            System.out.println("Sorry, bikes here: " + bikes);
-                        } else {
-                            bikes = bikes - count;
-                            System.out.println("Enjoy the ride! Bikes here: " + bikes);
-                        }
-                    } else if (command.equals("return")) {
-                        int count = Integer.valueOf(scanner.nextLine());
-                        if (bikes + count > slots) {
-                            System.out.println("Sorry, free slots: " + (slots - bikes));
-                        } else {
-                            bikes = bikes + count;
-                            System.out.println("Thanks! Bikes here: " + bikes);
-                        }
+        fun main() {
+            val scanner = Scanner(System.`in`)
+            val slots = 12
+            var bikes = 5
+            while (true) {
+                print("> ")
+                val command = scanner.nextLine()
+                if (command == "close") {
+                    println("Station closed")
+                    break
+                }
+                if (command == "status") {
+                    println("Bikes: $bikes, free slots: ${slots - bikes}")
+                } else if (command == "rent") {
+                    val count = scanner.nextLine().toInt()
+                    if (count > bikes) {
+                        println("Sorry, bikes here: $bikes")
                     } else {
-                        System.out.println("Unknown command: " + command);
+                        bikes -= count
+                        println("Enjoy the ride! Bikes here: $bikes")
                     }
+                } else if (command == "return") {
+                    val count = scanner.nextLine().toInt()
+                    if (bikes + count > slots) {
+                        println("Sorry, free slots: ${slots - bikes}")
+                    } else {
+                        bikes += count
+                        println("Thanks! Bikes here: $bikes")
+                    }
+                } else {
+                    println("Unknown command: $command")
                 }
             }
         }
     solution:
       BikeDock.java: |
-        public class BikeDock {
+        class BikeDock(private val slots: Int, private var bikes: Int) {
             // Move the state and the rules of the station here.
-            private int slots;
-            private int bikes;
-
-            public BikeDock(int slots, int bikes) {
-                this.slots = slots;
-                this.bikes = bikes;
-            }
-
-            public boolean rent(int count) {
-                if (count > this.bikes) {
-                    return false;
+            fun rent(count: Int): Boolean {
+                if (count > bikes) {
+                    return false
                 }
-                this.bikes = this.bikes - count;
-                return true;
+                bikes -= count
+                return true
             }
 
-            public boolean bringBack(int count) {
-                if (count > this.freeSlots()) {
-                    return false;
+            fun bringBack(count: Int): Boolean {
+                if (count > freeSlots()) {
+                    return false
                 }
-                this.bikes = this.bikes + count;
-                return true;
+                bikes += count
+                return true
             }
 
-            public int getBikes() {
-                return this.bikes;
-            }
+            val bikeCount: Int
+                get() = bikes
 
-            public int freeSlots() {
-                return this.slots - this.bikes;
+            fun freeSlots(): Int {
+                return slots - bikes
             }
         }
       Main.java: |
-        import java.util.Scanner;
+        import java.util.Scanner
 
-        public class Main {
-            public static void main(String[] args) {
-                Scanner scanner = new Scanner(System.in);
-                BikeDock dock = new BikeDock(12, 5);
-                while (true) {
-                    System.out.print("> ");
-                    String command = scanner.nextLine();
-                    if (command.equals("close")) {
-                        System.out.println("Station closed");
-                        break;
-                    }
-                    if (command.equals("status")) {
-                        System.out.println("Bikes: " + dock.getBikes() + ", free slots: " + dock.freeSlots());
-                    } else if (command.equals("rent")) {
-                        int count = Integer.valueOf(scanner.nextLine());
-                        if (dock.rent(count)) {
-                            System.out.println("Enjoy the ride! Bikes here: " + dock.getBikes());
-                        } else {
-                            System.out.println("Sorry, bikes here: " + dock.getBikes());
-                        }
-                    } else if (command.equals("return")) {
-                        int count = Integer.valueOf(scanner.nextLine());
-                        if (dock.bringBack(count)) {
-                            System.out.println("Thanks! Bikes here: " + dock.getBikes());
-                        } else {
-                            System.out.println("Sorry, free slots: " + dock.freeSlots());
-                        }
+        fun main() {
+            val scanner = Scanner(System.`in`)
+            val dock = BikeDock(12, 5)
+            while (true) {
+                print("> ")
+                val command = scanner.nextLine()
+                if (command == "close") {
+                    println("Station closed")
+                    break
+                }
+                if (command == "status") {
+                    println("Bikes: ${dock.bikeCount}, free slots: ${dock.freeSlots()}")
+                } else if (command == "rent") {
+                    val count = scanner.nextLine().toInt()
+                    if (dock.rent(count)) {
+                        println("Enjoy the ride! Bikes here: ${dock.bikeCount}")
                     } else {
-                        System.out.println("Unknown command: " + command);
+                        println("Sorry, bikes here: ${dock.bikeCount}")
                     }
+                } else if (command == "return") {
+                    val count = scanner.nextLine().toInt()
+                    if (dock.bringBack(count)) {
+                        println("Thanks! Bikes here: ${dock.bikeCount}")
+                    } else {
+                        println("Sorry, free slots: ${dock.freeSlots()}")
+                    }
+                } else {
+                    println("Unknown command: $command")
                 }
             }
         }
     hints:
-      - "Do what the box office did: the two local variables `slots` and `bikes` become the private instance variables of BikeDock, set in its constructor. Each check in a branch moves into a method that returns `true` when it did what was asked and `false` when it refused."
-      - "In `main`, create `BikeDock dock = new BikeDock(12, 5);` before the loop, and write the `rent` branch as `if (dock.rent(count)) { ... } else { ... }`. Where `main` printed `bikes` or `slots - bikes`, it now prints `dock.getBikes()` or `dock.freeSlots()`."
+      - "Do what the box office did: the two local variables `slots` and `bikes` become the properties of BikeDock, written in its primary constructor. Each check in a branch moves into a function that returns `true` when it did what was asked and `false` when it refused."
+      - "In `main`, create `val dock = BikeDock(12, 5)` before the loop, and write the `rent` branch as `if (dock.rent(count)) { ... } else { ... }`. Where `main` printed `bikes` or `slots - bikes`, it now prints `dock.bikeCount` or `dock.freeSlots()`. `bikeCount` is a property with a getter, `val bikeCount: Int get() = bikes`, because `bikes` has to stay private."
     require:
-      - pattern: new\s+BikeDock\s*\(\s*12\s*,\s*5\s*\)
-        message: "Create the station in `main` with `new BikeDock(12, 5)`."
+      - pattern: BikeDock\s*\(\s*12\s*,\s*5\s*\)
+        message: "Create the station in `main` with `BikeDock(12, 5)`."
     forbid:
-      - pattern: \bclass\s+Main\b[\s\S]*\bint\s+(bikes|slots)\s*=\s*\d
+      - pattern: \bfun\s+main\b[\s\S]*\bvar\s+(bikes|slots)\s*=\s*\d
         message: "`main` shouldn't keep the bikes or the slots in variables of its own any more: they belong in BikeDock."
-      - pattern: \bclass\s+BikeDock\b[\s\S]*\bSystem\s*\.\s*out\b[\s\S]*\bclass\s+Main\b
+      - pattern: \bclass\s+BikeDock\b[\s\S]*\bprintln\b[\s\S]*\bfun\s+main\b
         message: "BikeDock doesn't print. `rent` and `bringBack` return `true` or `false`, and `main` prints the messages."
     tests:
       - stdin: |
@@ -1350,14 +1250,14 @@ steps:
           close
         hidden: true
       - call: |
-          BikeDock small = new BikeDock(4, 0);
-          BikeDock big = new BikeDock(20, 20);
-          System.out.println(small.rent(1) + " " + small.bringBack(4) + " " + small.bringBack(1) + " " + small.getBikes() + " " + small.freeSlots());
-          System.out.println(big.bringBack(1) + " " + big.rent(20) + " " + big.rent(1) + " " + big.getBikes() + " " + big.freeSlots());
+          val small = BikeDock(4, 0)
+          val big = BikeDock(20, 20)
+          println("${small.rent(1)} ${small.bringBack(4)} ${small.bringBack(1)} ${small.bikeCount} ${small.freeSlots()}")
+          println("${big.bringBack(1)} ${big.rent(20)} ${big.rent(1)} ${big.bikeCount} ${big.freeSlots()}")
         hidden: true
     more:
       - task: |
-          The box office now sells tickets for two shows: an afternoon show with 120 seats, and an evening show with 200. `Concert.java` is the class above, unchanged. Write `main`: create one Concert for each show, and read commands, with the prompt `> ` before each one:
+          The box office now sells tickets for two shows: an afternoon show with 120 seats, and an evening show with 200. `Concert.kt` is the class above, unchanged. Write `main`: create one Concert for each show, and read commands, with the prompt `> ` before each one:
 
           - `afternoon`: the next line is a number of tickets. Sell them for the afternoon show, and print `Sold! Tickets left: ` and the tickets left for that show. If they don't fit, print `Sorry, tickets left: ` and the tickets left.
           - `evening`: the same, for the evening show.
@@ -1376,127 +1276,109 @@ steps:
           ```
         seed:
           Main.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    // Create the two concerts, then write the command loop.
-                }
+            fun main() {
+                val scanner = Scanner(System.`in`)
+                // Create the two concerts, then write the command loop.
             }
           Concert.java: |
-            public class Concert {
-                private int seats;
-                private int sold;
+            class Concert(private val seats: Int) {
+                private var sold = 0
 
-                public Concert(int seats) {
-                    this.seats = seats;
-                    this.sold = 0;
-                }
-
-                public boolean sell(int count) {
-                    if (this.sold + count > this.seats) {
-                        return false;
+                fun sell(count: Int): Boolean {
+                    if (sold + count > seats) {
+                        return false
                     }
-                    this.sold = this.sold + count;
-                    return true;
+                    sold += count
+                    return true
                 }
 
-                public boolean refund(int count) {
-                    if (count > this.sold) {
-                        return false;
+                fun refund(count: Int): Boolean {
+                    if (count > sold) {
+                        return false
                     }
-                    this.sold = this.sold - count;
-                    return true;
+                    sold -= count
+                    return true
                 }
 
-                public int getSold() {
-                    return this.sold;
-                }
+                val soldCount: Int
+                    get() = sold
 
-                public int ticketsLeft() {
-                    return this.seats - this.sold;
+                fun ticketsLeft(): Int {
+                    return seats - sold
                 }
             }
         solution:
           Main.java: |
-            import java.util.Scanner;
+            import java.util.Scanner
 
-            public class Main {
-                public static void main(String[] args) {
-                    Scanner scanner = new Scanner(System.in);
-                    // Create the two concerts, then write the command loop.
-                    Concert afternoon = new Concert(120);
-                    Concert evening = new Concert(200);
-                    while (true) {
-                        System.out.print("> ");
-                        String command = scanner.nextLine();
-                        if (command.equals("quit")) {
-                            System.out.println("Box office closed");
-                            break;
-                        }
-                        if (command.equals("afternoon")) {
-                            sellTickets(afternoon, Integer.valueOf(scanner.nextLine()));
-                        } else if (command.equals("evening")) {
-                            sellTickets(evening, Integer.valueOf(scanner.nextLine()));
-                        } else if (command.equals("status")) {
-                            System.out.println("Afternoon: " + afternoon.ticketsLeft() + " left, evening: " + evening.ticketsLeft() + " left");
-                        } else {
-                            System.out.println("Unknown command: " + command);
-                        }
-                    }
+            fun sellTickets(concert: Concert, count: Int) {
+                if (concert.sell(count)) {
+                    println("Sold! Tickets left: ${concert.ticketsLeft()}")
+                } else {
+                    println("Sorry, tickets left: ${concert.ticketsLeft()}")
                 }
+            }
 
-                public static void sellTickets(Concert concert, int count) {
-                    if (concert.sell(count)) {
-                        System.out.println("Sold! Tickets left: " + concert.ticketsLeft());
+            fun main() {
+                val scanner = Scanner(System.`in`)
+                // Create the two concerts, then write the command loop.
+                val afternoon = Concert(120)
+                val evening = Concert(200)
+                while (true) {
+                    print("> ")
+                    val command = scanner.nextLine()
+                    if (command == "quit") {
+                        println("Box office closed")
+                        break
+                    }
+                    if (command == "afternoon") {
+                        sellTickets(afternoon, scanner.nextLine().toInt())
+                    } else if (command == "evening") {
+                        sellTickets(evening, scanner.nextLine().toInt())
+                    } else if (command == "status") {
+                        println("Afternoon: ${afternoon.ticketsLeft()} left, evening: ${evening.ticketsLeft()} left")
                     } else {
-                        System.out.println("Sorry, tickets left: " + concert.ticketsLeft());
+                        println("Unknown command: $command")
                     }
                 }
             }
           Concert.java: |
-            public class Concert {
-                private int seats;
-                private int sold;
+            class Concert(private val seats: Int) {
+                private var sold = 0
 
-                public Concert(int seats) {
-                    this.seats = seats;
-                    this.sold = 0;
-                }
-
-                public boolean sell(int count) {
-                    if (this.sold + count > this.seats) {
-                        return false;
+                fun sell(count: Int): Boolean {
+                    if (sold + count > seats) {
+                        return false
                     }
-                    this.sold = this.sold + count;
-                    return true;
+                    sold += count
+                    return true
                 }
 
-                public boolean refund(int count) {
-                    if (count > this.sold) {
-                        return false;
+                fun refund(count: Int): Boolean {
+                    if (count > sold) {
+                        return false
                     }
-                    this.sold = this.sold - count;
-                    return true;
+                    sold -= count
+                    return true
                 }
 
-                public int getSold() {
-                    return this.sold;
-                }
+                val soldCount: Int
+                    get() = sold
 
-                public int ticketsLeft() {
-                    return this.seats - this.sold;
+                fun ticketsLeft(): Int {
+                    return seats - sold
                 }
             }
         hints:
-          - "Create `Concert afternoon = new Concert(120);` and `Concert evening = new Concert(200);` before the loop. The loop is shaped like the box office's, with `afternoon` and `evening` in the place of `sell`."
-          - "The answer to a sale is the same for both shows, so a static method in `Main`, such as `sellTickets(Concert concert, int count)`, can print it for either one: both styles in one program. Call it with `afternoon` or with `evening`."
+          - "Create `val afternoon = Concert(120)` and `val evening = Concert(200)` before the loop. The loop is shaped like the box office's, with `afternoon` and `evening` in the place of `sell`."
+          - "The answer to a sale is the same for both shows, so a top-level function, such as `sellTickets(concert: Concert, count: Int)`, can print it for either one: both styles in one program. Call it with `afternoon` or with `evening`."
         require:
-          - pattern: new\s+Concert\s*\(\s*120\s*\)
-            message: "Create the afternoon show with `new Concert(120)`."
-          - pattern: new\s+Concert\s*\(\s*200\s*\)
-            message: "Create the evening show with `new Concert(200)`."
+          - pattern: Concert\s*\(\s*120\s*\)
+            message: "Create the afternoon show with `Concert(120)`."
+          - pattern: Concert\s*\(\s*200\s*\)
+            message: "Create the evening show with `Concert(200)`."
         tests:
           - stdin: |
               afternoon
@@ -1537,121 +1419,101 @@ steps:
           The checks run your tests on the BikeDock as it is, where every test should pass, and on BikeDocks with a mistake in `bringBack`, where your new test should fail.
         seed:
           BikeDockTest.java: |
-            import static org.junit.Assert.assertEquals;
-            import static org.junit.Assert.assertFalse;
-            import static org.junit.Assert.assertTrue;
+            import org.junit.Assert.assertEquals
+            import org.junit.Assert.assertFalse
+            import org.junit.Assert.assertTrue
+            import org.junit.Test
 
-            import org.junit.Test;
-
-            public class BikeDockTest {
+            class BikeDockTest {
                 @Test
-                public void rentingTakesBikes() {
-                    BikeDock dock = new BikeDock(10, 4);
-                    assertTrue(dock.rent(3));
-                    assertEquals(1, dock.getBikes());
+                fun rentingTakesBikes() {
+                    val dock = BikeDock(10, 4)
+                    assertTrue(dock.rent(3))
+                    assertEquals(1, dock.bikeCount)
                 }
 
                 // Write a test here for bringing back more bikes than there are free slots.
             }
           BikeDock.java: |
-            public class BikeDock {
-                private int slots;
-                private int bikes;
-
-                public BikeDock(int slots, int bikes) {
-                    this.slots = slots;
-                    this.bikes = bikes;
-                }
-
-                public boolean rent(int count) {
-                    if (count > this.bikes) {
-                        return false;
+            class BikeDock(private val slots: Int, private var bikes: Int) {
+                fun rent(count: Int): Boolean {
+                    if (count > bikes) {
+                        return false
                     }
-                    this.bikes = this.bikes - count;
-                    return true;
+                    bikes -= count
+                    return true
                 }
 
-                public boolean bringBack(int count) {
-                    if (count > this.freeSlots()) {
-                        return false;
+                fun bringBack(count: Int): Boolean {
+                    if (count > freeSlots()) {
+                        return false
                     }
-                    this.bikes = this.bikes + count;
-                    return true;
+                    bikes += count
+                    return true
                 }
 
-                public int getBikes() {
-                    return this.bikes;
-                }
+                val bikeCount: Int
+                    get() = bikes
 
-                public int freeSlots() {
-                    return this.slots - this.bikes;
+                fun freeSlots(): Int {
+                    return slots - bikes
                 }
             }
         solution:
           BikeDockTest.java: |
-            import static org.junit.Assert.assertEquals;
-            import static org.junit.Assert.assertFalse;
-            import static org.junit.Assert.assertTrue;
+            import org.junit.Assert.assertEquals
+            import org.junit.Assert.assertFalse
+            import org.junit.Assert.assertTrue
+            import org.junit.Test
 
-            import org.junit.Test;
-
-            public class BikeDockTest {
+            class BikeDockTest {
                 @Test
-                public void rentingTakesBikes() {
-                    BikeDock dock = new BikeDock(10, 4);
-                    assertTrue(dock.rent(3));
-                    assertEquals(1, dock.getBikes());
+                fun rentingTakesBikes() {
+                    val dock = BikeDock(10, 4)
+                    assertTrue(dock.rent(3))
+                    assertEquals(1, dock.bikeCount)
                 }
 
                 // Write a test here for bringing back more bikes than there are free slots.
                 @Test
-                public void bringingBackNeedsFreeSlots() {
-                    BikeDock dock = new BikeDock(10, 8);
-                    assertFalse(dock.bringBack(3));
-                    assertEquals(8, dock.getBikes());
+                fun bringingBackNeedsFreeSlots() {
+                    val dock = BikeDock(10, 8)
+                    assertFalse(dock.bringBack(3))
+                    assertEquals(8, dock.bikeCount)
                 }
             }
           BikeDock.java: |
-            public class BikeDock {
-                private int slots;
-                private int bikes;
-
-                public BikeDock(int slots, int bikes) {
-                    this.slots = slots;
-                    this.bikes = bikes;
-                }
-
-                public boolean rent(int count) {
-                    if (count > this.bikes) {
-                        return false;
+            class BikeDock(private val slots: Int, private var bikes: Int) {
+                fun rent(count: Int): Boolean {
+                    if (count > bikes) {
+                        return false
                     }
-                    this.bikes = this.bikes - count;
-                    return true;
+                    bikes -= count
+                    return true
                 }
 
-                public boolean bringBack(int count) {
-                    if (count > this.freeSlots()) {
-                        return false;
+                fun bringBack(count: Int): Boolean {
+                    if (count > freeSlots()) {
+                        return false
                     }
-                    this.bikes = this.bikes + count;
-                    return true;
+                    bikes += count
+                    return true
                 }
 
-                public int getBikes() {
-                    return this.bikes;
-                }
+                val bikeCount: Int
+                    get() = bikes
 
-                public int freeSlots() {
-                    return this.slots - this.bikes;
+                fun freeSlots(): Int {
+                    return slots - bikes
                 }
             }
         hints:
-          - "A new test is a `public void` method with `@Test` on the line before it. Make its own BikeDock, with `new BikeDock(10, 8)`, so that only 2 slots are free."
-          - "`assertFalse(dock.bringBack(3));` checks the answer, and `assertEquals(8, dock.getBikes());` checks that nothing changed. Check both: a mistake could get either one wrong."
+          - "A new test is a function with `@Test` on the line before it. Make its own BikeDock, with `BikeDock(10, 8)`, so that only 2 slots are free."
+          - "`assertFalse(dock.bringBack(3))` checks the answer, and `assertEquals(8, dock.bikeCount)` checks that nothing changed. Check both: a mistake could get either one wrong."
         require:
           - pattern: "@Test\\b"
             min: 2
-            message: "Add a second test method, with `@Test` on the line before it."
+            message: "Add a second test function, with `@Test` on the line before it."
         tests:
           - name: The BikeDock as it is
             junit: BikeDockTest
@@ -1660,34 +1522,25 @@ steps:
             outcome: fail
             replace:
               BikeDock.java: |
-                public class BikeDock {
-                    private int slots;
-                    private int bikes;
-
-                    public BikeDock(int slots, int bikes) {
-                        this.slots = slots;
-                        this.bikes = bikes;
-                    }
-
-                    public boolean rent(int count) {
-                        if (count > this.bikes) {
-                            return false;
+                class BikeDock(private val slots: Int, private var bikes: Int) {
+                    fun rent(count: Int): Boolean {
+                        if (count > bikes) {
+                            return false
                         }
-                        this.bikes = this.bikes - count;
-                        return true;
+                        bikes -= count
+                        return true
                     }
 
-                    public boolean bringBack(int count) {
-                        this.bikes = this.bikes + count;
-                        return true;
+                    fun bringBack(count: Int): Boolean {
+                        bikes += count
+                        return true
                     }
 
-                    public int getBikes() {
-                        return this.bikes;
-                    }
+                    val bikeCount: Int
+                        get() = bikes
 
-                    public int freeSlots() {
-                        return this.slots - this.bikes;
+                    fun freeSlots(): Int {
+                        return slots - bikes
                     }
                 }
           - name: A BikeDock whose bringBack says no, but takes the bikes anyway
@@ -1696,35 +1549,26 @@ steps:
             hidden: true
             replace:
               BikeDock.java: |
-                public class BikeDock {
-                    private int slots;
-                    private int bikes;
-
-                    public BikeDock(int slots, int bikes) {
-                        this.slots = slots;
-                        this.bikes = bikes;
-                    }
-
-                    public boolean rent(int count) {
-                        if (count > this.bikes) {
-                            return false;
+                class BikeDock(private val slots: Int, private var bikes: Int) {
+                    fun rent(count: Int): Boolean {
+                        if (count > bikes) {
+                            return false
                         }
-                        this.bikes = this.bikes - count;
-                        return true;
+                        bikes -= count
+                        return true
                     }
 
-                    public boolean bringBack(int count) {
-                        boolean fits = count <= this.freeSlots();
-                        this.bikes = this.bikes + count;
-                        return fits;
+                    fun bringBack(count: Int): Boolean {
+                        val fits = count <= freeSlots()
+                        bikes += count
+                        return fits
                     }
 
-                    public int getBikes() {
-                        return this.bikes;
-                    }
+                    val bikeCount: Int
+                        get() = bikes
 
-                    public int freeSlots() {
-                        return this.slots - this.bikes;
+                    fun freeSlots(): Int {
+                        return slots - bikes
                     }
                 }
           - name: A BikeDock whose bringBack changes nothing, but says yes
@@ -1733,36 +1577,27 @@ steps:
             hidden: true
             replace:
               BikeDock.java: |
-                public class BikeDock {
-                    private int slots;
-                    private int bikes;
-
-                    public BikeDock(int slots, int bikes) {
-                        this.slots = slots;
-                        this.bikes = bikes;
-                    }
-
-                    public boolean rent(int count) {
-                        if (count > this.bikes) {
-                            return false;
+                class BikeDock(private val slots: Int, private var bikes: Int) {
+                    fun rent(count: Int): Boolean {
+                        if (count > bikes) {
+                            return false
                         }
-                        this.bikes = this.bikes - count;
-                        return true;
+                        bikes -= count
+                        return true
                     }
 
-                    public boolean bringBack(int count) {
-                        if (count > this.freeSlots()) {
-                            return true;
+                    fun bringBack(count: Int): Boolean {
+                        if (count > freeSlots()) {
+                            return true
                         }
-                        this.bikes = this.bikes + count;
-                        return true;
+                        bikes += count
+                        return true
                     }
 
-                    public int getBikes() {
-                        return this.bikes;
-                    }
+                    val bikeCount: Int
+                        get() = bikes
 
-                    public int freeSlots() {
-                        return this.slots - this.bikes;
+                    fun freeSlots(): Int {
+                        return slots - bikes
                     }
                 }
