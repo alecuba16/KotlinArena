@@ -1,7 +1,7 @@
 topic: recap
 drills:
   - type: predict
-    after: input-and-loops
+    after: recap-input-loops
     body: |
       val cars = 2
       val bikes = 3
@@ -11,28 +11,28 @@ drills:
     why: "A string template puts each value into the text as it comes: `Vehicles: $cars$bikes` prints `Vehicles: 23`. `${cars + bikes}` works out the sum first, so it prints 5. On the last line, the sum is inside the template, so the numbers are added up before the text shows them."
 
   - type: predict
-    after: methods-lists-arrays
+    after: recap-methods-lists-arrays
     pre: |
-      fun addFee(prices: IntArray, price: Int) {
+      fun addFee(prices: IntArray, price: Int): Int {
           prices[0] += 50
-          price += 50
+          return price + 50
       }
     body: |
       val prices = intArrayOf(300, 450)
       var price = 300
-      addFee(prices, price)
+      price = addFee(prices, price)
       println("${prices[0]} $price")
-    why: "The function gets a copy of the Int `price`, so adding to the copy changes nothing in `main` (module 10). An array is an object, and the function gets a reference to the caller's own array, so `prices[0] += 50` changes it (module 15)."
+    why: "The function gets a copy of the Int `price`, and hands its changed value back with `return price + 50`, which `main` stores (module 10). An array is an object, and the function gets a reference to the caller's own array, so `prices[0] += 50` changes it (module 15)."
 
   - type: predict
-    after: text
+    after: recap-text
     body: |
       val parts = "oak,,120".split(",")
       println("${parts.size} [${parts[1]}]")
     why: "Two commas next to each other have an empty part between them, and `split` keeps it. So there are 3 parts, and `parts[1]` is the empty String `\"\"`, which prints as nothing between the brackets."
 
   - type: predict
-    after: classes-and-objects
+    after: recap-classes
     classes: |
       class Stall(private val number: Int)
     body: |
@@ -43,7 +43,7 @@ drills:
     why: "`contains` compares with `equals`. Stall has no `equals` of its own, and the one every class gets only asks whether it's the very same object. `first` is in the list, but `Stall(3)` is another object, so it's not found. With an `equals` that compares the numbers, both would be `true`."
 
   - type: predict
-    after: putting-it-together
+    after: recap-together
     classes: |
       class Plank(private var length: Int) {
           fun cut(piece: Int) {
@@ -64,7 +64,7 @@ drills:
     why: "`rack[1]` gives a reference to the plank in the list, not a copy of it. So `piece` and `rack[1]` are the same plank, and the cut shows in the list: 50. Indexing doesn't remove anything, so the rack still holds 2 planks."
 
   - type: fill
-    after: methods-lists-arrays
+    after: recap-methods-lists-arrays
     prompt: Fill in the function's return type.
     pre: |
       fun longNames(names: MutableList<String>, least: Int): [[MutableList<String>]] {
@@ -85,7 +85,7 @@ drills:
     why: "The return type says what the function gives back. It returns `result`, a `MutableList<String>`, so that's the type after the colon, written with the type of its values in angle brackets."
 
   - type: fill
-    after: classes-and-objects
+    after: recap-classes
     prompt: Fill in the blank, so that equals checks what kind of object it was given.
     classes: |
       class Plank(private val wood: String, private var length: Int) {
@@ -101,11 +101,11 @@ drills:
       }
     body: |
       val oak = Plank("oak", 90)
-      println("${oak == Plank("oak", 90)} ${oak == "oak"}")
+      println("${oak == Plank("oak", 90)} ${oak.equals("oak")}")
     why: "`other is Plank` is true when the object is a Plank, and `!is` is its opposite. Anything else, such as the String `\"oak\"`, can't be equal to a plank, so the function returns `false` before reading the properties, which would crash on a String. After the `is` check, Kotlin already knows `other` is a Plank, so no cast is needed."
 
   - type: bug
-    after: input-and-loops
+    after: recap-input-loops
     prompt: "The loop should stop at `done` and print `Routes: 2`, but in Kotlin this program never stops and crashes when the input runs out. It was translated from Java, where the same comparison is wrong the other way round. Which line is wrong?"
     stdin: |
       5
@@ -126,7 +126,7 @@ drills:
     why: "`===` on two Strings asks whether they're the very same object, and the line the Scanner read is never the same object as the text `\"done\"` in the program. In Kotlin, text is compared with `==`, which calls `equals` (module 6)."
 
   - type: bug
-    after: classes-and-objects
+    after: recap-classes
     prompt: "The program should print `oak, 120 cm`, but it prints `oak, 0 cm`. It was translated from Java, and the constructor parameter was dropped on the way. Which line is wrong?"
     classes: |
       class Plank(private val wood: String, length: Int) {
@@ -142,7 +142,7 @@ drills:
     why: "In the primary constructor, a parameter such as `length: Int` can initialize a property when the property says so: `private var length: Int = length` takes the caller's value. With `= 0` instead, the caller's 120 is thrown away, and the property starts at 0 (module 18). A constructor parameter is only a name for the value that arrives: the property must keep it, or it's gone."
 
   - type: compiles
-    after: methods-lists-arrays
+    after: recap-methods-lists-arrays
     pre: |
       fun indexOf(values: IntArray, wanted: Int): Int {
           for (i in values.indices) {
@@ -157,7 +157,7 @@ drills:
     why: "No. The compiler says the function must return a value. When the loop ends without finding the value, the function reaches its end with nothing to return, though it promised an `Int`. A search returns `-1` after the loop (module 28)."
 
   - type: compiles
-    after: classes-and-objects
+    after: recap-classes
     classes: |
       class Plank(private var length: Int) {
           fun getLength(): Int {
@@ -170,7 +170,7 @@ drills:
     why: "No. The compiler says `length` is private in Plank. A private property can only be used inside its own class. Other classes read it with the getter: `plank.getLength()`, or make the property public and read `plank.length`."
 
   - type: choice
-    after: input-and-loops
+    after: recap-input-loops
     prompt: "The ferry's deck holds 8 cars, and 20 cars are waiting. What does this print?"
     body: |
       val cars = 20
@@ -185,7 +185,7 @@ drills:
     why: "With two Ints, `/` drops the decimals: 20 / 8 is 2, not 2.5. `%` gives what's left over after those 2 full trips of 8 cars: 20 - 16 = 4. Together they say that 20 cars need 3 trips, and the last one isn't full."
 
   - type: choice
-    after: classes-and-objects
+    after: recap-classes
     prompt: "Which header makes a list's `contains` and `indexOf` use a Plank's own equals?"
     choices:
       - "`override fun equals(other: Any?): Boolean`"
@@ -195,7 +195,7 @@ drills:
     why: "The list functions call `equals` with an `Any?` parameter, so only a function with exactly that header overrides the `equals` that every class gets. A function that takes a Plank? compiles, but it's a second function with the same name (module 21), and the list never calls it."
 
   - type: boss
-    after: text
+    after: recap-text
     prompt: |
       A school play's rehearsals for the week are written on one line: each rehearsal is a day and its minutes, separated by a space, and the rehearsals are separated by commas, like `Mon 90,Wed 45,Fri 120`. Write the function `rehearsalMinutes(week: String)`, which returns the minutes of the week added up. The check runs `println(rehearsalMinutes("Mon 90,Wed 45,Fri 120"));` and expects:
 
