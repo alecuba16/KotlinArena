@@ -1,0 +1,22 @@
+KotlinArena patch against the vendored minikotlin js-runtime.mjs
+(upstream snapshot from minikotlin.run, all rights reserved, no public repo).
+
+Reason: the grader needs every file a run leaves behind (grade.ts compares all
+files), but the module stores VFS paths as given, so a program that writes
+"out.txt" (a relative path) is invisible to any directory walk from "/".
+jsIoListAll enumerates the whole VFS; the host (src/engine/minikotlin.ts) also
+uses it to reset the VFS between test cases, which a "/" walk cannot do.
+
+Exact diff (inserted after jsIoFileListChildren, before jsIoTextLinesArray):
+
+  // KOTLINARENA PATCH: list every file path in the VFS (relative and rooted). The upstream module
+  // has no whole-VFS enumeration: paths are stored as given, so a program writing "out.txt" (a
+  // relative path) never shows up under a "/" walk, and the course grader needs every file the run
+  // produced (grade.ts compares all files). Patch kept beside this copy in js-runtime.mjs.patch.
+  // TODO: ask upstream for a listing API (outreach thread) and drop this patch when it ships.
+  export function jsIoListAll() {
+    return [...vfsFiles.keys()];
+  }
+
+Nothing else in the file was changed. Drop this patch when upstream ships a
+listing API.

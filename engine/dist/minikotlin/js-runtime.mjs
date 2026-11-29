@@ -970,6 +970,15 @@ export function jsIoFileListChildren(file) {
   return out;
 }
 
+// KOTLINARENA PATCH: list every file path in the VFS (relative and rooted). The upstream module
+// has no whole-VFS enumeration: paths are stored as given, so a program writing "out.txt" (a
+// relative path) never shows up under a "/" walk, and the course grader needs every file the run
+// produced (grade.ts compares all files). Patch kept beside this copy in js-runtime.mjs.patch.
+// TODO: ask upstream for a listing API (outreach thread) and drop this patch when it ships.
+export function jsIoListAll() {
+  return [...vfsFiles.keys()];
+}
+
 export function jsIoTextLinesArray(text) {
   const arr = [];
   for (const line of ioSplitLines(text)) arr.push(line);
