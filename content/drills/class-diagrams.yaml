@@ -16,25 +16,23 @@ drills:
     prompt: "Sack's box says `-kilos: double`, and the program should print `7.5`. Which line is wrong?"
     classes: |
       class Sack {
-          private val kilos: Int = 0 // BUG
+          private var kilos: Double = 0.0
 
           fun add(more: Double) {
-              this.kilos += more
+              this.kilos += more.toInt() // BUG
           }
 
           fun getKilos(): Double {
-              return this.kilos.toDouble()
+              return this.kilos
           }
       }
     body: |
-      fun main() {
-          val sack = Sack()
-          sack.add(5.0)
-          sack.add(2.5)
-          println(sack.getKilos())
-      }
-    fix: "private val kilos: Double = 0.0"
-    why: "The box gives the field's type, and here it matters: with an `Int` property, `+=` quietly drops the half kilo, and `getKilos` returns 7.0. Declared as `Double`, as the box says, the sack keeps 7.5."
+      val sack = Sack()
+      sack.add(5.0)
+      sack.add(2.5)
+      println(sack.getKilos())
+    fix: "this.kilos += more"
+    why: "The box says the sack keeps its kilos as a `Double`, but `more.toInt()` turns each addition into a whole number first, so the half kilos are lost: 5 + 2 gives 7.0. Adding the `Double` as it is keeps 7.5."
 
   - type: fill
     after: methods
@@ -52,10 +50,8 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val pot = Teapot()
-          println("${pot.refill(1)} ${pot.refill(2)}")
-      }
+      val pot = Teapot()
+      println("${pot.refill(1)} ${pot.refill(2)}")
     why: "In a box, the return type comes after the colon at the end: `refill(liters: int): boolean` returns a Boolean. Kotlin writes it the same way, after the function's colon: `fun refill(liters: Int): Boolean`."
 
   - type: predict
@@ -80,13 +76,11 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val planter = Planter(4)
-          planter.sow(5)
-          planter.sow(9)
-          planter.sow(3)
-          println(planter)
-      }
+      val planter = Planter(4)
+      planter.sow(5)
+      planter.sow(9)
+      planter.sow(3)
+      println(planter)
     why: "The private helper `room` (a `-room(): int` line in the box) gives 4 * 3 = 12 minus the seeds already sown. 5 seeds fit, leaving room for 7, so the 9 are refused, and the 3 fit: 8 seeds, room for 4."
 
   - type: choice
@@ -102,10 +96,8 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val band = Wristband("Ana", 3)
-          println(band.enter(2))
-      }
+      val band = Wristband("Ana", 3)
+      println(band.enter(2))
     choices:
       - "`+enter(day: int): boolean`"
       - "`+enter(int day): boolean`"
@@ -135,11 +127,9 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val tempest = Play("The Tempest")
-          val opening = Performance(tempest, "May 2")
-          println(tempest.getPerformance())
-      }
+      val tempest = Play("The Tempest")
+      val opening = Performance(tempest, "May 2")
+      println(tempest.getPerformance())
     why: "No. The arrow goes from Performance to Play: a Performance knows its Play, but a Play has no field for its performances and no function that returns one. The compiler says `unresolved reference`. Going the arrow's way works: `opening.getPlay().getTitle()`."
 
   - type: fill
@@ -163,10 +153,8 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val sara = Nurse("Sara Lind")
-          println(Patient("Leo Park", sara))
-      }
+      val sara = Nurse("Sara Lind")
+      println(Patient("Leo Park", sara))
     why: "An arrow from Patient to Nurse is a property in Patient whose type is Nurse, and the name by the arrow is the property's name: `private val nurse: Nurse`. That's why the field isn't a line in Patient's box."
 
   - type: predict
@@ -194,15 +182,13 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val sara = Nurse("Sara")
-          val leo = Patient("Leo", sara)
-          val mei = Patient("Mei", sara)
-          val ana = Patient("Ana", Nurse("Sara"))
-          leo.getNurse().addShift()
-          mei.getNurse().addShift()
-          println("${sara.getShifts()} ${ana.getNurse().getShifts()}")
-      }
+      val sara = Nurse("Sara")
+      val leo = Patient("Leo", sara)
+      val mei = Patient("Mei", sara)
+      val ana = Patient("Ana", Nurse("Sara"))
+      leo.getNurse().addShift()
+      mei.getNurse().addShift()
+      println("${sara.getShifts()} ${ana.getNurse().getShifts()}")
     why: "\"Each Patient has one Nurse\" doesn't mean each has a nurse of its own. `leo` and `mei` refer to the same Nurse object, so both shifts go to `sara`: 2. Ana's nurse is another object, even with the same name, and has 0 shifts."
 
   - type: predict
@@ -242,15 +228,13 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val shelf = GameShelf()
-          val chess = BoardGame("Chess")
-          shelf.add(chess)
-          shelf.add(BoardGame("Go"))
-          shelf.add(chess)
-          chess.play()
-          println("${shelf.count()} ${shelf.totalPlays()}")
-      }
+      val shelf = GameShelf()
+      val chess = BoardGame("Chess")
+      shelf.add(chess)
+      shelf.add(BoardGame("Go"))
+      shelf.add(chess)
+      chess.play()
+      println("${shelf.count()} ${shelf.totalPlays()}")
     why: "The star's list holds references. `chess` is in it twice, so the shelf counts 3 games, and the one play of the chess object is counted at both places in the list: 1 + 0 + 1 = 2."
 
   - type: bug
@@ -263,7 +247,7 @@ drills:
 
       class Stage(name: String) {
           private val name = name
-          private val acts: MutableList<Act> = ArrayList() // BUG
+          private val acts: List<Act> = listOf() // BUG
 
           fun add(act: Act) {
               this.acts.add(act)
@@ -274,12 +258,10 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val tent = Stage("Blue Tent")
-          tent.add(Act("The Low Tides"))
-          tent.add(Act("Mira Solen"))
-          println(tent.count())
-      }
+      val tent = Stage("Blue Tent")
+      tent.add(Act("The Low Tides"))
+      tent.add(Act("Mira Solen"))
+      println(tent.count())
     fix: "private val acts = mutableListOf<Act>()"
     why: "The arrow with the star is a list, but the list must also be created and mutable. Here `acts` can never get an element, so the first `add` fails. The constructor stays as it is, so the list is created in the property's declaration: with `= mutableListOf<Act>()` there, each stage starts with an empty mutable list of its own."
 
@@ -325,11 +307,9 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val soup: Meal = Soup()
-          val porridge: Meal = Porridge(3)
-          println("$soup $porridge")
-      }
+      val soup: Meal = Soup()
+      val porridge: Meal = Porridge(3)
+      println("$soup $porridge")
     why: "`trays` is written once, in Meal, but the `portions()` it calls is the object's own: 10 for the soup, 3 for the porridge. With Int division, (10 + 3) / 4 is 3 and (3 + 3) / 4 is 1."
 
   - type: compiles
@@ -358,11 +338,9 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val item: Cleanable = Stretcher()
-          item.clean()
-          println(item.isClean())
-      }
+      val item: Cleanable = Stretcher()
+      item.clean()
+      println(item.isClean())
     why: "Yes. The dashed triangle from Stretcher to Cleanable says that a Stretcher is a Cleanable, so a Cleanable variable can refer to one, and call the functions that Cleanable's box lists. `item.fold()` wouldn't compile: `fold` is in Stretcher's box, not Cleanable's."
 
   - type: predict
@@ -388,17 +366,15 @@ drills:
           }
       }
     body: |
-      fun main() {
-          val scale = mutableListOf<Weighable>()
-          scale.add(Crate(9))
-          scale.add(Bale(40))
-          scale.add(Crate(12))
-          var total = 0
-          for (item in scale) {
-              total += item.weight()
-          }
-          println("${scale.size} $total")
+      val scale = mutableListOf<Weighable>()
+      scale.add(Crate(9))
+      scale.add(Bale(40))
+      scale.add(Crate(12))
+      var total = 0
+      for (item in scale) {
+          total += item.weight()
       }
+      println("${scale.size} $total")
     why: "Each item runs its own class's `weight`. A crate weighs 2 plus half its bottles, in Int division: 2 + 4 = 6 for 9 bottles and 2 + 6 = 8 for 12. With the bale's 40, that's 54."
 
   - type: boss
