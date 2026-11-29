@@ -1,76 +1,53 @@
 id: sorting-objects
-summary: Putting objects of your own classes in order. Comparable and compareTo give a class a natural order, which Collections.sort and a stream's sorted() use; a Comparator, written as a lambda or built with Comparator.comparing and reversed, sorts by any other rule; thenComparing sorts by several criteria, in lists and in streams. Last, where an order belongs, in the class or where it's used. MOOC section 10.2.
+summary: Putting objects of your own classes in order. Comparable and compareTo give a class a natural order, which a list's sort() and a chain's sorted() use; a Comparator, written as a lambda or built with compareBy and reversed, sorts by any other rule; thenBy sorts by several criteria, in lists and in chains. Last, where an order belongs, in the class or where it's used. MOOC section 10.2.
 steps:
   - id: sorting-objects-comparable
     slug: comparable
     title: "Comparable: a natural order for your class"
     text: |
-      Module 28 sorted lists of numbers and Strings with `Collections.sort`, and said that a list of your own objects can't be sorted that way yet. Java knows that 3 comes before 7 and that "Ada" comes before "Ben". But a conference talk: does it go by its title, its start time or its room? Java can't guess. This module shows how to tell it.
+      Module 28 sorted lists of numbers and Strings with `sort`, and said that a list of your own objects can't be sorted that way yet. Kotlin knows that 3 comes before 7 and that "Ada" comes before "Ben". But a conference talk: does it go by its title, its start time or its room? Kotlin can't guess. This module shows how to tell it.
 
-      ### Java doesn't know the order
+      ### Kotlin doesn't know the order
 
       A conference app keeps the day's talks. Each talk has a title and the hour it starts. Sorting them doesn't compile:
 
       ```java error
-      import java.util.ArrayList;
-      import java.util.Collections;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Talk> talks = new ArrayList<>();
-              talks.add(new Talk("Testing with JUnit", 14));
-              talks.add(new Talk("Opening keynote", 9));
-              Collections.sort(talks);
-              System.out.println(talks);
+      class Talk(val title: String, val hour: Int) {
+          override fun toString(): String {
+              return "$hour:00 $title"
           }
       }
-      // ==== Talk.java ====
-      public class Talk {
-          private String title;
-          private int hour;
 
-          public Talk(String title, int hour) {
-              this.title = title;
-              this.hour = hour;
-          }
-
-          @Override
-          public String toString() {
-              return this.hour + ":00 " + this.title;
-          }
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Testing with JUnit", 14),
+              Talk("Opening keynote", 9)
+          )
+          talks.sort()
+          println(talks)
       }
       ```
 
       ```javac
-      Main.java:9: error: no suitable method found for sort(ArrayList<Talk>)
-              Collections.sort(talks);
-                         ^
-          method Collections.<T#1>sort(List<T#1>) is not applicable
-            (inference variable T#1 has incompatible bounds
-              equality constraints: Talk
-              upper bounds: Comparable<? super T#1>)
-          method Collections.<T#2>sort(List<T#2>,Comparator<? super T#2>) is not applicable
-            (cannot infer type-variable(s) T#2
-              (actual and formal argument lists differ in length))
-        where T#1,T#2 are type-variables:
-          T#1 extends Comparable<? super T#1> declared in method <T#1>sort(List<T#1>)
-          T#2 extends Object declared in method <T#2>sort(List<T#2>,Comparator<? super T#2>)
+      Main.kt:10: error: type parameter bound for T is not satisfied: inferred type Talk is not a subtype of Comparable<Talk>
+              talks.sort()
+                   ^
       1 error
       ```
 
-      The message is long, but its key word is `Comparable`: `Collections.sort` sorts only elements that are **Comparable**, and a Talk isn't. (The other method it mentions, the one with a `Comparator`, is step 2's.) A stream's `sorted()` from module 37 has the same need. It compiles, but as soon as the stream has two talks to compare, the program stops with a `ClassCastException`.
+      The message's key word is `Comparable`: `sort()` sorts only elements that are **Comparable**, and a Talk isn't. A chain's `sorted()` from module 37 has the same need, with the same message. (The other way to sort, with a comparator, is step 2's.)
 
       ### Comparable and compareTo
 
-      `Comparable` is one of Java's own interfaces (module 35). It lists one method, and in short it looks like this:
+      `Comparable` is one of the interfaces Kotlin shares with Java (module 35). It lists one function, and in short it looks like this:
 
       ```java fragment
-      public interface Comparable<T> {
-          int compareTo(T other);
+      public interface Comparable<in T> {
+          fun compareTo(other: T): Int
       }
       ```
 
-      `T` stands for a type, given in angle brackets as in `ArrayList<Talk>`. A class that implements `Comparable<Talk>` promises the method `compareTo(Talk other)`. It compares the object it's called on, `this`, with `other`, and answers with an int:
+      `T` stands for a type, given in angle brackets as in `List<Talk>`. A class that implements `Comparable<Talk>` promises the function `compareTo(other: Talk)`. It compares the object it's called on, `this`, with `other`, and answers with an Int:
 
       - a **negative** number: `this` comes before `other`
       - **zero**: they have the same place in the order
@@ -79,55 +56,33 @@ steps:
       The order that `compareTo` gives is called the class's **natural order**. Talks, in the order they start:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Collections;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Talk> talks = new ArrayList<>();
-              talks.add(new Talk("Clean code in practice", 11));
-              talks.add(new Talk("Opening keynote", 9));
-              talks.add(new Talk("Testing with JUnit", 14));
-              talks.add(new Talk("Accessible web forms", 11));
-              talks.add(new Talk("Streams in depth", 10));
-              Collections.sort(talks);
-              for (Talk talk : talks) {
-                  System.out.println(talk);
+      class Talk(val title: String, val hour: Int) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              if (hour < other.hour) {
+                  return -1
               }
+              if (hour > other.hour) {
+                  return 1
+              }
+              return 0
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $title"
           }
       }
-      // ==== Talk.java ====
-      public class Talk implements Comparable<Talk> {
-          private String title;
-          private int hour;
 
-          public Talk(String title, int hour) {
-              this.title = title;
-              this.hour = hour;
-          }
-
-          public String getTitle() {
-              return this.title;
-          }
-
-          public int getHour() {
-              return this.hour;
-          }
-
-          @Override
-          public int compareTo(Talk other) {
-              if (this.hour < other.hour) {
-                  return -1;
-              }
-              if (this.hour > other.hour) {
-                  return 1;
-              }
-              return 0;
-          }
-
-          @Override
-          public String toString() {
-              return this.hour + ":00 " + this.title;
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11),
+              Talk("Opening keynote", 9),
+              Talk("Testing with JUnit", 14),
+              Talk("Accessible web forms", 11),
+              Talk("Streams in depth", 10)
+          )
+          talks.sort()
+          for (talk in talks) {
+              println(talk)
           }
       }
       ```
@@ -140,19 +95,19 @@ steps:
       14:00 Testing with JUnit
       ```
 
-      - `implements Comparable<Talk>` says that a Talk can be compared with another Talk. `@Override` goes above `compareTo`, as above any method an interface asks for.
-      - `compareTo` can read `other.hour`, a private variable of another Talk, because the code is inside the class Talk. Module 32's `equals` did the same.
-      - You don't call `compareTo` yourself here. `Collections.sort` calls it on pairs of talks, as many times as it needs, and moves the talks into order.
-      - The two talks at 11 are a tie: `compareTo` says 0. Java's sort never swaps elements that tie, so they keep the order they had in the list. Clean code was added first, so it stays first.
+      - `: Comparable<Talk>` after the class's name says that a Talk can be compared with another Talk. `override` goes above `compareTo`, as above any function an interface asks for.
+      - `compareTo` can read `other.hour`, a property of another Talk, because the code is inside the class Talk. Module 32's `equals` did the same.
+      - You don't call `compareTo` yourself here. `sort()` calls it on pairs of talks, as many times as it needs, and moves the talks into order.
+      - The two talks at 11 are a tie: `compareTo` says 0. Kotlin's sort never swaps elements that tie, so they keep the order they had in the list. Clean code was added first, so it stays first.
 
       ### Only the sign matters
 
-      A sort only looks at whether the answer is negative, zero or positive, so any negative number means "before", not just -1. Java has a method that compares two ints that way, `Integer.compare(a, b)`:
+      A sort only looks at whether the answer is negative, zero or positive, so any negative number means "before", not just -1. Kotlin has a function that compares two Ints that way, `compare(a, b)`, ready to use without an import:
 
       ```java main
-      System.out.println(Integer.compare(9, 14));
-      System.out.println(Integer.compare(14, 14));
-      System.out.println(Integer.compare(14, 9));
+      println(compare(9, 14))
+      println(compare(14, 14))
+      println(compare(14, 9))
       ```
 
       ```output
@@ -164,23 +119,22 @@ steps:
       With it, the talks' `compareTo` is one line:
 
       ```java fragment
-      @Override
-      public int compareTo(Talk other) {
-          return Integer.compare(this.hour, other.hour);
+      override fun compareTo(other: Talk): Int {
+          return compare(hour, other.hour)
       }
       ```
 
-      Swap the two values, `Integer.compare(other.hour, this.hour)`, and the order turns around: the latest talk comes first.
+      Swap the two values, `compare(other.hour, hour)`, and the order turns around: the latest talk comes first.
 
-      For `double` values, `Double.compare(a, b)` works the same way.
+      For Double values, `compare(a, b)` works the same way.
 
-      You'll also see `return this.hour - other.hour;` in other people's code. For small numbers such as hours, the difference has the right sign. But a subtraction can overflow (module 4): when the numbers are far apart, the result wraps around, and the sign comes out wrong:
+      You'll also see `return hour - other.hour` in other people's code. For small numbers such as hours, the difference has the right sign. But a subtraction can overflow (module 4): when the numbers are far apart, the result wraps around, and the sign comes out wrong:
 
       ```java main
-      int big = 2000000000;
-      int small = -2000000000;
-      System.out.println(big - small);
-      System.out.println(Integer.compare(big, small));
+      val big = 2000000000
+      val small = -2000000000
+      println(big - small)
+      println(compare(big, small))
       ```
 
       ```output
@@ -188,17 +142,17 @@ steps:
       1
       ```
 
-      `big` is the larger number, so the answer should be positive, but the subtraction says negative. `Integer.compare` is always right, so this course uses it.
+      `big` is the larger number, so the answer should be positive, but the subtraction says negative. `compare` is always right, so this course uses it.
 
       ### Strings have a compareTo already
 
-      String implements `Comparable<String>`, and its `compareTo` gives alphabetical order. That's what `Collections.sort` used for Strings in module 28:
+      String implements `Comparable<String>`, and its `compareTo` gives alphabetical order. That's what `sort()` used for Strings in module 28:
 
       ```java main
-      System.out.println("Ada".compareTo("Ben") < 0);
-      System.out.println("Ben".compareTo("Ada") < 0);
-      System.out.println("Ada".compareTo("Ada"));
-      System.out.println("Zoe".compareTo("adam") < 0);
+      println("Ada".compareTo("Ben") < 0)
+      println("Ben".compareTo("Ada") < 0)
+      println("Ada".compareTo("Ada"))
+      println("Zoe".compareTo("adam") < 0)
       ```
 
       ```output
@@ -213,50 +167,36 @@ steps:
       A class ordered by a String, such as talks by their titles, hands the job to the String's `compareTo`:
 
       ```java fragment
-      @Override
-      public int compareTo(Talk other) {
-          return this.title.compareTo(other.title);
+      override fun compareTo(other: Talk): Int {
+          return title.compareTo(other.title)
       }
       ```
 
-      ### sorted() in a stream
+      ### sorted() in a chain
 
-      Module 37 promised this: once a class is Comparable, a stream's `sorted()` works for its objects too. It uses the same `compareTo`, and it leaves the list as it was:
+      Module 37 promised this: once a class is Comparable, a chain's `sorted()` works for its objects too. It uses the same `compareTo`, and it leaves the list as it was:
 
       ```java run
-      import java.util.ArrayList;
+      class Talk(val title: String, val hour: Int) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              return compare(hour, other.hour)
+          }
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Talk> talks = new ArrayList<>();
-              talks.add(new Talk("Clean code in practice", 11));
-              talks.add(new Talk("Opening keynote", 9));
-              talks.add(new Talk("Streams in depth", 10));
-              talks.stream()
-                      .sorted()
-                      .forEach(System.out::println);
-              System.out.println("First in the list: " + talks.get(0));
+          override fun toString(): String {
+              return "$hour:00 $title"
           }
       }
-      // ==== Talk.java ====
-      public class Talk implements Comparable<Talk> {
-          private String title;
-          private int hour;
 
-          public Talk(String title, int hour) {
-              this.title = title;
-              this.hour = hour;
-          }
-
-          @Override
-          public int compareTo(Talk other) {
-              return Integer.compare(this.hour, other.hour);
-          }
-
-          @Override
-          public String toString() {
-              return this.hour + ":00 " + this.title;
-          }
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11),
+              Talk("Opening keynote", 9),
+              Talk("Streams in depth", 10)
+          )
+          talks
+              .sorted()
+              .forEach(::println)
+          println("First in the list: ${talks[0]}")
       }
       ```
 
@@ -267,15 +207,16 @@ steps:
       First in the list: 11:00 Clean code in practice
       ```
 
-      **Your turn:** a rental site lists apartments, the cheapest first. `Apartment.java` has a street and a monthly rent. Make Apartment implement `Comparable<Apartment>`, with a `compareTo` that orders apartments by rent, the cheapest first. Use `Integer.compare`, and put `@Override` above the method. Compare only the rents: two apartments with the same rent are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. The check runs:
+      **Your turn:** a rental site lists apartments, the cheapest first. `Apartment.kt` has a street and a monthly rent. Make Apartment implement `Comparable<Apartment>`, with a `compareTo` that orders apartments by rent, the cheapest first. Use `compare`, and put `override` above the function. Compare only the rents: two apartments with the same rent are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. The check runs:
 
       ```java fragment
-      ArrayList<Apartment> listings = new ArrayList<>();
-      listings.add(new Apartment("12 Elm Street", 1450));
-      listings.add(new Apartment("3 Harbor Lane", 980));
-      listings.add(new Apartment("47 Hill Road", 1200));
-      Collections.sort(listings);
-      System.out.println(listings);
+      val listings = mutableListOf(
+          Apartment("12 Elm Street", 1450),
+          Apartment("3 Harbor Lane", 980),
+          Apartment("47 Hill Road", 1200)
+      )
+      listings.sort()
+      println(listings)
       ```
 
       and expects:
@@ -284,181 +225,133 @@ steps:
       [3 Harbor Lane (980), 47 Hill Road (1200), 12 Elm Street (1450)]
       ```
     seed:
-      Apartment.java: |
-        public class Apartment {
-            private String street;
-            private int rent;
-
-            public Apartment(String street, int rent) {
-                this.street = street;
-                this.rent = rent;
-            }
-
-            public String getStreet() {
-                return this.street;
-            }
-
-            public int getRent() {
-                return this.rent;
-            }
-
-            @Override
-            public String toString() {
-                return this.street + " (" + this.rent + ")";
+      Apartment.kt: |
+        class Apartment(val street: String, val rent: Int) {
+            override fun toString(): String {
+                return "$street ($rent)"
             }
         }
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
-
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Apartment> listings = new ArrayList<>();
-                listings.add(new Apartment("12 Elm Street", 1450));
-                listings.add(new Apartment("3 Harbor Lane", 980));
-                listings.add(new Apartment("47 Hill Road", 1200));
-                Collections.sort(listings);
-                System.out.println(listings);
-            }
+      Main.kt: |
+        fun main() {
+            val listings = mutableListOf(
+                Apartment("12 Elm Street", 1450),
+                Apartment("3 Harbor Lane", 980),
+                Apartment("47 Hill Road", 1200)
+            )
+            listings.sort()
+            println(listings)
         }
     solution:
-      Apartment.java: |
-        public class Apartment implements Comparable<Apartment> {
-            private String street;
-            private int rent;
-
-            public Apartment(String street, int rent) {
-                this.street = street;
-                this.rent = rent;
+      Apartment.kt: |
+        class Apartment(val street: String, val rent: Int) : Comparable<Apartment> {
+            override fun compareTo(other: Apartment): Int {
+                return compare(rent, other.rent)
             }
 
-            public String getStreet() {
-                return this.street;
-            }
-
-            public int getRent() {
-                return this.rent;
-            }
-
-            @Override
-            public int compareTo(Apartment other) {
-                return Integer.compare(this.rent, other.rent);
-            }
-
-            @Override
-            public String toString() {
-                return this.street + " (" + this.rent + ")";
+            override fun toString(): String {
+                return "$street ($rent)"
             }
         }
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
-
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Apartment> listings = new ArrayList<>();
-                listings.add(new Apartment("12 Elm Street", 1450));
-                listings.add(new Apartment("3 Harbor Lane", 980));
-                listings.add(new Apartment("47 Hill Road", 1200));
-                Collections.sort(listings);
-                System.out.println(listings);
-            }
+      Main.kt: |
+        fun main() {
+            val listings = mutableListOf(
+                Apartment("12 Elm Street", 1450),
+                Apartment("3 Harbor Lane", 980),
+                Apartment("47 Hill Road", 1200)
+            )
+            listings.sort()
+            println(listings)
         }
     hints:
-      - "Change the header to `public class Apartment implements Comparable<Apartment> {`. Then the class must have the method `public int compareTo(Apartment other)`."
-      - "The cheapest comes first, so `this` goes before `other` when its rent is smaller: `return Integer.compare(this.rent, other.rent);`."
+      - "Change the header to `class Apartment(val street: String, val rent: Int) : Comparable<Apartment> {`. Then the class must have the function `override fun compareTo(other: Apartment): Int`."
+      - "The cheapest comes first, so `this` goes before `other` when its rent is smaller: `return compare(rent, other.rent)`."
     require:
-      - pattern: \bclass\s+Apartment\s+implements\s+Comparable\s*<\s*Apartment\s*>
-        message: "Write the header as `public class Apartment implements Comparable<Apartment>`."
-      - pattern: \bInteger\s*\.\s*compare\s*\(
-        message: "Compare the rents with `Integer.compare`."
-      - pattern: "@Override\\s+public\\s+int\\s+compareTo\\s*\\("
-        message: "Put `@Override` above `public int compareTo(Apartment other)`."
+      - pattern: \bclass\s+Apartment\s*\([^)]*\)\s*:\s*Comparable\s*<\s*Apartment\s*>
+        message: "Write the header as `class Apartment(val street: String, val rent: Int) : Comparable<Apartment>`."
+      - pattern: \bcompare\s*\(
+        message: "Compare the rents with `compare`."
+      - pattern: override\s+fun\s+compareTo\s*\(
+        message: "Write `override fun compareTo(other: Apartment): Int`."
     tests:
       - call: |
-          ArrayList<Apartment> listings = new ArrayList<>();
-          listings.add(new Apartment("12 Elm Street", 1450));
-          listings.add(new Apartment("3 Harbor Lane", 980));
-          listings.add(new Apartment("47 Hill Road", 1200));
-          Collections.sort(listings);
-          System.out.println(listings);
+          fun main() {
+              val listings = mutableListOf(
+                  Apartment("12 Elm Street", 1450),
+                  Apartment("3 Harbor Lane", 980),
+                  Apartment("47 Hill Road", 1200)
+              )
+              listings.sort()
+              println(listings)
+          }
       - call: |
-          ArrayList<Apartment> listings = new ArrayList<>();
-          listings.add(new Apartment("8 Mill Road", 2100));
-          listings.add(new Apartment("5 Oak Court", 750));
-          listings.add(new Apartment("21 Bay View", 2100));
-          listings.add(new Apartment("2 Park Row", 1999));
-          listings.add(new Apartment("6 Pier Street", 750));
-          Collections.sort(listings);
-          System.out.println(listings);
+          fun main() {
+              val listings = mutableListOf(
+                  Apartment("8 Mill Road", 2100),
+                  Apartment("5 Oak Court", 750),
+                  Apartment("21 Bay View", 2100),
+                  Apartment("2 Park Row", 1999),
+                  Apartment("6 Pier Street", 750)
+              )
+              listings.sort()
+              println(listings)
+          }
         hidden: true
       - call: |
-          Apartment cheap = new Apartment("1 Low Street", 500);
-          Apartment dear = new Apartment("99 High Street", 3000);
-          System.out.println(cheap.compareTo(dear) < 0);
-          System.out.println(dear.compareTo(cheap) > 0);
-          System.out.println(cheap.compareTo(new Apartment("3 Other Street", 500)));
+          fun main() {
+              val cheap = Apartment("1 Low Street", 500)
+              val dear = Apartment("99 High Street", 3000)
+              println(cheap.compareTo(dear) < 0)
+              println(dear.compareTo(cheap) > 0)
+              println(cheap.compareTo(Apartment("3 Other Street", 500)))
+          }
         hidden: true
     more:
       - task: |
           A hackathon's scoreboard shows the teams with the highest score first. Look closely at the order of the two values in `compareTo`. What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Collections;
+          class Entry(val team: String, val score: Int) : Comparable<Entry> {
+              override fun compareTo(other: Entry): Int {
+                  return compare(other.score, score)
+              }
 
-          public class Main {
-              public static void main(String[] args) {
-                  ArrayList<Entry> board = new ArrayList<>();
-                  board.add(new Entry("Byte Club", 72));
-                  board.add(new Entry("Null Pointers", 88));
-                  board.add(new Entry("Stack Stars", 72));
-                  board.add(new Entry("Loop Troop", 95));
-                  Collections.sort(board);
-                  for (Entry entry : board) {
-                      System.out.println(entry);
-                  }
-                  System.out.println(board.get(3).compareTo(board.get(0)) > 0);
+              override fun toString(): String {
+                  return "$team $score"
               }
           }
-          // ==== Entry.java ====
-          public class Entry implements Comparable<Entry> {
-              private String team;
-              private int score;
 
-              public Entry(String team, int score) {
-                  this.team = team;
-                  this.score = score;
+          fun main() {
+              val board = mutableListOf(
+                  Entry("Byte Club", 72),
+                  Entry("Null Pointers", 88),
+                  Entry("Stack Stars", 72),
+                  Entry("Loop Troop", 95)
+              )
+              board.sort()
+              for (entry in board) {
+                  println(entry)
               }
-
-              @Override
-              public int compareTo(Entry other) {
-                  return Integer.compare(other.score, this.score);
-              }
-
-              @Override
-              public String toString() {
-                  return this.team + " " + this.score;
-              }
+              println(board[3].compareTo(board[0]) > 0)
           }
         hints:
-          - "`Integer.compare(other.score, this.score)` has the two values swapped: it's negative when `this` has the *higher* score. So a higher score comes first."
+          - "`compare(other.score, score)` has the two values swapped: it's negative when `this` has the *higher* score. So a higher score comes first."
           - "The order is 95, 88, 72, 72. Byte Club and Stack Stars tie at 72, and a tie keeps the list's order. Last, Stack Stars comes after Loop Troop, so its `compareTo` is positive."
       - task: |
-          A spice rack is easier to use in alphabetical order. `Spice.java` has a name and the grams left. Write:
+          A spice rack is easier to use in alphabetical order. `Spice.kt` has a name and the grams left. Write:
 
-          - in `Spice.java`: make Spice implement `Comparable<Spice>`, with a `compareTo` that orders spices by name, alphabetically. Compare only the names: two spices with the same name are a tie, so `compareTo` gives 0 and they keep the list's order.
-          - in `Main.java`: the method `printRack(List<Spice> rack)`, which prints the spices one per line in alphabetical order, without changing the list. Use a stream with `sorted()`.
+          - in `Spice.kt`: make Spice implement `Comparable<Spice>`, with a `compareTo` that orders spices by name, alphabetically. Compare only the names: two spices with the same name are a tie, so `compareTo` gives 0 and they keep the list's order.
+          - in `Main.kt`: the function `printRack(rack: List<Spice>)`, which prints the spices one per line in alphabetical order, without changing the list. Use a chain with `sorted()`.
 
           The check runs:
 
           ```java fragment
-          List<Spice> rack = new ArrayList<>();
-          rack.add(new Spice("Paprika", 50));
-          rack.add(new Spice("Cumin", 40));
-          rack.add(new Spice("Saffron", 2));
-          rack.add(new Spice("Cardamom", 25));
-          printRack(rack);
-          System.out.println(rack.get(0));
+          val rack = mutableListOf(
+              Spice("Paprika", 50),
+              Spice("Cumin", 40),
+              Spice("Saffron", 2),
+              Spice("Cardamom", 25)
+          )
+          printRack(rack)
+          println(rack[0])
           ```
 
           and expects:
@@ -471,135 +364,99 @@ steps:
           Paprika (50 g)
           ```
         seed:
-          Spice.java: |
-            public class Spice {
-                private String name;
-                private int grams;
-
-                public Spice(String name, int grams) {
-                    this.name = name;
-                    this.grams = grams;
-                }
-
-                public String getName() {
-                    return this.name;
-                }
-
-                public int getGrams() {
-                    return this.grams;
-                }
-
-                @Override
-                public String toString() {
-                    return this.name + " (" + this.grams + " g)";
+          Spice.kt: |
+            class Spice(val name: String, val grams: Int) {
+                override fun toString(): String {
+                    return "$name ($grams g)"
                 }
             }
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.List;
-
-            public class Main {
-                public static void main(String[] args) {
-                    List<Spice> rack = new ArrayList<>();
-                    rack.add(new Spice("Paprika", 50));
-                    rack.add(new Spice("Cumin", 40));
-                    rack.add(new Spice("Saffron", 2));
-                    rack.add(new Spice("Cardamom", 25));
-                    printRack(rack);
-                    System.out.println(rack.get(0));
-                }
-
-                // Write the method printRack here.
+          Main.kt: |
+            fun main() {
+                val rack = mutableListOf(
+                    Spice("Paprika", 50),
+                    Spice("Cumin", 40),
+                    Spice("Saffron", 2),
+                    Spice("Cardamom", 25)
+                )
+                printRack(rack)
+                println(rack[0])
             }
+
+            // Write the function printRack here.
         solution:
-          Spice.java: |
-            public class Spice implements Comparable<Spice> {
-                private String name;
-                private int grams;
-
-                public Spice(String name, int grams) {
-                    this.name = name;
-                    this.grams = grams;
+          Spice.kt: |
+            class Spice(val name: String, val grams: Int) : Comparable<Spice> {
+                override fun compareTo(other: Spice): Int {
+                    return name.compareTo(other.name)
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                public int getGrams() {
-                    return this.grams;
-                }
-
-                @Override
-                public int compareTo(Spice other) {
-                    return this.name.compareTo(other.name);
-                }
-
-                @Override
-                public String toString() {
-                    return this.name + " (" + this.grams + " g)";
+                override fun toString(): String {
+                    return "$name ($grams g)"
                 }
             }
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.List;
+          Main.kt: |
+            fun main() {
+                val rack = mutableListOf(
+                    Spice("Paprika", 50),
+                    Spice("Cumin", 40),
+                    Spice("Saffron", 2),
+                    Spice("Cardamom", 25)
+                )
+                printRack(rack)
+                println(rack[0])
+            }
 
-            public class Main {
-                public static void main(String[] args) {
-                    List<Spice> rack = new ArrayList<>();
-                    rack.add(new Spice("Paprika", 50));
-                    rack.add(new Spice("Cumin", 40));
-                    rack.add(new Spice("Saffron", 2));
-                    rack.add(new Spice("Cardamom", 25));
-                    printRack(rack);
-                    System.out.println(rack.get(0));
-                }
-
-                public static void printRack(List<Spice> rack) {
-                    rack.stream()
-                            .sorted()
-                            .forEach(System.out::println);
-                }
+            fun printRack(rack: List<Spice>) {
+                rack
+                    .sorted()
+                    .forEach(::println)
             }
         hints:
-          - "The header becomes `public class Spice implements Comparable<Spice> {`. A String already knows alphabetical order, so Spice's `compareTo` can hand the job to the names' own `compareTo`, as the talks did with their titles."
-          - "`compareTo` is one line, `return this.name.compareTo(other.name);`. `printRack` is `public static void printRack(List<Spice> rack)`, and its body is one stream: `rack.stream().sorted().forEach(System.out::println);`. `sorted()` uses Spice's `compareTo`."
+          - "The header becomes `class Spice(val name: String, val grams: Int) : Comparable<Spice> {`. A String already knows alphabetical order, so Spice's `compareTo` can hand the job to the names' own `compareTo`, as the talks did with their titles."
+          - "`compareTo` is one line, `return name.compareTo(other.name)`. `printRack` is `fun printRack(rack: List<Spice>)`, and its body is one chain: `rack.sorted().forEach(::println)`. `sorted()` uses Spice's `compareTo`."
         require:
-          - pattern: \bclass\s+Spice\s+implements\s+Comparable\s*<\s*Spice\s*>
-            message: "Write the header as `public class Spice implements Comparable<Spice>`."
+          - pattern: \bclass\s+Spice\s*\([^)]*\)\s*:\s*Comparable\s*<\s*Spice\s*>
+            message: "Write the header as `class Spice(val name: String, val grams: Int) : Comparable<Spice>`."
           - pattern: \.compareTo\s*\(
             message: "Compare the names with the Strings' own `compareTo`."
           - pattern: \.sorted\s*\(\s*\)
-            message: "Sort in the stream with `sorted()`."
+            message: "Sort in the chain with `sorted()`."
         forbid:
-          - pattern: \bCollections\s*\.\s*sort\b|\.sort\s*\(
-            message: "`printRack` shouldn't change the list, so don't sort the list itself: let the stream sort what passes through it, with `sorted()`."
+          - pattern: \.sort\s*\(\s*\)
+            message: "`printRack` shouldn't change the list, so don't sort the list itself: let the chain sort what passes through it, with `sorted()`."
         tests:
           - call: |
-              List<Spice> rack = new ArrayList<>();
-              rack.add(new Spice("Paprika", 50));
-              rack.add(new Spice("Cumin", 40));
-              rack.add(new Spice("Saffron", 2));
-              rack.add(new Spice("Cardamom", 25));
-              printRack(rack);
-              System.out.println(rack.get(0));
+              fun main() {
+                  val rack = mutableListOf(
+                      Spice("Paprika", 50),
+                      Spice("Cumin", 40),
+                      Spice("Saffron", 2),
+                      Spice("Cardamom", 25)
+                  )
+                  printRack(rack)
+                  println(rack[0])
+              }
           - call: |
-              List<Spice> rack = new ArrayList<>();
-              printRack(rack);
-              rack.add(new Spice("Turmeric", 70));
-              rack.add(new Spice("Nutmeg", 15));
-              rack.add(new Spice("Turmeric", 5));
-              rack.add(new Spice("Anise", 30));
-              rack.add(new Spice("Nigella", 12));
-              printRack(rack);
-              System.out.println(rack);
+              fun main() {
+                  val rack = mutableListOf<Spice>()
+                  printRack(rack)
+                  rack.add(Spice("Turmeric", 70))
+                  rack.add(Spice("Nutmeg", 15))
+                  rack.add(Spice("Turmeric", 5))
+                  rack.add(Spice("Anise", 30))
+                  rack.add(Spice("Nigella", 12))
+                  printRack(rack)
+                  println(rack)
+              }
             hidden: true
           - call: |
-              Spice cumin = new Spice("Cumin", 40);
-              Spice clove = new Spice("Clove", 9);
-              System.out.println(cumin.compareTo(clove) > 0);
-              System.out.println(clove.compareTo(cumin) < 0);
-              System.out.println(cumin.compareTo(new Spice("Cumin", 1)));
+              fun main() {
+                  val cumin = Spice("Cumin", 40)
+                  val clove = Spice("Clove", 9)
+                  println(cumin.compareTo(clove) > 0)
+                  println(clove.compareTo(cumin) < 0)
+                  println(cumin.compareTo(Spice("Cumin", 1)))
+              }
             hidden: true
 
   - id: sorting-objects-comparator
@@ -610,54 +467,27 @@ steps:
 
       ### A lambda that compares two objects
 
-      A list has a `sort` method of its own, which takes the rule as a lambda with two parameters (module 37 showed that two parameters go in parentheses: `(a, b) -> ...`). The board's flights, by gate:
+      A list has a `sortWith` function of its own, which takes the rule as a lambda with two parameters (module 37 showed that two parameters go before the arrow: `{ a, b -> ... }`). The board's flights, by gate:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Lisbon", "13:10", 4));
-              flights.add(new Flight("Oslo", "07:45", 12));
-              flights.add(new Flight("Dublin", "09:30", 7));
-              flights.add(new Flight("Athens", "18:20", 2));
-              flights.add(new Flight("Riga", "09:05", 12));
-
-              flights.sort((a, b) -> Integer.compare(a.getGate(), b.getGate()));
-              for (Flight flight : flights) {
-                  System.out.println(flight);
-              }
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
           }
       }
-      // ==== Flight.java ====
-      public class Flight {
-          private String destination;
-          private String departs;
-          private int gate;
 
-          public Flight(String destination, String departs, int gate) {
-              this.destination = destination;
-              this.departs = departs;
-              this.gate = gate;
-          }
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
 
-          public String getDestination() {
-              return this.destination;
-          }
-
-          public String getDeparts() {
-              return this.departs;
-          }
-
-          public int getGate() {
-              return this.gate;
-          }
-
-          @Override
-          public String toString() {
-              return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+          flights.sortWith { a, b -> compare(a.gate, b.gate) }
+          for (flight in flights) {
+              println(flight)
           }
       }
       ```
@@ -671,63 +501,34 @@ steps:
       ```
 
       - Flight has no `compareTo`, and it doesn't implement Comparable. The whole rule is in the lambda.
-      - The lambda gets two flights, `a` and `b`, and answers the way `compareTo` does: negative when `a` goes before `b`, zero for a tie, positive when `a` goes after `b`. `Integer.compare(a.getGate(), b.getGate())` puts the smaller gate first.
-      - `a` and `b` are names like any others: `(first, second) -> ...` works the same.
-      - `sort` changes the list itself, as `Collections.sort` does. Ties keep their order here too: Oslo and Riga both leave from gate 12, and Oslo was in the list first.
+      - The lambda gets two flights, `a` and `b`, and answers the way `compareTo` does: negative when `a` goes before `b`, zero for a tie, positive when `a` goes after `b`. `compare(a.gate, b.gate)` puts the smaller gate first.
+      - `a` and `b` are names like any others: `{ first, second -> ... }` works the same.
+      - `sortWith` changes the list itself, as `sort()` does. Ties keep their order here too: Oslo and Riga both leave from gate 12, and Oslo was in the list first.
 
-      ### The Comparator interface
+      ### The Comparator type
 
-      The lambda is a **Comparator**, another of Java's interfaces. The one method you have to write for a comparator, the one the lambda writes, is `compare(a, b)`, which answers like `compareTo`, but for two objects given to it from outside. Every comparator also comes with ready-made methods, such as `reversed()` and `thenComparing()` later in this module. A comparator can be kept in a variable of type `Comparator<Flight>` and used as often as you like, and `Collections.sort` takes one as its second parameter:
+      The lambda is a **Comparator**, the same interface Java uses. The one function you have to write for a comparator, the one the lambda writes, is `compare(a, b)`, which answers like `compareTo`, but for two objects given to it from outside. Every comparator also comes with ready-made functions, such as `reversed()` and `thenBy()` later in this module. A comparator can be kept in a variable of type `Comparator<Flight>` and used as often as you like:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.Comparator;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Lisbon", "13:10", 4));
-              flights.add(new Flight("Oslo", "07:45", 12));
-              flights.add(new Flight("Dublin", "09:30", 7));
-              flights.add(new Flight("Athens", "18:20", 2));
-              flights.add(new Flight("Riga", "09:05", 12));
-
-              Comparator<Flight> byTime = (a, b) -> a.getDeparts().compareTo(b.getDeparts());
-              Collections.sort(flights, byTime);
-              for (Flight flight : flights) {
-                  System.out.println(flight);
-              }
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
           }
       }
-      // ==== Flight.java ====
-      public class Flight {
-          private String destination;
-          private String departs;
-          private int gate;
 
-          public Flight(String destination, String departs, int gate) {
-              this.destination = destination;
-              this.departs = departs;
-              this.gate = gate;
-          }
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
 
-          public String getDestination() {
-              return this.destination;
-          }
-
-          public String getDeparts() {
-              return this.departs;
-          }
-
-          public int getGate() {
-              return this.gate;
-          }
-
-          @Override
-          public String toString() {
-              return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+          val byTime: Comparator<Flight> = { a, b -> a.departs.compareTo(b.departs) }
+          flights.sortWith(byTime)
+          for (flight in flights) {
+              println(flight)
           }
       }
       ```
@@ -740,62 +541,33 @@ steps:
       18:20 Athens (gate 2)
       ```
 
-      - `Comparator` is in `java.util`, so the program imports it: `import java.util.Comparator;`.
-      - The type `Comparator<Flight>` tells Java that the lambda's `a` and `b` are Flights.
-      - `Collections.sort(flights, byTime)` and `flights.sort(byTime)` do the same thing. This module mostly writes the shorter `flights.sort(...)`.
+      - The type `Comparator<Flight>` written after the variable's name tells Kotlin that the lambda's `a` and `b` are Flights.
+      - `flights.sortWith(byTime)` does the work that `flights.sort()` did for Comparable lists. This module mostly writes `sortWith`.
       - The times are Strings, and Strings sort letter by letter. Every time here has two digits for the hour, like `07:45`, so alphabetical order is time order. Written as `7:45`, it would come after `13:10`, since the character 7 comes after 1.
 
-      ### Comparator.comparing
+      ### compareBy
 
-      Most comparators compare one value of each object, such as the gate or the time. `Comparator.comparing` builds that comparator for you, from a method that gives the value, usually a getter written as a method reference (module 37):
+      Most comparators compare one value of each object, such as the gate or the time. `compareBy` builds that comparator for you, from a function that gives the value, usually a property or getter written as a function reference (module 37):
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Lisbon", "13:10", 4));
-              flights.add(new Flight("Oslo", "07:45", 12));
-              flights.add(new Flight("Dublin", "09:30", 7));
-              flights.add(new Flight("Athens", "18:20", 2));
-              flights.add(new Flight("Riga", "09:05", 12));
-
-              flights.sort(Comparator.comparing(Flight::getDestination));
-              for (Flight flight : flights) {
-                  System.out.println(flight);
-              }
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
           }
       }
-      // ==== Flight.java ====
-      public class Flight {
-          private String destination;
-          private String departs;
-          private int gate;
 
-          public Flight(String destination, String departs, int gate) {
-              this.destination = destination;
-              this.departs = departs;
-              this.gate = gate;
-          }
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
 
-          public String getDestination() {
-              return this.destination;
-          }
-
-          public String getDeparts() {
-              return this.departs;
-          }
-
-          public int getGate() {
-              return this.gate;
-          }
-
-          @Override
-          public String toString() {
-              return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+          flights.sortWith(compareBy(Flight::destination))
+          for (flight in flights) {
+              println(flight)
           }
       }
       ```
@@ -808,68 +580,40 @@ steps:
       09:05 Riga (gate 12)
       ```
 
-      `Comparator.comparing(Flight::getDestination)` reads: to compare two flights, call `getDestination()` on each, and compare those values. So the values need an order of their own: numbers, Strings, or objects of a Comparable class like step 1's Talk. The two comparators above, built this way:
+      `compareBy(Flight::destination)` reads: to compare two flights, take `destination` from each, and compare those values. So the values need an order of their own: numbers, Strings, or objects of a Comparable class like step 1's Talk. The two comparators above, built this way:
 
-      - `Comparator.comparing(Flight::getGate)` does what `(a, b) -> Integer.compare(a.getGate(), b.getGate())` did.
-      - `Comparator.comparing(Flight::getDeparts)` does what `byTime` did.
+      - `compareBy(Flight::gate)` does what `{ a, b -> compare(a.gate, b.gate) }` did.
+      - `compareBy(Flight::departs)` does what `byTime` did.
 
       ### reversed
 
       `reversed()` turns a comparator around: the largest first, or Z to A. The board's evening view shows the latest flights first:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Lisbon", "13:10", 4));
-              flights.add(new Flight("Oslo", "07:45", 12));
-              flights.add(new Flight("Dublin", "09:30", 7));
-              flights.add(new Flight("Athens", "18:20", 2));
-              flights.add(new Flight("Riga", "09:05", 12));
-
-              flights.sort(Comparator.comparing(Flight::getDeparts).reversed());
-              for (Flight flight : flights) {
-                  System.out.println(flight);
-              }
-              System.out.println();
-
-              flights.sort(Comparator.comparing(Flight::getGate).reversed());
-              for (Flight flight : flights) {
-                  System.out.println(flight);
-              }
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
           }
       }
-      // ==== Flight.java ====
-      public class Flight {
-          private String destination;
-          private String departs;
-          private int gate;
 
-          public Flight(String destination, String departs, int gate) {
-              this.destination = destination;
-              this.departs = departs;
-              this.gate = gate;
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+
+          flights.sortWith(compareBy(Flight::departs).reversed())
+          for (flight in flights) {
+              println(flight)
           }
+          println()
 
-          public String getDestination() {
-              return this.destination;
-          }
-
-          public String getDeparts() {
-              return this.departs;
-          }
-
-          public int getGate() {
-              return this.gate;
-          }
-
-          @Override
-          public String toString() {
-              return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+          flights.sortWith(compareBy(Flight::gate).reversed())
+          for (flight in flights) {
+              println(flight)
           }
       }
       ```
@@ -890,69 +634,45 @@ steps:
 
       Look at Riga and Oslo in the second list. `reversed()` turns the comparator's answers around, not the list: flights that tie still tie, and a tie keeps the order the list had. After the first sort, Riga was before Oslo, so it stays before Oslo.
 
-      A lambda you write yourself turns around by swapping the two values, `(a, b) -> Integer.compare(b.getGate(), a.getGate())`, just as swapping them in step 1's `compareTo` put the latest talk first.
+      A lambda you write yourself turns around by swapping the two values, `{ a, b -> compare(b.gate, a.gate) }`, just as swapping them in step 1's `compareTo` put the latest talk first.
 
-      ### Use a method reference in comparing
+      ### Use a function reference in compareBy
 
-      `Comparator.comparing(flight -> flight.getGate())` works too, on its own. But with `.reversed()` after it, it doesn't compile:
+      `compareBy { flight -> flight.gate }` works in a place that tells Kotlin the type, such as inside `sortWith(...)`, because `sortWith` says its comparator is for flights. But on its own, in a variable with no type, it doesn't compile:
 
       ```java error
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
+      class Flight(val destination: String, val departs: String, val gate: Int)
 
-      public class Main {
-          public static void main(String[] args) {
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Lisbon", "13:10", 4));
-              flights.add(new Flight("Oslo", "07:45", 12));
-              flights.sort(Comparator.comparing(flight -> flight.getGate()).reversed());
-              System.out.println(flights);
-          }
-      }
-      // ==== Flight.java ====
-      public class Flight {
-          private String destination;
-          private String departs;
-          private int gate;
-
-          public Flight(String destination, String departs, int gate) {
-              this.destination = destination;
-              this.departs = departs;
-              this.gate = gate;
-          }
-
-          public int getGate() {
-              return this.gate;
-          }
-
-          @Override
-          public String toString() {
-              return this.departs + " " + this.destination + " (gate " + this.gate + ")";
-          }
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12)
+          )
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+          flights.sortWith(byGate)
+          println(flights)
       }
       ```
 
       ```javac
-      Main.java:10: error: cannot find symbol
-              flights.sort(Comparator.comparing(flight -> flight.getGate()).reversed());
-                                                                ^
-        symbol:   method getGate()
-        location: variable flight of type Object
+      Main.kt:9: error: not enough information to infer type variable T
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+                       ^
       1 error
       ```
 
-      Java works out a lambda's parameter types from the place where the lambda is used. Here, `.reversed()` is called on the comparator before Java has seen that it's meant for flights, so it takes `flight` to be just an Object, which has no `getGate()`. The method reference `Flight::getGate` names the class, so Java knows. Write method references in `comparing`, as the rest of this module does.
+      Kotlin works out a lambda's parameter types from the place where the lambda is used. Here, `.reversed()` is called on the comparator before Kotlin has a place that says the comparator is for flights, so it can't tell what `flight` is. The function reference `Flight::gate` names the class, so Kotlin knows. Write function references in `compareBy`, as the rest of this module does, or give the variable the type `Comparator<Flight>`.
 
-      **Your turn:** a podcast app plays the short episodes first. `Episode.java` is ready: an episode has a title and a length in minutes, and no `compareTo`. In `Main.java`, write the method `sortShortestFirst(List<Episode> episodes)`, which sorts the list, the shortest episode first. Episodes of the same length keep the order they had in the list. Use the list's own `sort` with a lambda of two episodes: `episodes.sort((a, b) -> ...)`. The check runs:
+      **Your turn:** a podcast app plays the short episodes first. `Episode.kt` is ready: an episode has a title and a length in minutes, and no `compareTo`. Write the function `sortShortestFirst(episodes: MutableList<Episode>)`, which sorts the list, the shortest episode first. Episodes of the same length keep the order they had in the list. Use the list's own `sortWith` with a lambda of two episodes: `episodes.sortWith { a, b -> ... }`. The check runs:
 
       ```java fragment
-      List<Episode> queue = new ArrayList<>();
-      queue.add(new Episode("The deep sea", 48));
-      queue.add(new Episode("Tiny houses", 22));
-      queue.add(new Episode("Night trains", 35));
-      sortShortestFirst(queue);
-      System.out.println(queue);
+      val queue = mutableListOf(
+          Episode("The deep sea", 48),
+          Episode("Tiny houses", 22),
+          Episode("Night trains", 35)
+      )
+      sortShortestFirst(queue)
+      println(queue)
       ```
 
       and expects:
@@ -961,180 +681,121 @@ steps:
       [Tiny houses (22 min), Night trains (35 min), The deep sea (48 min)]
       ```
     seed:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Main {
-            public static void main(String[] args) {
-                List<Episode> queue = new ArrayList<>();
-                queue.add(new Episode("The deep sea", 48));
-                queue.add(new Episode("Tiny houses", 22));
-                queue.add(new Episode("Night trains", 35));
-                sortShortestFirst(queue);
-                System.out.println(queue);
-            }
-
-            // Write the method sortShortestFirst here.
+      Main.kt: |
+        fun main() {
+            val queue = mutableListOf(
+                Episode("The deep sea", 48),
+                Episode("Tiny houses", 22),
+                Episode("Night trains", 35)
+            )
+            sortShortestFirst(queue)
+            println(queue)
         }
-      Episode.java: |
-        public class Episode {
-            private String title;
-            private int minutes;
 
-            public Episode(String title, int minutes) {
-                this.title = title;
-                this.minutes = minutes;
-            }
-
-            public String getTitle() {
-                return this.title;
-            }
-
-            public int getMinutes() {
-                return this.minutes;
-            }
-
-            @Override
-            public String toString() {
-                return this.title + " (" + this.minutes + " min)";
+        // Write the function sortShortestFirst here.
+      Episode.kt: |
+        class Episode(val title: String, val minutes: Int) {
+            override fun toString(): String {
+                return "$title ($minutes min)"
             }
         }
     solution:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.List;
-
-        public class Main {
-            public static void main(String[] args) {
-                List<Episode> queue = new ArrayList<>();
-                queue.add(new Episode("The deep sea", 48));
-                queue.add(new Episode("Tiny houses", 22));
-                queue.add(new Episode("Night trains", 35));
-                sortShortestFirst(queue);
-                System.out.println(queue);
-            }
-
-            public static void sortShortestFirst(List<Episode> episodes) {
-                episodes.sort((a, b) -> Integer.compare(a.getMinutes(), b.getMinutes()));
-            }
+      Main.kt: |
+        fun main() {
+            val queue = mutableListOf(
+                Episode("The deep sea", 48),
+                Episode("Tiny houses", 22),
+                Episode("Night trains", 35)
+            )
+            sortShortestFirst(queue)
+            println(queue)
         }
-      Episode.java: |
-        public class Episode {
-            private String title;
-            private int minutes;
 
-            public Episode(String title, int minutes) {
-                this.title = title;
-                this.minutes = minutes;
-            }
-
-            public String getTitle() {
-                return this.title;
-            }
-
-            public int getMinutes() {
-                return this.minutes;
-            }
-
-            @Override
-            public String toString() {
-                return this.title + " (" + this.minutes + " min)";
+        fun sortShortestFirst(episodes: MutableList<Episode>) {
+            episodes.sortWith { a, b -> compare(a.minutes, b.minutes) }
+        }
+      Episode.kt: |
+        class Episode(val title: String, val minutes: Int) {
+            override fun toString(): String {
+                return "$title ($minutes min)"
             }
         }
     hints:
-      - "The header is `public static void sortShortestFirst(List<Episode> episodes)`. It returns nothing: `sort` changes the list it's called on."
-      - "The lambda gets two episodes and compares their lengths: `episodes.sort((a, b) -> Integer.compare(a.getMinutes(), b.getMinutes()));`."
+      - "The header is `fun sortShortestFirst(episodes: MutableList<Episode>)`. It returns nothing: `sortWith` changes the list it's called on."
+      - "The lambda gets two episodes and compares their lengths: `episodes.sortWith { a, b -> compare(a.minutes, b.minutes) }`."
     require:
-      - pattern: \.sort\s*\(\s*\([^()]*\)\s*->
-        message: "Sort with the list's own `sort` and a lambda of two episodes, like `episodes.sort((a, b) -> ...)`."
+      - pattern: \.sortWith\s*\{
+        message: "Sort with the list's own `sortWith` and a lambda of two episodes, like `episodes.sortWith { a, b -> ... }`."
     forbid:
-      - pattern: \bimplements\s+Comparable\b
-        message: "Episode stays as it is. The order goes in the lambda that you give to `sort`."
+      - pattern: \bComparable\b
+        message: "Episode stays as it is. The order goes in the lambda that you give to `sortWith`."
     tests:
       - call: |
-          List<Episode> queue = new ArrayList<>();
-          queue.add(new Episode("The deep sea", 48));
-          queue.add(new Episode("Tiny houses", 22));
-          queue.add(new Episode("Night trains", 35));
-          sortShortestFirst(queue);
-          System.out.println(queue);
+          fun main() {
+              val queue = mutableListOf(
+                  Episode("The deep sea", 48),
+                  Episode("Tiny houses", 22),
+                  Episode("Night trains", 35)
+              )
+              sortShortestFirst(queue)
+              println(queue)
+          }
       - call: |
-          List<Episode> queue = new ArrayList<>();
-          sortShortestFirst(queue);
-          System.out.println(queue);
-          queue.add(new Episode("Bees", 61));
-          queue.add(new Episode("Lighthouses", 19));
-          queue.add(new Episode("Maps", 61));
-          queue.add(new Episode("Salt", 5));
-          queue.add(new Episode("Clocks", 19));
-          sortShortestFirst(queue);
-          System.out.println(queue);
+          fun main() {
+              val queue = mutableListOf<Episode>()
+              sortShortestFirst(queue)
+              println(queue)
+              queue.add(Episode("Bees", 61))
+              queue.add(Episode("Lighthouses", 19))
+              queue.add(Episode("Maps", 61))
+              queue.add(Episode("Salt", 5))
+              queue.add(Episode("Clocks", 19))
+              sortShortestFirst(queue)
+              println(queue)
+          }
         hidden: true
     more:
       - task: |
           A ski resort's app shows its slopes in different orders. Each slope has a name and the centimeters of fresh snow on it. What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Collections;
-          import java.util.Comparator;
-          import java.util.List;
-
-          public class Main {
-              public static void main(String[] args) {
-                  List<Slope> slopes = new ArrayList<>();
-                  slopes.add(new Slope("Summit", 8));
-                  slopes.add(new Slope("Glacier", 25));
-                  slopes.add(new Slope("Pine", 0));
-                  slopes.add(new Slope("Eagle", 25));
-
-                  slopes.sort(Comparator.comparing(Slope::getSnow).reversed());
-                  System.out.println(slopes.get(0) + " " + slopes.get(1));
-
-                  Comparator<Slope> byName = Comparator.comparing(Slope::getName);
-                  Collections.sort(slopes, byName);
-                  System.out.println(slopes.get(0) + " " + slopes.get(3));
-
-                  slopes.sort(byName.reversed());
-                  System.out.println(slopes.get(0));
+          class Slope(val name: String, val snow: Int) {
+              override fun toString(): String {
+                  return "$name($snow)"
               }
           }
-          // ==== Slope.java ====
-          public class Slope {
-              private String name;
-              private int snow;
 
-              public Slope(String name, int snow) {
-                  this.name = name;
-                  this.snow = snow;
-              }
+          fun main() {
+              val slopes = mutableListOf(
+                  Slope("Summit", 8),
+                  Slope("Glacier", 25),
+                  Slope("Pine", 0),
+                  Slope("Eagle", 25)
+              )
 
-              public String getName() {
-                  return this.name;
-              }
+              slopes.sortWith(compareBy(Slope::snow).reversed())
+              println("${slopes[0]} ${slopes[1]}")
 
-              public int getSnow() {
-                  return this.snow;
-              }
+              val byName = compareBy(Slope::name)
+              slopes.sortWith(byName)
+              println("${slopes[0]} ${slopes[3]}")
 
-              @Override
-              public String toString() {
-                  return this.name + "(" + this.snow + ")";
-              }
+              slopes.sortWith(byName.reversed())
+              println(slopes[0])
           }
         hints:
           - "The first sort puts the most snow first. Glacier and Eagle both have 25: `reversed()` turns the comparator's answers around, but a tie is still a tie, so they keep the list's order, Glacier first."
           - "`byName` sorts from A to Z: Eagle, Glacier, Pine, Summit. `byName.reversed()` sorts from Z to A."
       - task: |
-          A phone's video app helps free up space by showing the largest videos first. `Video.java` is ready. In `Main.java`, write the method `largestFirst(List<Video> videos)`, which returns a **new** list of the videos, the largest first, and leaves the given list as it was. Copy the list with `new ArrayList<>(videos)`, and sort the copy with `Comparator.comparing` and `reversed()`. The check runs:
+          A phone's video app helps free up space by showing the largest videos first. `Video.kt` is ready. Write the function `largestFirst(videos: List<Video>)`, which returns a **new** list of the videos, the largest first, and leaves the given list as it was. Sort with `sortedBy`, `compareBy` and `reversed()`. The check runs:
 
           ```java fragment
-          List<Video> videos = new ArrayList<>();
-          videos.add(new Video("concert.mp4", 240));
-          videos.add(new Video("cat.mp4", 85));
-          videos.add(new Video("fireworks.mp4", 310));
-          System.out.println(largestFirst(videos));
-          System.out.println(videos.get(0));
+          val videos = mutableListOf(
+              Video("concert.mp4", 240),
+              Video("cat.mp4", 85),
+              Video("fireworks.mp4", 310)
+          )
+          println(largestFirst(videos))
+          println(videos[0])
           ```
 
           and expects:
@@ -1144,123 +805,83 @@ steps:
           concert.mp4 240 MB
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
-            import java.util.List;
-
-            public class Main {
-                public static void main(String[] args) {
-                    List<Video> videos = new ArrayList<>();
-                    videos.add(new Video("concert.mp4", 240));
-                    videos.add(new Video("cat.mp4", 85));
-                    videos.add(new Video("fireworks.mp4", 310));
-                    System.out.println(largestFirst(videos));
-                    System.out.println(videos.get(0));
-                }
-
-                // Write the method largestFirst here.
+          Main.kt: |
+            fun main() {
+                val videos = mutableListOf(
+                    Video("concert.mp4", 240),
+                    Video("cat.mp4", 85),
+                    Video("fireworks.mp4", 310)
+                )
+                println(largestFirst(videos))
+                println(videos[0])
             }
-          Video.java: |
-            public class Video {
-                private String file;
-                private int megabytes;
 
-                public Video(String file, int megabytes) {
-                    this.file = file;
-                    this.megabytes = megabytes;
-                }
-
-                public String getFile() {
-                    return this.file;
-                }
-
-                public int getMegabytes() {
-                    return this.megabytes;
-                }
-
-                @Override
-                public String toString() {
-                    return this.file + " " + this.megabytes + " MB";
+            // Write the function largestFirst here.
+          Video.kt: |
+            class Video(val file: String, val megabytes: Int) {
+                override fun toString(): String {
+                    return "$file $megabytes MB"
                 }
             }
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
-            import java.util.List;
-
-            public class Main {
-                public static void main(String[] args) {
-                    List<Video> videos = new ArrayList<>();
-                    videos.add(new Video("concert.mp4", 240));
-                    videos.add(new Video("cat.mp4", 85));
-                    videos.add(new Video("fireworks.mp4", 310));
-                    System.out.println(largestFirst(videos));
-                    System.out.println(videos.get(0));
-                }
-
-                public static List<Video> largestFirst(List<Video> videos) {
-                    List<Video> sorted = new ArrayList<>(videos);
-                    sorted.sort(Comparator.comparing(Video::getMegabytes).reversed());
-                    return sorted;
-                }
+          Main.kt: |
+            fun main() {
+                val videos = mutableListOf(
+                    Video("concert.mp4", 240),
+                    Video("cat.mp4", 85),
+                    Video("fireworks.mp4", 310)
+                )
+                println(largestFirst(videos))
+                println(videos[0])
             }
-          Video.java: |
-            public class Video {
-                private String file;
-                private int megabytes;
 
-                public Video(String file, int megabytes) {
-                    this.file = file;
-                    this.megabytes = megabytes;
-                }
-
-                public String getFile() {
-                    return this.file;
-                }
-
-                public int getMegabytes() {
-                    return this.megabytes;
-                }
-
-                @Override
-                public String toString() {
-                    return this.file + " " + this.megabytes + " MB";
+            fun largestFirst(videos: List<Video>): List<Video> {
+                return videos
+                    .sortedWith(compareBy(Video::megabytes).reversed())
+            }
+          Video.kt: |
+            class Video(val file: String, val megabytes: Int) {
+                override fun toString(): String {
+                    return "$file $megabytes MB"
                 }
             }
         hints:
-          - "The header is `public static List<Video> largestFirst(List<Video> videos)`. Start with a copy, `List<Video> sorted = new ArrayList<>(videos);`, sort the copy, and return it."
-          - "`Comparator.comparing(Video::getMegabytes)` puts the smallest first, and `.reversed()` after it puts the largest first: `sorted.sort(Comparator.comparing(Video::getMegabytes).reversed());`."
+          - "The header is `fun largestFirst(videos: List<Video>): List<Video>`. Return a chain, and it's a new list by nature: `sortedWith` never changes the list it reads."
+          - "`compareBy(Video::megabytes)` puts the smallest first, and `.reversed()` after it puts the largest first: `return videos.sortedWith(compareBy(Video::megabytes).reversed())`."
         require:
-          - pattern: \bComparator\s*\.\s*comparing\s*\(
-            message: "Build the comparator with `Comparator.comparing`, for example `Comparator.comparing(Video::getMegabytes)`."
+          - pattern: \bcompareBy\s*\(
+            message: "Build the comparator with `compareBy`, for example `compareBy(Video::megabytes)`."
           - pattern: \.reversed\s*\(\s*\)
             message: "Turn the comparator around with `reversed()`, so the largest video comes first."
         tests:
           - call: |
-              List<Video> videos = new ArrayList<>();
-              videos.add(new Video("concert.mp4", 240));
-              videos.add(new Video("cat.mp4", 85));
-              videos.add(new Video("fireworks.mp4", 310));
-              System.out.println(largestFirst(videos));
-              System.out.println(videos.get(0));
+              fun main() {
+                  val videos = mutableListOf(
+                      Video("concert.mp4", 240),
+                      Video("cat.mp4", 85),
+                      Video("fireworks.mp4", 310)
+                  )
+                  println(largestFirst(videos))
+                  println(videos[0])
+              }
           - call: |
-              List<Video> videos = new ArrayList<>();
-              System.out.println(largestFirst(videos));
-              videos.add(new Video("a.mp4", 12));
-              videos.add(new Video("b.mp4", 400));
-              videos.add(new Video("c.mp4", 12));
-              videos.add(new Video("d.mp4", 1));
-              videos.add(new Video("e.mp4", 400));
-              List<Video> sorted = largestFirst(videos);
-              System.out.println(sorted);
-              System.out.println(videos);
+              fun main() {
+                  val videos = mutableListOf<Video>()
+                  println(largestFirst(videos))
+                  videos.add(Video("a.mp4", 12))
+                  videos.add(Video("b.mp4", 400))
+                  videos.add(Video("c.mp4", 12))
+                  videos.add(Video("d.mp4", 1))
+                  videos.add(Video("e.mp4", 400))
+                  val sorted = largestFirst(videos)
+                  println(sorted)
+                  println(videos)
+              }
             hidden: true
 
   - id: sorting-objects-several-criteria
     slug: several-criteria
-    title: Several criteria, and sorted streams
+    title: Several criteria, and sorted chains
     text: |
       The conference has grown: it now runs talks in three rooms at once, so several talks start at the same hour. The printed program lists them by hour, and the talks of the same hour by room, in alphabetical order. The room is a **second criterion**: it's only asked when the first one, the hour, is a tie.
 
@@ -1269,60 +890,32 @@ steps:
       `compareTo` compares the hours first. When they differ, that settles it. Only when they're the same does it go on to the rooms:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Collections;
-
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Talk> talks = new ArrayList<>();
-              talks.add(new Talk("Clean code in practice", 11, "Room B"));
-              talks.add(new Talk("Opening keynote", 9, "Main hall"));
-              talks.add(new Talk("Testing with JUnit", 14, "Room A"));
-              talks.add(new Talk("Accessible web forms", 11, "Room A"));
-              talks.add(new Talk("Streams in depth", 14, "Main hall"));
-              talks.add(new Talk("Game jams for beginners", 11, "Main hall"));
-              Collections.sort(talks);
-              for (Talk talk : talks) {
-                  System.out.println(talk);
+      class Talk(val title: String, val hour: Int, val room: String) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              val byHour = compare(hour, other.hour)
+              if (byHour != 0) {
+                  return byHour
               }
+              return room.compareTo(other.room)
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $room: $title"
           }
       }
-      // ==== Talk.java ====
-      public class Talk implements Comparable<Talk> {
-          private String title;
-          private int hour;
-          private String room;
 
-          public Talk(String title, int hour, String room) {
-              this.title = title;
-              this.hour = hour;
-              this.room = room;
-          }
-
-          public String getTitle() {
-              return this.title;
-          }
-
-          public int getHour() {
-              return this.hour;
-          }
-
-          public String getRoom() {
-              return this.room;
-          }
-
-          @Override
-          public int compareTo(Talk other) {
-              int byHour = Integer.compare(this.hour, other.hour);
-              if (byHour != 0) {
-                  return byHour;
-              }
-              return this.room.compareTo(other.room);
-          }
-
-          @Override
-          public String toString() {
-              return this.hour + ":00 " + this.room + ": " + this.title;
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11, "Room B"),
+              Talk("Opening keynote", 9, "Main hall"),
+              Talk("Testing with JUnit", 14, "Room A"),
+              Talk("Accessible web forms", 11, "Room A"),
+              Talk("Streams in depth", 14, "Main hall"),
+              Talk("Game jams for beginners", 11, "Main hall")
+          )
+          talks.sort()
+          for (talk in talks) {
+              println(talk)
           }
       }
       ```
@@ -1338,66 +931,37 @@ steps:
 
       `byHour` is not 0 when the hours differ, and then it's the answer. The rooms are compared only for talks at the same hour. A third criterion would follow the same pattern: compare the rooms into a variable, return it if it's not 0, and compare the third value last.
 
-      ### thenComparing
+      ### thenBy
 
-      A comparator does the same with `thenComparing`. `Comparator.comparing(Talk::getHour).thenComparing(Talk::getRoom)` compares the hours, and for a tie, the rooms: the order above. Each room's door gets a sign with that room's talks, which is another order, by room first and then by hour:
+      A comparator does the same with `thenBy`. `compareBy(Talk::hour).thenBy(Talk::room)` compares the hours, and for a tie, the rooms: the order above. Each room's door gets a sign with that room's talks, which is another order, by room first and then by hour:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Talk> talks = new ArrayList<>();
-              talks.add(new Talk("Clean code in practice", 11, "Room B"));
-              talks.add(new Talk("Opening keynote", 9, "Main hall"));
-              talks.add(new Talk("Testing with JUnit", 14, "Room A"));
-              talks.add(new Talk("Accessible web forms", 11, "Room A"));
-              talks.add(new Talk("Streams in depth", 14, "Main hall"));
-              talks.add(new Talk("Game jams for beginners", 11, "Main hall"));
-              talks.sort(Comparator.comparing(Talk::getRoom).thenComparing(Talk::getHour));
-              for (Talk talk : talks) {
-                  System.out.println(talk);
+      class Talk(val title: String, val hour: Int, val room: String) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              val byHour = compare(hour, other.hour)
+              if (byHour != 0) {
+                  return byHour
               }
+              return room.compareTo(other.room)
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $room: $title"
           }
       }
-      // ==== Talk.java ====
-      public class Talk implements Comparable<Talk> {
-          private String title;
-          private int hour;
-          private String room;
 
-          public Talk(String title, int hour, String room) {
-              this.title = title;
-              this.hour = hour;
-              this.room = room;
-          }
-
-          public String getTitle() {
-              return this.title;
-          }
-
-          public int getHour() {
-              return this.hour;
-          }
-
-          public String getRoom() {
-              return this.room;
-          }
-
-          @Override
-          public int compareTo(Talk other) {
-              int byHour = Integer.compare(this.hour, other.hour);
-              if (byHour != 0) {
-                  return byHour;
-              }
-              return this.room.compareTo(other.room);
-          }
-
-          @Override
-          public String toString() {
-              return this.hour + ":00 " + this.room + ": " + this.title;
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11, "Room B"),
+              Talk("Opening keynote", 9, "Main hall"),
+              Talk("Testing with JUnit", 14, "Room A"),
+              Talk("Accessible web forms", 11, "Room A"),
+              Talk("Streams in depth", 14, "Main hall"),
+              Talk("Game jams for beginners", 11, "Main hall")
+          )
+          talks.sortWith(compareBy(Talk::room).thenBy(Talk::hour))
+          for (talk in talks) {
+              println(talk)
           }
       }
       ```
@@ -1411,8 +975,8 @@ steps:
       11:00 Room B: Clean code in practice
       ```
 
-      - The criteria are read from left to right. `thenComparing` is asked only when everything before it says "tie".
-      - More criteria mean more `thenComparing`s: `.thenComparing(Talk::getTitle)` after the hour would sort talks in the same room at the same hour by title.
+      - The criteria are read from left to right. `thenBy` is asked only when everything before it says "tie".
+      - More criteria mean more `thenBy`s: `.thenBy(Talk::title)` after the hour would sort talks in the same room at the same hour by title.
       - Talk still has its `compareTo`, but a sort that's given a comparator uses the comparator. The natural order is for the sorts that aren't given one.
 
       ### reversed in a chain
@@ -1420,48 +984,26 @@ steps:
       The hackathon's scoreboard from step 1's second challenge gets a rule for ties: the highest score first, and teams with the same score in alphabetical order. The score goes from high to low, but the names go from A to Z, so only the first criterion is reversed. Where `reversed()` stands makes the difference:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Entry> entries = new ArrayList<>();
-              entries.add(new Entry("Byte Club", 72));
-              entries.add(new Entry("Null Pointers", 88));
-              entries.add(new Entry("Stack Stars", 72));
-              entries.add(new Entry("Loop Troop", 95));
-              entries.add(new Entry("Array Aces", 88));
-
-              entries.sort(Comparator.comparing(Entry::getScore).reversed().thenComparing(Entry::getTeam));
-              System.out.println(entries);
-
-              entries.sort(Comparator.comparing(Entry::getScore).thenComparing(Entry::getTeam).reversed());
-              System.out.println(entries);
+      class Entry(val team: String, val score: Int) {
+          override fun toString(): String {
+              return "$team $score"
           }
       }
-      // ==== Entry.java ====
-      public class Entry {
-          private String team;
-          private int score;
 
-          public Entry(String team, int score) {
-              this.team = team;
-              this.score = score;
-          }
+      fun main() {
+          val entries = mutableListOf(
+              Entry("Byte Club", 72),
+              Entry("Null Pointers", 88),
+              Entry("Stack Stars", 72),
+              Entry("Loop Troop", 95),
+              Entry("Array Aces", 88)
+          )
 
-          public String getTeam() {
-              return this.team;
-          }
+          entries.sortWith(compareBy(Entry::score).reversed().thenBy(Entry::team))
+          println(entries)
 
-          public int getScore() {
-              return this.score;
-          }
-
-          @Override
-          public String toString() {
-              return this.team + " " + this.score;
-          }
+          entries.sortWith(compareBy(Entry::score).thenBy(Entry::team).reversed())
+          println(entries)
       }
       ```
 
@@ -1470,60 +1012,36 @@ steps:
       [Loop Troop 95, Null Pointers 88, Array Aces 88, Stack Stars 72, Byte Club 72]
       ```
 
-      `reversed()` turns around the whole comparator it's called on, which is everything to its left. In the first sort, that's just the score, and `thenComparing` after it adds the names, from A to Z. In the second, `reversed()` comes last and turns both criteria around, so the names of a tie go from Z to A. The first one is the scoreboard's rule.
+      `reversed()` turns around the whole comparator it's called on, which is everything to its left. In the first sort, that's just the score, and `thenBy` after it adds the names, from A to Z. In the second, `reversed()` comes last and turns both criteria around, so the names of a tie go from Z to A. The first one is the scoreboard's rule.
 
-      ### sorted with a comparator
+      ### sortedWith in a chain
 
-      A stream's `sorted()` takes a comparator too. `sorted()` with nothing in the parentheses uses the natural order (step 1), and `sorted(comparator)` uses the comparator. The scoreboard's top three, as a list of team names:
+      A chain's `sortedWith(...)` takes a comparator too. `sorted()` with nothing in the parentheses uses the natural order (step 1), and `sortedWith(comparator)` uses the comparator. The scoreboard's top three, as a list of team names:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
-      import java.util.stream.Collectors;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<Entry> entries = new ArrayList<>();
-              entries.add(new Entry("Byte Club", 72));
-              entries.add(new Entry("Null Pointers", 88));
-              entries.add(new Entry("Stack Stars", 72));
-              entries.add(new Entry("Loop Troop", 95));
-              entries.add(new Entry("Array Aces", 88));
-
-              Comparator<Entry> ranking = Comparator.comparing(Entry::getScore).reversed()
-                      .thenComparing(Entry::getTeam);
-              List<String> podium = entries.stream()
-                      .sorted(ranking)
-                      .limit(3)
-                      .map(Entry::getTeam)
-                      .collect(Collectors.toList());
-              System.out.println(podium);
-              System.out.println("First handed in: " + entries.get(0));
+      class Entry(val team: String, val score: Int) {
+          override fun toString(): String {
+              return "$team $score"
           }
       }
-      // ==== Entry.java ====
-      public class Entry {
-          private String team;
-          private int score;
 
-          public Entry(String team, int score) {
-              this.team = team;
-              this.score = score;
-          }
+      fun main() {
+          val entries = mutableListOf(
+              Entry("Byte Club", 72),
+              Entry("Null Pointers", 88),
+              Entry("Stack Stars", 72),
+              Entry("Loop Troop", 95),
+              Entry("Array Aces", 88)
+          )
 
-          public String getTeam() {
-              return this.team;
-          }
-
-          public int getScore() {
-              return this.score;
-          }
-
-          @Override
-          public String toString() {
-              return this.team + " " + this.score;
-          }
+          val ranking = compareBy(Entry::score).reversed()
+              .thenBy(Entry::team)
+          val podium = entries
+              .sortedWith(ranking)
+              .take(3)
+              .map { it.team }
+          println(podium)
+          println("First handed in: ${entries[0]}")
       }
       ```
 
@@ -1532,21 +1050,22 @@ steps:
       First handed in: Byte Club 72
       ```
 
-      - The comparator is kept in a variable, `ranking`, which gives the rule a name. A long chain may go on the next line, like the steps of a stream.
-      - `sorted(ranking)` comes before `limit(3)`, so the stream keeps the three best, not the first three handed in (module 37 showed that the order of the steps matters).
-      - The stream sorts only what passes through it. The list `entries` keeps the order in which the teams handed in their projects.
+      - The comparator is kept in a variable, `ranking`, which gives the rule a name. A long chain may go on the next line, like the steps of a chain of collection functions.
+      - `sortedWith(ranking)` comes before `take(3)`, so the chain keeps the three best, not the first three handed in (module 37 showed that the order of the steps matters).
+      - The chain sorts only what passes through it. The list `entries` keeps the order in which the teams handed in their projects.
 
-      **Your turn:** a tea shop prints its menu with the cheapest teas first, and teas of the same price in alphabetical order. `Tea.java` is ready. In `Main.java`, write the method `sortMenu(List<Tea> teas)`, which sorts the list that way. Use `Comparator.comparing` and `thenComparing`. The check runs:
+      **Your turn:** a tea shop prints its menu with the cheapest teas first, and teas of the same price in alphabetical order. `Tea.kt` is ready. Write the function `sortMenu(teas: MutableList<Tea>)`, which sorts the list that way. Use `compareBy` and `thenBy`. The check runs:
 
       ```java fragment
-      List<Tea> menu = new ArrayList<>();
-      menu.add(new Tea("Sencha", 6));
-      menu.add(new Tea("Earl Grey", 4));
-      menu.add(new Tea("Oolong", 6));
-      menu.add(new Tea("Chai", 4));
-      menu.add(new Tea("Matcha", 9));
-      sortMenu(menu);
-      System.out.println(menu);
+      val menu = mutableListOf(
+          Tea("Sencha", 6),
+          Tea("Earl Grey", 4),
+          Tea("Oolong", 6),
+          Tea("Chai", 4),
+          Tea("Matcha", 9)
+      )
+      sortMenu(menu)
+      println(menu)
       ```
 
       and expects:
@@ -1555,190 +1074,130 @@ steps:
       [Chai $4, Earl Grey $4, Oolong $6, Sencha $6, Matcha $9]
       ```
     seed:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Comparator;
-        import java.util.List;
-
-        public class Main {
-            public static void main(String[] args) {
-                List<Tea> menu = new ArrayList<>();
-                menu.add(new Tea("Sencha", 6));
-                menu.add(new Tea("Earl Grey", 4));
-                menu.add(new Tea("Oolong", 6));
-                menu.add(new Tea("Chai", 4));
-                menu.add(new Tea("Matcha", 9));
-                sortMenu(menu);
-                System.out.println(menu);
-            }
-
-            // Write the method sortMenu here.
+      Main.kt: |
+        fun main() {
+            val menu = mutableListOf(
+                Tea("Sencha", 6),
+                Tea("Earl Grey", 4),
+                Tea("Oolong", 6),
+                Tea("Chai", 4),
+                Tea("Matcha", 9)
+            )
+            sortMenu(menu)
+            println(menu)
         }
-      Tea.java: |
-        public class Tea {
-            private String name;
-            private int price;
 
-            public Tea(String name, int price) {
-                this.name = name;
-                this.price = price;
-            }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public int getPrice() {
-                return this.price;
-            }
-
-            @Override
-            public String toString() {
-                return this.name + " $" + this.price;
+        // Write the function sortMenu here.
+      Tea.kt: |
+        class Tea(val name: String, val price: Int) {
+            override fun toString(): String {
+                return "$name $$price"
             }
         }
     solution:
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Comparator;
-        import java.util.List;
-
-        public class Main {
-            public static void main(String[] args) {
-                List<Tea> menu = new ArrayList<>();
-                menu.add(new Tea("Sencha", 6));
-                menu.add(new Tea("Earl Grey", 4));
-                menu.add(new Tea("Oolong", 6));
-                menu.add(new Tea("Chai", 4));
-                menu.add(new Tea("Matcha", 9));
-                sortMenu(menu);
-                System.out.println(menu);
-            }
-
-            public static void sortMenu(List<Tea> teas) {
-                teas.sort(Comparator.comparing(Tea::getPrice).thenComparing(Tea::getName));
-            }
+      Main.kt: |
+        fun main() {
+            val menu = mutableListOf(
+                Tea("Sencha", 6),
+                Tea("Earl Grey", 4),
+                Tea("Oolong", 6),
+                Tea("Chai", 4),
+                Tea("Matcha", 9)
+            )
+            sortMenu(menu)
+            println(menu)
         }
-      Tea.java: |
-        public class Tea {
-            private String name;
-            private int price;
 
-            public Tea(String name, int price) {
-                this.name = name;
-                this.price = price;
-            }
-
-            public String getName() {
-                return this.name;
-            }
-
-            public int getPrice() {
-                return this.price;
-            }
-
-            @Override
-            public String toString() {
-                return this.name + " $" + this.price;
+        fun sortMenu(teas: MutableList<Tea>) {
+            teas.sortWith(compareBy(Tea::price).thenBy(Tea::name))
+        }
+      Tea.kt: |
+        class Tea(val name: String, val price: Int) {
+            override fun toString(): String {
+                return "$name $$price"
             }
         }
     hints:
-      - "The header is `public static void sortMenu(List<Tea> teas)`, and its body is one call of `teas.sort(...)`."
-      - "The price comes first and the name second: `teas.sort(Comparator.comparing(Tea::getPrice).thenComparing(Tea::getName));`."
+      - "The header is `fun sortMenu(teas: MutableList<Tea>)`, and its body is one call of `teas.sortWith(...)`."
+      - "The price comes first and the name second: `teas.sortWith(compareBy(Tea::price).thenBy(Tea::name))`."
     require:
-      - pattern: \bComparator\s*\.\s*comparing\s*\(
-        message: "Build the comparator with `Comparator.comparing`."
-      - pattern: \.thenComparing\s*\(
-        message: "Add the second criterion, the name, with `thenComparing`."
+      - pattern: \bcompareBy\s*\(
+        message: "Build the comparator with `compareBy`."
+      - pattern: \.thenBy\s*\(
+        message: "Add the second criterion, the name, with `thenBy`."
     tests:
       - call: |
-          List<Tea> menu = new ArrayList<>();
-          menu.add(new Tea("Sencha", 6));
-          menu.add(new Tea("Earl Grey", 4));
-          menu.add(new Tea("Oolong", 6));
-          menu.add(new Tea("Chai", 4));
-          menu.add(new Tea("Matcha", 9));
-          sortMenu(menu);
-          System.out.println(menu);
+          fun main() {
+              val menu = mutableListOf(
+                  Tea("Sencha", 6),
+                  Tea("Earl Grey", 4),
+                  Tea("Oolong", 6),
+                  Tea("Chai", 4),
+                  Tea("Matcha", 9)
+              )
+              sortMenu(menu)
+              println(menu)
+          }
       - call: |
-          List<Tea> menu = new ArrayList<>();
-          sortMenu(menu);
-          System.out.println(menu);
-          menu.add(new Tea("Rooibos", 5));
-          menu.add(new Tea("Mint", 3));
-          menu.add(new Tea("Jasmine", 5));
-          menu.add(new Tea("Assam", 5));
-          menu.add(new Tea("Chamomile", 3));
-          menu.add(new Tea("Darjeeling", 12));
-          sortMenu(menu);
-          System.out.println(menu);
+          fun main() {
+              val menu = mutableListOf<Tea>()
+              sortMenu(menu)
+              println(menu)
+              menu.add(Tea("Rooibos", 5))
+              menu.add(Tea("Mint", 3))
+              menu.add(Tea("Jasmine", 5))
+              menu.add(Tea("Assam", 5))
+              menu.add(Tea("Chamomile", 3))
+              menu.add(Tea("Darjeeling", 12))
+              sortMenu(menu)
+              println(menu)
+          }
         hidden: true
     more:
       - task: |
           A warehouse lists its crates by weight, and crates of the same weight by the code of the port they're shipped to. The port codes are Strings, such as `NLRTM` for Rotterdam. What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Comparator;
-          import java.util.List;
-
-          public class Main {
-              public static void main(String[] args) {
-                  List<Crate> crates = new ArrayList<>();
-                  crates.add(new Crate("ESVLC", 500));
-                  crates.add(new Crate("BEANR", 1200));
-                  crates.add(new Crate("NLRTM", 500));
-                  crates.add(new Crate("DEHAM", 1200));
-
-                  crates.sort(Comparator.comparing(Crate::getKilos).thenComparing(Crate::getPort));
-                  System.out.println(crates.get(0) + ", " + crates.get(1));
-
-                  crates.sort(Comparator.comparing(Crate::getKilos).reversed().thenComparing(Crate::getPort));
-                  System.out.println(crates.get(0) + ", " + crates.get(1));
-
-                  crates.sort(Comparator.comparing(Crate::getKilos).thenComparing(Crate::getPort).reversed());
-                  System.out.println(crates.get(0) + ", " + crates.get(1));
+          class Crate(val port: String, val kilos: Int) {
+              override fun toString(): String {
+                  return "$port ($kilos kg)"
               }
           }
-          // ==== Crate.java ====
-          public class Crate {
-              private String port;
-              private int kilos;
 
-              public Crate(String port, int kilos) {
-                  this.port = port;
-                  this.kilos = kilos;
-              }
+          fun main() {
+              val crates = mutableListOf(
+                  Crate("ESVLC", 500),
+                  Crate("BEANR", 1200),
+                  Crate("NLRTM", 500),
+                  Crate("DEHAM", 1200)
+              )
 
-              public String getPort() {
-                  return this.port;
-              }
+              crates.sortWith(compareBy(Crate::kilos).thenBy(Crate::port))
+              println("${crates[0]}, ${crates[1]}")
 
-              public int getKilos() {
-                  return this.kilos;
-              }
+              crates.sortWith(compareBy(Crate::kilos).reversed().thenBy(Crate::port))
+              println("${crates[0]}, ${crates[1]}")
 
-              @Override
-              public String toString() {
-                  return this.port + " (" + this.kilos + " kg)";
-              }
+              crates.sortWith(compareBy(Crate::kilos).thenBy(Crate::port).reversed())
+              println("${crates[0]}, ${crates[1]}")
           }
         hints:
           - "The first sort puts the light crates first, and the two 500 kg crates by port code, from A to Z: ESVLC before NLRTM."
           - "In the second sort, `reversed()` turns around only the weight, so the heavy crates come first, and the port codes still go from A to Z. In the third, `reversed()` at the end turns around both: the heavy ones first, and the port codes from Z to A."
       - task: |
-          The airport's app shows the next departures from a given time on. `Flight.java` is the lesson's. In `Main.java`, write the method `nextDepartures(List<Flight> flights, String time, int count)`, which returns a list of the destinations of the first `count` flights that depart at `time` or later, in the order they depart. It shouldn't change the list it's given. Use one stream with `filter`, `sorted` with a comparator, `limit`, `map` and `collect`.
+          The airport's app shows the next departures from a given time on. `Flight.kt` is the lesson's. Write the function `nextDepartures(flights: List<Flight>, time: String, count: Int)`, which returns a list of the destinations of the first `count` flights that depart at `time` or later, in the order they depart. It shouldn't change the list it's given. Use one chain with `filter`, `sortedWith` with a comparator, `take`, and `map`.
 
-          The times are Strings like `09:05`. A flight departs at `time` or later when `flight.getDeparts().compareTo(time) >= 0`. The check runs:
+          The times are Strings like `09:05`. A flight departs at `time` or later when `flight.departs.compareTo(time) >= 0`. The check runs:
 
           ```java fragment
-          List<Flight> flights = new ArrayList<>();
-          flights.add(new Flight("Lisbon", "13:10", 4));
-          flights.add(new Flight("Oslo", "07:45", 12));
-          flights.add(new Flight("Dublin", "09:30", 7));
-          flights.add(new Flight("Athens", "18:20", 2));
-          flights.add(new Flight("Riga", "09:05", 12));
-          System.out.println(nextDepartures(flights, "09:00", 3));
-          System.out.println(nextDepartures(flights, "12:00", 5));
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+          println(nextDepartures(flights, "09:00", 3))
+          println(nextDepartures(flights, "12:00", 5))
           ```
 
           and expects:
@@ -1748,146 +1207,92 @@ steps:
           [Lisbon, Athens]
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
-            import java.util.List;
-            import java.util.stream.Collectors;
-
-            public class Main {
-                public static void main(String[] args) {
-                    List<Flight> flights = new ArrayList<>();
-                    flights.add(new Flight("Lisbon", "13:10", 4));
-                    flights.add(new Flight("Oslo", "07:45", 12));
-                    flights.add(new Flight("Dublin", "09:30", 7));
-                    flights.add(new Flight("Athens", "18:20", 2));
-                    flights.add(new Flight("Riga", "09:05", 12));
-                    System.out.println(nextDepartures(flights, "09:00", 3));
-                    System.out.println(nextDepartures(flights, "12:00", 5));
-                }
-
-                // Write the method nextDepartures here.
+          Main.kt: |
+            fun main() {
+                val flights = mutableListOf(
+                    Flight("Lisbon", "13:10", 4),
+                    Flight("Oslo", "07:45", 12),
+                    Flight("Dublin", "09:30", 7),
+                    Flight("Athens", "18:20", 2),
+                    Flight("Riga", "09:05", 12)
+                )
+                println(nextDepartures(flights, "09:00", 3))
+                println(nextDepartures(flights, "12:00", 5))
             }
-          Flight.java: |
-            public class Flight {
-                private String destination;
-                private String departs;
-                private int gate;
 
-                public Flight(String destination, String departs, int gate) {
-                    this.destination = destination;
-                    this.departs = departs;
-                    this.gate = gate;
-                }
-
-                public String getDestination() {
-                    return this.destination;
-                }
-
-                public String getDeparts() {
-                    return this.departs;
-                }
-
-                public int getGate() {
-                    return this.gate;
-                }
-
-                @Override
-                public String toString() {
-                    return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+            // Write the function nextDepartures here.
+          Flight.kt: |
+            class Flight(val destination: String, val departs: String, val gate: Int) {
+                override fun toString(): String {
+                    return "$departs $destination (gate $gate)"
                 }
             }
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
-            import java.util.List;
-            import java.util.stream.Collectors;
-
-            public class Main {
-                public static void main(String[] args) {
-                    List<Flight> flights = new ArrayList<>();
-                    flights.add(new Flight("Lisbon", "13:10", 4));
-                    flights.add(new Flight("Oslo", "07:45", 12));
-                    flights.add(new Flight("Dublin", "09:30", 7));
-                    flights.add(new Flight("Athens", "18:20", 2));
-                    flights.add(new Flight("Riga", "09:05", 12));
-                    System.out.println(nextDepartures(flights, "09:00", 3));
-                    System.out.println(nextDepartures(flights, "12:00", 5));
-                }
-
-                public static List<String> nextDepartures(List<Flight> flights, String time, int count) {
-                    return flights.stream()
-                            .filter(flight -> flight.getDeparts().compareTo(time) >= 0)
-                            .sorted(Comparator.comparing(Flight::getDeparts))
-                            .limit(count)
-                            .map(Flight::getDestination)
-                            .collect(Collectors.toList());
-                }
+          Main.kt: |
+            fun main() {
+                val flights = mutableListOf(
+                    Flight("Lisbon", "13:10", 4),
+                    Flight("Oslo", "07:45", 12),
+                    Flight("Dublin", "09:30", 7),
+                    Flight("Athens", "18:20", 2),
+                    Flight("Riga", "09:05", 12)
+                )
+                println(nextDepartures(flights, "09:00", 3))
+                println(nextDepartures(flights, "12:00", 5))
             }
-          Flight.java: |
-            public class Flight {
-                private String destination;
-                private String departs;
-                private int gate;
 
-                public Flight(String destination, String departs, int gate) {
-                    this.destination = destination;
-                    this.departs = departs;
-                    this.gate = gate;
-                }
-
-                public String getDestination() {
-                    return this.destination;
-                }
-
-                public String getDeparts() {
-                    return this.departs;
-                }
-
-                public int getGate() {
-                    return this.gate;
-                }
-
-                @Override
-                public String toString() {
-                    return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+            fun nextDepartures(flights: List<Flight>, time: String, count: Int): List<String> {
+                return flights
+                    .filter { it.departs.compareTo(time) >= 0 }
+                    .sortedWith(compareBy(Flight::departs))
+                    .take(count)
+                    .map { it.destination }
+            }
+          Flight.kt: |
+            class Flight(val destination: String, val departs: String, val gate: Int) {
+                override fun toString(): String {
+                    return "$departs $destination (gate $gate)"
                 }
             }
         hints:
-          - "The header is `public static List<String> nextDepartures(List<Flight> flights, String time, int count)`. The filter keeps the flights with `flight.getDeparts().compareTo(time) >= 0`."
-          - "Then `.sorted(Comparator.comparing(Flight::getDeparts))`, `.limit(count)`, `.map(Flight::getDestination)` and `.collect(Collectors.toList())`. Sort before `limit`, so that the first flights are the earliest ones."
+          - "The header is `fun nextDepartures(flights: List<Flight>, time: String, count: Int): List<String>`. The filter keeps the flights with `it.departs.compareTo(time) >= 0`."
+          - "Then `.sortedWith(compareBy(Flight::departs))`, `.take(count)` and `.map { it.destination }`. Sort before `take`, so that the first flights are the earliest ones."
         require:
-          - pattern: \.sorted\s*\(\s*[^)\s]
-            message: "Sort the flights in the stream with `sorted`, given a comparator such as `Comparator.comparing(Flight::getDeparts)`."
-          - pattern: \.limit\s*\(
-            message: "Keep only the first `count` flights with `limit(count)`."
+          - pattern: \.sortedWith\s*\(
+            message: "Sort the flights in the chain with `sortedWith`, given a comparator such as `compareBy(Flight::departs)`."
+          - pattern: \.take\s*\(
+            message: "Keep only the first `count` flights with `take(count)`."
         forbid:
-          - pattern: \bCollections\s*\.\s*sort\b|\.sort\s*\(
-            message: "`nextDepartures` shouldn't change the list, so let the stream sort with `sorted(...)`."
+          - pattern: \.sort\s*\(\s*\)|\.sortWith\s*\(
+            message: "`nextDepartures` shouldn't change the list, so let the chain sort with `sortedWith(...)`."
         tests:
           - call: |
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Lisbon", "13:10", 4));
-              flights.add(new Flight("Oslo", "07:45", 12));
-              flights.add(new Flight("Dublin", "09:30", 7));
-              flights.add(new Flight("Athens", "18:20", 2));
-              flights.add(new Flight("Riga", "09:05", 12));
-              System.out.println(nextDepartures(flights, "09:00", 3));
-              System.out.println(nextDepartures(flights, "12:00", 5));
+              fun main() {
+                  val flights = mutableListOf(
+                      Flight("Lisbon", "13:10", 4),
+                      Flight("Oslo", "07:45", 12),
+                      Flight("Dublin", "09:30", 7),
+                      Flight("Athens", "18:20", 2),
+                      Flight("Riga", "09:05", 12)
+                  )
+                  println(nextDepartures(flights, "09:00", 3))
+                  println(nextDepartures(flights, "12:00", 5))
+              }
           - call: |
-              List<Flight> flights = new ArrayList<>();
-              System.out.println(nextDepartures(flights, "00:00", 3));
-              flights.add(new Flight("Vienna", "21:40", 3));
-              flights.add(new Flight("Porto", "06:15", 1));
-              flights.add(new Flight("Tallinn", "16:05", 9));
-              flights.add(new Flight("Bergen", "16:50", 5));
-              flights.add(new Flight("Split", "11:50", 6));
-              System.out.println(nextDepartures(flights, "16:05", 2));
-              System.out.println(nextDepartures(flights, "00:00", 1));
-              System.out.println(nextDepartures(flights, "22:00", 4));
-              System.out.println(nextDepartures(flights, "06:00", 10));
-              System.out.println(flights.get(0));
+              fun main() {
+                  val flights = mutableListOf<Flight>()
+                  println(nextDepartures(flights, "00:00", 3))
+                  flights.add(Flight("Vienna", "21:40", 3))
+                  flights.add(Flight("Porto", "06:15", 1))
+                  flights.add(Flight("Tallinn", "16:05", 9))
+                  flights.add(Flight("Bergen", "16:50", 5))
+                  flights.add(Flight("Split", "11:50", 6))
+                  println(nextDepartures(flights, "16:05", 2))
+                  println(nextDepartures(flights, "00:00", 1))
+                  println(nextDepartures(flights, "22:00", 4))
+                  println(nextDepartures(flights, "06:00", 10))
+                  println(flights[0])
+              }
             hidden: true
 
   - id: sorting-objects-choosing
@@ -1901,12 +1306,9 @@ steps:
       An app store keeps the releases of an app. Each release has a version number of two parts, such as 2.9 or 2.10, and a download count. Kept as text, the versions sort wrongly:
 
       ```java main
-      ArrayList<String> versions = new ArrayList<>();
-      versions.add("2.9");
-      versions.add("10.0");
-      versions.add("2.10");
-      Collections.sort(versions);
-      System.out.println(versions);
+      val versions = mutableListOf("2.9", "10.0", "2.10")
+      versions.sort()
+      println(versions)
       ```
 
       ```output
@@ -1916,55 +1318,33 @@ steps:
       Text is compared character by character. The character 1 comes before 2, so "10.0" goes first, and "2.10" goes before "2.9" because 1 comes before 9. But 2.10 is the release after 2.9, and 10.0 came after both. Versions have one right order, the same everywhere and for everyone. That's what a natural order is for:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Collections;
-      import java.util.Comparator;
-      import java.util.List;
+      class Release(val major: Int, val minor: Int, val downloads: Int) : Comparable<Release> {
+          override fun compareTo(other: Release): Int {
+              val byMajor = compare(major, other.major)
+              if (byMajor != 0) {
+                  return byMajor
+              }
+              return compare(minor, other.minor)
+          }
 
-      public class Main {
-          public static void main(String[] args) {
-              List<Release> releases = new ArrayList<>();
-              releases.add(new Release(2, 9, 5400));
-              releases.add(new Release(10, 0, 820));
-              releases.add(new Release(2, 10, 7300));
-              releases.add(new Release(1, 4, 12000));
-
-              Collections.sort(releases);
-              System.out.println("History: " + releases);
-
-              releases.sort(Comparator.comparing(Release::getDownloads).reversed());
-              System.out.println("Most downloaded: " + releases);
+          override fun toString(): String {
+              return "$major.$minor"
           }
       }
-      // ==== Release.java ====
-      public class Release implements Comparable<Release> {
-          private int major;
-          private int minor;
-          private int downloads;
 
-          public Release(int major, int minor, int downloads) {
-              this.major = major;
-              this.minor = minor;
-              this.downloads = downloads;
-          }
+      fun main() {
+          val releases = mutableListOf(
+              Release(2, 9, 5400),
+              Release(10, 0, 820),
+              Release(2, 10, 7300),
+              Release(1, 4, 12000)
+          )
 
-          public int getDownloads() {
-              return this.downloads;
-          }
+          releases.sort()
+          println("History: $releases")
 
-          @Override
-          public int compareTo(Release other) {
-              int byMajor = Integer.compare(this.major, other.major);
-              if (byMajor != 0) {
-                  return byMajor;
-              }
-              return Integer.compare(this.minor, other.minor);
-          }
-
-          @Override
-          public String toString() {
-              return this.major + "." + this.minor;
-          }
+          releases.sortWith(compareBy(Release::downloads).reversed())
+          println("Most downloaded: $releases")
       }
       ```
 
@@ -1973,36 +1353,26 @@ steps:
       Most downloaded: [1.4, 2.10, 2.9, 10.0]
       ```
 
-      - The version numbers are ints, and `compareTo` compares them as step 3 did: the first part, and for a tie, the second.
+      - The version numbers are Ints, and `compareTo` compares them as step 3 did: the first part, and for a tie, the second.
       - The download ranking is the order of one page of the store. It changes every day, and it isn't what anyone means by "the order of the versions". So it's a comparator, written where that page sorts its list.
 
       ### How to choose
 
-      - **In the class, with Comparable**, when the objects have one order that everyone expects, the same all over the program: versions, times of day, dates, sizes. Then `Collections.sort(list)` and `sorted()` work with nothing more, and so does anything else in Java that needs an order. A class has only one `compareTo`, so give it the obvious order, or none.
+      - **In the class, with Comparable**, when the objects have one order that everyone expects, the same all over the program: versions, times of day, dates, sizes. Then `list.sort()` and `sorted()` work with nothing more, and so does anything else in Kotlin that needs an order. A class has only one `compareTo`, so give it the obvious order, or none.
       - **Where you sort, with a Comparator**, for every other order. There can be any number of them, and the class doesn't change: the flights by gate, the releases by downloads, the teas by price and then name. A rule that belongs to one page or one report goes next to the code of that page.
       - **No natural order at all** is fine. Is a hackathon entry "smaller" than another when its score is lower, or when its team's name comes first? Neither is obvious, and the contest's ranking rules might change. Such a class is better off without `compareTo`, and every sort says which order it wants. Step 1's hackathon challenge gave Entry a `compareTo` only to show the two values swapped. Step 3's Entry has none, and that's the better design.
       - **A class that isn't yours** keeps its natural order. String's `compareTo` is alphabetical, and you can't change the class String. A comparator can sort Strings in any other order, such as by length.
-      - **The natural order backwards** is `Comparator.reverseOrder()`. `releases.sort(Comparator.reverseOrder())` would put the newest version first.
+      - **The natural order backwards** is `reverseOrder()`, a ready-made comparator for any Comparable type. `releases.sortWith(reverseOrder())` would put the newest version first.
 
       The last two, on names:
 
       ```java run
-      import java.util.ArrayList;
-      import java.util.Comparator;
-      import java.util.List;
-
-      public class Main {
-          public static void main(String[] args) {
-              List<String> names = new ArrayList<>();
-              names.add("Priya");
-              names.add("Bo");
-              names.add("Alexander");
-              names.add("Ines");
-              names.sort(Comparator.comparing(String::length));
-              System.out.println(names);
-              names.sort(Comparator.reverseOrder());
-              System.out.println(names);
-          }
+      fun main() {
+          val names = mutableListOf("Priya", "Bo", "Alexander", "Ines")
+          names.sortWith(compareBy(String::length))
+          println(names)
+          names.sortWith(reverseOrder())
+          println(names)
       }
       ```
 
@@ -2011,30 +1381,31 @@ steps:
       [Priya, Ines, Bo, Alexander]
       ```
 
-      `String::length` is a method of the value itself, like module 37's `String::toUpperCase`, so `Comparator.comparing(String::length)` compares two names by their lengths.
+      `String::length` is a property of the value itself, like module 37's `String::uppercase`, so `compareBy(String::length)` compares two names by their lengths.
 
       | You want | Use | Examples from this module |
       | --- | --- | --- |
-      | The one order everybody expects of the class | `implements Comparable<...>` and `compareTo` | talks by start time, versions by number |
-      | Another order, for one list or one page | a lambda, or `Comparator.comparing(...)` | flights by gate, releases by downloads |
-      | A second criterion for ties | `thenComparing`, or a second comparison in `compareTo` | talks by hour, then room |
-      | The largest first | `reversed()`, or the two values swapped in `Integer.compare` | the hackathon's scoreboard |
-      | A sorted view that leaves the list as it is | `sorted()` or `sorted(comparator)` in a stream, or a sorted copy | the podium, the largest videos |
+      | The one order everybody expects of the class | `: Comparable<...>` and `compareTo` | talks by start time, versions by number |
+      | Another order, for one list or one page | a lambda, or `compareBy(...)` | flights by gate, releases by downloads |
+      | A second criterion for ties | `thenBy`, or a second comparison in `compareTo` | talks by hour, then room |
+      | The largest first | `reversed()`, or the two values swapped in `compare` | the hackathon's scoreboard |
+      | A sorted view that leaves the list as it is | `sorted()` or `sortedWith(...)` in a chain | the podium, the largest videos |
 
       ### What this module covered
 
-      A class gets a natural order by implementing `Comparable` and its `compareTo`, which answers negative, zero or positive, and `Integer.compare` and String's own `compareTo` do most of the work. `Collections.sort(list)` and a stream's `sorted()` use that order. Any other order is a `Comparator`: a lambda of two objects, or one built with `Comparator.comparing` from a getter, turned around with `reversed()` and given more criteria with `thenComparing`, for `list.sort`, `Collections.sort` and `sorted`. These are the topics of the MOOC's section 10.2. Module 39 finishes part 10 with StringBuilder, regular expressions, enums and iterators.
+      A class gets a natural order by implementing `Comparable` and its `compareTo`, which answers negative, zero or positive, and `compare` and String's own `compareTo` do most of the work. `list.sort()` and a chain's `sorted()` use that order. Any other order is a `Comparator`: a lambda of two objects, or one built with `compareBy` from a property, turned around with `reversed()` and given more criteria with `thenBy`, for `sortWith` and `sortedWith`. These are the topics of the MOOC's section 10.2. Module 39 finishes part 10 with StringBuilder, regular expressions, enums and iterators.
 
-      **Your turn:** a student's planner lists exams by date. `Exam.java` has a course, a month and a day. Make Exam implement `Comparable<Exam>`, with a `compareTo` that puts exams in date order: by month, and exams in the same month by day. Exams on the same day are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. Put `@Override` above `compareTo`. The check runs:
+      **Your turn:** a student's planner lists exams by date. `Exam.kt` has a course, a month and a day. Make Exam implement `Comparable<Exam>`, with a `compareTo` that puts exams in date order: by month, and exams in the same month by day. Exams on the same day are a tie, so `compareTo` gives 0 and the sort keeps them in the list's order. Put `override` above `compareTo`. The check runs:
 
       ```java fragment
-      ArrayList<Exam> exams = new ArrayList<>();
-      exams.add(new Exam("Statistics", 6, 12));
-      exams.add(new Exam("Algebra", 5, 28));
-      exams.add(new Exam("Biology", 6, 3));
-      exams.add(new Exam("History", 5, 30));
-      Collections.sort(exams);
-      System.out.println(exams);
+      val exams = mutableListOf(
+          Exam("Statistics", 6, 12),
+          Exam("Algebra", 5, 28),
+          Exam("Biology", 6, 3),
+          Exam("History", 5, 30)
+      )
+      exams.sort()
+      println(exams)
       ```
 
       and expects:
@@ -2043,163 +1414,120 @@ steps:
       [Algebra 5/28, History 5/30, Biology 6/3, Statistics 6/12]
       ```
     seed:
-      Exam.java: |
-        public class Exam {
-            private String course;
-            private int month;
-            private int day;
-
-            public Exam(String course, int month, int day) {
-                this.course = course;
-                this.month = month;
-                this.day = day;
-            }
-
-            public String getCourse() {
-                return this.course;
-            }
-
-            @Override
-            public String toString() {
-                return this.course + " " + this.month + "/" + this.day;
+      Exam.kt: |
+        class Exam(val course: String, val month: Int, val day: Int) {
+            override fun toString(): String {
+                return "$course $month/$day"
             }
         }
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
-
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Exam> exams = new ArrayList<>();
-                exams.add(new Exam("Statistics", 6, 12));
-                exams.add(new Exam("Algebra", 5, 28));
-                exams.add(new Exam("Biology", 6, 3));
-                exams.add(new Exam("History", 5, 30));
-                Collections.sort(exams);
-                System.out.println(exams);
-            }
+      Main.kt: |
+        fun main() {
+            val exams = mutableListOf(
+                Exam("Statistics", 6, 12),
+                Exam("Algebra", 5, 28),
+                Exam("Biology", 6, 3),
+                Exam("History", 5, 30)
+            )
+            exams.sort()
+            println(exams)
         }
     solution:
-      Exam.java: |
-        public class Exam implements Comparable<Exam> {
-            private String course;
-            private int month;
-            private int day;
-
-            public Exam(String course, int month, int day) {
-                this.course = course;
-                this.month = month;
-                this.day = day;
-            }
-
-            public String getCourse() {
-                return this.course;
-            }
-
-            @Override
-            public int compareTo(Exam other) {
-                int byMonth = Integer.compare(this.month, other.month);
+      Exam.kt: |
+        class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam> {
+            override fun compareTo(other: Exam): Int {
+                val byMonth = compare(month, other.month)
                 if (byMonth != 0) {
-                    return byMonth;
+                    return byMonth
                 }
-                return Integer.compare(this.day, other.day);
+                return compare(day, other.day)
             }
 
-            @Override
-            public String toString() {
-                return this.course + " " + this.month + "/" + this.day;
+            override fun toString(): String {
+                return "$course $month/$day"
             }
         }
-      Main.java: |
-        import java.util.ArrayList;
-        import java.util.Collections;
-
-        public class Main {
-            public static void main(String[] args) {
-                ArrayList<Exam> exams = new ArrayList<>();
-                exams.add(new Exam("Statistics", 6, 12));
-                exams.add(new Exam("Algebra", 5, 28));
-                exams.add(new Exam("Biology", 6, 3));
-                exams.add(new Exam("History", 5, 30));
-                Collections.sort(exams);
-                System.out.println(exams);
-            }
+      Main.kt: |
+        fun main() {
+            val exams = mutableListOf(
+                Exam("Statistics", 6, 12),
+                Exam("Algebra", 5, 28),
+                Exam("Biology", 6, 3),
+                Exam("History", 5, 30)
+            )
+            exams.sort()
+            println(exams)
         }
     hints:
-      - "The header becomes `public class Exam implements Comparable<Exam> {`, and the class gets `public int compareTo(Exam other)` with `@Override` above it."
-      - "Compare the months first: `int byMonth = Integer.compare(this.month, other.month);`. If `byMonth` isn't 0, return it. Otherwise the months are the same, so return `Integer.compare(this.day, other.day)`."
+      - "The header becomes `class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam> {`, and the class gets `override fun compareTo(other: Exam): Int`."
+      - "Compare the months first: `val byMonth = compare(month, other.month)`. If `byMonth` isn't 0, return it. Otherwise the months are the same, so return `compare(day, other.day)`."
     require:
-      - pattern: \bclass\s+Exam\s+implements\s+Comparable\s*<\s*Exam\s*>
-        message: "Write the header as `public class Exam implements Comparable<Exam>`."
-      - pattern: "@Override\\s+public\\s+int\\s+compareTo\\s*\\("
-        message: "Put `@Override` above `public int compareTo(Exam other)`."
+      - pattern: \bclass\s+Exam\s*\([^)]*\)\s*:\s*Comparable\s*<\s*Exam\s*>
+        message: "Write the header as `class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam>`."
+      - pattern: override\s+fun\s+compareTo\s*\(
+        message: "Write `override fun compareTo(other: Exam): Int`."
     tests:
       - call: |
-          ArrayList<Exam> exams = new ArrayList<>();
-          exams.add(new Exam("Statistics", 6, 12));
-          exams.add(new Exam("Algebra", 5, 28));
-          exams.add(new Exam("Biology", 6, 3));
-          exams.add(new Exam("History", 5, 30));
-          Collections.sort(exams);
-          System.out.println(exams);
+          fun main() {
+              val exams = mutableListOf(
+                  Exam("Statistics", 6, 12),
+                  Exam("Algebra", 5, 28),
+                  Exam("Biology", 6, 3),
+                  Exam("History", 5, 30)
+              )
+              exams.sort()
+              println(exams)
+          }
       - call: |
-          ArrayList<Exam> exams = new ArrayList<>();
-          exams.add(new Exam("Physics", 2, 1));
-          exams.add(new Exam("Chemistry", 1, 31));
-          exams.add(new Exam("Latin", 12, 9));
-          exams.add(new Exam("Art", 2, 1));
-          exams.add(new Exam("Music", 1, 2));
-          exams.add(new Exam("Drama", 11, 30));
-          Collections.sort(exams);
-          System.out.println(exams);
+          fun main() {
+              val exams = mutableListOf(
+                  Exam("Physics", 2, 1),
+                  Exam("Chemistry", 1, 31),
+                  Exam("Latin", 12, 9),
+                  Exam("Art", 2, 1),
+                  Exam("Music", 1, 2),
+                  Exam("Drama", 11, 30)
+              )
+              exams.sort()
+              println(exams)
+          }
         hidden: true
       - call: |
-          Exam early = new Exam("Geology", 3, 25);
-          Exam late = new Exam("Economics", 4, 2);
-          System.out.println(early.compareTo(late) < 0);
-          System.out.println(late.compareTo(early) > 0);
-          System.out.println(early.compareTo(new Exam("Ethics", 3, 25)));
-          System.out.println(new Exam("Logic", 3, 7).compareTo(early) < 0);
+          fun main() {
+              val early = Exam("Geology", 3, 25)
+              val late = Exam("Economics", 4, 2)
+              println(early.compareTo(late) < 0)
+              println(late.compareTo(early) > 0)
+              println(early.compareTo(Exam("Ethics", 3, 25)))
+              println(Exam("Logic", 3, 7).compareTo(early) < 0)
+          }
         hidden: true
     more:
       - task: |
           A tree nursery sorts the names on its labels in several orders. A String's natural order is alphabetical. What does this program print?
         predict: |
-          import java.util.ArrayList;
-          import java.util.Collections;
-          import java.util.Comparator;
-          import java.util.List;
-
-          public class Main {
-              public static void main(String[] args) {
-                  List<String> trees = new ArrayList<>();
-                  trees.add("maple");
-                  trees.add("oak");
-                  trees.add("willow");
-                  trees.add("birch");
-                  trees.add("elm");
-                  Collections.sort(trees);
-                  System.out.println(trees);
-                  trees.sort(Comparator.comparing(String::length));
-                  System.out.println(trees);
-                  trees.sort(Comparator.reverseOrder());
-                  System.out.println(trees);
-              }
+          fun main() {
+              val trees = mutableListOf("maple", "oak", "willow", "birch", "elm")
+              trees.sort()
+              println(trees)
+              trees.sortWith(compareBy(String::length))
+              println(trees)
+              trees.sortWith(reverseOrder())
+              println(trees)
           }
         hints:
           - "The second sort compares only the lengths, so elm and oak tie, and so do birch and maple. A tie keeps the order the list had, and after the first sort that was alphabetical."
-          - "`Comparator.reverseOrder()` is the natural order backwards: Z to A, whatever order the list was in before."
+          - "`reverseOrder()` is the natural order backwards: Z to A, whatever order the list was in before."
       - task: |
           To end the module, the departures board again, now with a natural order. A board lists flights by time: that's the order anyone expects of it, so it becomes Flight's natural order. The gate staff want another order, so that one is a comparator. Write:
 
-          - In `Flight.java`: make Flight implement `Comparable<Flight>`. Flights go by departure time, and flights that leave at the same time by destination, alphabetically.
-          - In `Board.java`, the class `Board`, which keeps its flights in a list:
-            - the constructor, and `add(Flight flight)`, which adds a flight to the board
+          - In `Flight.kt`: make Flight implement `Comparable<Flight>`. Flights go by departure time, and flights that leave at the same time by destination, alphabetically.
+          - In `Board.kt`, the class `Board`, which keeps its flights in a list:
+            - `add(flight: Flight)`, which adds a flight to the board
             - `departures()`, which returns a new list of all the flights in their natural order
-            - `atGate(int gate)`, which returns a new list of the flights from that gate, in their natural order
+            - `atGate(gate: Int)`, which returns a new list of the flights from that gate, in their natural order
             - `byGate()`, which returns a new list of all the flights sorted by gate number, and the flights of the same gate by departure time
 
-          The lists that the methods return are new lists, not the board's own: flights added to the board later don't show up in a list it returned before. `Main.java` is a test drive, and it prints:
+          The lists that the functions return are new lists, not the board's own: flights added to the board later don't show up in a list it returned before. `Main.kt` is a test drive, and it prints:
 
           ```
           [07:45 Oslo (gate 12), 09:05 Riga (gate 12), 09:30 Dublin (gate 4), 13:10 Athens (gate 2), 13:10 Lisbon (gate 4)]
@@ -2207,206 +1535,138 @@ steps:
           [13:10 Athens (gate 2), 09:30 Dublin (gate 4), 13:10 Lisbon (gate 4), 07:45 Oslo (gate 12), 09:05 Riga (gate 12)]
           ```
         seed:
-          Flight.java: |
-            public class Flight {
-                private String destination;
-                private String departs;
-                private int gate;
-
-                public Flight(String destination, String departs, int gate) {
-                    this.destination = destination;
-                    this.departs = departs;
-                    this.gate = gate;
-                }
-
-                public String getDestination() {
-                    return this.destination;
-                }
-
-                public String getDeparts() {
-                    return this.departs;
-                }
-
-                public int getGate() {
-                    return this.gate;
-                }
-
-                @Override
-                public String toString() {
-                    return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+          Flight.kt: |
+            class Flight(val destination: String, val departs: String, val gate: Int) {
+                override fun toString(): String {
+                    return "$departs $destination (gate $gate)"
                 }
             }
-          Board.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
-            import java.util.List;
-            import java.util.stream.Collectors;
-
-            public class Board {
-
-                public Board() {
+          Board.kt: |
+            class Board {
+                fun add(flight: Flight) {
 
                 }
 
-                public void add(Flight flight) {
-
+                fun departures(): List<Flight> {
+                    return mutableListOf()
                 }
 
-                public List<Flight> departures() {
-                    return new ArrayList<>();
+                fun atGate(gate: Int): List<Flight> {
+                    return mutableListOf()
                 }
 
-                public List<Flight> atGate(int gate) {
-                    return new ArrayList<>();
-                }
-
-                public List<Flight> byGate() {
-                    return new ArrayList<>();
+                fun byGate(): List<Flight> {
+                    return mutableListOf()
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Board board = new Board();
-                    board.add(new Flight("Lisbon", "13:10", 4));
-                    board.add(new Flight("Oslo", "07:45", 12));
-                    board.add(new Flight("Dublin", "09:30", 4));
-                    board.add(new Flight("Athens", "13:10", 2));
-                    board.add(new Flight("Riga", "09:05", 12));
-                    System.out.println(board.departures());
-                    System.out.println(board.atGate(12));
-                    System.out.println(board.byGate());
-                }
+          Main.kt: |
+            fun main() {
+                val board = Board()
+                board.add(Flight("Lisbon", "13:10", 4))
+                board.add(Flight("Oslo", "07:45", 12))
+                board.add(Flight("Dublin", "09:30", 4))
+                board.add(Flight("Athens", "13:10", 2))
+                board.add(Flight("Riga", "09:05", 12))
+                println(board.departures())
+                println(board.atGate(12))
+                println(board.byGate())
             }
         solution:
-          Flight.java: |
-            public class Flight implements Comparable<Flight> {
-                private String destination;
-                private String departs;
-                private int gate;
-
-                public Flight(String destination, String departs, int gate) {
-                    this.destination = destination;
-                    this.departs = departs;
-                    this.gate = gate;
-                }
-
-                public String getDestination() {
-                    return this.destination;
-                }
-
-                public String getDeparts() {
-                    return this.departs;
-                }
-
-                public int getGate() {
-                    return this.gate;
-                }
-
-                @Override
-                public int compareTo(Flight other) {
-                    int byTime = this.departs.compareTo(other.departs);
+          Flight.kt: |
+            class Flight(val destination: String, val departs: String, val gate: Int) : Comparable<Flight> {
+                override fun compareTo(other: Flight): Int {
+                    val byTime = departs.compareTo(other.departs)
                     if (byTime != 0) {
-                        return byTime;
+                        return byTime
                     }
-                    return this.destination.compareTo(other.destination);
+                    return destination.compareTo(other.destination)
                 }
 
-                @Override
-                public String toString() {
-                    return this.departs + " " + this.destination + " (gate " + this.gate + ")";
+                override fun toString(): String {
+                    return "$departs $destination (gate $gate)"
                 }
             }
-          Board.java: |
-            import java.util.ArrayList;
-            import java.util.Comparator;
-            import java.util.List;
-            import java.util.stream.Collectors;
+          Board.kt: |
+            class Board {
+                private val flights = mutableListOf<Flight>()
 
-            public class Board {
-                private List<Flight> flights;
-
-                public Board() {
-                    this.flights = new ArrayList<>();
+                fun add(flight: Flight) {
+                    flights.add(flight)
                 }
 
-                public void add(Flight flight) {
-                    this.flights.add(flight);
+                fun departures(): List<Flight> {
+                    return flights
+                        .sorted()
                 }
 
-                public List<Flight> departures() {
-                    return this.flights.stream()
-                            .sorted()
-                            .collect(Collectors.toList());
+                fun atGate(gate: Int): List<Flight> {
+                    return flights
+                        .filter { it.gate == gate }
+                        .sorted()
                 }
 
-                public List<Flight> atGate(int gate) {
-                    return this.flights.stream()
-                            .filter(flight -> flight.getGate() == gate)
-                            .sorted()
-                            .collect(Collectors.toList());
-                }
-
-                public List<Flight> byGate() {
-                    return this.flights.stream()
-                            .sorted(Comparator.comparing(Flight::getGate).thenComparing(Flight::getDeparts))
-                            .collect(Collectors.toList());
+                fun byGate(): List<Flight> {
+                    return flights
+                        .sortedWith(compareBy(Flight::gate).thenBy(Flight::departs))
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Board board = new Board();
-                    board.add(new Flight("Lisbon", "13:10", 4));
-                    board.add(new Flight("Oslo", "07:45", 12));
-                    board.add(new Flight("Dublin", "09:30", 4));
-                    board.add(new Flight("Athens", "13:10", 2));
-                    board.add(new Flight("Riga", "09:05", 12));
-                    System.out.println(board.departures());
-                    System.out.println(board.atGate(12));
-                    System.out.println(board.byGate());
-                }
+          Main.kt: |
+            fun main() {
+                val board = Board()
+                board.add(Flight("Lisbon", "13:10", 4))
+                board.add(Flight("Oslo", "07:45", 12))
+                board.add(Flight("Dublin", "09:30", 4))
+                board.add(Flight("Athens", "13:10", 2))
+                board.add(Flight("Riga", "09:05", 12))
+                println(board.departures())
+                println(board.atGate(12))
+                println(board.byGate())
             }
         hints:
-          - "Flight's `compareTo` follows step 3's pattern for two criteria. The times are Strings, so their own `compareTo` compares them. In Board, keep a `List<Flight>` that the constructor creates, and let `add` add to it."
-          - "Flight's `compareTo` starts with `int byTime = this.departs.compareTo(other.departs);`, returns `byTime` when it isn't 0, and otherwise compares the destinations. In Board, each method can be one stream that ends with `collect(Collectors.toList())`, which makes a new list. `departures` uses `sorted()`, `atGate` puts a `filter` on the gate before `sorted()`, and `byGate` uses `sorted(Comparator.comparing(Flight::getGate).thenComparing(Flight::getDeparts))`."
+          - "Flight's `compareTo` follows step 3's pattern for two criteria. The times are Strings, so their own `compareTo` compares them. In Board, keep a `MutableList<Flight>` as a property, and let `add` add to it."
+          - "Flight's `compareTo` starts with `val byTime = departs.compareTo(other.departs)`, returns `byTime` when it isn't 0, and otherwise compares the destinations. In Board, each function can be one chain that ends in a sorted list, which is always new: `departures` uses `sorted()`, `atGate` puts a `filter` on the gate before `sorted()`, and `byGate` uses `sortedWith(compareBy(Flight::gate).thenBy(Flight::departs))`."
         require:
-          - pattern: \bclass\s+Flight\s+implements\s+Comparable\s*<\s*Flight\s*>
-            message: "Write Flight's header as `public class Flight implements Comparable<Flight>`."
+          - pattern: \bclass\s+Flight\s*\([^)]*\)\s*:\s*Comparable\s*<\s*Flight\s*>
+            message: "Write Flight's header as `class Flight(...) : Comparable<Flight>`."
         forbid:
-          - pattern: \bSystem\s*\.\s*out\b(?=[\s\S]*\bclass\s+Main\b)
-            message: "Flight and Board don't print. Board's methods return their lists, and `main` prints them."
+          - pattern: \bprintln\b(?=[\s\S]*\bfun\s+main\b)
+            message: "Flight and Board don't print. Board's functions return their lists, and `main` prints them."
         tests:
           - name: The test drive
           - call: |
-              Board board = new Board();
-              System.out.println(board.departures() + " " + board.atGate(1) + " " + board.byGate());
-              board.add(new Flight("Vienna", "21:40", 3));
-              board.add(new Flight("Porto", "06:15", 1));
-              board.add(new Flight("Tallinn", "16:05", 3));
-              board.add(new Flight("Bergen", "16:05", 5));
-              board.add(new Flight("Split", "11:50", 3));
-              board.add(new Flight("Nice", "06:15", 5));
-              System.out.println(board.departures());
-              System.out.println(board.atGate(3));
-              System.out.println(board.atGate(5));
-              System.out.println(board.atGate(9));
-              System.out.println(board.byGate());
+              fun main() {
+                  val board = Board()
+                  println("${board.departures()} ${board.atGate(1)} ${board.byGate()}")
+                  board.add(Flight("Vienna", "21:40", 3))
+                  board.add(Flight("Porto", "06:15", 1))
+                  board.add(Flight("Tallinn", "16:05", 3))
+                  board.add(Flight("Bergen", "16:05", 5))
+                  board.add(Flight("Split", "11:50", 3))
+                  board.add(Flight("Nice", "06:15", 5))
+                  println(board.departures())
+                  println(board.atGate(3))
+                  println(board.atGate(5))
+                  println(board.atGate(9))
+                  println(board.byGate())
+              }
             hidden: true
           - call: |
-              Board board = new Board();
-              board.add(new Flight("Riga", "09:05", 12));
-              List<Flight> before = board.departures();
-              List<Flight> gate = board.atGate(12);
-              List<Flight> gates = board.byGate();
-              board.add(new Flight("Oslo", "07:45", 12));
-              System.out.println(before + " " + gate + " " + gates);
-              System.out.println(board.departures().size() + " " + board.atGate(12).size() + " " + board.byGate().size());
-              List<Flight> flights = new ArrayList<>();
-              flights.add(new Flight("Zagreb", "10:00", 1));
-              flights.add(new Flight("Ankara", "10:00", 2));
-              flights.add(new Flight("Malmo", "09:59", 3));
-              Collections.sort(flights);
-              System.out.println(flights);
-              System.out.println(flights.get(0).compareTo(flights.get(1)) < 0);
+              fun main() {
+                  val board = Board()
+                  board.add(Flight("Riga", "09:05", 12))
+                  val before = board.departures()
+                  val gate = board.atGate(12)
+                  val gates = board.byGate()
+                  board.add(Flight("Oslo", "07:45", 12))
+                  println("$before $gate $gates")
+                  println("${board.departures().size} ${board.atGate(12).size} ${board.byGate().size}")
+                  val flights = mutableListOf(
+                      Flight("Zagreb", "10:00", 1),
+                      Flight("Ankara", "10:00", 2),
+                      Flight("Malmo", "09:59", 3)
+                  )
+                  flights.sort()
+                  println(flights)
+                  println(flights[0].compareTo(flights[1]) < 0)
+              }
             hidden: true
