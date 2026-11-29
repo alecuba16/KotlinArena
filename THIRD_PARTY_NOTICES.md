@@ -17,6 +17,7 @@ Java Arena's own code is MIT licensed (see [LICENSE](LICENSE) for its scope). Th
 | [jco](https://github.com/bytecodealliance/jco) runtime helpers generated into `runner.js` | `runner.js` | Apache-2.0 WITH LLVM-exception |
 | [JUnit](https://github.com/junit-team/junit4) 4.13.2 (downloaded only when a program uses JUnit) | `junit4.bin` (its class files, unchanged) | Eclipse Public License 1.0; source: https://github.com/junit-team/junit4 tag `r4.13.2` or `junit-4.13.2-sources.jar` on Maven Central |
 | [Hamcrest](https://github.com/hamcrest/JavaHamcrest) Core 1.3, which JUnit uses | `junit4.bin` (its class files, unchanged) | BSD 3-Clause |
+| [minikotlin](https://minikotlin.run) (the Kotlin-to-WasmGC compiler, by Uğur Toprakdeviren), and its host bridge (host-imports, js-runtime, math-runtime, char-runtime) | `engine/dist/minikotlin/`, fetched lazily only while the kotlin-engine flag is on | No license published: all rights remain with the author. Redistributing or serving any of these files, in this repository or on the live site, requires the author's written approval first (see README, section minikotlin) |
 
 The source code of the GPL-licensed parts, and how to rebuild everything, is described in [engine/SOURCES.md](engine/SOURCES.md).
 
