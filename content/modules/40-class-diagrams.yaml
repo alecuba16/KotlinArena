@@ -1,11 +1,11 @@
 id: class-diagrams
-summary: UML class diagrams, the boxes and lines that show a program's classes at a glance. A class's box with its fields, constructors and methods, visibility with - and +, types and return types, writing a class from its box and drawing the box of a class, arrows for references with multiplicities such as 1, 0..1 and *, connections one way and both ways, inheritance and abstract classes, interfaces, and a whole program built from one diagram. MOOC section 11.1.
+summary: UML class diagrams, the boxes and lines that show a program's classes at a glance. A class's box with its properties, constructors and functions, visibility with - and +, types and return types, writing a class from its box and drawing the box of a class, arrows for references with multiplicities such as 1, 0..1 and *, connections one way and both ways, inheritance and abstract classes, interfaces, and a whole program built from one diagram. MOOC section 11.1.
 steps:
   - id: class-diagrams-boxes
     slug: boxes
     title: A class as a box
     text: |
-      A program of two or three classes fits in your head. A program of ten classes, each with its instance variables, constructors and methods, doesn't, and neither does a program that a team is about to write together. So programmers draw their classes: a box for each class, and lines between the boxes for how the classes are connected. Such a drawing is a **class diagram**.
+      A program of two or three classes fits in your head. A program of ten classes, each with its properties, constructors and functions, doesn't, and neither does a program that a team is about to write together. So programmers draw their classes: a box for each class, and lines between the boxes for how the classes are connected. Such a drawing is a **class diagram**.
 
       Class diagrams have a standard form, part of **UML**, the Unified Modeling Language, so that a diagram drawn by one programmer can be read by anyone who knows UML. This module teaches you to read them, to turn them into classes, and to draw the classes you write.
 
@@ -14,10 +14,10 @@ steps:
       A recycling center has a bin for each material: glass, paper, metal and so on. Its program keeps each bin in an object of this class:
 
       ```java fragment
-      public class Bin {
-          private String material;
-          private int capacity;
-          private int load;
+      class Bin {
+          private val material: String
+          private val capacity: Int
+          private var load: Int
       }
       ```
 
@@ -31,13 +31,13 @@ steps:
       ```
 
       - The class's name is at the top, in bold.
-      - Under a line come the class's instance variables, one per line. Diagrams call them **fields** (or attributes).
-      - Each field is written as its name, a colon and its type: `capacity: int`. That's the other way around from Java, where the type comes first (`int capacity`).
-      - The sign in front is the field's **visibility**: `-` for `private` and `+` for `public`. Since this course keeps instance variables private, nearly every field you'll see starts with `-`. (You may also meet `#` for `protected`, from module 34.)
+      - Under a line come the class's properties, one per line. Diagrams call them **fields** (or attributes).
+      - Each field is written as its name, a colon and its type: `capacity: Int`. Kotlin writes the type after the name too, so a box line reads almost like the declaration.
+      - The sign in front is the field's **visibility**: `-` for `private` and `+` for public. Kotlin members are public unless you write `private`, so nearly every field you'll see starts with `-`. (You may also meet `#` for `protected`, from module 34.)
 
       Under each drawing, "The diagram as text" says the same in words, which is handy when you want to check what a sign means.
 
-      A diagram is a plan, not a program: it doesn't run, and it may leave things out. This step's boxes show only fields. The next step adds constructors and methods.
+      A diagram is a plan, not a program: it doesn't run, and it may leave things out. This step's boxes show only fields. The next step adds constructors and functions.
 
       ### From a box to a class
 
@@ -50,36 +50,27 @@ steps:
       - done: boolean
       ```
 
-      Each line becomes one instance variable, in the same order:
+      Each line becomes one property, in the same order:
 
-      - `-address: String` is `private String address;`
-      - `-kilos: double` is `private double kilos;`
-      - `-done: boolean` is `private boolean done;`
+      - `-address: String` is `private val address: String`
+      - `-kilos: double` is `private val kilos: Double`
+      - `-done: boolean` is `private var done: Boolean`
 
       With a constructor and a `toString`, which this box doesn't show, the class can be used:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Pickup pickup = new Pickup("12 Mill Road", 35.5);
-              System.out.println(pickup);
-          }
+      fun main() {
+          val pickup = Pickup("12 Mill Road", 35.5)
+          println(pickup)
       }
-      // ==== Pickup.java ====
-      public class Pickup {
-          private String address;
-          private double kilos;
-          private boolean done;
+      // ==== Pickup.kt ====
+      class Pickup(address: String, kilos: Double) {
+          private val address = address
+          private val kilos = kilos
+          private var done = false
 
-          public Pickup(String address, double kilos) {
-              this.address = address;
-              this.kilos = kilos;
-              this.done = false;
-          }
-
-          @Override
-          public String toString() {
-              return this.address + ": " + this.kilos + " kg";
+          override fun toString(): String {
+              return "$address: $kilos kg"
           }
       }
       ```
@@ -88,7 +79,7 @@ steps:
       12 Mill Road: 35.5 kg
       ```
 
-      The types in a box are Java's own: `int`, `double`, `boolean`, `String`, or `ArrayList<String>` for a field that holds a list of Strings. Write them exactly as the box says. A class with an `int` where its box says `double`, or a public field where the box says `-`, no longer matches the plan, and code that others wrote from the same plan may not work with it.
+      The types in a box are the language's own: `Int`, `Double`, `Boolean`, `String`, or `MutableList<String>` for a field that holds a list of Strings. Write them exactly as the box says. A class with an `Int` where its box says `Double`, or a public field where the box says `-`, no longer matches the plan, and code that others wrote from the same plan may not work with it.
 
       **Your turn:** a hospital ward keeps track of its patients. Here's the box of a patient:
 
@@ -99,40 +90,31 @@ steps:
       - temperature: double
       ```
 
-      Fill in the blanks in `Patient.java`, so that its instance variables match the box. The constructor and `toString` are ready.
+      Fill in the blanks in `Patient.kt`, so that its properties match the box. The constructor and `toString` are ready.
     fill: |
-      public class Main {
-          public static void main(String[] args) {
-              Patient patient = new Patient("Ines Moreau", 12, 38.4);
-              System.out.println(patient);
-          }
+      fun main() {
+          val patient = Patient("Ines Moreau", 12, 38.4)
+          println(patient)
       }
-      // ==== Patient.java ====
-      public class Patient {
-          [[private]] String name;
-          private [[int]] room;
-          private [[double]] [[temperature]];
+      // ==== Patient.kt ====
+      class Patient(name: String, room: Int, temperature: Double) {
+          private [[val]] name: String = name
+          private [[val]] room: [[Int]] = room
+          private [[val]] [[temperature]]: Double = temperature
 
-          public Patient(String name, int room, double temperature) {
-              this.name = name;
-              this.room = room;
-              this.temperature = temperature;
-          }
-
-          @Override
-          public String toString() {
-              return this.name + ", room " + this.room + ", " + this.temperature + " degrees";
+          override fun toString(): String {
+              return "$name, room $room, $temperature degrees"
           }
       }
     hints:
-      - "Each line of the box is one instance variable, with the name first in the box and the type first in Java: `-room: int` is `private int room;`."
-      - "`-` stands for `private`. The blanks are `private`, `int`, `double` and `temperature`."
+      - "Each line of the box is one property, with the name first in both the box and Kotlin: `-room: int` is `private val room: Int`."
+      - "`-` stands for `private`. The blanks are the `val` keyword, the `Int` type, and the name `temperature`."
     require:
-      - pattern: \bprivate\s+String\s+name\s*;
-        message: "The `-` in front of `name: String` means private: `private String name;`."
+      - pattern: '\bprivate\s+val\s+name\s*:\s*String'
+        message: "The `-` in front of `name: String` means private: `private val name: String`."
     more:
       - task: |
-          The ward's nurses have a class too. `Nurse.java` has a constructor and two methods, but its instance variables are missing, so it doesn't compile. Add them, as this box shows:
+          The ward's nurses have a class too. `Nurse.kt` has a constructor and two functions, but its properties are missing, so it doesn't compile. Add them, as this box shows:
 
           ```classes
           class Nurse
@@ -141,95 +123,78 @@ steps:
           - patients: int
           ```
 
-          Leave the constructor and the methods as they are. The program should print:
+          Leave the constructor and the functions as they are. The program should print:
 
           ```
           Tomas Berg (night shift): 2 patients
           ```
         seed:
-          Nurse.java: |
-            public class Nurse {
-
-                public Nurse(String name, boolean nightShift) {
-                    this.name = name;
-                    this.nightShift = nightShift;
-                    this.patients = 0;
+          Nurse.kt: |
+            class Nurse(name: String, nightShift: Boolean) {
+                init {
+                    this.name = name
+                    this.nightShift = nightShift
+                    this.patients = 0
                 }
 
-                public void takePatient() {
-                    this.patients++;
+                fun takePatient() {
+                    this.patients++
                 }
 
-                @Override
-                public String toString() {
-                    String shift = "day";
-                    if (this.nightShift) {
-                        shift = "night";
-                    }
-                    return this.name + " (" + shift + " shift): " + this.patients + " patients";
+                override fun toString(): String {
+                    val shift = if (nightShift) "night" else "day"
+                    return "$name ($shift shift): $patients patients"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Nurse nurse = new Nurse("Tomas Berg", true);
-                    nurse.takePatient();
-                    nurse.takePatient();
-                    System.out.println(nurse);
-                }
+          Main.kt: |
+            fun main() {
+                val nurse = Nurse("Tomas Berg", true)
+                nurse.takePatient()
+                nurse.takePatient()
+                println(nurse)
             }
         solution:
-          Nurse.java: |
-            public class Nurse {
-                private String name;
-                private boolean nightShift;
-                private int patients;
+          Nurse.kt: |
+            class Nurse(name: String, nightShift: Boolean) {
+                private val name = name
+                private val nightShift = nightShift
+                private var patients = 0
 
-                public Nurse(String name, boolean nightShift) {
-                    this.name = name;
-                    this.nightShift = nightShift;
-                    this.patients = 0;
+                fun takePatient() {
+                    this.patients++
                 }
 
-                public void takePatient() {
-                    this.patients++;
-                }
-
-                @Override
-                public String toString() {
-                    String shift = "day";
-                    if (this.nightShift) {
-                        shift = "night";
-                    }
-                    return this.name + " (" + shift + " shift): " + this.patients + " patients";
+                override fun toString(): String {
+                    val shift = if (nightShift) "night" else "day"
+                    return "$name ($shift shift): $patients patients"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Nurse nurse = new Nurse("Tomas Berg", true);
-                    nurse.takePatient();
-                    nurse.takePatient();
-                    System.out.println(nurse);
-                }
+          Main.kt: |
+            fun main() {
+                val nurse = Nurse("Tomas Berg", true)
+                nurse.takePatient()
+                nurse.takePatient()
+                println(nurse)
             }
         hints:
-          - "Put the three instance variables at the top of the class, one for each line of the box, in the same order."
-          - "`-nightShift: boolean` is `private boolean nightShift;`. Do the same for `name` and `patients`."
+          - "Put the three properties at the top of the class, one for each line of the box, in the same order. `patients` changes, so it's `var`; the other two are `val`."
+          - "`-nightShift: boolean` is `private val nightShift = nightShift`. Do the same for `name`, and `private var patients = 0`."
         require:
-          - pattern: \bprivate\s+String\s+name\s*;
-            message: "The box's first line, `-name: String`, is `private String name;`."
-          - pattern: \bprivate\s+boolean\s+nightShift\s*;
-            message: "The box's line `-nightShift: boolean` is `private boolean nightShift;`."
-          - pattern: \bprivate\s+int\s+patients\s*;
-            message: "The box's line `-patients: int` is `private int patients;`."
+          - pattern: '\bprivate\s+val\s+name\b'
+            message: "The box's first line, `-name: String`, is a private val property."
+          - pattern: '\bprivate\s+val\s+nightShift\b'
+            message: "The box's line `-nightShift: boolean` is a private val property."
+          - pattern: '\bprivate\s+var\s+patients\b'
+            message: "The box's line `-patients: int` is a private property, and `takePatient` changes it: `private var patients`."
         tests:
           - name: The program's output
           - call: |
-              Nurse day = new Nurse("Sara Lind", false);
-              System.out.println(day);
-              day.takePatient();
-              System.out.println(day);
+              fun main() {
+                  val day = Nurse("Sara Lind", false)
+                  println(day)
+                  day.takePatient()
+                  println(day)
+              }
             hidden: true
       - task: |
           A garden center planned its shrubs with this box:
@@ -241,95 +206,79 @@ steps:
           - potLiters: int
           ```
 
-          In `Shrub.java`, two instance variables don't match the box, and the program prints `Lilac: 19 cm, pot 10 liters`: half centimeters get lost along the way. Fix those two lines, and leave the constructor and the methods as they are. The program should print:
+          In `Shrub.kt`, two properties don't match the box, and the program prints `Lilac: 19 cm, pot 10 liters`: half centimeters get lost along the way. Fix those two lines, and leave the constructor and the functions as they are. The program should print:
 
           ```
           Lilac: 20.0 cm, pot 10 liters
           ```
         seed:
-          Shrub.java: |
-            public class Shrub {
-                public String species;
-                private int height;
-                private int potLiters;
+          Shrub.kt: |
+            class Shrub(species: String, potLiters: Int) {
+                val species = species
+                private var height = 0
+                private val potLiters = potLiters
 
-                public Shrub(String species, int potLiters) {
-                    this.species = species;
-                    this.height = 0;
-                    this.potLiters = potLiters;
+                fun grow(centimeters: Double) {
+                    this.height += centimeters
                 }
 
-                public void grow(double centimeters) {
-                    this.height += centimeters;
-                }
-
-                @Override
-                public String toString() {
-                    return this.species + ": " + this.height + " cm, pot " + this.potLiters + " liters";
+                override fun toString(): String {
+                    return "$species: $height cm, pot $potLiters liters"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Shrub lilac = new Shrub("Lilac", 10);
-                    lilac.grow(12.5);
-                    lilac.grow(7.5);
-                    System.out.println(lilac);
-                }
+          Main.kt: |
+            fun main() {
+                val lilac = Shrub("Lilac", 10)
+                lilac.grow(12.5)
+                lilac.grow(7.5)
+                println(lilac)
             }
         solution:
-          Shrub.java: |
-            public class Shrub {
-                private String species;
-                private double height;
-                private int potLiters;
+          Shrub.kt: |
+            class Shrub(species: String, potLiters: Int) {
+                private val species = species
+                private var height = 0.0
+                private val potLiters = potLiters
 
-                public Shrub(String species, int potLiters) {
-                    this.species = species;
-                    this.height = 0;
-                    this.potLiters = potLiters;
+                fun grow(centimeters: Double) {
+                    this.height += centimeters
                 }
 
-                public void grow(double centimeters) {
-                    this.height += centimeters;
-                }
-
-                @Override
-                public String toString() {
-                    return this.species + ": " + this.height + " cm, pot " + this.potLiters + " liters";
+                override fun toString(): String {
+                    return "$species: $height cm, pot $potLiters liters"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Shrub lilac = new Shrub("Lilac", 10);
-                    lilac.grow(12.5);
-                    lilac.grow(7.5);
-                    System.out.println(lilac);
-                }
+          Main.kt: |
+            fun main() {
+                val lilac = Shrub("Lilac", 10)
+                lilac.grow(12.5)
+                lilac.grow(7.5)
+                println(lilac)
             }
         hints:
-          - "Compare each line of the box with its instance variable: the sign (`-` is private), the name and the type."
-          - "`species` should be `private`, and `height` should be a `double`. With an `int`, `+=` drops the half centimeter of each `grow`."
+          - "Compare each line of the box with its property: the sign (`-` is private), the name and the type."
+          - "`species` should be `private`, and `height` should be a `Double`. With an `Int`, `+=` drops the half centimeter of each `grow`."
         require:
-          - pattern: \bprivate\s+String\s+species\s*;
-            message: "The `-` in front of `species: String` means private: `private String species;`."
-          - pattern: \bprivate\s+double\s+height\s*;
-            message: "The box says `-height: double`, so the instance variable is `private double height;`."
+          - pattern: '\bprivate\s+val\s+species\b'
+            message: "The `-` in front of `species: String` means private: a `private val species`."
+          - pattern: '\bheight\s*:\s*Double\b|private\s+var\s+height\s*=\s*0\.0'
+            message: "The box says `-height: double`, so the property holds a `Double`."
         tests:
           - name: The program's output
           - call: |
-              Shrub box = new Shrub("Boxwood", 3);
-              box.grow(0.5);
-              box.grow(0.25);
-              System.out.println(box);
+              fun main() {
+                  val box = Shrub("Boxwood", 3)
+                  box.grow(0.5)
+                  box.grow(0.25)
+                  println(box)
+              }
             hidden: true
 
   - id: class-diagrams-methods
     slug: methods
-    title: Constructors and methods in a box
+    title: Constructors and functions in a box
     text: |
-      A box has room for more than fields. Under a second line come the class's constructors and methods. Here's the recycling center's bin with them:
+      A box has room for more than fields. Under a second line come the class's constructors and functions. Here's the recycling center's bin with them:
 
       ```classes
       class Bin
@@ -343,69 +292,60 @@ steps:
       + toString(): String
       ```
 
-      - A **constructor** is the class's name with its parameters in parentheses, and nothing after them: a constructor has no return type, in a diagram as in Java.
-      - A **method** is its name, its parameters in parentheses, a colon and its **return type**: `getMaterial(): String` returns a String. A method that returns nothing has `void`.
-      - Each **parameter** is written like a field, name first: `add(kilos: int)` takes an int called `kilos`. Parameters are separated by commas, and a method without parameters has empty parentheses.
-      - The sign in front is the visibility again. Constructors and methods that other classes call are public, `+`. A private helper method gets a `-`.
-      - Constructors come first, then methods.
+      - A **constructor** is the class's name with its parameters in parentheses, and nothing after them: a constructor has no return type, in a diagram as in Kotlin.
+      - A **function** is its name, its parameters in parentheses, a colon and its **return type**: `getMaterial(): String` returns a String. A function that returns nothing has `Unit` (or `void`, as the diagram says with the word Java uses).
+      - Each **parameter** is written like a field, name first: `add(kilos: int)` takes an Int called `kilos`. Parameters are separated by commas, and a function without parameters has empty parentheses.
+      - The sign in front is the visibility again. Constructors and functions that other classes call are public, `+`. In Kotlin that's the default; a private helper function gets a `-`, which is `private` in code.
+      - Constructors come first, then functions.
 
       So each line gives you a header:
 
-      | In the box | In Java |
+      | In the box | In Kotlin |
       |---|---|
-      | `+Bin(material: String, capacity: int)` | `public Bin(String material, int capacity)` |
-      | `+getMaterial(): String` | `public String getMaterial()` |
-      | `+add(kilos: int): boolean` | `public boolean add(int kilos)` |
-      | `+empty(): void` | `public void empty()` |
+      | `+Bin(material: String, capacity: int)` | `class Bin(material: String, capacity: Int)` |
+      | `+getMaterial(): String` | `fun getMaterial(): String` |
+      | `+add(kilos: int): boolean` | `fun add(kilos: Int): Boolean` |
+      | `+empty(): void` | `fun empty()` |
 
-      `toString` is one of Bin's methods, so it has a line too. `@Override` isn't shown: a box shows headers, and nothing above them or inside them.
+      `toString` is one of Bin's functions, so it has a line too. `override` isn't shown: a box shows headers, and nothing above them or inside them.
 
       ### What a box doesn't say
 
-      The box gives every header, but not what the methods do. Does `add` refuse a load that doesn't fit? What does `toString` return? A diagram leaves that to the code, or, before the code exists, to words. The team that drew this box agreed that a new bin is empty, that `add` puts the load in and returns `true` only if the bin's load stays within its capacity (otherwise it changes nothing and returns `false`), and that `empty` sets the load back to 0. With those words and the box, the class almost writes itself:
+      The box gives every header, but not what the functions do. Does `add` refuse a load that doesn't fit? What does `toString` return? A diagram leaves that to the code, or, before the code exists, to words. The team that drew this box agreed that a new bin is empty, that `add` puts the load in and returns `true` only if the bin's load stays within its capacity (otherwise it changes nothing and returns `false`), and that `empty` sets the load back to 0. With those words and the box, the class almost writes itself:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Bin glass = new Bin("glass", 500);
-              System.out.println(glass.add(300));
-              System.out.println(glass.add(250));
-              System.out.println(glass);
-              glass.empty();
-              System.out.println(glass.add(250) + " " + glass.getMaterial());
-          }
+      fun main() {
+          val glass = Bin("glass", 500)
+          println(glass.add(300))
+          println(glass.add(250))
+          println(glass)
+          glass.empty()
+          println("${glass.add(250)} ${glass.getMaterial()}")
       }
-      // ==== Bin.java ====
-      public class Bin {
-          private String material;
-          private int capacity;
-          private int load;
+      // ==== Bin.kt ====
+      class Bin(material: String, capacity: Int) {
+          private val material = material
+          private val capacity = capacity
+          private var load = 0
 
-          public Bin(String material, int capacity) {
-              this.material = material;
-              this.capacity = capacity;
-              this.load = 0;
+          fun getMaterial(): String {
+              return material
           }
 
-          public String getMaterial() {
-              return this.material;
-          }
-
-          public boolean add(int kilos) {
-              if (this.load + kilos > this.capacity) {
-                  return false;
+          fun add(kilos: Int): Boolean {
+              if (load + kilos > capacity) {
+                  return false
               }
-              this.load += kilos;
-              return true;
+              load += kilos
+              return true
           }
 
-          public void empty() {
-              this.load = 0;
+          fun empty() {
+              load = 0
           }
 
-          @Override
-          public String toString() {
-              return this.material + ": " + this.load + "/" + this.capacity + " kg";
+          override fun toString(): String {
+              return "$material: $load/$capacity kg"
           }
       }
       ```
@@ -417,9 +357,9 @@ steps:
       true glass
       ```
 
-      The challenges in this module work the same way: a box, and words that say what the methods do. Follow the box's headers exactly. Other classes call the methods by those names, with those types, and a header that's different can make their calls fail to compile, or quietly change what they compute.
+      The challenges in this module work the same way: a box, and words that say what the functions do. Follow the box's headers exactly. Other classes call the functions by those names, with those types, and a header that's different can make their calls fail to compile, or quietly change what they compute.
 
-      **Your turn:** the ward gives each of its beds an object. Write the class `Bed` in `Bed.java`, as this box shows:
+      **Your turn:** the ward gives each of its beds an object. Write the class `Bed` in `Bed.kt`, as this box shows:
 
       ```classes
       class Bed
@@ -432,7 +372,7 @@ steps:
       + toString(): String
       ```
 
-      - A new bed is free: its patient is `null`.
+      - A new bed is free: its patient is `null`, so the property's type is `String?`.
       - `assign` puts the patient's name in the bed, and `release` makes the bed free again.
       - `isFree` says whether the bed is free.
       - `toString` returns `Bed 4: free` for a free bed and `Bed 4: Ines Moreau` for a bed with a patient, with the bed's own number and patient.
@@ -440,12 +380,12 @@ steps:
       The check runs:
 
       ```java fragment
-      Bed bed = new Bed(4);
-      System.out.println(bed + " " + bed.isFree());
-      bed.assign("Ines Moreau");
-      System.out.println(bed + " " + bed.isFree());
-      bed.release();
-      System.out.println(bed);
+      val bed = Bed(4)
+      println("$bed ${bed.isFree()}")
+      bed.assign("Ines Moreau")
+      println("$bed ${bed.isFree()}")
+      bed.release()
+      println(bed)
       ```
 
       and expects:
@@ -456,92 +396,86 @@ steps:
       Bed 4: free
       ```
     seed:
-      Bed.java: |
-        public class Bed {
+      Bed.kt: |
+        class Bed(number: Int) {
 
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Bed bed = new Bed(4);
-                System.out.println(bed + " " + bed.isFree());
-                bed.assign("Ines Moreau");
-                System.out.println(bed + " " + bed.isFree());
-                bed.release();
-                System.out.println(bed);
-            }
+      Main.kt: |
+        fun main() {
+            val bed = Bed(4)
+            println("$bed ${bed.isFree()}")
+            bed.assign("Ines Moreau")
+            println("$bed ${bed.isFree()}")
+            bed.release()
+            println(bed)
         }
     solution:
-      Bed.java: |
-        public class Bed {
-            private int number;
-            private String patient;
+      Bed.kt: |
+        class Bed(number: Int) {
+            private val number = number
+            private var patient: String? = null
 
-            public Bed(int number) {
-                this.number = number;
-                this.patient = null;
+            fun isFree(): Boolean {
+                return patient == null
             }
 
-            public boolean isFree() {
-                return this.patient == null;
+            fun assign(name: String) {
+                patient = name
             }
 
-            public void assign(String name) {
-                this.patient = name;
+            fun release() {
+                patient = null
             }
 
-            public void release() {
-                this.patient = null;
-            }
-
-            @Override
-            public String toString() {
-                if (this.isFree()) {
-                    return "Bed " + this.number + ": free";
+            override fun toString(): String {
+                if (isFree()) {
+                    return "Bed $number: free"
                 }
-                return "Bed " + this.number + ": " + this.patient;
+                return "Bed $number: $patient"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Bed bed = new Bed(4);
-                System.out.println(bed + " " + bed.isFree());
-                bed.assign("Ines Moreau");
-                System.out.println(bed + " " + bed.isFree());
-                bed.release();
-                System.out.println(bed);
-            }
+      Main.kt: |
+        fun main() {
+            val bed = Bed(4)
+            println("$bed ${bed.isFree()}")
+            bed.assign("Ines Moreau")
+            println("$bed ${bed.isFree()}")
+            bed.release()
+            println(bed)
         }
     hints:
-      - "Start with the two instance variables from the box's fields, then the constructor `public Bed(int number)`. Each method line becomes a header: `+assign(name: String): void` is `public void assign(String name)`."
-      - "`isFree` returns `this.patient == null`, and `release` sets the patient back to `null`. `toString` checks `isFree()` and returns one text or the other."
+      - "Start with the two properties from the box's fields, then the constructor's `number` parameter. Each function line becomes a header: `+assign(name: String): void` is `fun assign(name: String)`."
+      - "`isFree` returns `patient == null`, and `release` sets the patient back to `null`. `toString` checks `isFree()` and returns one text or the other."
     require:
-      - pattern: \bprivate\s+String\s+patient\s*;
-        message: "The box's field `-patient: String` is `private String patient;`."
-      - pattern: \bpublic\s+void\s+assign\s*\(\s*String\s+\w+\s*\)
-        message: "The box's line `+assign(name: String): void` is the header `public void assign(String name)`."
+      - pattern: '\bprivate\s+var\s+patient\s*:\s*String\?'
+        message: "The box's field `-patient: String` is `private var patient: String?`, since it can be null."
+      - pattern: '\bfun\s+assign\s*\(\s*name\s*:\s*String\s*\)'
+        message: "The box's line `+assign(name: String): void` is the header `fun assign(name: String)`."
     tests:
       - call: |
-          Bed bed = new Bed(4);
-          System.out.println(bed + " " + bed.isFree());
-          bed.assign("Ines Moreau");
-          System.out.println(bed + " " + bed.isFree());
-          bed.release();
-          System.out.println(bed);
+          fun main() {
+              val bed = Bed(4)
+              println("$bed ${bed.isFree()}")
+              bed.assign("Ines Moreau")
+              println("$bed ${bed.isFree()}")
+              bed.release()
+              println(bed)
+          }
       - call: |
-          Bed first = new Bed(1);
-          Bed second = new Bed(2);
-          second.assign("Oskar Lund");
-          System.out.println(first.isFree() + " " + second.isFree());
-          System.out.println(first + " / " + second);
-          second.release();
-          first.assign("Mei Tan");
-          System.out.println(first + " / " + second);
+          fun main() {
+              val first = Bed(1)
+              val second = Bed(2)
+              second.assign("Oskar Lund")
+              println("${first.isFree()} ${second.isFree()}")
+              println("$first / $second")
+              second.release()
+              first.assign("Mei Tan")
+              println("$first / $second")
+          }
         hidden: true
     more:
       - task: |
-          A garden center's greenhouses open their vents when it gets warm. The team drew this box, and `Main.java` was written from it:
+          A garden center's greenhouses open their vents when it gets warm. The team drew this box, and `Main.kt` was written from it:
 
           ```classes
           class Greenhouse
@@ -556,120 +490,106 @@ steps:
           + openVents(): void
           ```
 
-          In `Greenhouse.java`, three method headers don't match the box, so the program doesn't compile. Fix them (and anything inside those methods that has to change with them), so that the class matches the box. Leave `Main.java` as it is. The program should print:
+          In `Greenhouse.kt`, three function headers don't match the box, so the program doesn't compile. Fix them (and anything inside those functions that has to change with them), so that the class matches the box. Leave `Main.kt` as it is. The program should print:
 
           ```
           Palm house: true, 26.0 degrees
           ```
         seed:
-          Greenhouse.java: |
-            public class Greenhouse {
-                private String name;
-                private double degrees;
-                private boolean open;
+          Greenhouse.kt: |
+            class Greenhouse(name: String, degrees: Double) {
+                private val name = name
+                private var degrees = degrees
+                private var open = false
 
-                public Greenhouse(String name, double degrees) {
-                    this.name = name;
-                    this.degrees = degrees;
-                    this.open = false;
+                fun getName(): String {
+                    return name
                 }
 
-                public String getName() {
-                    return this.name;
+                fun getDegrees(): Int {
+                    return degrees
                 }
 
-                public int getDegrees() {
-                    return this.degrees;
+                fun isOpen(): Boolean {
+                    return open
                 }
 
-                public boolean isOpen() {
-                    return this.open;
+                fun warm(by: Int) {
+                    this.degrees += by
                 }
 
-                public void warm(int by) {
-                    this.degrees += by;
-                }
-
-                private void openVents() {
-                    this.open = true;
+                private fun openVents() {
+                    this.open = true
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Greenhouse palm = new Greenhouse("Palm house", 24.5);
-                    palm.warm(1.5);
-                    if (palm.getDegrees() > 25) {
-                        palm.openVents();
-                    }
-                    System.out.println(palm.getName() + ": " + palm.isOpen() + ", " + palm.getDegrees() + " degrees");
+          Main.kt: |
+            fun main() {
+                val palm = Greenhouse("Palm house", 24.5)
+                palm.warm(1.5)
+                if (palm.getDegrees() > 25) {
+                    palm.openVents()
                 }
+                println("${palm.getName()}: ${palm.isOpen()}, ${palm.getDegrees()} degrees")
             }
         solution:
-          Greenhouse.java: |
-            public class Greenhouse {
-                private String name;
-                private double degrees;
-                private boolean open;
+          Greenhouse.kt: |
+            class Greenhouse(name: String, degrees: Double) {
+                private val name = name
+                private var degrees = degrees
+                private var open = false
 
-                public Greenhouse(String name, double degrees) {
-                    this.name = name;
-                    this.degrees = degrees;
-                    this.open = false;
+                fun getName(): String {
+                    return name
                 }
 
-                public String getName() {
-                    return this.name;
+                fun getDegrees(): Double {
+                    return degrees
                 }
 
-                public double getDegrees() {
-                    return this.degrees;
+                fun isOpen(): Boolean {
+                    return open
                 }
 
-                public boolean isOpen() {
-                    return this.open;
+                fun warm(by: Double) {
+                    this.degrees += by
                 }
 
-                public void warm(double by) {
-                    this.degrees += by;
-                }
-
-                public void openVents() {
-                    this.open = true;
+                fun openVents() {
+                    this.open = true
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Greenhouse palm = new Greenhouse("Palm house", 24.5);
-                    palm.warm(1.5);
-                    if (palm.getDegrees() > 25) {
-                        palm.openVents();
-                    }
-                    System.out.println(palm.getName() + ": " + palm.isOpen() + ", " + palm.getDegrees() + " degrees");
+          Main.kt: |
+            fun main() {
+                val palm = Greenhouse("Palm house", 24.5)
+                palm.warm(1.5)
+                if (palm.getDegrees() > 25) {
+                    palm.openVents()
                 }
+                println("${palm.getName()}: ${palm.isOpen()}, ${palm.getDegrees()} degrees")
             }
         hints:
-          - "Read javac's messages, then compare each method's header with its line in the box: the sign in front, the parameter's type, and the return type after the colon."
-          - "`getDegrees(): double` returns a `double`, `warm(by: double)` takes a `double`, and the `+` in front of `openVents` makes it public."
+          - "Read the compiler's messages, then compare each function's header with its line in the box: the sign in front, the parameter's type, and the return type after the colon."
+          - "`getDegrees(): double` returns a `Double`, `warm(by: double)` takes a `Double`, and the `+` in front of `openVents` makes it public: drop the `private`."
         require:
-          - pattern: \bpublic\s+double\s+getDegrees\s*\(\s*\)
-            message: "The box's line `+getDegrees(): double` is the header `public double getDegrees()`."
-          - pattern: \bpublic\s+void\s+warm\s*\(\s*double\s+\w+\s*\)
-            message: "The box's line `+warm(by: double): void` is the header `public void warm(double by)`."
-          - pattern: \bpublic\s+void\s+openVents\s*\(\s*\)
-            message: "The `+` in front of `openVents(): void` means public: `public void openVents()`."
+          - pattern: '\bfun\s+getDegrees\s*\(\s*\)\s*:\s*Double'
+            message: "The box's line `+getDegrees(): double` is the header `fun getDegrees(): Double`."
+          - pattern: '\bfun\s+warm\s*\(\s*by\s*:\s*Double\s*\)'
+            message: "The box's line `+warm(by: double): void` is the header `fun warm(by: Double)`."
+          - pattern: '\bfun\s+openVents\s*\(\s*\)'
+            message: "The `+` in front of `openVents(): void` means public: `fun openVents()`."
         tests:
           - name: The program's output
           - call: |
-              Greenhouse cactus = new Greenhouse("Cactus house", 30.0);
-              System.out.println(cactus.isOpen() + " " + cactus.getDegrees());
-              cactus.warm(0.5);
-              cactus.openVents();
-              System.out.println(cactus.getName() + " " + cactus.isOpen() + " " + cactus.getDegrees());
+              fun main() {
+                  val cactus = Greenhouse("Cactus house", 30.0)
+                  println("${cactus.isOpen()} ${cactus.getDegrees()}")
+                  cactus.warm(0.5)
+                  cactus.openVents()
+                  println("${cactus.getName()} ${cactus.isOpen()} ${cactus.getDegrees()}")
+              }
             hidden: true
       - task: |
-          A board-game café lends games to its guests, and pieces go missing. Write the class `GameBox` in `GameBox.java`, as this box shows:
+          A board-game café lends games to its guests, and pieces go missing. Write the class `GameBox` in `GameBox.kt`, as this box shows:
 
           ```classes
           class GameBox
@@ -692,12 +612,12 @@ steps:
           The check runs:
 
           ```java fragment
-          GameBox box = new GameBox("Harbor Lights", 84);
-          box.lose(5);
-          box.find(1);
-          System.out.println(box + " " + box.isComplete());
-          box.find(10);
-          System.out.println(box + " " + box.isComplete());
+          val box = GameBox("Harbor Lights", 84)
+          box.lose(5)
+          box.find(1)
+          println("$box ${box.isComplete()}")
+          box.find(10)
+          println("$box ${box.isComplete()}")
           ```
 
           and expects:
@@ -707,157 +627,139 @@ steps:
           Harbor Lights: 84 of 84 pieces true
           ```
         seed:
-          GameBox.java: |
-            public class GameBox {
+          GameBox.kt: |
+            class GameBox(title: String, pieces: Int) {
 
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    GameBox box = new GameBox("Harbor Lights", 84);
-                    box.lose(5);
-                    box.find(1);
-                    System.out.println(box + " " + box.isComplete());
-                    box.find(10);
-                    System.out.println(box + " " + box.isComplete());
-                }
+          Main.kt: |
+            fun main() {
+                val box = GameBox("Harbor Lights", 84)
+                box.lose(5)
+                box.find(1)
+                println("$box ${box.isComplete()}")
+                box.find(10)
+                println("$box ${box.isComplete()}")
             }
         solution:
-          GameBox.java: |
-            public class GameBox {
-                private String title;
-                private int pieces;
-                private int missing;
+          GameBox.kt: |
+            class GameBox(title: String, pieces: Int) {
+                private val title = title
+                private val pieces = pieces
+                private var missing = 0
 
-                public GameBox(String title, int pieces) {
-                    this.title = title;
-                    this.pieces = pieces;
-                    this.missing = 0;
+                fun lose(count: Int) {
+                    missing += count
                 }
 
-                public void lose(int count) {
-                    this.missing += count;
-                }
-
-                public void find(int count) {
-                    this.missing -= count;
-                    if (this.missing < 0) {
-                        this.missing = 0;
+                fun find(count: Int) {
+                    missing -= count
+                    if (missing < 0) {
+                        missing = 0
                     }
                 }
 
-                public boolean isComplete() {
-                    return this.missing == 0;
+                fun isComplete(): Boolean {
+                    return missing == 0
                 }
 
-                @Override
-                public String toString() {
-                    return this.title + ": " + this.present() + " of " + this.pieces + " pieces";
+                override fun toString(): String {
+                    return "$title: ${present()} of $pieces pieces"
                 }
 
-                private int present() {
-                    return this.pieces - this.missing;
+                private fun present(): Int {
+                    return pieces - missing
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    GameBox box = new GameBox("Harbor Lights", 84);
-                    box.lose(5);
-                    box.find(1);
-                    System.out.println(box + " " + box.isComplete());
-                    box.find(10);
-                    System.out.println(box + " " + box.isComplete());
-                }
+          Main.kt: |
+            fun main() {
+                val box = GameBox("Harbor Lights", 84)
+                box.lose(5)
+                box.find(1)
+                println("$box ${box.isComplete()}")
+                box.find(10)
+                println("$box ${box.isComplete()}")
             }
         hints:
-          - "Three instance variables, a constructor that sets `missing` to 0, and a method for each line of the box. The `-` in front of `present` makes it `private int present()`."
-          - "`find` subtracts, then sets `missing` back to 0 if it went below. `present()` returns the pieces minus the missing ones, and `toString` calls `this.present()`."
+          - "Three properties, a constructor that sets `missing` to 0, and a function for each line of the box. The `-` in front of `present` makes it `private fun present(): Int`."
+          - "`find` subtracts, then sets `missing` back to 0 if it went below. `present()` returns the pieces minus the missing ones, and `toString` calls `present()`."
         require:
-          - pattern: \bprivate\s+int\s+present\s*\(\s*\)
-            message: "The box's line `-present(): int` is a private method: `private int present()`."
-          - pattern: \bpresent\s*\(\s*\)
+          - pattern: '\bprivate\s+fun\s+present\s*\(\s*\)\s*:\s*Int'
+            message: "The box's line `-present(): int` is a private function: `private fun present(): Int`."
+          - pattern: '\bpresent\s*\(\s*\)'
             min: 2
             message: "Call the helper `present()` in `toString`."
         tests:
           - call: |
-              GameBox box = new GameBox("Harbor Lights", 84);
-              box.lose(5);
-              box.find(1);
-              System.out.println(box + " " + box.isComplete());
-              box.find(10);
-              System.out.println(box + " " + box.isComplete());
+              fun main() {
+                  val box = GameBox("Harbor Lights", 84)
+                  box.lose(5)
+                  box.find(1)
+                  println("$box ${box.isComplete()}")
+                  box.find(10)
+                  println("$box ${box.isComplete()}")
+              }
           - call: |
-              GameBox tiles = new GameBox("Word Tiles", 100);
-              System.out.println(tiles + " " + tiles.isComplete());
-              tiles.lose(3);
-              tiles.lose(4);
-              System.out.println(tiles);
-              tiles.find(7);
-              System.out.println(tiles.isComplete());
+              fun main() {
+                  val tiles = GameBox("Word Tiles", 100)
+                  println("$tiles ${tiles.isComplete()}")
+                  tiles.lose(3)
+                  tiles.lose(4)
+                  println(tiles)
+                  tiles.find(7)
+                  println(tiles.isComplete())
+              }
             hidden: true
 
   - id: class-diagrams-from-code
     slug: from-code
     title: From code to a box
     text: |
-      The last two steps went from a box to code. The other way is just as useful: when you join a project, or come back to your own program after a month, a box shows a class at a glance, without the method bodies in the way.
+      The last two steps went from a box to code. The other way is just as useful: when you join a project, or come back to your own program after a month, a box shows a class at a glance, without the function bodies in the way.
 
       ### Drawing a class's box
 
       Here's another class of the recycling center's program. A compactor presses cans into blocks: it takes loads of cans, and each time it runs, it presses as many full blocks as it can and keeps the rest of the cans for the next run.
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Compactor compactor = new Compactor(50);
-              compactor.load(120);
-              System.out.println(compactor.press());
-              compactor.load(35);
-              System.out.println(compactor.press());
-              System.out.println(compactor);
-          }
+      fun main() {
+          val compactor = Compactor(50)
+          compactor.load(120)
+          println(compactor.press())
+          compactor.load(35)
+          println(compactor.press())
+          println(compactor)
       }
-      // ==== Compactor.java ====
-      public class Compactor {
-          private int cansPerBlock;
-          private int cans;
-          private int blocks;
+      // ==== Compactor.kt ====
+      class Compactor(cansPerBlock: Int) {
+          private val cansPerBlock = cansPerBlock
+          private var cans = 0
+          private var blocks = 0
 
-          public Compactor() {
-              this(50);
-          }
+          constructor() : this(50)
 
-          public Compactor(int cansPerBlock) {
-              this.cansPerBlock = cansPerBlock;
-              this.cans = 0;
-              this.blocks = 0;
-          }
-
-          public void load(int cans) {
+          fun load(cans: Int) {
               if (cans > 0) {
-                  this.cans += cans;
+                  this.cans += cans
               }
           }
 
-          public int press() {
-              int made = this.blocksReady();
-              this.blocks += made;
-              this.cans -= made * this.cansPerBlock;
-              return made;
+          fun press(): Int {
+              val made = blocksReady()
+              blocks += made
+              cans -= made * cansPerBlock
+              return made
           }
 
-          public int getBlocks() {
-              return this.blocks;
+          fun getBlocks(): Int {
+              return blocks
           }
 
-          @Override
-          public String toString() {
-              return this.blocks + " blocks, " + this.cans + " cans waiting";
+          override fun toString(): String {
+              return "$blocks blocks, $cans cans waiting"
           }
 
-          private int blocksReady() {
-              return this.cans / this.cansPerBlock;
+          private fun blocksReady(): Int {
+              return cans / cansPerBlock
           }
       }
       ```
@@ -884,34 +786,34 @@ steps:
       - blocksReady(): int
       ```
 
-      - Each instance variable is a field line: sign, name, colon, type. The values it gets at the start (`this.cans = 0`) aren't shown.
+      - Each property is a field line: sign, name, colon, type. The values it gets at the start (`cans = 0`) aren't shown.
       - Each constructor has a line of its own, so the two constructors are two lines. The one without parameters has empty parentheses.
-      - Each method has a line: `public int press()` becomes `+press(): int`. `toString` is one of the class's methods, so it's there too.
+      - Each function has a line: `fun press(): Int` becomes `+press(): int`. `toString` is one of the class's functions, so it's there too.
       - The private helper `blocksReady` gets a `-`.
-      - Nothing between the curly braces of a constructor or method is shown: no code, no `this`, no `if`. Neither is `@Override`.
-      - This course's diagrams show the classes that the program makes objects of, and leave `Main` out.
+      - Nothing inside a function's braces is shown: no code, no `if`. Neither is `override`.
+      - This course's diagrams show the classes that the program makes objects of, and leave `main` out.
 
       ### What a box doesn't tell
 
-      From the box, you know that `press()` returns an int. You don't know what the int means: the blocks it made, the cans it pressed, or the cans left over. You don't know that 50 cans make a block unless someone tells you, or that `load` ignores a negative number. Two classes with the same box can behave in completely different ways. A box shows a class's structure: what its objects hold and what they can be asked. What they do is in the code, and in the words that come with a diagram.
+      From the box, you know that `press()` returns an Int. You don't know what the Int means: the blocks it made, the cans it pressed, or the cans left over. You don't know that 50 cans make a block unless someone tells you, or that `load` ignores a negative number. Two classes with the same box can behave in completely different ways. A box shows a class's structure: what its objects hold and what they can be asked. What they do is in the code, and in the words that come with a diagram.
 
       ### Using a class through its box
 
-      A box is still all you need to write code that *uses* the class, once you know what its methods do. It gives each method's name, what to pass it and what comes back, so it tells you what type of variable can hold each answer:
+      A box is still all you need to write code that *uses* the class, once you know what its functions do. It gives each function's name, what to pass it and what comes back, so it tells you what type of variable can hold each answer:
 
       ```java fragment
-      Compactor compactor = new Compactor();
-      compactor.load(80);
-      int made = compactor.press();
-      int total = compactor.getBlocks();
+      val compactor = Compactor()
+      compactor.load(80)
+      val made = compactor.press()
+      val total = compactor.getBlocks()
       ```
 
-      - `+Compactor()` says that `new Compactor()` works without parameters.
-      - `+load(cans: int): void` takes an int and gives nothing back, so the call is a statement of its own.
-      - `+press(): int` gives back an int, which can go into an `int` variable.
-      - `-blocksReady(): int` is private, so this code can't call it. Only Compactor's own methods can.
+      - `+Compactor()` says that `Compactor()` works without parameters.
+      - `+load(cans: int): void` takes an Int and gives nothing back, so the call is a statement of its own.
+      - `+press(): int` gives back an Int, which `val made` holds.
+      - `-blocksReady(): int` is private, so this code can't call it. Only Compactor's own functions can.
 
-      **Your turn:** the pickups of step 1 have grown methods. Here's their box now:
+      **Your turn:** the pickups of step 1 have grown functions. Here's their box now:
 
       ```classes
       class Pickup
@@ -926,122 +828,102 @@ steps:
       + toString(): String
       ```
 
-      Fill in the blanks in `main` from the box: the types of the two variables, and the name of the method that marks a pickup as done. The program should print:
+      Fill in the blanks in `main` from the box: the types of the two values, and the name of the function that marks a pickup as done. The program should print:
 
       ```
       35.5 true
       ```
     fill: |
-      public class Main {
-          public static void main(String[] args) {
-              Pickup pickup = new Pickup("12 Mill Road", 35.5);
-              [[double]] kilos = pickup.getKilos();
-              pickup.[[markDone]]();
-              [[boolean]] done = pickup.isDone();
-              System.out.println(kilos + " " + done);
-          }
+      fun main() {
+          val pickup = Pickup("12 Mill Road", 35.5)
+          val kilos: [[Double]] = pickup.getKilos()
+          pickup.[[markDone]]()
+          val done: [[Boolean]] = pickup.isDone()
+          println("$kilos $done")
       }
-      // ==== Pickup.java ====
-      public class Pickup {
-          private String address;
-          private double kilos;
-          private boolean done;
+      // ==== Pickup.kt ====
+      class Pickup(address: String, kilos: Double) {
+          private val address = address
+          private val kilos = kilos
+          private var done = false
 
-          public Pickup(String address, double kilos) {
-              this.address = address;
-              this.kilos = kilos;
-              this.done = false;
+          fun getAddress(): String {
+              return address
           }
 
-          public String getAddress() {
-              return this.address;
+          fun getKilos(): Double {
+              return kilos
           }
 
-          public double getKilos() {
-              return this.kilos;
+          fun isDone(): Boolean {
+              return done
           }
 
-          public boolean isDone() {
-              return this.done;
+          fun markDone() {
+              done = true
           }
 
-          public void markDone() {
-              this.done = true;
-          }
-
-          @Override
-          public String toString() {
-              return this.address + ": " + this.kilos + " kg";
+          override fun toString(): String {
+              return "$address: $kilos kg"
           }
       }
     hints:
-      - "The type after the colon is what a method gives back: `getKilos(): double` gives a double, so the variable that holds it is a `double`."
-      - "`isDone(): boolean` gives a `boolean`, and the method that marks the pickup is `markDone`, which returns nothing (`void`)."
+      - "The type after the colon is what a function gives back: `getKilos(): double` gives a Double, so the value that holds it is a `Double`."
+      - "`isDone(): boolean` gives a `Boolean`, and the function that marks the pickup is `markDone`, which returns nothing."
     tests:
       - expect: 35.5 true
     more:
       - task: |
           Another team wrote a compactor too. Its box is exactly the same as the one in the lesson, but it's a different class: this `load` refuses a load that would take the compactor over 150 cans, and this `press` makes at most one block per call and returns the number of cans it pressed. What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  Compactor compactor = new Compactor(40);
-                  compactor.load(90);
-                  compactor.load(90);
-                  System.out.println(compactor.press());
-                  System.out.println(compactor.press());
-                  System.out.println(compactor);
-              }
+          fun main() {
+              val compactor = Compactor(40)
+              compactor.load(90)
+              compactor.load(90)
+              println(compactor.press())
+              println(compactor.press())
+              println(compactor)
           }
-          // ==== Compactor.java ====
-          public class Compactor {
-              private int cansPerBlock;
-              private int cans;
-              private int blocks;
+          // ==== Compactor.kt ====
+          class Compactor(cansPerBlock: Int) {
+              private val cansPerBlock = cansPerBlock
+              private var cans = 0
+              private var blocks = 0
 
-              public Compactor() {
-                  this(50);
-              }
+              constructor() : this(50)
 
-              public Compactor(int cansPerBlock) {
-                  this.cansPerBlock = cansPerBlock;
-                  this.cans = 0;
-                  this.blocks = 0;
-              }
-
-              public void load(int cans) {
+              fun load(cans: Int) {
                   if (this.cans + cans <= 150) {
-                      this.cans += cans;
+                      this.cans += cans
                   }
               }
 
-              public int press() {
-                  if (this.blocksReady() == 0) {
-                      return 0;
+              fun press(): Int {
+                  if (blocksReady() == 0) {
+                      return 0
                   }
-                  this.blocks++;
-                  this.cans -= this.cansPerBlock;
-                  return this.cansPerBlock;
+                  blocks++
+                  cans -= cansPerBlock
+                  return cansPerBlock
               }
 
-              public int getBlocks() {
-                  return this.blocks;
+              fun getBlocks(): Int {
+                  return blocks
               }
 
-              @Override
-              public String toString() {
-                  return this.blocks + " blocks, " + this.cans + " cans waiting";
+              override fun toString(): String {
+                  return "$blocks blocks, $cans cans waiting"
               }
 
-              private int blocksReady() {
-                  return this.cans / this.cansPerBlock;
+              private fun blocksReady(): Int {
+                  return cans / cansPerBlock
               }
           }
         hints:
           - "The first load of 90 fits. The second would make 180 cans, over 150, so `load` refuses it and the compactor keeps 90."
           - "Each `press` makes one block of 40 cans and returns 40: 90 cans become 50, then 10. The same box as the lesson's class, and different answers."
       - task: |
-          The recycling center's truck driver wants to know how many kilos are still to be collected on a route. `Pickup.java` is ready, and you don't need to read it: its box says all you need.
+          The recycling center's truck driver wants to know how many kilos are still to be collected on a route. `Pickup.kt` is ready, and you don't need to read it: its box says all you need.
 
           ```classes
           class Pickup
@@ -1056,15 +938,16 @@ steps:
           + toString(): String
           ```
 
-          In `Main.java`, write the method `public static double kilosLeft(ArrayList<Pickup> pickups)`, which returns the kilos of the pickups that aren't done yet, added up. The check runs:
+          In `Main.kt`, write the function `fun kilosLeft(pickups: List<Pickup>): Double`, which returns the kilos of the pickups that aren't done yet, added up. The check runs:
 
           ```java fragment
-          ArrayList<Pickup> route = new ArrayList<>();
-          route.add(new Pickup("12 Mill Road", 35.5));
-          route.add(new Pickup("4 Elm Street", 20.0));
-          route.add(new Pickup("9 Quay Lane", 12.25));
-          route.get(1).markDone();
-          System.out.println(kilosLeft(route));
+          val route = mutableListOf(
+              Pickup("12 Mill Road", 35.5),
+              Pickup("4 Elm Street", 20.0),
+              Pickup("9 Quay Lane", 12.25)
+          )
+          route[1].markDone()
+          println(kilosLeft(route))
           ```
 
           and expects:
@@ -1073,134 +956,119 @@ steps:
           47.75
           ```
         seed:
-          Main.java: |
-            import java.util.ArrayList;
-
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Pickup> route = new ArrayList<>();
-                    route.add(new Pickup("12 Mill Road", 35.5));
-                    route.add(new Pickup("4 Elm Street", 20.0));
-                    route.add(new Pickup("9 Quay Lane", 12.25));
-                    route.get(1).markDone();
-                    System.out.println(kilosLeft(route));
-                }
-
-                // Write the method kilosLeft here.
+          Main.kt: |
+            fun main() {
+                val route = mutableListOf(
+                    Pickup("12 Mill Road", 35.5),
+                    Pickup("4 Elm Street", 20.0),
+                    Pickup("9 Quay Lane", 12.25)
+                )
+                route[1].markDone()
+                println(kilosLeft(route))
             }
-          Pickup.java: |
-            public class Pickup {
-                private String address;
-                private double kilos;
-                private boolean done;
 
-                public Pickup(String address, double kilos) {
-                    this.address = address;
-                    this.kilos = kilos;
-                    this.done = false;
+            // Write the function kilosLeft here.
+          Pickup.kt: |
+            class Pickup(address: String, kilos: Double) {
+                private val address = address
+                private val kilos = kilos
+                private var done = false
+
+                fun getAddress(): String {
+                    return address
                 }
 
-                public String getAddress() {
-                    return this.address;
+                fun getKilos(): Double {
+                    return kilos
                 }
 
-                public double getKilos() {
-                    return this.kilos;
+                fun isDone(): Boolean {
+                    return done
                 }
 
-                public boolean isDone() {
-                    return this.done;
+                fun markDone() {
+                    done = true
                 }
 
-                public void markDone() {
-                    this.done = true;
-                }
-
-                @Override
-                public String toString() {
-                    return this.address + ": " + this.kilos + " kg";
+                override fun toString(): String {
+                    return "$address: $kilos kg"
                 }
             }
         solution:
-          Main.java: |
-            import java.util.ArrayList;
-
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Pickup> route = new ArrayList<>();
-                    route.add(new Pickup("12 Mill Road", 35.5));
-                    route.add(new Pickup("4 Elm Street", 20.0));
-                    route.add(new Pickup("9 Quay Lane", 12.25));
-                    route.get(1).markDone();
-                    System.out.println(kilosLeft(route));
-                }
-
-                public static double kilosLeft(ArrayList<Pickup> pickups) {
-                    double total = 0;
-                    for (Pickup pickup : pickups) {
-                        if (!pickup.isDone()) {
-                            total += pickup.getKilos();
-                        }
-                    }
-                    return total;
-                }
+          Main.kt: |
+            fun main() {
+                val route = mutableListOf(
+                    Pickup("12 Mill Road", 35.5),
+                    Pickup("4 Elm Street", 20.0),
+                    Pickup("9 Quay Lane", 12.25)
+                )
+                route[1].markDone()
+                println(kilosLeft(route))
             }
-          Pickup.java: |
-            public class Pickup {
-                private String address;
-                private double kilos;
-                private boolean done;
 
-                public Pickup(String address, double kilos) {
-                    this.address = address;
-                    this.kilos = kilos;
-                    this.done = false;
+            fun kilosLeft(pickups: List<Pickup>): Double {
+                var total = 0.0
+                for (pickup in pickups) {
+                    if (!pickup.isDone()) {
+                        total += pickup.getKilos()
+                    }
+                }
+                return total
+            }
+          Pickup.kt: |
+            class Pickup(address: String, kilos: Double) {
+                private val address = address
+                private val kilos = kilos
+                private var done = false
+
+                fun getAddress(): String {
+                    return address
                 }
 
-                public String getAddress() {
-                    return this.address;
+                fun getKilos(): Double {
+                    return kilos
                 }
 
-                public double getKilos() {
-                    return this.kilos;
+                fun isDone(): Boolean {
+                    return done
                 }
 
-                public boolean isDone() {
-                    return this.done;
+                fun markDone() {
+                    done = true
                 }
 
-                public void markDone() {
-                    this.done = true;
-                }
-
-                @Override
-                public String toString() {
-                    return this.address + ": " + this.kilos + " kg";
+                override fun toString(): String {
+                    return "$address: $kilos kg"
                 }
             }
         hints:
-          - "The box tells you what to call: `isDone()` gives a boolean and `getKilos()` a double. Start from `double total = 0;` and go through the list with a for-each loop."
+          - "The box tells you what to call: `isDone()` gives a Boolean and `getKilos()` a Double. Start from `var total = 0.0` and go through the list with a for loop."
           - "Add a pickup's `getKilos()` to the total only `if (!pickup.isDone())`, and return the total after the loop."
         require:
-          - pattern: \bpublic\s+static\s+double\s+kilosLeft\s*\(\s*ArrayList<Pickup>\s+\w+\s*\)
-            message: "Write the method as `public static double kilosLeft(ArrayList<Pickup> pickups)`."
+          - pattern: '\bfun\s+kilosLeft\s*\(\s*pickups\s*:\s*List<Pickup>\s*\)\s*:\s*Double'
+            message: "Write the function as `fun kilosLeft(pickups: List<Pickup>): Double`."
         tests:
           - call: |
-              ArrayList<Pickup> route = new ArrayList<>();
-              route.add(new Pickup("12 Mill Road", 35.5));
-              route.add(new Pickup("4 Elm Street", 20.0));
-              route.add(new Pickup("9 Quay Lane", 12.25));
-              route.get(1).markDone();
-              System.out.println(kilosLeft(route));
+              fun main() {
+                  val route = mutableListOf(
+                      Pickup("12 Mill Road", 35.5),
+                      Pickup("4 Elm Street", 20.0),
+                      Pickup("9 Quay Lane", 12.25)
+                  )
+                  route[1].markDone()
+                  println(kilosLeft(route))
+              }
           - call: |
-              ArrayList<Pickup> route = new ArrayList<>();
-              System.out.println(kilosLeft(route));
-              route.add(new Pickup("1 Dock Road", 8.5));
-              route.add(new Pickup("2 Dock Road", 0.25));
-              System.out.println(kilosLeft(route));
-              route.get(0).markDone();
-              route.get(1).markDone();
-              System.out.println(kilosLeft(route));
+              fun main() {
+                  val route = mutableListOf<Pickup>()
+                  println(kilosLeft(route))
+                  route.add(Pickup("1 Dock Road", 8.5))
+                  route.add(Pickup("2 Dock Road", 0.25))
+                  println(kilosLeft(route))
+                  route[0].markDone()
+                  route[1].markDone()
+                  println(kilosLeft(route))
+              }
             hidden: true
 
   - id: class-diagrams-connections
@@ -1214,12 +1082,12 @@ steps:
       A theater stages plays, and each play gets many performances. The program has a class for each, and a Performance holds a reference to its Play:
 
       ```java fragment
-      public class Performance {
-          private Play play;
-          private String date;
-          private int seatsSold;
+      class Performance(play: Play, date: String) {
+          private val play = play
+          private val date = date
+          private var seatsSold = 0
 
-          // the constructor and methods
+          // the functions
       }
       ```
 
@@ -1243,65 +1111,51 @@ steps:
       Performance --> 1 Play : play
       ```
 
-      - The arrow goes **from** Performance **to** Play: a Performance knows its Play. It has a field of type Play, so its methods can call the play's methods.
+      - The arrow goes **from** Performance **to** Play: a Performance knows its Play. It has a field of type Play, so its functions can call the play's functions.
       - A Play doesn't know its performances. It has no field for them, and the arrow doesn't point back: given a Play object, there's no way to reach its performances.
       - The `1` at the arrowhead is the **multiplicity**: each Performance has exactly one Play. An arrow without a number at its head means one, too.
       - The name by the arrow, `play`, is the field's name. It's optional, and handy when a class has two fields of the same type.
       - `play: Play` in the constructor is a parameter, so it stays in the box. Only the field turns into an arrow.
-      - `date: String` stays in the box, though String is a class too. Arrows connect the program's own classes, the ones drawn in the diagram. Java's classes, such as String and ArrayList, are written as types.
+      - `date: String` stays in the box, though String is a class too. Arrows connect the program's own classes, the ones drawn in the diagram. The language's classes, such as String and List, are written as types.
 
       Here's the code:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Play hamlet = new Play("Hamlet", 190);
-              Performance friday = new Performance(hamlet, "May 9");
-              Performance saturday = new Performance(hamlet, "May 10");
-              friday.sell(120);
-              saturday.sell(95);
-              friday.sell(30);
-              System.out.println(friday);
-              System.out.println(saturday);
+      fun main() {
+          val hamlet = Play("Hamlet", 190)
+          val friday = Performance(hamlet, "May 9")
+          val saturday = Performance(hamlet, "May 10")
+          friday.sell(120)
+          saturday.sell(95)
+          friday.sell(30)
+          println(friday)
+          println(saturday)
+      }
+      // ==== Play.kt ====
+      class Play(title: String, minutes: Int) {
+          private val title = title
+          private val minutes = minutes
+
+          fun getTitle(): String {
+              return title
+          }
+
+          fun getMinutes(): Int {
+              return minutes
           }
       }
-      // ==== Play.java ====
-      public class Play {
-          private String title;
-          private int minutes;
+      // ==== Performance.kt ====
+      class Performance(play: Play, date: String) {
+          private val play = play
+          private val date = date
+          private var seatsSold = 0
 
-          public Play(String title, int minutes) {
-              this.title = title;
-              this.minutes = minutes;
+          fun sell(seats: Int) {
+              seatsSold += seats
           }
 
-          public String getTitle() {
-              return this.title;
-          }
-
-          public int getMinutes() {
-              return this.minutes;
-          }
-      }
-      // ==== Performance.java ====
-      public class Performance {
-          private Play play;
-          private String date;
-          private int seatsSold;
-
-          public Performance(Play play, String date) {
-              this.play = play;
-              this.date = date;
-              this.seatsSold = 0;
-          }
-
-          public void sell(int seats) {
-              this.seatsSold += seats;
-          }
-
-          @Override
-          public String toString() {
-              return this.play.getTitle() + " (" + this.play.getMinutes() + " min), " + this.date + ": " + this.seatsSold + " seats sold";
+          override fun toString(): String {
+              return "${play.getTitle()} (${play.getMinutes()} min), $date: $seatsSold seats sold"
           }
       }
       ```
@@ -1331,7 +1185,7 @@ steps:
 
       Performance's field `review` is `null` until a review comes in, so code that uses it has to check for `null` first. With `1`, the code can count on the field always referring to an object.
 
-      **Your turn:** the theater's costume department sews each costume for one actor, who wears it as one character. `Actor.java` is ready. Write the class `Costume` in `Costume.java`, as the diagram shows:
+      **Your turn:** the theater's costume department sews each costume for one actor, who wears it as one character. `Actor.kt` is ready. Write the class `Costume` in `Costume.kt`, as the diagram shows:
 
       ```classes
       class Actor
@@ -1353,11 +1207,11 @@ steps:
       `getActor` returns the costume's actor, and `toString` returns `Puck, for Noor Haddad (172 cm)`, with the costume's own character and its actor's name and height. The check runs:
 
       ```java fragment
-      Actor noor = new Actor("Noor Haddad", 172);
-      Costume puck = new Costume("Puck", noor);
-      Costume moth = new Costume("Moth", noor);
-      System.out.println(puck);
-      System.out.println(moth.getActor().getName());
+      val noor = Actor("Noor Haddad", 172)
+      val puck = Costume("Puck", noor)
+      val moth = Costume("Moth", noor)
+      println(puck)
+      println(moth.getActor().getName())
       ```
 
       and expects:
@@ -1367,110 +1221,94 @@ steps:
       Noor Haddad
       ```
     seed:
-      Costume.java: |
-        public class Costume {
+      Costume.kt: |
+        class Costume(character: String, actor: Actor) {
 
         }
-      Actor.java: |
-        public class Actor {
-            private String name;
-            private int height;
+      Actor.kt: |
+        class Actor(name: String, height: Int) {
+            private val name = name
+            private val height = height
 
-            public Actor(String name, int height) {
-                this.name = name;
-                this.height = height;
+            fun getName(): String {
+                return name
             }
 
-            public String getName() {
-                return this.name;
-            }
-
-            public int getHeight() {
-                return this.height;
+            fun getHeight(): Int {
+                return height
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Actor noor = new Actor("Noor Haddad", 172);
-                Costume puck = new Costume("Puck", noor);
-                Costume moth = new Costume("Moth", noor);
-                System.out.println(puck);
-                System.out.println(moth.getActor().getName());
-            }
+      Main.kt: |
+        fun main() {
+            val noor = Actor("Noor Haddad", 172)
+            val puck = Costume("Puck", noor)
+            val moth = Costume("Moth", noor)
+            println(puck)
+            println(moth.getActor().getName())
         }
     solution:
-      Costume.java: |
-        public class Costume {
-            private String character;
-            private Actor actor;
+      Costume.kt: |
+        class Costume(character: String, actor: Actor) {
+            private val character = character
+            private val actor = actor
 
-            public Costume(String character, Actor actor) {
-                this.character = character;
-                this.actor = actor;
+            fun getActor(): Actor {
+                return actor
             }
 
-            public Actor getActor() {
-                return this.actor;
-            }
-
-            @Override
-            public String toString() {
-                return this.character + ", for " + this.actor.getName() + " (" + this.actor.getHeight() + " cm)";
+            override fun toString(): String {
+                return "$character, for ${actor.getName()} (${actor.getHeight()} cm)"
             }
         }
-      Actor.java: |
-        public class Actor {
-            private String name;
-            private int height;
+      Actor.kt: |
+        class Actor(name: String, height: Int) {
+            private val name = name
+            private val height = height
 
-            public Actor(String name, int height) {
-                this.name = name;
-                this.height = height;
+            fun getName(): String {
+                return name
             }
 
-            public String getName() {
-                return this.name;
-            }
-
-            public int getHeight() {
-                return this.height;
+            fun getHeight(): Int {
+                return height
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Actor noor = new Actor("Noor Haddad", 172);
-                Costume puck = new Costume("Puck", noor);
-                Costume moth = new Costume("Moth", noor);
-                System.out.println(puck);
-                System.out.println(moth.getActor().getName());
-            }
+      Main.kt: |
+        fun main() {
+            val noor = Actor("Noor Haddad", 172)
+            val puck = Costume("Puck", noor)
+            val moth = Costume("Moth", noor)
+            println(puck)
+            println(moth.getActor().getName())
         }
     hints:
-      - "Costume has two instance variables: `character` from its box, and `actor` from the arrow, of type Actor. The constructor stores both."
-      - "`getActor` returns the actor. `toString` asks the actor for its name and height: `this.actor.getName()` and `this.actor.getHeight()`."
+      - "Costume has two properties: `character` from its box, and `actor` from the arrow, of type Actor. The constructor stores both."
+      - "`getActor` returns the actor. `toString` asks the actor for its name and height: `actor.getName()` and `actor.getHeight()`."
     require:
-      - pattern: \bprivate\s+Actor\s+actor\s*;
-        message: "The arrow from Costume to Actor, named `actor`, is a field: `private Actor actor;`."
-      - pattern: \bpublic\s+Actor\s+getActor\s*\(\s*\)
-        message: "The box's line `+getActor(): Actor` is the header `public Actor getActor()`."
+      - pattern: '\bprivate\s+val\s+actor\s*:\s*Actor|\bprivate\s+val\s+actor\s*=\s*actor'
+        message: "The arrow from Costume to Actor, named `actor`, is a property: `private val actor = actor`."
+      - pattern: '\bfun\s+getActor\s*\(\s*\)\s*:\s*Actor'
+        message: "The box's line `+getActor(): Actor` is the header `fun getActor(): Actor`."
     tests:
       - call: |
-          Actor noor = new Actor("Noor Haddad", 172);
-          Costume puck = new Costume("Puck", noor);
-          Costume moth = new Costume("Moth", noor);
-          System.out.println(puck);
-          System.out.println(moth.getActor().getName());
+          fun main() {
+              val noor = Actor("Noor Haddad", 172)
+              val puck = Costume("Puck", noor)
+              val moth = Costume("Moth", noor)
+              println(puck)
+              println(moth.getActor().getName())
+          }
       - call: |
-          Actor sam = new Actor("Sam Okafor", 185);
-          Costume oberon = new Costume("Oberon", sam);
-          System.out.println(oberon);
-          System.out.println(oberon.getActor() == sam);
+          fun main() {
+              val sam = Actor("Sam Okafor", 185)
+              val oberon = Costume("Oberon", sam)
+              println(oberon)
+              println(oberon.getActor() === sam)
+          }
         hidden: true
     more:
       - task: |
-          The theater's director cuts some scenes, and the play gets shorter. Here are the Play and Performance of the lesson, with one more method in Play:
+          The theater's director cuts some scenes, and the play gets shorter. Here are the Play and Performance of the lesson, with one more function in Play:
 
           ```classes
           class Play
@@ -1493,66 +1331,52 @@ steps:
 
           What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  Play macbeth = new Play("Macbeth", 150);
-                  Performance opening = new Performance(macbeth, "June 1");
-                  Performance second = new Performance(macbeth, "June 2");
-                  Performance tour = new Performance(new Play("Macbeth", 150), "June 3");
-                  opening.sell(80);
-                  macbeth.cut(15);
-                  second.sell(200);
-                  System.out.println(opening);
-                  System.out.println(second);
-                  System.out.println(tour);
+          fun main() {
+              val macbeth = Play("Macbeth", 150)
+              val opening = Performance(macbeth, "June 1")
+              val second = Performance(macbeth, "June 2")
+              val tour = Performance(Play("Macbeth", 150), "June 3")
+              opening.sell(80)
+              macbeth.cut(15)
+              second.sell(200)
+              println(opening)
+              println(second)
+              println(tour)
+          }
+          // ==== Play.kt ====
+          class Play(title: String, minutes: Int) {
+              private val title = title
+              private var minutes = minutes
+
+              fun getTitle(): String {
+                  return title
+              }
+
+              fun getMinutes(): Int {
+                  return minutes
+              }
+
+              fun cut(minutes: Int) {
+                  this.minutes -= minutes
               }
           }
-          // ==== Play.java ====
-          public class Play {
-              private String title;
-              private int minutes;
+          // ==== Performance.kt ====
+          class Performance(play: Play, date: String) {
+              private val play = play
+              private val date = date
+              private var seatsSold = 0
 
-              public Play(String title, int minutes) {
-                  this.title = title;
-                  this.minutes = minutes;
+              fun sell(seats: Int) {
+                  seatsSold += seats
               }
 
-              public String getTitle() {
-                  return this.title;
-              }
-
-              public int getMinutes() {
-                  return this.minutes;
-              }
-
-              public void cut(int minutes) {
-                  this.minutes -= minutes;
-              }
-          }
-          // ==== Performance.java ====
-          public class Performance {
-              private Play play;
-              private String date;
-              private int seatsSold;
-
-              public Performance(Play play, String date) {
-                  this.play = play;
-                  this.date = date;
-                  this.seatsSold = 0;
-              }
-
-              public void sell(int seats) {
-                  this.seatsSold += seats;
-              }
-
-              @Override
-              public String toString() {
-                  return this.play.getTitle() + " (" + this.play.getMinutes() + " min), " + this.date + ": " + this.seatsSold + " seats sold";
+              override fun toString(): String {
+                  return "${play.getTitle()} (${play.getMinutes()} min), $date: $seatsSold seats sold"
               }
           }
         hints:
           - "`opening` and `second` get the same Play object, `macbeth`: the arrow is a reference, not a copy. `cut` changes that one object, and both performances see it, whenever they print."
-          - "`tour` has a Play object of its own, made with `new`, which `cut` never touches."
+          - "`tour` has a Play object of its own, which `cut` never touches."
       - task: |
           The ward's program has grown: a bed now holds a `Patient` object instead of a name, and a free bed holds none.
 
@@ -1576,9 +1400,9 @@ steps:
           Bed --> 0..1 Patient : patient
           ```
 
-          `Patient.java` is ready. Write the class `Bed` in `Bed.java`:
+          `Patient.kt` is ready. Write the class `Bed` in `Bed.kt`:
 
-          - A new bed is free: its patient is `null`.
+          - A new bed is free: its patient is `null`, so the property's type is `Patient?`.
           - `assign` puts the patient in the bed and returns `true`, but only if the bed is free. A bed that has a patient keeps them, and `assign` returns `false`.
           - `release` makes the bed free, and `getPatient` returns the bed's patient, or `null` for a free bed.
           - `toString` returns `Bed 3: free`, or `Bed 3: Ines Moreau` with the patient's name.
@@ -1586,14 +1410,14 @@ steps:
           The check runs:
 
           ```java fragment
-          Bed bed = new Bed(3);
-          Patient ines = new Patient("Ines Moreau", 12, 38.4);
-          Patient oskar = new Patient("Oskar Lund", 12, 36.9);
-          System.out.println(bed);
-          System.out.println(bed.assign(ines) + " " + bed.assign(oskar));
-          System.out.println(bed);
-          bed.release();
-          System.out.println(bed.getPatient() == null);
+          val bed = Bed(3)
+          val ines = Patient("Ines Moreau", 12, 38.4)
+          val oskar = Patient("Oskar Lund", 12, 36.9)
+          println(bed)
+          println("${bed.assign(ines)} ${bed.assign(oskar)}")
+          println(bed)
+          bed.release()
+          println(bed.getPatient() == null)
           ```
 
           and expects:
@@ -1605,138 +1429,118 @@ steps:
           true
           ```
         seed:
-          Bed.java: |
-            public class Bed {
+          Bed.kt: |
+            class Bed(number: Int) {
 
             }
-          Patient.java: |
-            public class Patient {
-                private String name;
-                private int room;
-                private double temperature;
+          Patient.kt: |
+            class Patient(name: String, room: Int, temperature: Double) {
+                private val name = name
+                private val room = room
+                private val temperature = temperature
 
-                public Patient(String name, int room, double temperature) {
-                    this.name = name;
-                    this.room = room;
-                    this.temperature = temperature;
+                fun getName(): String {
+                    return name
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                @Override
-                public String toString() {
-                    return this.name + ", room " + this.room + ", " + this.temperature + " degrees";
+                override fun toString(): String {
+                    return "$name, room $room, $temperature degrees"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Bed bed = new Bed(3);
-                    Patient ines = new Patient("Ines Moreau", 12, 38.4);
-                    Patient oskar = new Patient("Oskar Lund", 12, 36.9);
-                    System.out.println(bed);
-                    System.out.println(bed.assign(ines) + " " + bed.assign(oskar));
-                    System.out.println(bed);
-                    bed.release();
-                    System.out.println(bed.getPatient() == null);
-                }
+          Main.kt: |
+            fun main() {
+                val bed = Bed(3)
+                val ines = Patient("Ines Moreau", 12, 38.4)
+                val oskar = Patient("Oskar Lund", 12, 36.9)
+                println(bed)
+                println("${bed.assign(ines)} ${bed.assign(oskar)}")
+                println(bed)
+                bed.release()
+                println(bed.getPatient() == null)
             }
         solution:
-          Bed.java: |
-            public class Bed {
-                private int number;
-                private Patient patient;
+          Bed.kt: |
+            class Bed(number: Int) {
+                private val number = number
+                private var patient: Patient? = null
 
-                public Bed(int number) {
-                    this.number = number;
-                    this.patient = null;
+                fun getPatient(): Patient? {
+                    return patient
                 }
 
-                public Patient getPatient() {
-                    return this.patient;
-                }
-
-                public boolean assign(Patient patient) {
+                fun assign(patient: Patient): Boolean {
                     if (this.patient != null) {
-                        return false;
+                        return false
                     }
-                    this.patient = patient;
-                    return true;
+                    this.patient = patient
+                    return true
                 }
 
-                public void release() {
-                    this.patient = null;
+                fun release() {
+                    patient = null
                 }
 
-                @Override
-                public String toString() {
-                    if (this.patient == null) {
-                        return "Bed " + this.number + ": free";
+                override fun toString(): String {
+                    if (patient == null) {
+                        return "Bed $number: free"
                     }
-                    return "Bed " + this.number + ": " + this.patient.getName();
+                    return "Bed $number: ${patient!!.getName()}"
                 }
             }
-          Patient.java: |
-            public class Patient {
-                private String name;
-                private int room;
-                private double temperature;
+          Patient.kt: |
+            class Patient(name: String, room: Int, temperature: Double) {
+                private val name = name
+                private val room = room
+                private val temperature = temperature
 
-                public Patient(String name, int room, double temperature) {
-                    this.name = name;
-                    this.room = room;
-                    this.temperature = temperature;
+                fun getName(): String {
+                    return name
                 }
 
-                public String getName() {
-                    return this.name;
-                }
-
-                @Override
-                public String toString() {
-                    return this.name + ", room " + this.room + ", " + this.temperature + " degrees";
+                override fun toString(): String {
+                    return "$name, room $room, $temperature degrees"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Bed bed = new Bed(3);
-                    Patient ines = new Patient("Ines Moreau", 12, 38.4);
-                    Patient oskar = new Patient("Oskar Lund", 12, 36.9);
-                    System.out.println(bed);
-                    System.out.println(bed.assign(ines) + " " + bed.assign(oskar));
-                    System.out.println(bed);
-                    bed.release();
-                    System.out.println(bed.getPatient() == null);
-                }
+          Main.kt: |
+            fun main() {
+                val bed = Bed(3)
+                val ines = Patient("Ines Moreau", 12, 38.4)
+                val oskar = Patient("Oskar Lund", 12, 36.9)
+                println(bed)
+                println("${bed.assign(ines)} ${bed.assign(oskar)}")
+                println(bed)
+                bed.release()
+                println(bed.getPatient() == null)
             }
         hints:
-          - "The arrow with `0..1` is a field that may be `null`: `private Patient patient;`, set to `null` in the constructor."
-          - "`assign` checks `this.patient != null` first and returns `false` if the bed is taken. `toString` must check for `null` too, before it calls `this.patient.getName()`."
+          - "The arrow with `0..1` is a property that may be `null`: `private var patient: Patient? = null`."
+          - "`assign` checks `patient != null` first and returns `false` if the bed is taken. `toString` must check for `null` too, before it calls `patient!!.getName()`."
         require:
-          - pattern: \bprivate\s+Patient\s+patient\s*;
-            message: "The arrow from Bed to Patient, named `patient`, is a field: `private Patient patient;`."
+          - pattern: '\bprivate\s+var\s+patient\s*:\s*Patient\?'
+            message: "The arrow from Bed to Patient, named `patient`, is a nullable property: `private var patient: Patient?`."
         tests:
           - call: |
-              Bed bed = new Bed(3);
-              Patient ines = new Patient("Ines Moreau", 12, 38.4);
-              Patient oskar = new Patient("Oskar Lund", 12, 36.9);
-              System.out.println(bed);
-              System.out.println(bed.assign(ines) + " " + bed.assign(oskar));
-              System.out.println(bed);
-              bed.release();
-              System.out.println(bed.getPatient() == null);
+              fun main() {
+                  val bed = Bed(3)
+                  val ines = Patient("Ines Moreau", 12, 38.4)
+                  val oskar = Patient("Oskar Lund", 12, 36.9)
+                  println(bed)
+                  println("${bed.assign(ines)} ${bed.assign(oskar)}")
+                  println(bed)
+                  bed.release()
+                  println(bed.getPatient() == null)
+              }
           - call: |
-              Bed a = new Bed(1);
-              Bed b = new Bed(2);
-              Patient mei = new Patient("Mei Tan", 4, 37.2);
-              Patient leo = new Patient("Leo Park", 5, 36.5);
-              System.out.println(b.assign(leo));
-              a.release();
-              System.out.println(a + " / " + b);
-              System.out.println(a.assign(mei) + " " + a.getPatient().getName() + " " + b.getPatient().getName());
+              fun main() {
+                  val a = Bed(1)
+                  val b = Bed(2)
+                  val mei = Patient("Mei Tan", 4, 37.2)
+                  val leo = Patient("Leo Park", 5, 36.5)
+                  println(b.assign(leo))
+                  a.release()
+                  println("$a / $b")
+                  println("${a.assign(mei)} ${a.getPatient()!!.getName()} ${b.getPatient()!!.getName()}")
+              }
             hidden: true
 
   - id: class-diagrams-many
@@ -1748,11 +1552,11 @@ steps:
       At a music festival, each stage has a lineup of acts. `Stage` keeps them in a list:
 
       ```java fragment
-      public class Stage {
-          private String name;
-          private ArrayList<Act> acts;
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
 
-          // the constructor and methods
+          // the functions
       }
       ```
 
@@ -1771,72 +1575,57 @@ steps:
       + Stage(name: String)
       + add(act: Act): void
       + totalMinutes(): int
-      + getActs(): ArrayList<Act>
+      + getActs(): List<Act>
 
       Stage --> * Act : acts
       ```
 
       - `*` means any number, zero included: a new stage has an empty lineup.
-      - The list isn't in Stage's box, just as a single Act field wouldn't be. The arrow and its star stand for `private ArrayList<Act> acts;`, which the constructor creates.
-      - The methods that work with the list are in the box as usual. A list type is written as in Java: `getActs(): ArrayList<Act>`.
+      - The list isn't in Stage's box, just as a single Act field wouldn't be. The arrow and its star stand for `private val acts = mutableListOf<Act>()`, created in the constructor or right where it's declared.
+      - The functions that work with the list are in the box as usual. A list type is written as in Kotlin: `getActs(): List<Act>`.
       - Other multiplicities you may meet: `1..*` for one or more, and a range such as `2..4`.
-      - A list of Strings or of numbers stays in the box as a field, such as `-tags: ArrayList<String>`. Arrows are for the diagram's own classes.
+      - A list of Strings or of numbers stays in the box as a field, such as `-tags: List<String>`. Arrows are for the diagram's own classes.
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Stage tent = new Stage("Blue Tent");
-              tent.add(new Act("The Low Tides", 45));
-              tent.add(new Act("Mira Solen", 30));
-              System.out.println(tent.getActs());
-              System.out.println(tent.totalMinutes());
+      fun main() {
+          val tent = Stage("Blue Tent")
+          tent.add(Act("The Low Tides", 45))
+          tent.add(Act("Mira Solen", 30))
+          println(tent.getActs())
+          println(tent.totalMinutes())
+      }
+      // ==== Act.kt ====
+      class Act(name: String, minutes: Int) {
+          private val name = name
+          private val minutes = minutes
+
+          fun getMinutes(): Int {
+              return minutes
+          }
+
+          override fun toString(): String {
+              return "$name ($minutes min)"
           }
       }
-      // ==== Act.java ====
-      public class Act {
-          private String name;
-          private int minutes;
+      // ==== Stage.kt ====
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
 
-          public Act(String name, int minutes) {
-              this.name = name;
-              this.minutes = minutes;
+          fun add(act: Act) {
+              acts.add(act)
           }
 
-          public int getMinutes() {
-              return this.minutes;
-          }
-
-          @Override
-          public String toString() {
-              return this.name + " (" + this.minutes + " min)";
-          }
-      }
-      // ==== Stage.java ====
-      import java.util.ArrayList;
-
-      public class Stage {
-          private String name;
-          private ArrayList<Act> acts;
-
-          public Stage(String name) {
-              this.name = name;
-              this.acts = new ArrayList<>();
-          }
-
-          public void add(Act act) {
-              this.acts.add(act);
-          }
-
-          public int totalMinutes() {
-              int total = 0;
-              for (Act act : this.acts) {
-                  total += act.getMinutes();
+          fun totalMinutes(): Int {
+              var total = 0
+              for (act in acts) {
+                  total += act.getMinutes()
               }
-              return total;
+              return total
           }
 
-          public ArrayList<Act> getActs() {
-              return this.acts;
+          fun getActs(): List<Act> {
+              return acts
           }
       }
       ```
@@ -1846,22 +1635,18 @@ steps:
       75
       ```
 
-      You'll also see the list created right where the field is declared, instead of in the constructor:
+      You'll also see the list created right where the property is declared, instead of in the constructor:
 
       ```java fragment
-      public class Stage {
-          private String name;
-          private ArrayList<Act> acts = new ArrayList<>();
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
 
-          public Stage(String name) {
-              this.name = name;
-          }
-
-          // the methods as before
+          // the functions as before
       }
       ```
 
-      It does the same thing: each new Stage gets an empty list of its own, and the diagram is the same. Any instance variable can get its first value this way, for example an array: `private int[] scores = new int[5];`.
+      It does the same thing: each new Stage gets an empty list of its own, and the diagram is the same. Any property can get its first value this way, for example an array: `val scores = IntArray(5)`.
 
       A multiplicity can also sit at the start of an arrow. It then says how many objects of the first class can share one object at the head. Step 4's performances, drawn with both numbers:
 
@@ -1900,61 +1685,45 @@ steps:
 
       Read each end's number as "how many of these": each Stage has any number of Acts (the `*` at Act's end), and each Act is on at most one Stage (the `0..1` at Stage's end: none until it's added).
 
-      In code, a connection both ways is two fields: Stage's list of acts, and Act's `stage`. They have to agree: when an act goes on a stage, the act must learn its stage too. The usual way is to let one method do both. Inside a method, `this` is the object the method was called on, so `act.setStage(this)` gives the act this very stage:
+      In code, a connection both ways is two fields: Stage's list of acts, and Act's `stage`. They have to agree: when an act goes on a stage, the act must learn its stage too. The usual way is to let one function do both. Inside a function, `this` is the object the function was called on, so `act.setStage(this)` gives the act this very stage:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              Stage tent = new Stage("Blue Tent");
-              Act tides = new Act("The Low Tides", 45);
-              System.out.println(tides);
-              tent.add(tides);
-              System.out.println(tides);
+      fun main() {
+          val tent = Stage("Blue Tent")
+          val tides = Act("The Low Tides", 45)
+          println(tides)
+          tent.add(tides)
+          println(tides)
+      }
+      // ==== Stage.kt ====
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
+
+          fun add(act: Act) {
+              acts.add(act)
+              act.setStage(this)
+          }
+
+          fun getName(): String {
+              return name
           }
       }
-      // ==== Stage.java ====
-      import java.util.ArrayList;
+      // ==== Act.kt ====
+      class Act(name: String, minutes: Int) {
+          private val name = name
+          private val minutes = minutes
+          private var stage: Stage? = null
 
-      public class Stage {
-          private String name;
-          private ArrayList<Act> acts;
-
-          public Stage(String name) {
-              this.name = name;
-              this.acts = new ArrayList<>();
+          fun setStage(stage: Stage) {
+              this.stage = stage
           }
 
-          public void add(Act act) {
-              this.acts.add(act);
-              act.setStage(this);
-          }
-
-          public String getName() {
-              return this.name;
-          }
-      }
-      // ==== Act.java ====
-      public class Act {
-          private String name;
-          private int minutes;
-          private Stage stage;
-
-          public Act(String name, int minutes) {
-              this.name = name;
-              this.minutes = minutes;
-              this.stage = null;
-          }
-
-          public void setStage(Stage stage) {
-              this.stage = stage;
-          }
-
-          @Override
-          public String toString() {
-              if (this.stage == null) {
-                  return this.name + ", " + this.minutes + " min, no stage yet";
+          override fun toString(): String {
+              if (stage == null) {
+                  return "$name, $minutes min, no stage yet"
               }
-              return this.name + ", " + this.minutes + " min, " + this.stage.getName();
+              return "$name, $minutes min, ${stage!!.getName()}"
           }
       }
       ```
@@ -1966,7 +1735,7 @@ steps:
 
       A connection both ways costs more than an arrow: two fields to keep in step, and a change that updates one side and forgets the other leaves them disagreeing. So draw, and write, a one-way arrow unless the program really needs both directions.
 
-      **Your turn:** the ward keeps its patients in a list. `Patient.java` is ready. Write the class `Ward` in `Ward.java`, as the diagram shows:
+      **Your turn:** the ward keeps its patients in a list. `Patient.kt` is ready. Write the class `Ward` in `Ward.kt`, as the diagram shows:
 
       ```classes
       class Patient
@@ -1982,7 +1751,7 @@ steps:
       - name: String
       + Ward(name: String)
       + admit(patient: Patient): void
-      + withFever(): ArrayList<Patient>
+      + withFever(): List<Patient>
       + toString(): String
 
       Ward --> * Patient : patients
@@ -1995,13 +1764,13 @@ steps:
       The check runs:
 
       ```java fragment
-      Ward ward = new Ward("Ward 5B");
-      ward.admit(new Patient("Ines Moreau", 12, 38.4));
-      ward.admit(new Patient("Oskar Lund", 12, 36.9));
-      ward.admit(new Patient("Mei Tan", 14, 38.0));
-      System.out.println(ward);
-      for (Patient patient : ward.withFever()) {
-          System.out.println(patient.getName());
+      val ward = Ward("Ward 5B")
+      ward.admit(Patient("Ines Moreau", 12, 38.4))
+      ward.admit(Patient("Oskar Lund", 12, 36.9))
+      ward.admit(Patient("Mei Tan", 14, 38.0))
+      println(ward)
+      for (patient in ward.withFever()) {
+          println(patient.getName())
       }
       ```
 
@@ -2013,149 +1782,127 @@ steps:
       Mei Tan
       ```
     seed:
-      Ward.java: |
-        public class Ward {
+      Ward.kt: |
+        class Ward(name: String) {
 
         }
-      Patient.java: |
-        public class Patient {
-            private String name;
-            private int room;
-            private double temperature;
+      Patient.kt: |
+        class Patient(name: String, room: Int, temperature: Double) {
+            private val name = name
+            private val room = room
+            private val temperature = temperature
 
-            public Patient(String name, int room, double temperature) {
-                this.name = name;
-                this.room = room;
-                this.temperature = temperature;
+            fun getName(): String {
+                return name
             }
 
-            public String getName() {
-                return this.name;
+            fun getTemperature(): Double {
+                return temperature
             }
 
-            public double getTemperature() {
-                return this.temperature;
-            }
-
-            @Override
-            public String toString() {
-                return this.name + ", room " + this.room + ", " + this.temperature + " degrees";
+            override fun toString(): String {
+                return "$name, room $room, $temperature degrees"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Ward ward = new Ward("Ward 5B");
-                ward.admit(new Patient("Ines Moreau", 12, 38.4));
-                ward.admit(new Patient("Oskar Lund", 12, 36.9));
-                ward.admit(new Patient("Mei Tan", 14, 38.0));
-                System.out.println(ward);
-                for (Patient patient : ward.withFever()) {
-                    System.out.println(patient.getName());
-                }
+      Main.kt: |
+        fun main() {
+            val ward = Ward("Ward 5B")
+            ward.admit(Patient("Ines Moreau", 12, 38.4))
+            ward.admit(Patient("Oskar Lund", 12, 36.9))
+            ward.admit(Patient("Mei Tan", 14, 38.0))
+            println(ward)
+            for (patient in ward.withFever()) {
+                println(patient.getName())
             }
         }
     solution:
-      Ward.java: |
-        import java.util.ArrayList;
+      Ward.kt: |
+        class Ward(name: String) {
+            private val name = name
+            private val patients = mutableListOf<Patient>()
 
-        public class Ward {
-            private String name;
-            private ArrayList<Patient> patients;
-
-            public Ward(String name) {
-                this.name = name;
-                this.patients = new ArrayList<>();
+            fun admit(patient: Patient) {
+                patients.add(patient)
             }
 
-            public void admit(Patient patient) {
-                this.patients.add(patient);
-            }
-
-            public ArrayList<Patient> withFever() {
-                ArrayList<Patient> fever = new ArrayList<>();
-                for (Patient patient : this.patients) {
+            fun withFever(): List<Patient> {
+                val fever = mutableListOf<Patient>()
+                for (patient in patients) {
                     if (patient.getTemperature() >= 38.0) {
-                        fever.add(patient);
+                        fever.add(patient)
                     }
                 }
-                return fever;
+                return fever
             }
 
-            @Override
-            public String toString() {
-                return this.name + ": " + this.patients.size() + " patients";
+            override fun toString(): String {
+                return "$name: ${patients.size} patients"
             }
         }
-      Patient.java: |
-        public class Patient {
-            private String name;
-            private int room;
-            private double temperature;
+      Patient.kt: |
+        class Patient(name: String, room: Int, temperature: Double) {
+            private val name = name
+            private val room = room
+            private val temperature = temperature
 
-            public Patient(String name, int room, double temperature) {
-                this.name = name;
-                this.room = room;
-                this.temperature = temperature;
+            fun getName(): String {
+                return name
             }
 
-            public String getName() {
-                return this.name;
+            fun getTemperature(): Double {
+                return temperature
             }
 
-            public double getTemperature() {
-                return this.temperature;
-            }
-
-            @Override
-            public String toString() {
-                return this.name + ", room " + this.room + ", " + this.temperature + " degrees";
+            override fun toString(): String {
+                return "$name, room $room, $temperature degrees"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Ward ward = new Ward("Ward 5B");
-                ward.admit(new Patient("Ines Moreau", 12, 38.4));
-                ward.admit(new Patient("Oskar Lund", 12, 36.9));
-                ward.admit(new Patient("Mei Tan", 14, 38.0));
-                System.out.println(ward);
-                for (Patient patient : ward.withFever()) {
-                    System.out.println(patient.getName());
-                }
+      Main.kt: |
+        fun main() {
+            val ward = Ward("Ward 5B")
+            ward.admit(Patient("Ines Moreau", 12, 38.4))
+            ward.admit(Patient("Oskar Lund", 12, 36.9))
+            ward.admit(Patient("Mei Tan", 14, 38.0))
+            println(ward)
+            for (patient in ward.withFever()) {
+                println(patient.getName())
             }
         }
     hints:
-      - "Ward's instance variables are its `name` and, for the arrow with the star, `private ArrayList<Patient> patients;`, created in the constructor with `new ArrayList<>()`. `Ward.java` needs `import java.util.ArrayList;` at the top."
+      - "Ward's properties are its `name` and, for the arrow with the star, `private val patients = mutableListOf<Patient>()`, created in the constructor or where it's declared."
       - "`withFever` makes a new list, adds each patient whose `getTemperature()` is at least 38.0, and returns it. `toString` uses the size of the ward's list."
     require:
-      - pattern: \bprivate\s+ArrayList<Patient>\s+\w+\s*[;=]
-        message: "The arrow with the star is a list: `private ArrayList<Patient> patients;`."
-      - pattern: \bpublic\s+ArrayList<Patient>\s+withFever\s*\(\s*\)
-        message: "The box's line `+withFever(): ArrayList<Patient>` is the header `public ArrayList<Patient> withFever()`."
+      - pattern: '\b(private\s+)?val\s+\w+\s*=\s*mutableListOf<Patient>'
+        message: "The arrow with the star is a list: `private val patients = mutableListOf<Patient>()`."
+      - pattern: '\bfun\s+withFever\s*\(\s*\)\s*:\s*List<Patient>'
+        message: "The box's line `+withFever(): List<Patient>` is the header `fun withFever(): List<Patient>`."
     tests:
       - call: |
-          Ward ward = new Ward("Ward 5B");
-          ward.admit(new Patient("Ines Moreau", 12, 38.4));
-          ward.admit(new Patient("Oskar Lund", 12, 36.9));
-          ward.admit(new Patient("Mei Tan", 14, 38.0));
-          System.out.println(ward);
-          for (Patient patient : ward.withFever()) {
-              System.out.println(patient.getName());
+          fun main() {
+              val ward = Ward("Ward 5B")
+              ward.admit(Patient("Ines Moreau", 12, 38.4))
+              ward.admit(Patient("Oskar Lund", 12, 36.9))
+              ward.admit(Patient("Mei Tan", 14, 38.0))
+              println(ward)
+              for (patient in ward.withFever()) {
+                  println(patient.getName())
+              }
           }
       - call: |
-          Ward ward = new Ward("Ward 2A");
-          System.out.println(ward + " " + ward.withFever());
-          ward.admit(new Patient("Leo Park", 3, 39.1));
-          ward.admit(new Patient("Ana Ruiz", 3, 37.9));
-          ArrayList<Patient> fever = ward.withFever();
-          System.out.println(fever.size() + " " + fever.get(0).getName());
-          fever.clear();
-          System.out.println(ward);
+          fun main() {
+              val ward = Ward("Ward 2A")
+              println("$ward ${ward.withFever()}")
+              ward.admit(Patient("Leo Park", 3, 39.1))
+              ward.admit(Patient("Ana Ruiz", 3, 37.9))
+              val fever = ward.withFever()
+              println("${fever.size} ${fever[0].getName()}")
+              fever.clear()
+              println(ward)
+          }
         hidden: true
     more:
       - task: |
-          The festival moves The Low Tides from the Blue Tent to the Main Field. Stage and Act are the classes of the lesson's connection both ways, and Stage has one more method, `count()`, which returns the number of acts in its list:
+          The festival moves The Low Tides from the Blue Tent to the Main Field. Stage and Act are the classes of the lesson's connection both ways, and Stage has one more function, `count()`, which returns the number of acts in its list:
 
           ```classes
           class Stage
@@ -2177,71 +1924,55 @@ steps:
 
           What does this program print?
         predict: |
-          public class Main {
-              public static void main(String[] args) {
-                  Stage tent = new Stage("Blue Tent");
-                  Stage field = new Stage("Main Field");
-                  Act tides = new Act("The Low Tides", 45);
-                  tent.add(tides);
-                  field.add(tides);
-                  System.out.println(tent.count() + " " + field.count());
-                  System.out.println(tides);
+          fun main() {
+              val tent = Stage("Blue Tent")
+              val field = Stage("Main Field")
+              val tides = Act("The Low Tides", 45)
+              tent.add(tides)
+              field.add(tides)
+              println("${tent.count()} ${field.count()}")
+              println(tides)
+          }
+          // ==== Stage.kt ====
+          class Stage(name: String) {
+              private val name = name
+              private val acts = mutableListOf<Act>()
+
+              fun add(act: Act) {
+                  acts.add(act)
+                  act.setStage(this)
+              }
+
+              fun getName(): String {
+                  return name
+              }
+
+              fun count(): Int {
+                  return acts.size
               }
           }
-          // ==== Stage.java ====
-          import java.util.ArrayList;
+          // ==== Act.kt ====
+          class Act(name: String, minutes: Int) {
+              private val name = name
+              private val minutes = minutes
+              private var stage: Stage? = null
 
-          public class Stage {
-              private String name;
-              private ArrayList<Act> acts;
-
-              public Stage(String name) {
-                  this.name = name;
-                  this.acts = new ArrayList<>();
+              fun setStage(stage: Stage) {
+                  this.stage = stage
               }
 
-              public void add(Act act) {
-                  this.acts.add(act);
-                  act.setStage(this);
-              }
-
-              public String getName() {
-                  return this.name;
-              }
-
-              public int count() {
-                  return this.acts.size();
-              }
-          }
-          // ==== Act.java ====
-          public class Act {
-              private String name;
-              private int minutes;
-              private Stage stage;
-
-              public Act(String name, int minutes) {
-                  this.name = name;
-                  this.minutes = minutes;
-                  this.stage = null;
-              }
-
-              public void setStage(Stage stage) {
-                  this.stage = stage;
-              }
-
-              @Override
-              public String toString() {
-                  if (this.stage == null) {
-                      return this.name + ", " + this.minutes + " min, no stage yet";
+              override fun toString(): String {
+                  if (stage == null) {
+                      return "$name, $minutes min, no stage yet"
                   }
-                  return this.name + ", " + this.minutes + " min, " + this.stage.getName();
+                  return "$name, $minutes min, ${stage!!.getName()}"
               }
           }
         hints:
           - "`add` does two things: it puts the act in the stage's list, and it tells the act its stage with `setStage(this)`."
           - "The second `add` sets the act's stage to the Main Field, but nothing takes the act out of the Blue Tent's list. Both lists have it, while the act knows only its last stage: the two sides disagree."
       - task: |
-          A garden center sells seedlings in trays, and a tray has room for at most 6 of them. Write both classes of this diagram, `Seedling` in `Seedling.java` and `Tray` in `Tray.java`:
+          A garden center sells seedlings in trays, and a tray has room for at most 6 of them. Write both classes of this diagram, `Seedling` in `Seedling.kt` and `Tray` in `Tray.kt`:
 
           ```classes
           class Seedling
@@ -2268,12 +1999,12 @@ steps:
           The check runs:
 
           ```java fragment
-          Tray tray = new Tray();
-          tray.add(new Seedling("Basil", 3));
-          tray.add(new Seedling("Tomato", 4));
-          tray.add(new Seedling("Mint", 4));
-          System.out.println(tray);
-          System.out.println(new Seedling("Thyme", 2));
+          val tray = Tray()
+          tray.add(Seedling("Basil", 3))
+          tray.add(Seedling("Tomato", 4))
+          tray.add(Seedling("Mint", 4))
+          println(tray)
+          println(Seedling("Thyme", 2))
           ```
 
           and expects:
@@ -2283,112 +2014,99 @@ steps:
           Thyme (2 dollars)
           ```
         seed:
-          Seedling.java: |
-            public class Seedling {
+          Seedling.kt: |
+            class Seedling(name: String, price: Int) {
 
             }
-          Tray.java: |
-            public class Tray {
+          Tray.kt: |
+            class Tray {
 
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Tray tray = new Tray();
-                    tray.add(new Seedling("Basil", 3));
-                    tray.add(new Seedling("Tomato", 4));
-                    tray.add(new Seedling("Mint", 4));
-                    System.out.println(tray);
-                    System.out.println(new Seedling("Thyme", 2));
-                }
+          Main.kt: |
+            fun main() {
+                val tray = Tray()
+                tray.add(Seedling("Basil", 3))
+                tray.add(Seedling("Tomato", 4))
+                tray.add(Seedling("Mint", 4))
+                println(tray)
+                println(Seedling("Thyme", 2))
             }
         solution:
-          Seedling.java: |
-            public class Seedling {
-                private String name;
-                private int price;
+          Seedling.kt: |
+            class Seedling(name: String, price: Int) {
+                private val name = name
+                private val price = price
 
-                public Seedling(String name, int price) {
-                    this.name = name;
-                    this.price = price;
+                fun getPrice(): Int {
+                    return price
                 }
 
-                public int getPrice() {
-                    return this.price;
-                }
-
-                @Override
-                public String toString() {
-                    return this.name + " (" + this.price + " dollars)";
+                override fun toString(): String {
+                    return "$name ($price dollars)"
                 }
             }
-          Tray.java: |
-            import java.util.ArrayList;
+          Tray.kt: |
+            class Tray {
+                private val seedlings = mutableListOf<Seedling>()
 
-            public class Tray {
-                private ArrayList<Seedling> seedlings;
-
-                public Tray() {
-                    this.seedlings = new ArrayList<>();
-                }
-
-                public boolean add(Seedling seedling) {
-                    if (this.seedlings.size() >= 6) {
-                        return false;
+                fun add(seedling: Seedling): Boolean {
+                    if (seedlings.size >= 6) {
+                        return false
                     }
-                    this.seedlings.add(seedling);
-                    return true;
+                    seedlings.add(seedling)
+                    return true
                 }
 
-                public int total() {
-                    int sum = 0;
-                    for (Seedling seedling : this.seedlings) {
-                        sum += seedling.getPrice();
+                fun total(): Int {
+                    var sum = 0
+                    for (seedling in seedlings) {
+                        sum += seedling.getPrice()
                     }
-                    return sum;
+                    return sum
                 }
 
-                @Override
-                public String toString() {
-                    return this.seedlings.size() + " seedlings, " + this.total() + " dollars";
+                override fun toString(): String {
+                    return "${seedlings.size} seedlings, ${total()} dollars"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Tray tray = new Tray();
-                    tray.add(new Seedling("Basil", 3));
-                    tray.add(new Seedling("Tomato", 4));
-                    tray.add(new Seedling("Mint", 4));
-                    System.out.println(tray);
-                    System.out.println(new Seedling("Thyme", 2));
-                }
+          Main.kt: |
+            fun main() {
+                val tray = Tray()
+                tray.add(Seedling("Basil", 3))
+                tray.add(Seedling("Tomato", 4))
+                tray.add(Seedling("Mint", 4))
+                println(tray)
+                println(Seedling("Thyme", 2))
             }
         hints:
-          - "Seedling is a class like the lesson's first Act, the one with `getMinutes()`: two instance variables, a constructor, a getter and `toString`. Tray's box has no fields: its only instance variable is the list that the arrow stands for, `private ArrayList<Seedling> seedlings;`."
+          - "Seedling is a class like the lesson's Act, the one with `getMinutes()`: two properties, a constructor, a getter and `toString`. Tray's box has no fields: its only property is the list that the arrow stands for, `private val seedlings = mutableListOf<Seedling>()`."
           - "`0..6` means at most 6, so `add` returns `false` without adding when the list's size is already 6. `total` adds up `getPrice()` over the list, and `toString` uses the list's size and `total()`."
         require:
-          - pattern: \bprivate\s+ArrayList<Seedling>\s+\w+\s*[;=]
-            message: "The arrow from Tray to Seedling stands for a list: `private ArrayList<Seedling> seedlings;`."
+          - pattern: '\b(private\s+)?val\s+\w+\s*=\s*mutableListOf<Seedling>'
+            message: "The arrow from Tray to Seedling stands for a list: `private val seedlings = mutableListOf<Seedling>()`."
         tests:
           - call: |
-              Tray tray = new Tray();
-              tray.add(new Seedling("Basil", 3));
-              tray.add(new Seedling("Tomato", 4));
-              tray.add(new Seedling("Mint", 4));
-              System.out.println(tray);
-              System.out.println(new Seedling("Thyme", 2));
-          - call: |
-              Tray tray = new Tray();
-              System.out.println(tray);
-              int added = 0;
-              for (int price = 1; price <= 8; price++) {
-                  if (tray.add(new Seedling("Chive", price))) {
-                      added++;
-                  }
+              fun main() {
+                  val tray = Tray()
+                  tray.add(Seedling("Basil", 3))
+                  tray.add(Seedling("Tomato", 4))
+                  tray.add(Seedling("Mint", 4))
+                  println(tray)
+                  println(Seedling("Thyme", 2))
               }
-              System.out.println(added + " " + tray.total());
-              System.out.println(tray);
+          - call: |
+              fun main() {
+                  val tray = Tray()
+                  println(tray)
+                  var added = 0
+                  for (price in 1..8) {
+                      if (tray.add(Seedling("Chive", price))) {
+                          added++
+                      }
+                  }
+                  println("$added ${tray.total()}")
+                  println(tray)
+              }
             hidden: true
 
   - id: class-diagrams-inheritance
@@ -2419,50 +2137,35 @@ steps:
       - Bin's private fields aren't repeated in GlassBin's box either. They're declared in Bin, even though every GlassBin object has them.
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              GlassBin green = new GlassBin("green", 400);
-              green.add(120);
-              System.out.println(green);
-          }
+      fun main() {
+          val green = GlassBin("green", 400)
+          green.add(120)
+          println(green)
       }
-      // ==== Bin.java ====
-      public class Bin {
-          private String material;
-          private int capacity;
-          private int load;
+      // ==== Bin.kt ====
+      open class Bin(material: String, capacity: Int) {
+          private val material = material
+          private val capacity = capacity
+          private var load = 0
 
-          public Bin(String material, int capacity) {
-              this.material = material;
-              this.capacity = capacity;
-              this.load = 0;
-          }
-
-          public boolean add(int kilos) {
-              if (this.load + kilos > this.capacity) {
-                  return false;
+          fun add(kilos: Int): Boolean {
+              if (load + kilos > capacity) {
+                  return false
               }
-              this.load += kilos;
-              return true;
+              load += kilos
+              return true
           }
 
-          @Override
-          public String toString() {
-              return this.material + ": " + this.load + "/" + this.capacity + " kg";
+          override fun toString(): String {
+              return "$material: $load/$capacity kg"
           }
       }
-      // ==== GlassBin.java ====
-      public class GlassBin extends Bin {
-          private String color;
+      // ==== GlassBin.kt ====
+      class GlassBin(color: String, capacity: Int) : Bin("glass", capacity) {
+          private val color = color
 
-          public GlassBin(String color, int capacity) {
-              super("glass", capacity);
-              this.color = color;
-          }
-
-          @Override
-          public String toString() {
-              return this.color + " " + super.toString();
+          override fun toString(): String {
+              return "$color ${super.toString()}"
           }
       }
       ```
@@ -2471,11 +2174,13 @@ steps:
       green glass: 120/400 kg
       ```
 
+      Two things in the code are new, both from module 34: `open` in front of Bin, which lets subclasses override its functions, and `super.toString()`, which calls the parent's version of a function that the subclass overrides.
+
       When several classes extend one parent, the children sit side by side under it, and their lines meet at the parent's one triangle.
 
       ### Abstract classes
 
-      An abstract class (module 34) is drawn like any other class, with two marks: «abstract» above its name, which is in italics, and its abstract methods in italics too.
+      An abstract class (module 34) is drawn like any other class, with two marks: «abstract» above its name, which is in italics, and its abstract functions in italics too.
 
       People also bring the recycling center things that don't go in a bin, and pay a fee that depends on what they bring:
 
@@ -2502,67 +2207,47 @@ steps:
       - A subclass can have no fields of its own, like Furniture, whose field part is empty.
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val today = mutableListOf<DropOff>()
+          today.add(Furniture(30))
+          today.add(Electronics(8, true))
+          today.add(Electronics(2, false))
+          var total = 0
+          for (item in today) {
+              println(item)
+              total += item.fee()
+          }
+          println("Total $total")
+      }
+      // ==== DropOff.kt ====
+      abstract class DropOff(kilos: Int) {
+          private val kilos = kilos
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<DropOff> today = new ArrayList<>();
-              today.add(new Furniture(30));
-              today.add(new Electronics(8, true));
-              today.add(new Electronics(2, false));
-              int total = 0;
-              for (DropOff item : today) {
-                  System.out.println(item);
-                  total += item.fee();
+          fun getKilos(): Int {
+              return kilos
+          }
+
+          abstract fun fee(): Int
+
+          override fun toString(): String {
+              return "$kilos kg, fee ${fee()}"
+          }
+      }
+      // ==== Furniture.kt ====
+      class Furniture(kilos: Int) : DropOff(kilos) {
+          override fun fee(): Int {
+              return 2 * getKilos()
+          }
+      }
+      // ==== Electronics.kt ====
+      class Electronics(kilos: Int, screen: Boolean) : DropOff(kilos) {
+          private val screen = screen
+
+          override fun fee(): Int {
+              if (screen) {
+                  return 20
               }
-              System.out.println("Total " + total);
-          }
-      }
-      // ==== DropOff.java ====
-      public abstract class DropOff {
-          private int kilos;
-
-          public DropOff(int kilos) {
-              this.kilos = kilos;
-          }
-
-          public int getKilos() {
-              return this.kilos;
-          }
-
-          public abstract int fee();
-
-          @Override
-          public String toString() {
-              return this.kilos + " kg, fee " + this.fee();
-          }
-      }
-      // ==== Furniture.java ====
-      public class Furniture extends DropOff {
-          public Furniture(int kilos) {
-              super(kilos);
-          }
-
-          @Override
-          public int fee() {
-              return 2 * this.getKilos();
-          }
-      }
-      // ==== Electronics.java ====
-      public class Electronics extends DropOff {
-          private boolean screen;
-
-          public Electronics(int kilos, boolean screen) {
-              super(kilos);
-              this.screen = screen;
-          }
-
-          @Override
-          public int fee() {
-              if (this.screen) {
-                  return 20;
-              }
-              return 5;
+              return 5
           }
       }
       ```
@@ -2574,7 +2259,7 @@ steps:
       Total 85
       ```
 
-      **Your turn:** old tires are a drop-off too. `DropOff.java` is ready. Write the class `Tires` in `Tires.java`, as the diagram shows. Tires cost 4 dollars each.
+      **Your turn:** old tires are a drop-off too. `DropOff.kt` is ready. Write the class `Tires` in `Tires.kt`, as the diagram shows. Tires cost 4 dollars each.
 
       ```classes
       abstract class DropOff
@@ -2593,9 +2278,9 @@ steps:
       The check runs:
 
       ```java fragment
-      DropOff tires = new Tires(36, 4);
-      System.out.println(tires);
-      System.out.println(tires.getKilos() + " " + tires.fee());
+      val tires: DropOff = Tires(36, 4)
+      println(tires)
+      println("${tires.getKilos()} ${tires.fee()}")
       ```
 
       and expects:
@@ -2605,99 +2290,83 @@ steps:
       36 16
       ```
     seed:
-      Tires.java: |
-        public class Tires {
+      Tires.kt: |
+        class Tires(kilos: Int, count: Int) {
 
         }
-      DropOff.java: |
-        public abstract class DropOff {
-            private int kilos;
+      DropOff.kt: |
+        abstract class DropOff(kilos: Int) {
+            private val kilos = kilos
 
-            public DropOff(int kilos) {
-                this.kilos = kilos;
+            fun getKilos(): Int {
+                return kilos
             }
 
-            public int getKilos() {
-                return this.kilos;
-            }
+            abstract fun fee(): Int
 
-            public abstract int fee();
-
-            @Override
-            public String toString() {
-                return this.kilos + " kg, fee " + this.fee();
+            override fun toString(): String {
+                return "$kilos kg, fee ${fee()}"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                DropOff tires = new Tires(36, 4);
-                System.out.println(tires);
-                System.out.println(tires.getKilos() + " " + tires.fee());
-            }
+      Main.kt: |
+        fun main() {
+            val tires: DropOff = Tires(36, 4)
+            println(tires)
+            println("${tires.getKilos()} ${tires.fee()}")
         }
     solution:
-      Tires.java: |
-        public class Tires extends DropOff {
-            private int count;
+      Tires.kt: |
+        class Tires(kilos: Int, count: Int) : DropOff(kilos) {
+            private val count = count
 
-            public Tires(int kilos, int count) {
-                super(kilos);
-                this.count = count;
-            }
-
-            @Override
-            public int fee() {
-                return 4 * this.count;
+            override fun fee(): Int {
+                return 4 * count
             }
         }
-      DropOff.java: |
-        public abstract class DropOff {
-            private int kilos;
+      DropOff.kt: |
+        abstract class DropOff(kilos: Int) {
+            private val kilos = kilos
 
-            public DropOff(int kilos) {
-                this.kilos = kilos;
+            fun getKilos(): Int {
+                return kilos
             }
 
-            public int getKilos() {
-                return this.kilos;
-            }
+            abstract fun fee(): Int
 
-            public abstract int fee();
-
-            @Override
-            public String toString() {
-                return this.kilos + " kg, fee " + this.fee();
+            override fun toString(): String {
+                return "$kilos kg, fee ${fee()}"
             }
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                DropOff tires = new Tires(36, 4);
-                System.out.println(tires);
-                System.out.println(tires.getKilos() + " " + tires.fee());
-            }
+      Main.kt: |
+        fun main() {
+            val tires: DropOff = Tires(36, 4)
+            println(tires)
+            println("${tires.getKilos()} ${tires.fee()}")
         }
     hints:
-      - "The triangle means `public class Tires extends DropOff`. Tires's own field is `count`. The kilos belong to DropOff, so the constructor passes them on with `super(kilos);`."
-      - "`fee()` is abstract in DropOff, so Tires must write it: `public int fee()`, returning 4 times the count. `toString` and `getKilos` are inherited."
+      - "The triangle means `class Tires : DropOff`, and the kilos go to DropOff's constructor right after the colon: `class Tires(kilos: Int, count: Int) : DropOff(kilos)`. Tires's own field is `count`."
+      - "`fee()` is abstract in DropOff, so Tires must write it: `override fun fee(): Int`, returning 4 times the count. `toString` and `getKilos` are inherited."
     require:
-      - pattern: \bclass\s+Tires\s+extends\s+DropOff\b
-        message: "The triangle from Tires to DropOff means `public class Tires extends DropOff`."
+      - pattern: '\bclass\s+Tires\s*\([^)]*\)\s*:\s*DropOff\s*\('
+        message: "The triangle from Tires to DropOff means `class Tires(...) : DropOff(kilos)`."
     tests:
       - call: |
-          DropOff tires = new Tires(36, 4);
-          System.out.println(tires);
-          System.out.println(tires.getKilos() + " " + tires.fee());
+          fun main() {
+              val tires: DropOff = Tires(36, 4)
+              println(tires)
+              println("${tires.getKilos()} ${tires.fee()}")
+          }
       - call: |
-          Tires one = new Tires(9, 1);
-          Tires stack = new Tires(80, 10);
-          System.out.println(one + " / " + stack);
-          System.out.println(one.fee() + stack.fee());
+          fun main() {
+              val one = Tires(9, 1)
+              val stack = Tires(80, 10)
+              println("$one / $stack")
+              println(one.fee() + stack.fee())
+          }
         hidden: true
     more:
       - task: |
-          A music festival's program has this diagram, but the code doesn't match it in two places, and `Main.java` doesn't compile:
+          A music festival's program has this diagram, but the code doesn't match it in two places, and `Main.kt` doesn't compile:
 
           ```classes
           abstract class Performer
@@ -2717,7 +2386,7 @@ steps:
           + slotMinutes(): int
           ```
 
-          A band plays 30 minutes plus 5 for each member, and a DJ plays 60 minutes. Fix `Performer.java` and `Dj.java` so that they match the diagram, and leave `Main.java` and `Band.java` as they are. The program should print:
+          A band plays 30 minutes plus 5 for each member, and a DJ plays 60 minutes. Fix `Performer.kt` and `Dj.kt` so that they match the diagram, and leave `Main.kt` and `Band.kt` as they are. The program should print:
 
           ```
           The Low Tides, 50 min
@@ -2725,150 +2394,113 @@ steps:
           110 min in all
           ```
         seed:
-          Performer.java: |
-            public class Performer {
-                private String name;
+          Performer.kt: |
+            class Performer(name: String) {
+                private val name = name
 
-                public Performer(String name) {
-                    this.name = name;
+                fun getName(): String {
+                    return name
                 }
 
-                public String getName() {
-                    return this.name;
+                fun slotMinutes(): Int {
+                    return 0
                 }
 
-                public int slotMinutes() {
-                    return 0;
-                }
-
-                @Override
-                public String toString() {
-                    return this.name + ", " + this.slotMinutes() + " min";
+                override fun toString(): String {
+                    return "$name, ${slotMinutes()} min"
                 }
             }
-          Dj.java: |
-            public class Dj {
-                private String name;
+          Dj.kt: |
+            class Dj(name: String) {
+                private val name = name
 
-                public Dj(String name) {
-                    this.name = name;
-                }
-
-                public int slotMinutes() {
-                    return 60;
+                fun slotMinutes(): Int {
+                    return 60
                 }
             }
-          Band.java: |
-            public class Band extends Performer {
-                private int members;
+          Band.kt: |
+            class Band(name: String, members: Int) : Performer(name) {
+                private val members = members
 
-                public Band(String name, int members) {
-                    super(name);
-                    this.members = members;
-                }
-
-                @Override
-                public int slotMinutes() {
-                    return 30 + 5 * this.members;
+                override fun slotMinutes(): Int {
+                    return 30 + 5 * members
                 }
             }
-          Main.java: |
-            import java.util.ArrayList;
-
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Performer> lineup = new ArrayList<>();
-                    lineup.add(new Band("The Low Tides", 4));
-                    lineup.add(new Dj("Kora"));
-                    int minutes = 0;
-                    for (Performer performer : lineup) {
-                        System.out.println(performer);
-                        minutes += performer.slotMinutes();
-                    }
-                    System.out.println(minutes + " min in all");
+          Main.kt: |
+            fun main() {
+                val lineup = mutableListOf<Performer>()
+                lineup.add(Band("The Low Tides", 4))
+                lineup.add(Dj("Kora"))
+                var minutes = 0
+                for (performer in lineup) {
+                    println(performer)
+                    minutes += performer.slotMinutes()
                 }
+                println("$minutes min in all")
             }
         solution:
-          Performer.java: |
-            public abstract class Performer {
-                private String name;
+          Performer.kt: |
+            abstract class Performer(name: String) {
+                private val name = name
 
-                public Performer(String name) {
-                    this.name = name;
+                fun getName(): String {
+                    return name
                 }
 
-                public String getName() {
-                    return this.name;
-                }
+                abstract fun slotMinutes(): Int
 
-                public abstract int slotMinutes();
-
-                @Override
-                public String toString() {
-                    return this.name + ", " + this.slotMinutes() + " min";
+                override fun toString(): String {
+                    return "$name, ${slotMinutes()} min"
                 }
             }
-          Dj.java: |
-            public class Dj extends Performer {
-                public Dj(String name) {
-                    super(name);
-                }
-
-                @Override
-                public int slotMinutes() {
-                    return 60;
+          Dj.kt: |
+            class Dj(name: String) : Performer(name) {
+                override fun slotMinutes(): Int {
+                    return 60
                 }
             }
-          Band.java: |
-            public class Band extends Performer {
-                private int members;
+          Band.kt: |
+            class Band(name: String, members: Int) : Performer(name) {
+                private val members = members
 
-                public Band(String name, int members) {
-                    super(name);
-                    this.members = members;
-                }
-
-                @Override
-                public int slotMinutes() {
-                    return 30 + 5 * this.members;
+                override fun slotMinutes(): Int {
+                    return 30 + 5 * members
                 }
             }
-          Main.java: |
-            import java.util.ArrayList;
-
-            public class Main {
-                public static void main(String[] args) {
-                    ArrayList<Performer> lineup = new ArrayList<>();
-                    lineup.add(new Band("The Low Tides", 4));
-                    lineup.add(new Dj("Kora"));
-                    int minutes = 0;
-                    for (Performer performer : lineup) {
-                        System.out.println(performer);
-                        minutes += performer.slotMinutes();
-                    }
-                    System.out.println(minutes + " min in all");
+          Main.kt: |
+            fun main() {
+                val lineup = mutableListOf<Performer>()
+                lineup.add(Band("The Low Tides", 4))
+                lineup.add(Dj("Kora"))
+                var minutes = 0
+                for (performer in lineup) {
+                    println(performer)
+                    minutes += performer.slotMinutes()
                 }
+                println("$minutes min in all")
             }
         hints:
-          - "Performer's name and `slotMinutes()` are in italics, under «abstract»: the class is abstract, and so is that method, a header that ends in a semicolon."
-          - "The triangle from Dj points to Performer: `public class Dj extends Performer`. Dj's box has no fields, so the name belongs to Performer, and Dj's constructor passes it on with `super(name);`."
+          - "Performer's name and `slotMinutes()` are in italics, under «abstract»: the class is abstract, and so is that function, a header with no body."
+          - "The triangle from Dj points to Performer: `class Dj(name: String) : Performer(name)`. Dj's box has no fields, so the name belongs to Performer, and Dj's constructor passes it on after the colon."
         require:
-          - pattern: \babstract\s+class\s+Performer\b
-            message: "The «abstract» above Performer's name means `public abstract class Performer`."
-          - pattern: \babstract\s+int\s+slotMinutes\s*\(\s*\)\s*;
-            message: "`slotMinutes()` is in italics in Performer's box: it's abstract, `public abstract int slotMinutes();`, with no body."
-          - pattern: \bclass\s+Dj\s+extends\s+Performer\b
-            message: "The triangle from Dj to Performer means `public class Dj extends Performer`."
+          - pattern: '\babstract\s+class\s+Performer\b'
+            message: "The «abstract» above Performer's name means `abstract class Performer`."
+          - pattern: '\babstract\s+fun\s+slotMinutes\s*\(\s*\)\s*:\s*Int'
+            message: "`slotMinutes()` is in italics in Performer's box: it's abstract, `abstract fun slotMinutes(): Int`, with no body."
+          - pattern: '\bclass\s+Dj\s*\([^)]*\)\s*:\s*Performer\s*\('
+            message: "The triangle from Dj to Performer means `class Dj(name: String) : Performer(name)`."
         forbid:
-          - pattern: \bclass\s+Dj\b[^}]*\bprivate\s+String\s+name\b
-            message: "Dj's box has no fields: the name is Performer's. Pass it on with `super(name);`."
+          - pattern: '\bclass\s+Dj\b[^}]*\bprivate\s+val\s+name\b'
+            message: "Dj's box has no fields: the name is Performer's. Pass it on after the colon."
         tests:
           - name: The program's output
           - call: |
-              Performer solo = new Band("Mira Solen", 1);
-              Performer dj = new Dj("Vex");
-              System.out.println(solo.getName() + " " + solo.slotMinutes());
-              System.out.println(dj.getName() + " / " + dj);
+              fun main() {
+                  val solo: Performer = Band("Mira Solen", 1)
+                  val dj: Performer = Dj("Vex")
+                  println("${solo.getName()} ${solo.slotMinutes()}")
+                  println("${dj.getName()} / $dj")
+              }
             hidden: true
       - task: |
           A garden center delivers what its customers buy, by van or by bike. Write the three classes of this diagram, each in its own file:
@@ -2897,10 +2529,10 @@ steps:
           The check runs:
 
           ```java fragment
-          Delivery van = new VanDelivery("8 Hill Street", 2);
-          Delivery bike = new BikeDelivery("3 Pond Lane");
-          System.out.println(van);
-          System.out.println(bike);
+          val van: Delivery = VanDelivery("8 Hill Street", 2)
+          val bike: Delivery = BikeDelivery("3 Pond Lane")
+          println(van)
+          println(bike)
           ```
 
           and expects:
@@ -2910,109 +2542,93 @@ steps:
           3 Pond Lane: 8 dollars
           ```
         seed:
-          Delivery.java: |
-            public class Delivery {
+          Delivery.kt: |
+            class Delivery(address: String) {
 
             }
-          VanDelivery.java: |
-            public class VanDelivery {
+          VanDelivery.kt: |
+            class VanDelivery(address: String, pallets: Int) {
 
             }
-          BikeDelivery.java: |
-            public class BikeDelivery {
+          BikeDelivery.kt: |
+            class BikeDelivery(address: String) {
 
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Delivery van = new VanDelivery("8 Hill Street", 2);
-                    Delivery bike = new BikeDelivery("3 Pond Lane");
-                    System.out.println(van);
-                    System.out.println(bike);
-                }
+          Main.kt: |
+            fun main() {
+                val van: Delivery = VanDelivery("8 Hill Street", 2)
+                val bike: Delivery = BikeDelivery("3 Pond Lane")
+                println(van)
+                println(bike)
             }
         solution:
-          Delivery.java: |
-            public abstract class Delivery {
-                private String address;
+          Delivery.kt: |
+            abstract class Delivery(address: String) {
+                private val address = address
 
-                public Delivery(String address) {
-                    this.address = address;
+                fun getAddress(): String {
+                    return address
                 }
 
-                public String getAddress() {
-                    return this.address;
-                }
+                abstract fun cost(): Int
 
-                public abstract int cost();
-
-                @Override
-                public String toString() {
-                    return this.address + ": " + this.cost() + " dollars";
+                override fun toString(): String {
+                    return "$address: ${cost()} dollars"
                 }
             }
-          VanDelivery.java: |
-            public class VanDelivery extends Delivery {
-                private int pallets;
+          VanDelivery.kt: |
+            class VanDelivery(address: String, pallets: Int) : Delivery(address) {
+                private val pallets = pallets
 
-                public VanDelivery(String address, int pallets) {
-                    super(address);
-                    this.pallets = pallets;
-                }
-
-                @Override
-                public int cost() {
-                    return 25 + 15 * this.pallets;
+                override fun cost(): Int {
+                    return 25 + 15 * pallets
                 }
             }
-          BikeDelivery.java: |
-            public class BikeDelivery extends Delivery {
-                public BikeDelivery(String address) {
-                    super(address);
-                }
-
-                @Override
-                public int cost() {
-                    return 8;
+          BikeDelivery.kt: |
+            class BikeDelivery(address: String) : Delivery(address) {
+                override fun cost(): Int {
+                    return 8
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Delivery van = new VanDelivery("8 Hill Street", 2);
-                    Delivery bike = new BikeDelivery("3 Pond Lane");
-                    System.out.println(van);
-                    System.out.println(bike);
-                }
+          Main.kt: |
+            fun main() {
+                val van: Delivery = VanDelivery("8 Hill Street", 2)
+                val bike: Delivery = BikeDelivery("3 Pond Lane")
+                println(van)
+                println(bike)
             }
         hints:
-          - "Start with Delivery: `public abstract class Delivery`, with the address, a constructor, `getAddress`, `public abstract int cost();`, and a `toString` that calls `cost()`."
-          - "Each subclass `extends Delivery`, passes the address on with `super(address);`, and writes `cost()`: 25 plus 15 times the pallets for a van, 8 for a bike."
+          - "Start with Delivery: `abstract class Delivery(address: String)`, with the address, `getAddress`, `abstract fun cost(): Int`, and a `toString` that calls `cost()`."
+          - "Each subclass puts `: Delivery(address)` after its constructor, and writes `cost()` with `override`: 25 plus 15 times the pallets for a van, 8 for a bike."
         require:
-          - pattern: \babstract\s+class\s+Delivery\b
-            message: "The «abstract» above Delivery's name means `public abstract class Delivery`."
-          - pattern: \babstract\s+int\s+cost\s*\(\s*\)\s*;
-            message: "`cost()` is in italics in Delivery's box: write it as `public abstract int cost();`."
-          - pattern: \bextends\s+Delivery\b
+          - pattern: '\babstract\s+class\s+Delivery\b'
+            message: "The «abstract» above Delivery's name means `abstract class Delivery`."
+          - pattern: '\babstract\s+fun\s+cost\s*\(\s*\)\s*:\s*Int'
+            message: "`cost()` is in italics in Delivery's box: write it as `abstract fun cost(): Int`."
+          - pattern: ':\s*Delivery\s*\('
             min: 2
-            message: "Both triangles point to Delivery: VanDelivery and BikeDelivery each `extends Delivery`."
+            message: "Both triangles point to Delivery: VanDelivery and BikeDelivery each extend it with `: Delivery(address)`."
         tests:
           - call: |
-              Delivery van = new VanDelivery("8 Hill Street", 2);
-              Delivery bike = new BikeDelivery("3 Pond Lane");
-              System.out.println(van);
-              System.out.println(bike);
-          - call: |
-              ArrayList<Delivery> today = new ArrayList<>();
-              today.add(new VanDelivery("1 Oak Row", 0));
-              today.add(new BikeDelivery("7 Fern Way"));
-              today.add(new VanDelivery("22 Birch Road", 5));
-              int total = 0;
-              for (Delivery delivery : today) {
-                  total += delivery.cost();
+              fun main() {
+                  val van: Delivery = VanDelivery("8 Hill Street", 2)
+                  val bike: Delivery = BikeDelivery("3 Pond Lane")
+                  println(van)
+                  println(bike)
               }
-              System.out.println(today.get(2).getAddress() + " " + today.get(2).cost() + " " + total);
-              System.out.println(today.get(0));
+          - call: |
+              fun main() {
+                  val today = mutableListOf<Delivery>()
+                  today.add(VanDelivery("1 Oak Row", 0))
+                  today.add(BikeDelivery("7 Fern Way"))
+                  today.add(VanDelivery("22 Birch Road", 5))
+                  var total = 0
+                  for (delivery in today) {
+                      total += delivery.cost()
+                  }
+                  println("${today[2].getAddress()} ${today[2].cost()} $total")
+                  println(today[0])
+              }
             hidden: true
 
   - id: class-diagrams-interfaces
@@ -3021,7 +2637,7 @@ steps:
     text: |
       ### An interface's box
 
-      An interface (module 35) gets a box like a class, with «interface» above its name. It has no instance variables and no constructor, so below its name, its box lists only the methods.
+      An interface (module 35) gets a box like a class, with «interface» above its name. It has no properties and no constructor, so below its name, its box lists only the functions.
 
       The recycling center's weighing station weighs anything that can say what it weighs, so it has an interface `Weighable`. A crate of bottles and a bale of paper both implement it:
 
@@ -3040,54 +2656,40 @@ steps:
       + weight(): int
       ```
 
-      - The interface's methods are public, `+`. The interface only lists them, so a line for each is all there is to show.
-      - A class that implements the interface is joined to it by a **dashed** line with a hollow triangle at the interface: the triangle of `extends`, dashed for `implements`.
-      - Each class's box lists the interface's methods again, since each class writes them.
-      - A class that implements several interfaces has a dashed line to each of them.
+      - The interface's functions are public, `+`. The interface only lists them, so a line for each is all there is to show.
+      - A class that implements the interface is joined to it by a **dashed** line with a hollow triangle at the interface: the triangle of `extends`, dashed for `implements`. In Kotlin the code is the same either way: a colon and the parent's name.
+      - Each class's box lists the interface's functions again, since each class writes them.
+      - A class that implements several interfaces has a dashed line to each of them; in code, the names after the colon are separated by commas.
 
       ```java run
-      import java.util.ArrayList;
+      fun main() {
+          val station = mutableListOf<Weighable>()
+          station.add(Crate(24))
+          station.add(Bale(250))
+          var total = 0
+          for (item in station) {
+              total += item.weight()
+          }
+          println("$total kg")
+      }
+      // ==== Weighable.kt ====
+      interface Weighable {
+          fun weight(): Int
+      }
+      // ==== Crate.kt ====
+      class Crate(bottles: Int) : Weighable {
+          private val bottles = bottles
 
-      public class Main {
-          public static void main(String[] args) {
-              ArrayList<Weighable> station = new ArrayList<>();
-              station.add(new Crate(24));
-              station.add(new Bale(250));
-              int total = 0;
-              for (Weighable item : station) {
-                  total += item.weight();
-              }
-              System.out.println(total + " kg");
+          override fun weight(): Int {
+              return 2 + bottles / 2
           }
       }
-      // ==== Weighable.java ====
-      public interface Weighable {
-          int weight();
-      }
-      // ==== Crate.java ====
-      public class Crate implements Weighable {
-          private int bottles;
+      // ==== Bale.kt ====
+      class Bale(kilos: Int) : Weighable {
+          private val kilos = kilos
 
-          public Crate(int bottles) {
-              this.bottles = bottles;
-          }
-
-          @Override
-          public int weight() {
-              return 2 + this.bottles / 2;
-          }
-      }
-      // ==== Bale.java ====
-      public class Bale implements Weighable {
-          private int kilos;
-
-          public Bale(int kilos) {
-              this.kilos = kilos;
-          }
-
-          @Override
-          public int weight() {
-              return this.kilos;
+          override fun weight(): Int {
+              return kilos
           }
       }
       ```
@@ -3132,13 +2734,13 @@ steps:
       To read a diagram like this, go through it in layers:
 
       1. **The boxes.** What each one is: a class, an abstract class («abstract») or an interface («interface»).
-      2. **The triangles.** Each solid one is an `extends`, each dashed one an `implements`. Tires does both: it extends DropOff and implements Weighable.
+      2. **The triangles.** Each solid one is an `extends`, each dashed one an `implements`. Tires does both: in code the two names follow one colon, `: DropOff, Weighable`.
       3. **The arrows.** Each is a field, and a star makes it a list. The Scale keeps a list of Weighables: it can weigh crates and tires alike, and any class that implements Weighable later.
       4. **The members**, box by box. A line `...` stands for members that the diagram leaves out, as in DropOff's box: step 6 showed the rest.
 
       To write the program, start with what needs no other class of the diagram: here the interface and DropOff. Then write the classes that extend or implement them, Tires and Crate, and last the classes whose arrows point at the others, the Scale. Each file then compiles as soon as it's written, since everything it names is already there.
 
-      **Your turn:** the ward's cleaning staff clean anything that's `Cleanable`. `Cleanable.java` is ready. Write the class `Wheelchair` in `Wheelchair.java`, as the diagram shows:
+      **Your turn:** the ward's cleaning staff clean anything that's `Cleanable`. `Cleanable.kt` is ready. Write the class `Wheelchair` in `Wheelchair.kt`, as the diagram shows:
 
       ```classes
       interface Cleanable
@@ -3163,13 +2765,13 @@ steps:
       The check runs:
 
       ```java fragment
-      Wheelchair chair = new Wheelchair(7);
-      chair.use();
-      chair.use();
-      System.out.println(chair + " " + chair.isClean());
-      Cleanable job = chair;
-      job.clean();
-      System.out.println(chair + " " + chair.isClean());
+      val chair = Wheelchair(7)
+      chair.use()
+      chair.use()
+      println("$chair ${chair.isClean()}")
+      val job: Cleanable = chair
+      job.clean()
+      println("$chair ${chair.isClean()}")
       ```
 
       and expects:
@@ -3179,98 +2781,90 @@ steps:
       Wheelchair 7: 0 uses since cleaning true
       ```
     seed:
-      Wheelchair.java: |
-        public class Wheelchair {
+      Wheelchair.kt: |
+        class Wheelchair(number: Int) {
 
         }
-      Cleanable.java: |
-        public interface Cleanable {
-            void clean();
-            boolean isClean();
+      Cleanable.kt: |
+        interface Cleanable {
+            fun clean()
+            fun isClean(): Boolean
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Wheelchair chair = new Wheelchair(7);
-                chair.use();
-                chair.use();
-                System.out.println(chair + " " + chair.isClean());
-                Cleanable job = chair;
-                job.clean();
-                System.out.println(chair + " " + chair.isClean());
-            }
+      Main.kt: |
+        fun main() {
+            val chair = Wheelchair(7)
+            chair.use()
+            chair.use()
+            println("$chair ${chair.isClean()}")
+            val job: Cleanable = chair
+            job.clean()
+            println("$chair ${chair.isClean()}")
         }
     solution:
-      Wheelchair.java: |
-        public class Wheelchair implements Cleanable {
-            private int number;
-            private int uses;
+      Wheelchair.kt: |
+        class Wheelchair(number: Int) : Cleanable {
+            private val number = number
+            private var uses = 0
 
-            public Wheelchair(int number) {
-                this.number = number;
-                this.uses = 0;
+            fun use() {
+                uses++
             }
 
-            public void use() {
-                this.uses++;
+            override fun clean() {
+                uses = 0
             }
 
-            @Override
-            public void clean() {
-                this.uses = 0;
+            override fun isClean(): Boolean {
+                return uses == 0
             }
 
-            @Override
-            public boolean isClean() {
-                return this.uses == 0;
-            }
-
-            @Override
-            public String toString() {
-                return "Wheelchair " + this.number + ": " + this.uses + " uses since cleaning";
+            override fun toString(): String {
+                return "Wheelchair $number: $uses uses since cleaning"
             }
         }
-      Cleanable.java: |
-        public interface Cleanable {
-            void clean();
-            boolean isClean();
+      Cleanable.kt: |
+        interface Cleanable {
+            fun clean()
+            fun isClean(): Boolean
         }
-      Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Wheelchair chair = new Wheelchair(7);
-                chair.use();
-                chair.use();
-                System.out.println(chair + " " + chair.isClean());
-                Cleanable job = chair;
-                job.clean();
-                System.out.println(chair + " " + chair.isClean());
-            }
+      Main.kt: |
+        fun main() {
+            val chair = Wheelchair(7)
+            chair.use()
+            chair.use()
+            println("$chair ${chair.isClean()}")
+            val job: Cleanable = chair
+            job.clean()
+            println("$chair ${chair.isClean()}")
         }
     hints:
-      - "The dashed triangle means `public class Wheelchair implements Cleanable`. The two fields are ints, and a new wheelchair starts with 0 uses."
-      - "`clean` and `isClean` are Cleanable's methods, so they're `public`, with `@Override` above them. `isClean` returns `this.uses == 0`."
+      - "The dashed triangle means `class Wheelchair(number: Int) : Cleanable`. The two fields are Ints, and a new wheelchair starts with 0 uses."
+      - "`clean` and `isClean` are Cleanable's functions, so they carry `override`. `isClean` returns `uses == 0`."
     require:
-      - pattern: \bclass\s+Wheelchair\s+implements\s+Cleanable\b
-        message: "The dashed triangle from Wheelchair to Cleanable means `public class Wheelchair implements Cleanable`."
+      - pattern: '\bclass\s+Wheelchair\s*\([^)]*\)\s*:\s*Cleanable\b'
+        message: "The dashed triangle from Wheelchair to Cleanable means `class Wheelchair(...) : Cleanable`."
     tests:
       - call: |
-          Wheelchair chair = new Wheelchair(7);
-          chair.use();
-          chair.use();
-          System.out.println(chair + " " + chair.isClean());
-          Cleanable job = chair;
-          job.clean();
-          System.out.println(chair + " " + chair.isClean());
+          fun main() {
+              val chair = Wheelchair(7)
+              chair.use()
+              chair.use()
+              println("$chair ${chair.isClean()}")
+              val job: Cleanable = chair
+              job.clean()
+              println("$chair ${chair.isClean()}")
+          }
       - call: |
-          Wheelchair spare = new Wheelchair(12);
-          System.out.println(spare + " " + spare.isClean());
-          spare.use();
-          spare.clean();
-          spare.use();
-          spare.use();
-          spare.use();
-          System.out.println(spare);
+          fun main() {
+              val spare = Wheelchair(12)
+              println("$spare ${spare.isClean()}")
+              spare.use()
+              spare.clean()
+              spare.use()
+              spare.use()
+              spare.use()
+              println(spare)
+          }
         hidden: true
     more:
       - task: |
@@ -3293,54 +2887,41 @@ steps:
           + weight(): int
           ```
         fill: |
-          public class Main {
-              public static void main(String[] args) {
-                  Tires tires = new Tires(36, 4);
-                  Weighable item = tires;
-                  DropOff dropOff = tires;
-                  System.out.println(item.weight() + " " + dropOff.fee());
-              }
+          fun main() {
+              val tires = Tires(36, 4)
+              val item: Weighable = tires
+              val dropOff: DropOff = tires
+              println("${item.weight()} ${dropOff.fee()}")
           }
-          // ==== Weighable.java ====
-          public interface Weighable {
-              int weight();
+          // ==== Weighable.kt ====
+          interface Weighable {
+              fun weight(): Int
           }
-          // ==== DropOff.java ====
-          public [[abstract]] class DropOff {
-              private int kilos;
+          // ==== DropOff.kt ====
+          [[abstract]] class DropOff(kilos: Int) {
+              private val kilos = kilos
 
-              public DropOff(int kilos) {
-                  this.kilos = kilos;
+              fun getKilos(): Int {
+                  return kilos
               }
 
-              public int getKilos() {
-                  return this.kilos;
-              }
-
-              public abstract int fee();
+              abstract fun fee(): Int
           }
-          // ==== Tires.java ====
-          public class Tires [[extends]] DropOff [[implements]] Weighable {
-              private int count;
+          // ==== Tires.kt ====
+          class Tires(kilos: Int, count: Int) : [[DropOff]], [[Weighable]] {
+              private val count = count
 
-              public Tires(int kilos, int count) {
-                  super(kilos);
-                  this.count = count;
+              override fun fee(): Int {
+                  return 4 * count
               }
 
-              @Override
-              public int fee() {
-                  return 4 * this.count;
-              }
-
-              @Override
-              public int weight() {
-                  return this.getKilos();
+              override fun weight(): Int {
+                  return getKilos()
               }
           }
         hints:
           - "Look above DropOff's name, and at the two lines from Tires: which one is solid, which dashed?"
-          - "«abstract» goes into DropOff's header as `abstract`. A solid line with a triangle is `extends`, a dashed one is `implements`, and `extends` comes first: `public class Tires extends DropOff implements Weighable`."
+          - "«abstract» goes into DropOff's header as `abstract`. Both lines become names after the colon, `extends` first: `class Tires(...) : DropOff, Weighable`."
       - task: |
           To close the module, a whole program from one diagram. A board-game café bills each visit for table time and drinks. Write the four parts of this diagram, each in its own file:
 
@@ -3378,12 +2959,12 @@ steps:
           The check runs:
 
           ```java fragment
-          Visit visit = new Visit("Ana");
-          visit.add(new TableTime(2, 4));
-          visit.add(new Drink("cocoa", true));
-          visit.add(new Drink("tea", false));
-          System.out.println(visit);
-          System.out.println(new TableTime(1, 3).price());
+          val visit = Visit("Ana")
+          visit.add(TableTime(2, 4))
+          visit.add(Drink("cocoa", true))
+          visit.add(Drink("tea", false))
+          println(visit)
+          println(TableTime(1, 3).price())
           ```
 
           and expects:
@@ -3393,137 +2974,117 @@ steps:
           9
           ```
         seed:
-          Billable.java: |
-            public interface Billable {
+          Billable.kt: |
+            interface Billable {
 
             }
-          TableTime.java: |
-            public class TableTime {
+          TableTime.kt: |
+            class TableTime(hours: Int, players: Int) {
 
             }
-          Drink.java: |
-            public class Drink {
+          Drink.kt: |
+            class Drink(name: String, large: Boolean) {
 
             }
-          Visit.java: |
-            public class Visit {
+          Visit.kt: |
+            class Visit(guest: String) {
 
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Visit visit = new Visit("Ana");
-                    visit.add(new TableTime(2, 4));
-                    visit.add(new Drink("cocoa", true));
-                    visit.add(new Drink("tea", false));
-                    System.out.println(visit);
-                    System.out.println(new TableTime(1, 3).price());
-                }
+          Main.kt: |
+            fun main() {
+                val visit = Visit("Ana")
+                visit.add(TableTime(2, 4))
+                visit.add(Drink("cocoa", true))
+                visit.add(Drink("tea", false))
+                println(visit)
+                println(TableTime(1, 3).price())
             }
         solution:
-          Billable.java: |
-            public interface Billable {
-                int price();
+          Billable.kt: |
+            interface Billable {
+                fun price(): Int
             }
-          TableTime.java: |
-            public class TableTime implements Billable {
-                private int hours;
-                private int players;
+          TableTime.kt: |
+            class TableTime(hours: Int, players: Int) : Billable {
+                private val hours = hours
+                private val players = players
 
-                public TableTime(int hours, int players) {
-                    this.hours = hours;
-                    this.players = players;
-                }
-
-                @Override
-                public int price() {
-                    return 3 * this.players * this.hours;
+                override fun price(): Int {
+                    return 3 * players * hours
                 }
             }
-          Drink.java: |
-            public class Drink implements Billable {
-                private String name;
-                private boolean large;
+          Drink.kt: |
+            class Drink(name: String, large: Boolean) : Billable {
+                private val name = name
+                private val large = large
 
-                public Drink(String name, boolean large) {
-                    this.name = name;
-                    this.large = large;
-                }
-
-                @Override
-                public int price() {
-                    if (this.large) {
-                        return 6;
+                override fun price(): Int {
+                    if (large) {
+                        return 6
                     }
-                    return 4;
+                    return 4
                 }
             }
-          Visit.java: |
-            import java.util.ArrayList;
+          Visit.kt: |
+            class Visit(guest: String) {
+                private val guest = guest
+                private val items = mutableListOf<Billable>()
 
-            public class Visit {
-                private String guest;
-                private ArrayList<Billable> items;
-
-                public Visit(String guest) {
-                    this.guest = guest;
-                    this.items = new ArrayList<>();
+                fun add(item: Billable) {
+                    items.add(item)
                 }
 
-                public void add(Billable item) {
-                    this.items.add(item);
-                }
-
-                public int total() {
-                    int sum = 0;
-                    for (Billable item : this.items) {
-                        sum += item.price();
+                fun total(): Int {
+                    var sum = 0
+                    for (item in items) {
+                        sum += item.price()
                     }
-                    return sum;
+                    return sum
                 }
 
-                @Override
-                public String toString() {
-                    return "Visit of " + this.guest + ": " + this.items.size() + " items, " + this.total() + " dollars";
+                override fun toString(): String {
+                    return "Visit of $guest: ${items.size} items, ${total()} dollars"
                 }
             }
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    Visit visit = new Visit("Ana");
-                    visit.add(new TableTime(2, 4));
-                    visit.add(new Drink("cocoa", true));
-                    visit.add(new Drink("tea", false));
-                    System.out.println(visit);
-                    System.out.println(new TableTime(1, 3).price());
-                }
+          Main.kt: |
+            fun main() {
+                val visit = Visit("Ana")
+                visit.add(TableTime(2, 4))
+                visit.add(Drink("cocoa", true))
+                visit.add(Drink("tea", false))
+                println(visit)
+                println(TableTime(1, 3).price())
             }
         hints:
-          - "Write the files in the order of the lesson: Billable first (one method header), then TableTime and Drink, which implement it (the dashed triangles), and Visit last. Visit's arrow with a star is `private ArrayList<Billable> items;`."
+          - "Write the files in the order of the lesson: Billable first (one function header), then TableTime and Drink, which implement it (the dashed triangles, `: Billable`), and Visit last. Visit's arrow with a star is `private val items = mutableListOf<Billable>()`."
           - "Visit's `total` adds up `price()` over its list, and each item runs its own class's `price`. `toString` uses the list's size and `total()`."
         require:
-          - pattern: \binterface\s+Billable\s*\{[^}]*\bint\s+price\s*\(\s*\)\s*;
-            message: "Billable's box lists one method: write `int price();` inside the interface."
-          - pattern: \bimplements\s+Billable\b
+          - pattern: '\binterface\s+Billable\s*\{[^}]*\bfun\s+price\s*\(\s*\)\s*:\s*Int'
+            message: "Billable's box lists one function: write `fun price(): Int` inside the interface."
+          - pattern: ':\s*Billable\b'
             min: 2
-            message: "Both dashed triangles point to Billable: TableTime and Drink each `implements Billable`."
-          - pattern: \bprivate\s+ArrayList<Billable>\s+\w+\s*[;=]
-            message: "The arrow from Visit to Billable, with a star, is a list: `private ArrayList<Billable> items;`."
+            message: "Both dashed triangles point to Billable: TableTime and Drink each implement it with `: Billable`."
+          - pattern: '\b(private\s+)?val\s+\w+\s*=\s*mutableListOf<Billable>'
+            message: "The arrow from Visit to Billable, with a star, is a list: `private val items = mutableListOf<Billable>()`."
         tests:
           - call: |
-              Visit visit = new Visit("Ana");
-              visit.add(new TableTime(2, 4));
-              visit.add(new Drink("cocoa", true));
-              visit.add(new Drink("tea", false));
-              System.out.println(visit);
-              System.out.println(new TableTime(1, 3).price());
+              fun main() {
+                  val visit = Visit("Ana")
+                  visit.add(TableTime(2, 4))
+                  visit.add(Drink("cocoa", true))
+                  visit.add(Drink("tea", false))
+                  println(visit)
+                  println(TableTime(1, 3).price())
+              }
           - call: |
-              Visit visit = new Visit("Leo");
-              System.out.println(visit + " " + visit.total());
-              Billable coffee = new Drink("coffee", false);
-              visit.add(coffee);
-              visit.add(new TableTime(3, 2));
-              visit.add(coffee);
-              System.out.println(visit.total() + " " + coffee.price());
-              System.out.println(visit);
+              fun main() {
+                  val visit = Visit("Leo")
+                  println("$visit ${visit.total()}")
+                  val coffee: Billable = Drink("coffee", false)
+                  visit.add(coffee)
+                  visit.add(TableTime(3, 2))
+                  visit.add(coffee)
+                  println("${visit.total()} ${coffee.price()}")
+                  println(visit)
+              }
             hidden: true
