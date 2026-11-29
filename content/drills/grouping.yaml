@@ -54,19 +54,21 @@ drills:
               clubs.getValue(club).add(student)
           }
 
-          fun members(club: String): List<String> {
-              return clubs.getOrElse(club) { mutableListOf() }.toList()
+          fun members(club: String): MutableList<String> {
+              return clubs.getOrElse(club) { mutableListOf() }.toMutableList()
           }
       }
     body: |
       val register = Register()
       register.join("Debate", "Amira")
       register.join("Debate", "Jonas")
-      register.members("Debate").add("Leo")
       val debate = register.members("Debate")
-      debate.remove("Amira")
-      println("$debate ${register.members("Debate")}")
-    why: "This `members` returns a copy: `toList()` makes a new list with the same names. So Leo is added to a copy that's thrown away at once, and Amira is removed only from the copy in `debate`. The list in the map still holds Amira and Jonas."
+      val copy = register.members("Debate")
+      register.join("Debate", "Leo")
+      println(debate)
+      println(copy)
+      println(register.members("Debate"))
+    why: "This `members` returns a copy: `toMutableList()` makes a new list with the same names, taken at the moment of the call. So `debate` holds Amira and Jonas, and Leo's later join doesn't reach it, and neither does `copy`, taken before Leo joined. The last line asks again, and this time Leo is there."
 
   - type: fill
     after: list-as-value
@@ -111,20 +113,18 @@ drills:
   - type: bug
     after: list-as-value
     prompt: "`join` should add the name to the club's list, and create the list the first time. Instead the program crashes. Which line is wrong?"
-    pre: |
+    body: |
       fun join(clubs: MutableMap<String, MutableList<String>>, club: String, name: String) {
           if (club in clubs) { // BUG
               clubs[club] = mutableListOf()
           }
           clubs.getValue(club).add(name)
       }
-    body: |
-      fun main() {
-          val clubs = mutableMapOf<String, MutableList<String>>()
-          join(clubs, "Debate", "Amira")
-          join(clubs, "Debate", "Jonas")
-          println(clubs["Debate"])
-      }
+
+      val clubs = mutableMapOf<String, MutableList<String>>()
+      join(clubs, "Debate", "Amira")
+      join(clubs, "Debate", "Jonas")
+      println(clubs["Debate"])
     fix: if (club !in clubs) {
     why: "Without the `!`, the new list is created only when the club already has one, which would also throw its members away. For a new club, no list is made, `getValue` throws for the missing key, and the program crashes."
 

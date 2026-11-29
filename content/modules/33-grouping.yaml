@@ -46,7 +46,8 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.NullPointerException
-      	at Main.main(Main.kt:3)
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
       ```
 
       The `!!` after the `get` tells Kotlin "this isn't null, trust me". For a key that isn't in the map it is null, and the program crashes. So adding takes two parts: create the list the first time the key is seen, and then add to the list that's in the map. As a function:
@@ -475,7 +476,7 @@ steps:
       - "Read in a `while (true)` loop that stops with `break` at the empty line. `line.split(\",\")` gives the table in `parts[0]`, to turn into a number with `toInt()`, and the dish in `parts[1]`. Add the table to the dish's list, and create the list the first time the dish comes up."
       - "After the loop, go through `tablesByDish.keys.sorted()`. For each dish, `tablesByDish.getValue(dish)` is its list of tables, and its `size` is the count."
     require:
-      - pattern: \bMutableMap\s*<\s*String\s*,\s*MutableList\s*<\s*Int\s*>\s*>
+      - pattern: \b(?:MutableMap\s*<|mutableMapOf\s*<)\s*String\s*,\s*MutableList\s*<\s*Int\s*>\s*>
         message: 'Group the tables of each dish in a `MutableMap<String, MutableList<Int>>`.'
       - pattern: \bsorted\s*\(\s*\)
         message: "Sort the dish names with `sorted()` before printing them."
@@ -849,7 +850,7 @@ steps:
                   beds.getValue(bed).add(plant)
               }
 
-              fun plantsIn(bed: String): List<String> {
+              fun plantsIn(bed: String): MutableList<String> {
                   return beds.getOrElse(bed) { mutableListOf() }
               }
 
@@ -940,7 +941,7 @@ steps:
                     for (dishes in orders.values) {
                         for (ordered in dishes) {
                             if (ordered == dish) {
-                                  count++
+                                count++
                             }
                         }
                     }
@@ -1348,9 +1349,9 @@ steps:
           - "Two properties: `private val byFile = mutableMapOf<String, Photo>()` and `private val byPlace = mutableMapOf<String, MutableList<Photo>>()`, both created where they're declared. `find` is then one line, `return byFile[file]`."
           - "`add` puts the photo in `byFile` under `photo.file`, and on its place's list in `byPlace`, creating the list for the place's first photo. `photosAt` and `places` work like `dishesAt` and `tables` in step 3."
         require:
-          - pattern: \bMutableMap\s*<\s*String\s*,\s*Photo\s*>
+          - pattern: \b(?:MutableMap\s*<|mutableMapOf\s*<)\s*String\s*,\s*Photo\s*>
             message: 'Keep a `MutableMap<String, Photo>` from a file name to its photo, so that `find` goes straight to the photo.'
-          - pattern: \bMutableMap\s*<\s*String\s*,\s*MutableList\s*<\s*Photo\s*>\s*>
+          - pattern: \b(?:MutableMap\s*<|mutableMapOf\s*<)\s*String\s*,\s*MutableList\s*<\s*Photo\s*>\s*>
             message: 'Keep the photos of each place in a `MutableMap<String, MutableList<Photo>>`.'
         forbid:
           - pattern: \bclass\s+PhotoLibrary\b[\s\S]*\bprintln\b[\s\S]*\bclass\s+Photo\b
