@@ -31,8 +31,8 @@ drills:
       for (i in 1..4) {
           head = Link(i * 10, head)
       }
-      println(head!!.value.toString() + " " + head!!.next!!.next!!.value)
-    why: "Each new node goes in front of the old head, as `addFirst` does, so the chain is 40, 30, 20, 10. `head.value` is 40, and two links on is 20."
+      println(head!!.value.toString() + " " + head.next!!.next!!.value)
+    why: "Each new node goes in front of the old head, as `addFirst` does, so the chain is 40, 30, 20, 10. `head.value` is 40, and two links on is 20. (After the first `head!!`, the compiler knows `head` isn't null, so another `!!` on the same variable would be needless.)"
 
   - type: predict
     after: array-deque
@@ -82,19 +82,21 @@ drills:
       for (value in values) {
           root = add(root, value)
       }
-      println(root!!.left!!.right!!.value.toString() + " " + root!!.left!!.right!!.right!!.value)
+      println(root!!.left!!.right!!.value.toString() + " " + root.left!!.right!!.right!!.value)
     why: "8 is the root. 3 goes left of it and 10 right. 6 is smaller than 8 and bigger than 3, so it's the right child of 3. 1 is the left child of 3, and 7 goes left at 8, right at 3 and right at 6. So `root.left.right` is 6, and its right child is 7."
 
   - type: predict
     after: treemap-and-treeset
     body: |
-      val prices = sortedMapOf(
-          20 to "scarf",
-          5 to "pin",
-          12 to "mug"
+      val prices = java.util.TreeMap(
+          mapOf(
+              20 to "scarf",
+              5 to "pin",
+              12 to "mug"
+          )
       )
       println(prices.floorKey(15).toString() + " " + prices.ceilingKey(15) + " " + prices.firstKey())
-    why: "The keys in order are 5, 12 and 20. The biggest key at most 15 is 12, the smallest at least 15 is 20, and the first key is the smallest: `12 20 5`."
+    why: "The keys in order are 5, 12 and 20. The biggest key at most 15 is 12, the smallest at least 15 is 20, and the first key is the smallest: `12 20 5`. (The map is a `java.util.TreeMap`, the class behind `sortedMapOf`, since `floorKey` and `ceilingKey` aren't on Kotlin's `SortedMap` interface.)"
 
   - type: fill
     after: a-linked-list
@@ -110,7 +112,8 @@ drills:
       head = addFirst(head, 3)
       head = addFirst(head, 2)
       head = addFirst(head, 1)
-      println(head!!.value.toString() + " " + head!!.next!!.value + " " + head!!.next!!.next!!.value)
+      val second = head.next!!
+      println(head.value.toString() + " " + second.value + " " + second.next!!.value)
     why: "The new node's `next` is the old first node, `head`, and the function returns the new node as the new head. On an empty list `head` is `null`, which is just right for the only node."
 
   - type: fill

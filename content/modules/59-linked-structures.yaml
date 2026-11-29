@@ -111,12 +111,13 @@ steps:
       ```
 
       ```crash
-      Exception in thread "main" java.lang.NullPointerException: current must not be null
-      	at MainKt.lastPlace(Main.kt:8)
+      Exception in thread "main" java.lang.NullPointerException
+      	at MainKt.lastPlace(Main.kt:9)
       	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
       ```
 
-      The second call gets `null`, so `current` is `null`, and `current!!` insists that it isn't, which crashes. Kotlin makes the danger visible: `current` is a `Clue?`, and to use it where a Clue is needed you must either check it (the smart cast in a loop test does that) or write `!!`, which says "I promise this isn't null" and throws a NullPointerException when the promise is broken. The message names the variable that was `null`. The fix is a check before the loop: `if (first == null) { return "no clues" }`.
+      The second call gets `null`, so `current` is `null`, and `current!!` insists that it isn't, which crashes. Kotlin makes the danger visible: `current` is a `Clue?`, and to use it where a Clue is needed you must either check it (the smart cast in a loop test does that) or write `!!`, which says "I promise this isn't null" and throws a NullPointerException when the promise is broken. The fix is a check before the loop: `if (first == null) { return "no clues" }`.
 
       Every loop over nodes has two edges to think about: an empty chain, where the first reference is already `null`, and the last node, whose `next` is `null`.
 
@@ -396,7 +397,7 @@ steps:
           }
       }
 
-      class TitleNode(val title: String, val next: TitleNode?)
+      class TitleNode(val title: String, var next: TitleNode?)
       ```
 
       ```output
@@ -486,7 +487,7 @@ steps:
             }
         }
       TitleNode.kt: |
-        class TitleNode(val title: String, val next: TitleNode?)
+        class TitleNode(val title: String, var next: TitleNode?)
       Main.kt: |
         fun main() {
             val list = ReadingList()
@@ -526,7 +527,7 @@ steps:
             }
         }
       TitleNode.kt: |
-        class TitleNode(val title: String, val next: TitleNode?)
+        class TitleNode(val title: String, var next: TitleNode?)
       Main.kt: |
         fun main() {
             val list = ReadingList()
@@ -618,7 +619,7 @@ steps:
                 }
             }
           TitleNode.kt: |
-            class TitleNode(val title: String, val next: TitleNode?)
+            class TitleNode(val title: String, var next: TitleNode?)
           Main.kt: |
             fun main() {
                 val list = ReadingList()
@@ -673,7 +674,7 @@ steps:
                 }
             }
           TitleNode.kt: |
-            class TitleNode(val title: String, val next: TitleNode?)
+            class TitleNode(val title: String, var next: TitleNode?)
           Main.kt: |
             fun main() {
                 val list = ReadingList()
@@ -794,7 +795,7 @@ steps:
                 }
             }
           TitleNode.kt: |
-            class TitleNode(val title: String, val next: TitleNode?)
+            class TitleNode(val title: String, var next: TitleNode?)
           Main.kt: |
             fun main() {
                 val list = ReadingList()
@@ -878,7 +879,7 @@ steps:
                 }
             }
           TitleNode.kt: |
-            class TitleNode(val title: String, val next: TitleNode?)
+            class TitleNode(val title: String, var next: TitleNode?)
           Main.kt: |
             fun main() {
                 val list = ReadingList()
@@ -1651,7 +1652,7 @@ steps:
         require:
           - pattern: ArrayDeque\s*<|ArrayDeque\s*\(
             message: "Keep the line in an ArrayDeque."
-          - pattern: removeFirst\s*\(
+          - pattern: removeFirst(OrNull)?\s*\(
             message: "Serve the front of the line with `removeFirst` or `removeFirstOrNull`."
         tests:
           - stdin: |
@@ -2326,15 +2327,17 @@ steps:
       - `floorKey(key)` is the biggest key that is at most `key`, and `ceilingKey(key)` the smallest that is at least `key`. Both return `null` when there's no such key;
       - `lowerKey(key)` and `higherKey(key)` are the same, but strictly smaller or bigger.
 
-      A radio station's schedule maps each show's start time to the show. The show on the air at 10:30 is the one with the latest start time at or before 10:30, which is exactly `floorKey`:
+      A radio station's schedule maps each show's start time to the show. The show on the air at 10:30 is the one with the latest start time at or before 10:30, which is exactly `floorKey`. Kotlin's `SortedMap` interface keeps only the map side, so the schedule is a `java.util.TreeMap`, the class behind `sortedMapOf`, which also has the sorted questions of the list above:
 
       ```java run
       fun main() {
-          val schedule = sortedMapOf(
-              "09:00" to "Morning music",
-              "06:00" to "News and weather",
-              "12:00" to "Lunch talk",
-              "13:00" to "Afternoon music"
+          val schedule = java.util.TreeMap(
+              mapOf(
+                  "09:00" to "Morning music",
+                  "06:00" to "News and weather",
+                  "12:00" to "Lunch talk",
+                  "13:00" to "Afternoon music"
+              )
           )
           println(schedule)
           println("First show at " + schedule.firstKey())
@@ -2368,7 +2371,8 @@ steps:
           println(sizes.first().toString() + " to " + sizes.last())
           println(sizes.floor(41).toString() + " " + sizes.ceiling(41))
           println(sizes.floor(40).toString() + " " + sizes.lower(40))
-          println(sizes.ceiling(46))
+          val none: Int? = sizes.ceiling(46)
+          println(none)
       }
       ```
 
@@ -2380,7 +2384,7 @@ steps:
       null
       ```
 
-      `floor` and `ceiling` return a nullable value: `null` when there's none. The JVM's TreeSet returns an Int object there, so keep the result in a nullable variable (`val found: Int? = sizes.floor(41)`), and printing a `null` is fine.
+      `floor` and `ceiling` can have no answer, so the result belongs in a nullable variable, as the last line shows: `val none: Int? = sizes.ceiling(46)` is `null`, and printing it prints `null`. Asking a non-nullable variable for an answer that doesn't exist stops the program instead.
 
       **Your turn:** count the words of a text and print them in alphabetical order. The program reads lines until the line `end`. Each line has words separated by single spaces. It counts each word in small letters, so `The` and `the` are the same word, and then prints each word and its count, like `the: 3`, in alphabetical order. Use a sorted map. With this input:
 
