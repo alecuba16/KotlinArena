@@ -4,35 +4,35 @@ drills:
     after: form-and-result
     prompt: "This code runs inside `start`. What does it print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.control.TextField name = new javafx.scene.control.TextField();
-      javafx.scene.control.Label message = new javafx.scene.control.Label("");
-      javafx.scene.control.Button checkIn = new javafx.scene.control.Button("Check in");
-      checkIn.setOnAction(event -> {
+      val name = javafx.scene.control.TextField()
+      val message = javafx.scene.control.Label("")
+      val checkIn = javafx.scene.control.Button("Check in")
+      checkIn.setOnAction {
           if (name.getText().trim().isEmpty()) {
-              message.setText("Name first");
+              message.setText("Name first")
           } else {
-              message.setText("Room for " + name.getText().trim());
+              message.setText("Room for ${name.getText().trim()}")
           }
-      });
-      name.setText("   ");
-      checkIn.fire();
-      String first = message.getText();
-      name.appendText("Rex ");
-      checkIn.fire();
-      System.out.println(first + " / " + message.getText());
+      }
+      name.setText("   ")
+      checkIn.fire()
+      val first = message.getText()
+      name.appendText("Rex ")
+      checkIn.fire()
+      println("$first / ${message.getText()}")
     why: "Three spaces trim to an empty text, so the first click is refused with `Name first`. `appendText` adds `Rex ` after the spaces, and the trimmed text is then `Rex`, so the second click gets the room."
 
   - type: predict
     after: changing-center
     prompt: "This code runs inside `start`. What does it print? `getParent()` returns the pane a node is in, or `null`. (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.layout.BorderPane frame = new javafx.scene.layout.BorderPane();
-      javafx.scene.control.Label hall = new javafx.scene.control.Label("Great hall");
-      javafx.scene.control.Label tower = new javafx.scene.control.Label("Tower");
-      frame.setTop(new javafx.scene.control.Label("Menu"));
-      frame.setCenter(hall);
-      frame.setCenter(tower);
-      System.out.println(frame.getChildren().size() + " " + (hall.getParent() == null) + " " + (frame.getCenter() == tower));
+      val frame = javafx.scene.layout.BorderPane()
+      val hall = javafx.scene.control.Label("Great hall")
+      val tower = javafx.scene.control.Label("Tower")
+      frame.setTop(javafx.scene.control.Label("Menu"))
+      frame.setCenter(hall)
+      frame.setCenter(tower)
+      println("${frame.getChildren().size} ${hall.getParent() == null} ${frame.getCenter() == tower}")
     why: "The center holds one node, so the second `setCenter` takes `hall` out and puts `tower` in. The BorderPane then holds two nodes, the menu label on top and the tower, and `hall` has no parent until it's put somewhere again."
 
   - type: predict
@@ -40,163 +40,163 @@ drills:
     prompt: "This code runs inside `start`. Two view classes, each with a `getView()` method. What does the program print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     classes: |
       class HoursView {
-          javafx.scene.Parent getView() {
-              return new javafx.scene.layout.VBox(new javafx.scene.control.Label("Open 9 to 17"));
+          fun getView(): javafx.scene.Parent {
+              return javafx.scene.layout.VBox(javafx.scene.control.Label("Open 9 to 17"))
           }
       }
 
       class ToursView {
-          private javafx.scene.layout.VBox view;
+          private val view: javafx.scene.layout.VBox
 
-          ToursView() {
-              this.view = new javafx.scene.layout.VBox(new javafx.scene.control.Label("Tours at 14"));
+          init {
+              this.view = javafx.scene.layout.VBox(javafx.scene.control.Label("Tours at 14"))
           }
 
-          javafx.scene.Parent getView() {
-              return this.view;
+          fun getView(): javafx.scene.Parent {
+              return this.view
           }
       }
     body: |
-      HoursView hours = new HoursView();
-      ToursView tours = new ToursView();
-      System.out.println((hours.getView() == hours.getView()) + " " + (tours.getView() == tours.getView()));
+      val hours = HoursView()
+      val tours = ToursView()
+      println("${hours.getView() == hours.getView()} ${tours.getView() == tours.getView()}")
     why: "HoursView makes a new VBox at every call, so two calls give two different objects. ToursView makes its VBox once, in the constructor, and returns that same object every time, which is why a view built this way keeps what happens in it."
 
   - type: predict
     after: practice-app-logic
     prompt: "The turn goes round the cards in a fixed order, as in the capitals trainer. What does this print?"
     body: |
-      String[] cards = {"Peru", "Kenya", "Japan"};
-      int next = 0;
-      String asked = "";
-      for (int i = 0; i < 5; i++) {
-          asked += cards[next] + " ";
-          next++;
-          if (next >= cards.length) {
-              next = 0;
+      val cards = arrayOf("Peru", "Kenya", "Japan")
+      var next = 0
+      var asked = ""
+      for (i in 0..4) {
+          asked += "${cards[next]} "
+          next++
+          if (next >= cards.size) {
+              next = 0
           }
       }
-      System.out.println(asked + next);
+      println("$asked$next")
     why: "After Japan, the last card, `next` reaches 3 and goes back to 0, so Peru and Kenya come again. After the fifth card, Kenya, `next` is 2: Japan would be next."
 
   - type: predict
     after: end-of-part-13
     prompt: "This code runs inside `start`. Each button's handler counts its own clicks in a two-dimensional array (module 47). What does it print? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      int[][] clicks = new int[2][2];
-      ArrayList<javafx.scene.control.Button> buttons = new ArrayList<>();
-      for (int row = 0; row < 2; row++) {
-          for (int column = 0; column < 2; column++) {
-              int r = row;
-              int c = column;
-              javafx.scene.control.Button cell = new javafx.scene.control.Button("?");
-              cell.setOnAction(event -> clicks[r][c]++);
-              buttons.add(cell);
+      val clicks = Array(2) { IntArray(2) }
+      val buttons = ArrayList<javafx.scene.control.Button>()
+      for (row in 0..1) {
+          for (column in 0..1) {
+              val r = row
+              val c = column
+              val cell = javafx.scene.control.Button("?")
+              cell.setOnAction { clicks[r][c]++ }
+              buttons.add(cell)
           }
       }
-      buttons.get(1).fire();
-      buttons.get(2).fire();
-      buttons.get(1).fire();
-      System.out.println(Arrays.deepToString(clicks));
-    why: "The loops make the buttons row by row, so index 1 is row 0, column 1, and index 2 is row 1, column 0. Each lambda keeps its own copies `r` and `c`. The lambdas may change the array's cells: `clicks` itself always refers to the same array, so it's effectively final."
+      buttons[1].fire()
+      buttons[2].fire()
+      buttons[1].fire()
+      println(clicks.contentDeepToString())
+    why: "The loops make the buttons row by row, so index 1 is row 0, column 1, and index 2 is row 1, column 0. Each lambda keeps its own copies `r` and `c`. The lambdas may change the array's cells: `clicks` itself always refers to the same array, so a lambda may use it."
 
   - type: fill
     after: changing-center
     prompt: "This code runs inside `start`. Fill in the blank, a method's name, so that the button shows the tower's page in the middle of the frame and keeps the menu where it is."
     body: |
-      javafx.scene.layout.BorderPane frame = new javafx.scene.layout.BorderPane();
-      javafx.scene.control.Button toTower = new javafx.scene.control.Button("Tower");
-      javafx.scene.control.Label tower = new javafx.scene.control.Label("147 steps to the top");
-      frame.setTop(toTower);
-      toTower.setOnAction(event -> {
-          frame.[[setCenter]](tower);
-      });
-      toTower.fire();
-      System.out.println((frame.getTop() == toTower) + " " + (frame.getCenter() == tower));
+      val frame = javafx.scene.layout.BorderPane()
+      val toTower = javafx.scene.control.Button("Tower")
+      val tower = javafx.scene.control.Label("147 steps to the top")
+      frame.setTop(toTower)
+      toTower.setOnAction {
+          frame.[[setCenter]](tower)
+      }
+      toTower.fire()
+      println("${frame.getTop() == toTower} ${frame.getCenter() == tower}")
     why: "The middle of a BorderPane is its center region, and `setCenter` replaces the node there. The menu in the top region stays."
 
   - type: fill
     after: end-of-part-13
     prompt: "Clicks on a board of three cells: a click takes a free cell (one that is still `null`) for the player whose turn it is, and then the turn changes; a click on a taken cell is ignored. Fill in the blank, an operator."
     body: |
-      String[] owners = new String[3];
-      String turn = "Red";
-      int[] clicks = {1, 1, 0};
-      for (int cell : clicks) {
+      val owners = arrayOfNulls<String>(3)
+      var turn = "Red"
+      val clicks = intArrayOf(1, 1, 0)
+      for (cell in clicks) {
           if (owners[cell] [[==]] null) {
-              owners[cell] = turn;
-              if (turn.equals("Red")) {
-                  turn = "Blue";
+              owners[cell] = turn
+              if (turn == "Red") {
+                  turn = "Blue"
               } else {
-                  turn = "Red";
+                  turn = "Red"
               }
           }
       }
-      System.out.println(Arrays.toString(owners) + " " + turn);
+      println("${owners.contentToString()} $turn")
     why: "A cell is free while it's `null`, so the move happens when `owners[cell] == null`. Red takes cell 1, the second click on cell 1 is ignored, and Blue takes cell 0, which leaves the turn with Red."
 
   - type: bug
     after: changing-center
     prompt: "This code runs inside `start`. The Tower button should show the tower's page in the middle of the frame, with the button staying on top, so the program should print `true true`. Which line is wrong?"
     body: |
-      javafx.scene.layout.BorderPane frame = new javafx.scene.layout.BorderPane();
-      javafx.scene.control.Button toTower = new javafx.scene.control.Button("Tower");
-      javafx.scene.control.Label tower = new javafx.scene.control.Label("147 steps to the top");
-      frame.setTop(toTower);
-      toTower.setOnAction(event -> {
-          frame.setTop(tower); // BUG
-      });
-      toTower.fire();
-      System.out.println((frame.getTop() == toTower) + " " + (frame.getCenter() == tower));
-    fix: frame.setCenter(tower);
+      val frame = javafx.scene.layout.BorderPane()
+      val toTower = javafx.scene.control.Button("Tower")
+      val tower = javafx.scene.control.Label("147 steps to the top")
+      frame.setTop(toTower)
+      toTower.setOnAction {
+          frame.setTop(tower) // BUG
+      }
+      toTower.fire()
+      println("${frame.getTop() == toTower} ${frame.getCenter() == tower}")
+    fix: frame.setCenter(tower)
     why: "`setTop` replaces the node in the top region, so the click took the menu's button out and put the page there. The page belongs in the center: `setCenter`."
 
   - type: bug
     after: practice-app-logic
     prompt: "After the last card, the first one should come again, so this should print `Peru Kenya Japan Peru`. Which line is wrong?"
     body: |
-      String[] cards = {"Peru", "Kenya", "Japan"};
-      int next = 0;
-      String asked = "";
-      for (int i = 0; i < 4; i++) {
-          asked += cards[next] + " ";
-          next++;
-          if (next >= cards.length) {
-              next = 1; // BUG
+      val cards = arrayOf("Peru", "Kenya", "Japan")
+      var next = 0
+      var asked = ""
+      for (i in 0..3) {
+          asked += "${cards[next]} "
+          next++
+          if (next >= cards.size) {
+              next = 1 // BUG
           }
       }
-      System.out.println(asked.trim());
-    fix: next = 0;
+      println(asked.trim())
+    fix: next = 0
     why: "The first card is at index 0. Going back to 1 skips Peru on every round after the first one."
 
   - type: compiles
     after: end-of-part-13
     prompt: "This code runs inside `start`. Does it compile? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     body: |
-      javafx.scene.control.Label shown = new javafx.scene.control.Label("");
-      String[] teams = {"Herons", "Beavers"};
-      for (String team : teams) {
-          javafx.scene.control.Button button = new javafx.scene.control.Button(team);
-          button.setOnAction(event -> shown.setText("Point for " + team));
-          button.fire();
+      val shown = javafx.scene.control.Label("")
+      val teams = arrayOf("Herons", "Beavers")
+      for (team in teams) {
+          val button = javafx.scene.control.Button(team)
+          button.setOnAction { shown.setText("Point for $team") }
+          button.fire()
       }
-      System.out.println(shown.getText());
-    why: "It compiles, and prints `Point for Beavers`. The variable of a for-each loop is a new variable in every round, which never changes after it gets its value, so a lambda may use it. A counting loop's `int i` is one variable that changes, and a lambda can't use it without a copy."
+      println(shown.getText())
+    why: "It compiles, and prints `Point for Beavers`. The variable of a for-each loop is a new variable in every round, which never changes after it gets its value, so a lambda may use it. A counting loop's `i` is one variable that changes, and a lambda can't use it without a copy."
 
   - type: compiles
     after: views-as-classes
     prompt: "This code runs inside `start`. Does it compile? (Drills have no import lines, so JavaFX's classes are written with their full names.)"
     classes: |
       class HoursView {
-          javafx.scene.Node getView() {
-              return new javafx.scene.layout.VBox(new javafx.scene.control.Label("Open 9 to 17"));
+          fun getView(): javafx.scene.Node {
+              return javafx.scene.layout.VBox(javafx.scene.control.Label("Open 9 to 17"))
           }
       }
     body: |
-      HoursView hours = new HoursView();
-      javafx.scene.Scene scene = new javafx.scene.Scene(hours.getView());
-      System.out.println("Ready");
-    why: "A Scene's root must be a Parent, and `getView()` is declared to return a Node, which is more general: not every Node is a Parent. javac goes by the declared type, not by the VBox inside. That's why view classes return `Parent`: it fits both `new Scene(...)` and `setCenter(...)`."
+      val hours = HoursView()
+      val scene = javafx.scene.Scene(hours.getView())
+      println("Ready")
+    why: "A Scene's root must be a Parent, and `getView()` is declared to return a Node, which is more general: not every Node is a Parent. kotlinc goes by the declared type, not by the VBox inside. That's why view classes return `Parent`: it fits both `Scene(...)` and `setCenter(...)`."
 
   - type: choice
     after: changing-center
@@ -237,65 +237,63 @@ drills:
           (2, 1) Button "0"
       ```
     seed: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.layout.GridPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.GridPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              GridPane board = new GridPane();
+          override fun start(stage: Stage) {
+              val board = GridPane()
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Tally board");
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(board))
+              stage.setTitle("Tally board")
+              stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     solution: |
-      import javafx.application.Application;
-      import javafx.scene.Scene;
-      import javafx.scene.control.Button;
-      import javafx.scene.layout.GridPane;
-      import javafx.stage.Stage;
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.GridPane
+      import javafx.stage.Stage
 
-      public class Main extends Application {
+      class Main : Application() {
 
-          @Override
-          public void start(Stage stage) {
-              GridPane board = new GridPane();
-              int[][] counts = new int[2][3];
-              for (int row = 0; row < 2; row++) {
-                  for (int column = 0; column < 3; column++) {
-                      int r = row;
-                      int c = column;
-                      Button cell = new Button("0");
-                      cell.setOnAction(event -> {
-                          counts[r][c]++;
-                          cell.setText("" + counts[r][c]);
-                      });
-                      board.add(cell, c, r);
+          override fun start(stage: Stage) {
+              val board = GridPane()
+              val counts = Array(2) { IntArray(3) }
+              for (row in 0..1) {
+                  for (column in 0..2) {
+                      val r = row
+                      val c = column
+                      val cell = Button("0")
+                      cell.setOnAction {
+                          counts[r][c]++
+                          cell.setText("${counts[r][c]}")
+                      }
+                      board.add(cell, c, r)
                   }
               }
 
-              stage.setScene(new Scene(board));
-              stage.setTitle("Tally board");
-              stage.show();
-          }
-
-          public static void main(String[] args) {
-              launch(Main.class);
+              stage.setScene(Scene(board))
+              stage.setTitle("Tally board")
+              stage.show()
           }
       }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
     hints:
-      - "Two nested loops make the six buttons, and `board.add(cell, column, row)` puts each in its cell. A lambda can't use the loop variables: copy them first, `int r = row;` and `int c = column;`."
-      - "The handler can read the button's own number, `Integer.valueOf(cell.getText())`, and set it one higher; or keep the counts in an `int[2][3]` array and use the copies `r` and `c` as its indexes."
+      - "Two nested loops make the six buttons, and `board.add(cell, column, row)` puts each in its cell. A lambda can't use the loop variables: copy them first, `val r = row` and `val c = column`."
+      - "The handler can read the button's own number, `cell.getText().toInt()`, and set it one higher; or keep the counts in a `Array(2) { IntArray(3) }` array and use the copies `r` and `c` as its indexes."
     tests:
       - events: |
           click Button 5
@@ -325,12 +323,12 @@ drills:
       The check runs:
 
       ```java fragment
-      Pages pages = new Pages();
-      System.out.println(pages.current() + " " + pages.next());
-      pages.add("Welcome");
-      pages.add("Rules");
-      System.out.println(pages.back() + " " + pages.current());
-      System.out.println(pages.next() + " " + pages.next() + " " + pages.current());
+      val pages = Pages()
+      println("${pages.current()} ${pages.next()}")
+      pages.add("Welcome")
+      pages.add("Rules")
+      println("${pages.back()} ${pages.current()}")
+      println("${pages.next()} ${pages.next()} ${pages.current()}")
       ```
 
       and expects:
@@ -342,93 +340,85 @@ drills:
       ```
     seed:
       Pages.java: |
-        import java.util.ArrayList;
+        import java.util.ArrayList
 
-        public class Pages {
+        class Pages {
 
         }
       Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Pages pages = new Pages();
-                System.out.println(pages.current() + " " + pages.next());
-                pages.add("Welcome");
-                pages.add("Rules");
-                System.out.println(pages.back() + " " + pages.current());
-                System.out.println(pages.next() + " " + pages.next() + " " + pages.current());
-            }
+        fun main() {
+            val pages = Pages()
+            println("${pages.current()} ${pages.next()}")
+            pages.add("Welcome")
+            pages.add("Rules")
+            println("${pages.back()} ${pages.current()}")
+            println("${pages.next()} ${pages.next()} ${pages.current()}")
         }
     solution:
       Pages.java: |
-        import java.util.ArrayList;
+        import java.util.ArrayList
 
-        public class Pages {
-            private ArrayList<String> names;
-            private int showing;
+        class Pages {
+            private val names = ArrayList<String>()
+            private var showing = 0
 
-            public Pages() {
-                this.names = new ArrayList<>();
+            fun add(name: String) {
+                this.names.add(name)
             }
 
-            public void add(String name) {
-                this.names.add(name);
-            }
-
-            public String current() {
+            fun current(): String? {
                 if (this.names.isEmpty()) {
-                    return null;
+                    return null
                 }
-                return this.names.get(this.showing);
+                return this.names[this.showing]
             }
 
-            public boolean next() {
-                if (this.showing + 1 >= this.names.size()) {
-                    return false;
+            fun next(): Boolean {
+                if (this.showing + 1 >= this.names.size) {
+                    return false
                 }
-                this.showing++;
-                return true;
+                this.showing++
+                return true
             }
 
-            public boolean back() {
+            fun back(): Boolean {
                 if (this.showing == 0) {
-                    return false;
+                    return false
                 }
-                this.showing--;
-                return true;
+                this.showing--
+                return true
             }
         }
       Main.java: |
-        public class Main {
-            public static void main(String[] args) {
-                Pages pages = new Pages();
-                System.out.println(pages.current() + " " + pages.next());
-                pages.add("Welcome");
-                pages.add("Rules");
-                System.out.println(pages.back() + " " + pages.current());
-                System.out.println(pages.next() + " " + pages.next() + " " + pages.current());
-            }
+        fun main() {
+            val pages = Pages()
+            println("${pages.current()} ${pages.next()}")
+            pages.add("Welcome")
+            pages.add("Rules")
+            println("${pages.back()} ${pages.current()}")
+            println("${pages.next()} ${pages.next()} ${pages.current()}")
         }
     hints:
       - "Keep the names in an `ArrayList<String>` and the index of the page that shows in an int, which starts at 0."
       - "`next()` can move only while `showing + 1` is below the list's size, and `back()` only while `showing` is above 0. `current()` returns `null` for an empty list, and otherwise the name at `showing`."
     tests:
       - call: |
-          Pages pages = new Pages();
-          System.out.println(pages.current() + " " + pages.next());
-          pages.add("Welcome");
-          pages.add("Rules");
-          System.out.println(pages.back() + " " + pages.current());
-          System.out.println(pages.next() + " " + pages.next() + " " + pages.current());
+          val pages = Pages()
+          println("${pages.current()} ${pages.next()}")
+          pages.add("Welcome")
+          pages.add("Rules")
+          println("${pages.back()} ${pages.current()}")
+          println("${pages.next()} ${pages.next()} ${pages.current()}")
       - call: |
-          Pages pages = new Pages();
-          System.out.println(pages.back());
-          pages.add("Start");
-          System.out.println(pages.next() + " " + pages.current());
-          pages.add("Map");
-          pages.add("Score");
-          pages.next();
-          pages.next();
-          System.out.println(pages.current() + " " + pages.next());
-          pages.back();
-          System.out.println(pages.current() + " " + pages.back() + " " + pages.back() + " " + pages.current());
+          val pages = Pages()
+          println(pages.back())
+          pages.add("Start")
+          println("${pages.next()} ${pages.current()}")
+          pages.add("Map")
+          pages.add("Score")
+          pages.next()
+          pages.next()
+          println("${pages.current()} ${pages.next()}")
+          pages.back()
+          println("${pages.current()} ${pages.back()} ${pages.back()} ${pages.current()}")
         hidden: true
