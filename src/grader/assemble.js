@@ -119,9 +119,19 @@ export function mainProgram(statements, imports = "") {
   return `${imports}public class Main {\n    public static void main(String[] args) {\n${body}\n    }\n}\n`;
 }
 
+/** The same for Kotlin lessons: the statements are the body of a top-level fun main (no wrapper class). */
+export function kotlinMainProgram(statements, imports = "") {
+  const body = statements
+    .replace(/\s+$/, "")
+    .split("\n")
+    .map((l) => (l ? "    " + l : l))
+    .join("\n");
+  return `${imports}fun main() {\n${body}\n}\n`;
+}
+
 /** The hidden class that calls the learner's methods in tests with a `call`. */
 export const CHECK_CLASS = "ArenaCheck";
-export const CHECK_FILE = "ArenaCheck.java";
+export const CHECK_FILE = "ArenaCheck.kt";
 
 // Names the check program itself uses (and System, which every test's code does), which an import
 // of a learner's class must not take over.
@@ -142,7 +152,7 @@ export function checkImports(files = []) {
     const pkg = declaredPackage(code);
     if (pkg === "") for (const m of code.matchAll(/\b(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)/g)) inNoPackage.add(m[1]);
     const name = baseName(f.path).replace(/\.java$/, "");
-    if (!pkg || !new RegExp(`\\bpublic\\s+(?:(?:final|abstract|sealed|non-sealed|strictfp)\\s+)*(?:class|interface|enum|record)\\s+${name.replace(/\$/g, "\\$")}\\b`).test(code)) continue;
+    if (!pkg || !new RegExp(`\\b(?:(?:public|final|abstract|sealed|non-sealed|strictfp|open|data|value|inner)\\s+)*(?:class|interface|object|enum\\s+class|record)\\s+${name.replace(/\$/g, "\\$")}\\b`).test(code)) continue;
     found.set(name, found.has(name) ? null : `${pkg}.${name}`);
   }
   return [...found].filter(([name, full]) => full && !inNoPackage.has(name) && !CHECK_NAMES.has(name)).map(([, full]) => `import ${full};`);
@@ -160,28 +170,29 @@ export function checkImports(files = []) {
 export function checkSource(tests, files = []) {
   // java.util.* lets a test's code use ArrayList, Arrays and friends as a learner's code would; an
   // on-demand import never clashes with the learner's own classes (theirs win).
-  const lines = ["import java.util.*;", ...checkImports(files), "", `public class ${CHECK_CLASS} extends Main {`, "    public static void main(String[] args) {", "        try {", "            switch (args[0]) {"];
+  // A JVM entry point must be static, so the check class's main sits in its companion object
+  // (@JvmStatic): `java ArenaCheck` runs it as it ran the Java version.
+  const lines = ["import java.util.*", ...checkImports(files).map((i) => i.replace(/;$/, "")), "", `class ${CHECK_CLASS} {`, "    companion object {", "        @JvmStatic", "        fun main(args: Array<String>) {", "            try {", "                when (args[0]) {"];
   const ranges = [];
+  // The program's entry point: a top-level fun main of Main.kt compiles to MainKt, with or
+  // without an args parameter as the program declares it.
+  const mainCall = /^fun main\s*\(\s*\)/m.test(String(files[0]?.text ?? "")) ? "MainKt.main()" : "MainKt.main(args)";
   tests.forEach((t, i) => {
-    lines.push(`                case "${i}" -> {`);
+    lines.push(`                    "${i}" -> {`);
     const from = lines.length + 1;
-    const body = t.call == null ? "Main.main(new String[0]);" : String(t.call).replace(/\s+$/, "");
-    for (const l of body.split("\n")) lines.push(l ? "                    " + l : l);
+    const body = t.call == null ? mainCall : String(t.call).replace(/\s+$/, "");
+    for (const l of body.split("\n")) lines.push(l ? "                        " + l : l);
     ranges.push({ from, to: lines.length });
-    lines.push("                }");
+    lines.push("                    }");
   });
   lines.push(
-    "                default -> {",
+    "                    else -> {",
+    "                    }",
     "                }",
+    "            } catch (problem: Throwable) {",
+    "                throw problem",
     "            }",
-    "        } catch (Throwable problem) {",
-    `            ${CHECK_CLASS}.<RuntimeException>arenaRethrow(problem);`,
     "        }",
-    "    }",
-    "",
-    '    @SuppressWarnings("unchecked")',
-    "    private static <T extends Throwable> void arenaRethrow(Throwable problem) throws T {",
-    "        throw (T) problem;",
     "    }",
     "}",
     "",

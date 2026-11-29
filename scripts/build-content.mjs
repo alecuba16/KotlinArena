@@ -33,7 +33,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
 import YAML from "yaml";
-import { CHECK_CLASS, CHECK_FILE, checkRules, checkSource, mainProgram, normalizeOutput, parseTemplate, templateSolution } from "../src/grader/assemble.js";
+import { CHECK_CLASS, CHECK_FILE, checkRules, checkSource, kotlinMainProgram, mainProgram, normalizeOutput, parseTemplate, templateSolution } from "../src/grader/assemble.js";
 import { indentMessages } from "../src/grader/style.js";
 import { FILE_MARK, RESERVED_WORDS, baseName, classOfPath, declaredPackage, folderOf, joinFiles, packageOfPath, splitFiles } from "../src/grader/files.js";
 import { TEST_RUNNER_CLASS, TEST_RUNNER_FILE, TEST_RUNNER_SOURCE, parseTestReport, testClassesOf, usesJUnit } from "../src/grader/junit.js";
@@ -206,14 +206,31 @@ const sha = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest(
 
 /**
  * Compiles are batched: every compile asked for in the same tick goes to one JVM running
- * scripts/content/JavaCheck.java, which runs the JDK's javac on each program in turn.
- * Results are cached by source; class files only exist for this build, so a cached program is
- * compiled again only when one of its runs isn't cached.
+ * scripts/content/KotlinCompile.java, the embeddable Kotlin compiler, which compiles each program
+ * in turn. Results are cached by source; class files only exist for this build, so a cached program
+ * is compiled again only when one of its runs isn't cached. Sources are written as .kt files (the
+ * file-map keys in content keep .java names; only the write swaps the extension).
  */
+const KOTLIN_HOME = resolveKotlinHome();
+const KOTLIN_LIB = path.join(KOTLIN_HOME, "lib");
+const KOTLIN_CP = path.join(KOTLIN_LIB, "*");
+const STDLIB_JAR = path.join(KOTLIN_LIB, "kotlin-stdlib.jar");
+
+/** The Kotlin home scripts/get-kotlin.sh prints (downloaded and cached there), with a Homebrew fallback for local runs. */
+function resolveKotlinHome() {
+  const r = spawnSync("bash", [path.join(ROOT, "scripts", "get-kotlin.sh")], { encoding: "utf8", maxBuffer: 1 << 20 });
+  if (r.status === 0 && r.stdout.trim() && fs.existsSync(path.join(r.stdout.trim(), "lib", "kotlin-compiler.jar"))) return r.stdout.trim();
+  // Local testing: Homebrew's Kotlin is the same pinned version.
+  const brew = "/opt/homebrew/Cellar/kotlin/2.4.21/libexec";
+  if (fs.existsSync(path.join(brew, "lib", "kotlin-compiler.jar"))) return brew;
+  console.error(`build-content: Kotlin 2.4.21 not found (scripts/get-kotlin.sh: ${r.status ?? "?"} ${r.stderr ?? ""}).`);
+  process.exit(1);
+}
+
 let batch = null;
-const javacJobs = new Map();
-function javacBatch(files, libraries, id) {
-  if (javacJobs.has(id)) return javacJobs.get(id);
+const kotlinJobs = new Map();
+function kotlinBatch(files, libraries, id) {
+  if (kotlinJobs.has(id)) return kotlinJobs.get(id);
   if (!batch) {
     batch = new Map();
     const b = batch;
@@ -225,25 +242,26 @@ function javacBatch(files, libraries, id) {
   let resolve;
   const promise = new Promise((r) => (resolve = r));
   batch.set(id, { files, libraries, resolve, dir: path.join(TMP, "jobs", id) });
-  javacJobs.set(id, promise);
+  kotlinJobs.set(id, promise);
   return promise;
 }
 
 function runBatch(b) {
   for (const job of b.values()) {
     for (const f of job.files) {
-      const target = path.join(job.dir, "src", f.path);
+      // The file-map keys keep .java names (the renderer and grader key on them); the compiler sees .kt.
+      const target = path.join(job.dir, "src", f.path.replace(/\.java$/, ".kt"));
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, f.text);
     }
     fs.mkdirSync(path.join(job.dir, "classes"), { recursive: true });
-    // Libraries go on javac's class path, as "javac -cp .:junit.jar:hamcrest.jar" would put them.
-    if (job.libraries.length) fs.writeFileSync(path.join(job.dir, "classpath.txt"), job.libraries.map((l) => library(l).dir).join(path.delimiter));
+    // Libraries go on the compiler's class path, as "kotlinc -cp .:junit.jar:hamcrest.jar" would put them.
+    if (job.libraries.length) fs.writeFileSync(path.join(job.dir, "classpath.txt"), [path.join(job.dir, "src"), ...job.libraries.map((l) => library(l).dir)].join(path.delimiter));
   }
-  const r = spawnSync(bin("java"), ["-XX:-UsePerfData", path.join(ROOT, "scripts", "content", "JavaCheck.java"), path.join(TMP, "jobs"), ...b.keys()], { env, encoding: "utf8", maxBuffer: 64 << 20 });
+  const r = spawnSync(bin("java"), ["-XX:-UsePerfData", "-cp", KOTLIN_CP, path.join(ROOT, "scripts", "content", "KotlinCompile.java"), path.join(TMP, "jobs"), STDLIB_JAR, ...b.keys()], { env, encoding: "utf8", maxBuffer: 64 << 20 });
   if (r.status !== 0) {
     console.error(r.stdout, r.stderr);
-    console.error("build-content: the javac batch failed");
+    console.error("build-content: the Kotlin compile batch failed");
     process.exit(1);
   }
   for (const [id, job] of b) {
@@ -259,15 +277,38 @@ function runBatch(b) {
  * A compile's cache key. "cp-src" marks results from javac with the sources' folder as its class
  * path (scripts/content/JavaCheck.java), so results from before that are compiled again.
  */
-const compileId = (files, libraries) => sha(["compile", "cp-src", files, ...libraries.map((l) => library(l).sha)]);
+const compileId = (files, libraries) => sha(["compile", "kotlin-cp-src", files, ...libraries.map((l) => library(l).sha)]);
 
-/** javac's verdict and messages for a program: { ok, output, files, libraries }. */
+/** The Kotlin compiler's verdict and messages for a program: { ok, output, files, libraries }. */
 async function compile(files) {
   const libraries = librariesFor(files);
   const id = compileId(files, libraries);
-  const res = cache[id] ?? (await javacBatch(files, libraries, id));
+  const res = cache[id] ?? (await kotlinBatch(files, libraries, id));
   return { ok: res.ok, output: res.output, files, libraries };
 }
+
+/**
+ * ArenaTests (the fixed JUnit report runner, in Java - kotlinc can't compile it) compiled once
+ * with javac into a temporary folder, which goes on every test run's class path next to the
+ * Kotlin-compiled program. The Kotlin-compiled JUnit test classes run through it the same way
+ * they always did: JUnit runs any compiled class.
+ */
+let runnerClasses = null;
+function runnerDir() {
+  if (!runnerClasses) {
+    const dir = path.join(TMP, "runner-classes");
+    fs.mkdirSync(dir, { recursive: true });
+    const src = path.join(TMP, "ArenaTests.java");
+    fs.writeFileSync(src, TEST_RUNNER_SOURCE);
+    const r = spawnSync(bin("javac"), ["-cp", [dir, ...librariesFor([{ path: TEST_RUNNER_FILE, text: TEST_RUNNER_SOURCE }]).map((l) => library(l).dir)].join(path.delimiter), "-d", dir, src], { env, encoding: "utf8", maxBuffer: 16 << 20 });
+    if (r.status !== 0) throw new Error(`ArenaTests failed to compile:\n${r.stdout}${r.stderr}`);
+    runnerClasses = dir;
+  }
+  return runnerClasses;
+}
+
+/** Files as the compiler sees them: the fixed Java runner is compiled with javac (runnerDir), not in the Kotlin batch. */
+const compileFiles = (files) => files.filter((f) => f.path !== TEST_RUNNER_FILE);
 
 // A few JVMs at a time: each run is a separate `java` process, like the browser's fresh runner.
 const MAX = Math.max(2, Math.min(8, os.cpus().length));
@@ -321,13 +362,20 @@ function folderFiles(dir, prefix = "", out = {}) {
   return out;
 }
 
-async function runOnce(compiled, stdin, { mainClass = "Main", args = [], files = null, writes = false } = {}) {
+/**
+ * The class to run: Kotlin's top-level fun main of Main.kt compiles to MainKt; a class Main with
+ * its own main (as a Java-style program would have) stays Main.
+ */
+const mainClassOf = (files) => (/^fun main\s*\(/m.test(String(files[0]?.text ?? "")) ? "MainKt" : "Main");
+
+async function runOnce(compiled, stdin, { mainClass = null, args = [], files = null, writes = false } = {}) {
   const libraries = compiled.libraries ?? [];
+  const cls = mainClass ?? mainClassOf(compiled.files);
   // A JavaFX program runs through the launcher (scripts/javafx/reference.mjs): a change to how it runs runs it again.
-  const id = sha(["run", compiled.files, stdin, mainClass, args, REFERENCE_JVM_FLAGS, ...(files ? [files] : []), ...(writes ? ["writes"] : []), ...libraries.map((l) => library(l).sha), ...(libraries.includes(JAVAFX_LIBRARY) ? [LAUNCHER_KEY] : [])]);
+  const id = sha(["run", compiled.files, stdin, cls, args, REFERENCE_JVM_FLAGS, ...(files ? [files] : []), ...(writes ? ["writes"] : []), ...libraries.map((l) => library(l).sha), STDLIB_JAR, ...(libraries.includes(JAVAFX_LIBRARY) ? [LAUNCHER_KEY] : [])]);
   if (cache[id]) return cache[id];
-  const { classes } = await javacBatch(compiled.files, libraries, compileId(compiled.files, libraries));
-  const classPath = [classes, ...libraries.map((l) => library(l).dir)].join(path.delimiter);
+  const { classes } = await kotlinBatch(compileFiles(compiled.files), libraries, compileId(compiled.files, libraries));
+  const classPath = [classes, STDLIB_JAR, ...(compiled.files.some((f) => f.path === TEST_RUNNER_FILE) ? [runnerDir()] : []), ...libraries.map((l) => library(l).dir)].join(path.delimiter);
   return limit(
     () =>
       new Promise((resolve) => {
@@ -338,7 +386,7 @@ async function runOnce(compiled, stdin, { mainClass = "Main", args = [], files =
           fs.writeFileSync(path.join(cwd, name), fileBytes(value));
         }
         // A JavaFX program runs through the launcher that lets the JDK run it as the browser does (scripts/javafx/reference.mjs).
-        const p = spawn(bin("java"), [...REFERENCE_JVM_FLAGS, ...javaRunArgs({ javaHome: JAVA_HOME, libraries, classPath, mainClass, args })], { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+        const p = spawn(bin("java"), [...REFERENCE_JVM_FLAGS, ...javaRunArgs({ javaHome: JAVA_HOME, libraries, classPath, mainClass: cls, args })], { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
         let stdout = "";
         let stderr = "";
         let timedOut = false;
@@ -456,8 +504,8 @@ function importsFor(code) {
   // Comments and string and char literals don't count, and neither does a class of the program's own.
   const java = code.replace(/"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, " ");
   const lines = Object.entries(AUTO_IMPORTS)
-    .filter(([name]) => new RegExp(`\\b${name}\\b`).test(java) && !new RegExp(`\\b(class|interface|enum|record)\\s+${name}\\b`).test(java))
-    .map(([, full]) => `import ${full};\n`);
+    .filter(([name]) => new RegExp(`\\b${name}\\b`).test(java) && !new RegExp(`\\b(class|interface|object|enum\\s+class|record)\\s+${name}\\b`).test(java))
+    .map(([, full]) => `import ${full}\n`);
   return lines.length ? lines.join("") + "\n" : "";
 }
 
@@ -607,7 +655,7 @@ async function checkExamples(where, text) {
       if (shown) windows.push(shown);
       continue;
     }
-    const source = kind === "main" ? mainProgram(code, importsFor(code)) : code;
+    const source = kind === "main" ? kotlinMainProgram(code, importsFor(code)) : code;
     const c = await compile(mainFile(source));
     if (kind === "error") {
       if (c.ok) {
@@ -625,7 +673,7 @@ async function checkExamples(where, text) {
       errors.push(`${w}: does not compile:\n${c.output}`);
       continue;
     }
-    if (c.output) errors.push(`${w}: javac printed warnings:\n${c.output}`);
+    if (c.output) errors.push(`${w}: the compiler printed warnings:\n${c.output}`);
     for (const m of indentProblems(source)) errors.push(`${w}: indentation: ${m}`);
     for (const m of fileProblems(mainFile(source))) errors.push(`${w}: ${m}`);
     const hasInput = blocks[i + 1]?.[1].trim() === "input";
@@ -755,7 +803,7 @@ async function checkWindowExample(w, code, blocks, i, files) {
     errors.push(`${w}: does not compile:\n${c.output}`);
     return null;
   }
-  if (c.output) errors.push(`${w}: javac printed warnings:\n${c.output}`);
+  if (c.output) errors.push(`${w}: the compiler printed warnings:\n${c.output}`);
   const r = await run(c, stdin, { files: withEventsFile(files, events) });
   if (r.timedOut || r.exitCode !== 0) errors.push(`${w}: exits with ${r.timedOut ? "a time out" : r.exitCode}\n${r.stderr}`);
   if (r.stderr) errors.push(`${w}: printed an error:\n${r.stderr}`);
@@ -792,7 +840,7 @@ async function checkTestExample(w, code, next) {
   const files = [...own, { path: TEST_RUNNER_FILE, text: TEST_RUNNER_SOURCE }];
   const c = await compile(files);
   if (!c.ok) return errors.push(`${w}: does not compile:\n${c.output}`);
-  if (c.output) errors.push(`${w}: javac printed warnings:\n${c.output}`);
+  if (c.output) errors.push(`${w}: the compiler printed warnings:\n${c.output}`);
   const r = await run(c, "", { mainClass: TEST_RUNNER_CLASS, args: testClasses });
   if (r.timedOut || r.exitCode !== 0 || r.stderr) errors.push(`${w}: the tests didn't run to the end:\n${r.stderr}`);
   if (!next || next[1].trim() !== "output") errors.push(`${w}: a "java test" example needs an output block after it, with the report:\n${r.stdout}`);
@@ -818,7 +866,7 @@ async function buildPredict(where, raw, hints) {
     errors.push(`${where}: the program does not compile:\n${c.output}`);
     return null;
   }
-  if (c.output) errors.push(`${where}: javac printed warnings:\n${c.output}`);
+  if (c.output) errors.push(`${where}: the compiler printed warnings:\n${c.output}`);
   const r = await run(c, "");
   if (r.timedOut || r.exitCode !== 0 || r.stderr) errors.push(`${where}: the program fails: exit ${r.exitCode}\n${r.stderr}`);
   const out = normalizeOutput(r.stdout);
@@ -955,7 +1003,7 @@ async function buildExercise(where, raw, { startName = null } = {}) {
     errors.push(`${where}: the solution does not compile:\n${c.output}`);
     return null;
   }
-  if (c.output) errors.push(`${where}: javac printed warnings for the solution:\n${c.output}`);
+  if (c.output) errors.push(`${where}: the compiler printed warnings for the solution:\n${c.output}`);
   // Typed input ends with Enter, so every input line ends with a line break.
   const stdins = testsRaw.map((t) => (t.stdin == null || t.stdin === "" ? "" : ensureNl(String(t.stdin))));
   const runs = await Promise.all(stdins.map((stdin, i) => run(c, stdin, how(i))));
@@ -1205,7 +1253,7 @@ async function buildModules() {
  *   predict   the answer is what the program really prints
  *   fill      one [[blank]]; the program with the answer must run, and its output is shown
  *   bug       one line marked // BUG and a `fix`; the fixed program must run and behave differently
- *   compiles  the answer (yes or no) is what javac says
+ *   compiles  the answer (yes or no) is what the compiler says
  *   choice    2 to 4 choices; code shown must compile (unless `compiles: false`), and with
  *             `verify: output` the right choice must be exactly what it prints
  *   boss      a real coding challenge, checked like a lesson challenge
@@ -1217,32 +1265,32 @@ const indentBy = (s, n) => s.split("\n").map((l) => (l ? " ".repeat(n) + l : l))
 
 /**
  * A drill that uses JavaFX runs its statements inside start, as its prompt says: real JavaFX started with JavaFX on
- * the class path (as fx-check runs it) or from a main class that isn't the Application makes controls only after
+ * the class path (as fx-check runs it) or from a main function that isn't the Application makes controls only after
  * launch has started the toolkit, so statements in a plain main would only work on Java Arena's practice version.
  * start ends with Platform.exit(), because real JavaFX keeps running while no window was shown.
  */
 const drillUsesJavaFX = (pre, body, classes) => usesJavaFX([{ text: `${pre}\n${body}\n${classes}` }]);
 
-/** A drill's complete program: `classes` (classes of its own) go after Main in the same file. */
+/** A drill's complete program: `classes` (declarations of its own) go after main in the same file. */
 function drillProgram(pre, body, classes = "") {
-  const parts = [];
-  if (pre) parts.push(indentBy(pre, 4));
   const fx = drillUsesJavaFX(pre, body, classes);
   if (fx) {
-    parts.push("    public static void main(String[] args) {\n        launch(args);\n    }");
-    parts.push(`    @Override\n    public void start(javafx.stage.Stage stage) {\n${body ? indentBy(body, 8) + "\n" : ""}        javafx.application.Platform.exit();\n    }`);
-  } else parts.push(`    public static void main(String[] args) {\n${body ? indentBy(body, 8) + "\n" : ""}    }`);
-  return `${importsFor(`${pre}\n${body}\n${classes}`)}public class Main${fx ? " extends javafx.application.Application" : ""} {\n${parts.join("\n\n")}\n}\n${classes ? `\n${classes}\n` : ""}`;
+    const start = ["    override fun start(stage: javafx.stage.Stage) {"];
+    if (body) start.push(indentBy(body, 8));
+    start.push("        javafx.application.Platform.exit()", "    }");
+    return `${importsFor(`${pre}\n${body}\n${classes}`)}${pre ? `${pre}\n\n` : ""}class DrillApp : javafx.application.Application() {\n${start.join("\n")}\n}\n\nfun main(args: Array<String>) {\n    javafx.application.Application.launch(DrillApp::class.java, *args)\n}\n${classes ? `\n${classes}\n` : ""}`;
+  }
+  return `${importsFor(`${pre}\n${body}\n${classes}`)}${pre ? `${pre}\n\n` : ""}fun main() {\n${body ? indentBy(body, 4) + "\n" : ""}}\n${classes ? `\n${classes}\n` : ""}`;
 }
 
-/** What a drill shows: its classes, then Main's methods, then the statements run in main (in start with JavaFX). */
+/** What a drill shows: its declarations, then the statements run in main (in start with JavaFX). */
 function drillDisplay(pre, body, classes = "") {
   const top = [classes, pre].filter(Boolean).join("\n\n");
   if (top && body) return `${top}\n\n// inside ${drillUsesJavaFX(pre, body, classes) ? "start" : "main"}:\n${body}`;
   return top || body;
 }
 
-/** The first error javac printed, without the file and line (they're of the whole program). */
+/** The first error the compiler printed, without the file and line (they're of the whole program). */
 const firstError = (output) => /error: (.*)/.exec(output ?? "")?.[1] ?? "";
 
 async function runDrill(where, program, stdin) {
@@ -1252,7 +1300,7 @@ async function runDrill(where, program, stdin) {
     errors.push(`${where}: does not compile:\n${c.output}`);
     return null;
   }
-  if (c.output) errors.push(`${where}: javac printed warnings:\n${c.output}`);
+  if (c.output) errors.push(`${where}: the compiler printed warnings:\n${c.output}`);
   const r = await run(c, stdin);
   if (r.timedOut || r.exitCode !== 0 || r.stderr) {
     errors.push(`${where}: the program fails (exit ${r.exitCode}):\n${r.stderr}`);
@@ -1339,9 +1387,9 @@ async function buildDrill(where, id, topic, d, moduleSteps) {
       const program = drillProgram(pre, body, classes);
       const c = await compile(mainFile(program));
       const answer = c.ok ? "yes" : "no";
-      if (d.answer != null && String(d.answer) !== answer) errors.push(`${where}: the answer says ${d.answer}, but javac says ${answer}:\n${c.output}`);
+      if (d.answer != null && String(d.answer) !== answer) errors.push(`${where}: the answer says ${d.answer}, but the compiler says ${answer}:\n${c.output}`);
       checks.push(c.ok ? { where, kind: "compiles", files: mainFile(program) } : { where, kind: "error", files: mainFile(program), javac: c.output });
-      const why = d.why || (c.ok ? "" : `javac says: \`${firstError(c.output)}\``);
+      const why = d.why || (c.ok ? "" : `the compiler says: \`${firstError(c.output)}\``);
       if (!why) errors.push(`${where}: needs an explanation (why)`);
       return { ...base, why, prompt: d.prompt ?? "Does this compile?", display, answer };
     }
