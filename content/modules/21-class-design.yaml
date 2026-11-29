@@ -997,13 +997,13 @@ steps:
       ```javac
       CoffeeOrder.kt:2:13: error: property must be initialized or be abstract.
           private var drink: String
-              ^^
+                  ^^^^^^^^^^^^^^^^^
       CoffeeOrder.kt:3:13: error: property must be initialized or be abstract.
           private var size: String
-              ^^
+                  ^^^^^^^^^^^^^^^^
       CoffeeOrder.kt:12:9: error: unresolved reference 'invoke' on receiver of type 'CoffeeOrder'.
-          this(drink, "medium")
-          ^^^^
+              this(drink, "medium")
+              ^^^^
       ```
 
       The trace shows the fallout, not the cause: a `this(...)` call inside the body isn't a constructor delegation at all, so Kotlin reads `this(...)` as a call on the object and finds no `invoke` to call, and the properties the constructors were supposed to set end up uninitialized. In Kotlin, the fix is to move the call into the header and keep the rest in the body:
@@ -1341,10 +1341,12 @@ steps:
       LabelPrinter.kt:6:5: error: conflicting overloads:
       fun print(text: String): Unit
           fun print(label: String): String {
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
       Main.kt:3:13: error: overload resolution ambiguity between candidates:
       fun print(text: String): Unit
       fun print(label: String): String
+          printer.print("Salt")
+                  ^^^^^
       ```
 
       The first two errors say the functions clash; the third comes from the call in `main`, which no longer has a single function to pick. A call such as `printer.print("Salt")` doesn't have to use the value a function returns, so nothing in it could tell the two apart. A function that does something different gets a name of its own, such as `labelFor(text: String)`.

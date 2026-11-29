@@ -174,8 +174,7 @@ drills:
               this.people = people
           }
 
-          constructor(color: String) {
-              Hammock(color, 1) // BUG
+          constructor(color: String) { // BUG
           }
 
           override fun toString(): String {
@@ -184,8 +183,8 @@ drills:
       }
     body: |
       println(Hammock("green"))
-    fix: this(color, 1)
-    why: "`Hammock(color, 1)` builds a second, separate hammock and throws it away. The hammock being built never gets its values, so it prints `null hammock for 0`. The header must delegate instead: `constructor(color: String) : this(color, 1)`."
+    fix: 'constructor(color: String) : this(color, 1) {'
+    why: "Without the delegation in its header, the second constructor runs with an empty body: the hammock keeps its defaults and prints `null hammock for 0`. A constructor that hands its work to another one must say so in its header, `constructor(color: String) : this(color, 1)`, not inside its braces."
 
   - type: compiles
     after: constructor-calling-constructor
