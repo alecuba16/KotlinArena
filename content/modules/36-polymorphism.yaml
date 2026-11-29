@@ -136,13 +136,12 @@ steps:
       ```
 
       ```javac
-      Main.kt:2: error: inferred type is Truck but Car was expected
+      Main.kt:2:18: error: initializer type mismatch: expected 'Car', actual 'Truck'.
           val car: Car = Truck("TR-88", "Nordic Freight", 3)
-                  ^
-      Main.kt:3: error: inferred type is Car but Commercial was expected
+                       ^
+      Main.kt:3:30: error: initializer type mismatch: expected 'Commercial', actual 'Car'.
           val customer: Commercial = Car("CR-55")
-                  ^
-      2 errors
+                                   ^
       ```
 
       - A Truck is a Vehicle, and so is a Car. But a Truck isn't a Car: classes side by side in the tree share only what's above them.
@@ -150,18 +149,18 @@ steps:
 
       ### Kotlin's own classes
 
-      Kotlin's own classes are built the same way. An ArrayList is a MutableList and a Collection (module 35), and an Any:
+      Kotlin's own classes are built the same way. An ArrayList is a MutableList and a Collection (module 35), and an Any. Here the shared interface in the code is Iterable, which every list and set has:
 
       ```java main
       val plates = mutableListOf("TX-12", "TR-88")
       val list: MutableList<String> = plates
-      val collection: Collection<String> = plates
+      val readOnly: Iterable<String> = plates
       val thing: Any = plates
 
       list.add("CR-55")
-      println(collection.size)
+      println(readOnly.count())
       println(thing)
-      println(thing === collection)
+      println(thing === readOnly)
       ```
 
       ```output
@@ -170,7 +169,7 @@ steps:
       true
       ```
 
-      Four variables, one list: `list.add` adds to the same list that `collection.size` counts, and printing it through `thing` runs ArrayList's own `toString`. An ArrayList has a few more types, such as the abstract class AbstractList that module 35 mentioned. Kotlin's documentation lists the superclasses and interfaces of each of its classes.
+      Four variables, one list: `list.add` adds to the same list that `readOnly.count()` counts, and printing it through `thing` runs ArrayList's own `toString`. `readOnly` can't `add`, since Iterable has no `add`, only a for loop and `count()`. An ArrayList has a few more types, such as the abstract class AbstractList and the Collection of module 35. Kotlin's documentation lists the superclasses and interfaces of each of its classes.
 
       **Your turn:** at the end of the day, the booth adds up the tolls of every vehicle that went through, and lists the companies to bill. Fill in the type of each list. `passed` holds all three vehicles, and its loop calls `toll()` on each. `customers` holds the taxi and the truck, and its loop calls `company()`. Each list's type must be one that every object on it has, and that has the function its loop calls. The program prints:
 
@@ -456,20 +455,16 @@ steps:
       fun main() {
           val squeak: Enemy = Bat("Squeak", 3)
           println(squeak is Bat)
-          println(squeak is Enemy)
           println(squeak is Flying)
-          println(squeak is Any)
           println(squeak is Troll)
 
           val nobody: Enemy? = null
           println(nobody is Enemy)
       }
       // ==== Enemy.kt ====
-      abstract class Enemy(private val name: String, private var health: Int) {
-          val name: String
-              get() = this.name
-          val health: Int
-              get() = this.health
+      abstract class Enemy(val name: String, health: Int) {
+          var health = health
+              private set
 
           fun heal(amount: Int) {
               this.health += amount
@@ -500,13 +495,11 @@ steps:
       ```output
       true
       true
-      true
-      true
       false
       false
       ```
 
-      - `value is Type` is `true` when the object that `value` refers to has that type. That's any of its types from step 1, not only its own class: a Bat is a Bat, an Enemy, a Flying and an Any.
+      - `value is Type` is `true` when the object that `value` refers to has that type. That's any of its types from step 1, not only its own class: a Bat is a Bat, an Enemy, a Flying and an Any. The compiler can see some of those answers from the variable's type alone: declared as an Enemy, `squeak` is always an Enemy and always an Any, so this course checks the types the compiler can't already tell.
       - It looks at the object, not at the variable. `squeak` is an Enemy variable, and `squeak is Flying` is still `true`.
       - It's `false` for `null`, which isn't an object at all. So the `is` check never crashes.
       - Module 23's `equals` used it in the same way, to check that the compared object is of the right class.
@@ -535,17 +528,14 @@ steps:
 
           val first = enemies[0]
           if (first is Troll) {
-              val troll = first as Troll
-              troll.regenerate()
+              first.regenerate()
           }
           println(first)
       }
       // ==== Enemy.kt ====
-      abstract class Enemy(private val name: String, private var health: Int) {
-          val name: String
-              get() = this.name
-          val health: Int
-              get() = this.health
+      abstract class Enemy(val name: String, health: Int) {
+          var health = health
+              private set
 
           fun heal(amount: Int) {
               this.health += amount
@@ -586,7 +576,7 @@ steps:
       - `enemy as Flying` is a cast. It doesn't create an object, and it doesn't change one. It gives a reference to the same object, with the type Flying, so the compiler lets `flyer.altitude()` through.
       - `enemy` and `flyer` refer to the same bat. Through `enemy` the loop calls Enemy's `name`. Through `flyer` it calls the `altitude()` that Flying lists, and the bat's own version runs.
       - The `if` makes the cast safe: it runs only for objects that are Flying.
-      - A cast to a class works the same way. `first as Troll` gives a reference of type Troll to the troll at index 0. `troll` and `first` refer to the same object, the one in the list, so after `regenerate()`, printing `first` shows 35.
+      - A cast to a class works the same way, and here the smart cast from above already does it: inside `if (first is Troll)`, `first` has the type Troll, so `first.regenerate()` compiles. `first` still refers to the same object, the one in the list, so after `regenerate()`, printing `first` shows 35.
       - Kotlin goes one step further than Java here. Inside `if (enemy is Flying)`, the compiler already knows the answer, so the cast is optional: `enemy.altitude()` would compile on the line after the check. This course still writes the cast when teaching it, but real Kotlin code often leaves it out. That's called a smart cast.
 
       ### A wrong cast crashes
@@ -618,6 +608,7 @@ steps:
       ```crash
       Exception in thread "main" java.lang.ClassCastException: class Goblin cannot be cast to class Troll (Goblin and Troll are in unnamed module of loader 'app')
       	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
       ```
 
       - `snip` is an Enemy variable, and an Enemy might be a troll, so the compiler lets `snip as Troll` through. When the line runs, the program sees that the object is a goblin, and stops with a **ClassCastException**.
@@ -673,11 +664,9 @@ steps:
 
         // Write the function inReach here.
       Enemy.kt: |
-        abstract class Enemy(private val name: String, private var health: Int) {
-            val name: String
-                get() = this.name
-            val health: Int
-                get() = this.health
+        abstract class Enemy(val name: String, health: Int) {
+            var health = health
+                private set
 
             fun heal(amount: Int) {
                 this.health += amount
@@ -725,11 +714,9 @@ steps:
             return names
         }
       Enemy.kt: |
-        abstract class Enemy(private val name: String, private var health: Int) {
-            val name: String
-                get() = this.name
-            val health: Int
-                get() = this.health
+        abstract class Enemy(val name: String, health: Int) {
+            var health = health
+                private set
 
             fun heal(amount: Int) {
                 this.health += amount
@@ -802,14 +789,12 @@ steps:
               val thing: Any = grak
               val troll = thing as Troll
               troll.regenerate()
-              println("${grak.health} ${thing is Flying}")
+              println("${grak.health} ${grak is Flying}")
           }
           // ==== Enemy.kt ====
-          abstract class Enemy(private val name: String, private var health: Int) {
-              val name: String
-                  get() = this.name
-              val health: Int
-                  get() = this.health
+          abstract class Enemy(val name: String, health: Int) {
+              var health = health
+                  private set
 
               fun heal(amount: Int) {
                   this.health += amount
@@ -858,11 +843,9 @@ steps:
                 }
             }
           Enemy.kt: |
-            abstract class Enemy(private val name: String, private var health: Int) {
-                val name: String
-                    get() = this.name
-                val health: Int
-                    get() = this.health
+            abstract class Enemy(val name: String, health: Int) {
+                var health = health
+                    private set
 
                 fun heal(amount: Int) {
                     this.health += amount
@@ -894,17 +877,14 @@ steps:
             fun endRound(enemies: List<Enemy>) {
                 for (enemy in enemies) {
                     if (enemy is Troll) {
-                        val troll = enemy as Troll
-                        troll.regenerate()
+                        enemy.regenerate()
                     }
                 }
             }
           Enemy.kt: |
-            abstract class Enemy(private val name: String, private var health: Int) {
-                val name: String
-                    get() = this.name
-                val health: Int
-                    get() = this.health
+            abstract class Enemy(val name: String, health: Int) {
+                var health = health
+                    private set
 
                 fun heal(amount: Int) {
                     this.health += amount
@@ -924,7 +904,7 @@ steps:
             class Goblin(name: String, health: Int) : Enemy(name, health)
         hints:
           - "The cast crashes on Snip: a goblin is not a troll, and a cast can't make it one. Only cast an enemy that `is` says is a Troll."
-          - "Put the two lines inside `if (enemy is Troll) { ... }`. The other enemies then skip the cast, and are left as they are."
+          - "Put the two lines inside `if (enemy is Troll) { ... }`. The compiler then already knows that `enemy` is a Troll, so `enemy.regenerate()` works without a cast. The other enemies skip the check's body, and are left as they are."
         require:
           - pattern: \bis\s+Troll\b
             message: "Check with `is Troll` before the cast."
@@ -977,9 +957,7 @@ steps:
           payroll.printSlips()
       }
       // ==== Employee.kt ====
-      abstract class Employee(private val name: String) {
-          val name: String
-              get() = this.name
+      abstract class Employee(val name: String) {
 
           abstract fun monthlyPay(): Int
 
@@ -1123,9 +1101,7 @@ steps:
 
         }
       Employee.kt: |
-        abstract class Employee(private val name: String) {
-            val name: String
-                get() = this.name
+        abstract class Employee(val name: String) {
 
             abstract fun monthlyPay(): Int
 
@@ -1186,9 +1162,7 @@ steps:
             }
         }
       Employee.kt: |
-        abstract class Employee(private val name: String) {
-            val name: String
-                get() = this.name
+        abstract class Employee(val name: String) {
 
             abstract fun monthlyPay(): Int
 
@@ -1531,11 +1505,9 @@ steps:
             fun altitude(): Int
         }
       Enemy.kt: |
-        abstract class Enemy(private val name: String, private var health: Int) {
-            val name: String
-                get() = this.name
-            val health: Int
-                get() = this.health
+        abstract class Enemy(val name: String, health: Int) {
+            var health = health
+                private set
 
             fun heal(amount: Int) {
                 this.health += amount
@@ -1587,11 +1559,9 @@ steps:
             fun altitude(): Int
         }
       Enemy.kt: |
-        abstract class Enemy(private val name: String, private var health: Int) {
-            val name: String
-                get() = this.name
-            val health: Int
-                get() = this.health
+        abstract class Enemy(val name: String, health: Int) {
+            var health = health
+                private set
 
             fun heal(amount: Int) {
                 this.health += amount
