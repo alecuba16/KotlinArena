@@ -52,10 +52,52 @@ export function normalizeOutput(s) {
     .replace(/\n+$/, "");
 }
 
-/**
- * Java source with comments removed and every string, text block and char literal emptied, so
- * require/forbid rules only look at code. Line breaks are kept, so line numbers stay the same.
- */
+/** Blanks one string literal, which starts at src[i] with a quote: what a ${...} template in it
+ * interpolates stays as code, and so do templates in a string inside that code, and so on. The
+ * literal's own text becomes blanks (newlines stay, for line numbers). Returns the blanked text and
+ * the index just past the closing quote, or at the line's end when the string never closes. */
+function blankStringLiteral(src, i, n) {
+  const c = src[i];
+  const triple = c === '"' && src.startsWith('"""', i);
+  let out = triple ? '"""' : c;
+  let j = i + (triple ? 3 : 1);
+  let depth = 0;
+  while (j < n) {
+    if (depth === 0) {
+      const endsHere = triple ? src.startsWith('"""', j) : src[j] === c;
+      if (endsHere) return [out + (triple ? '"""' : c), j + (triple ? 3 : 1)];
+      if (!triple && src[j] === "\n") return [out, j];
+      if (!triple && src[j] === "\\") {
+        out += " ";
+        j += 2;
+      } else if (src[j] === "$" && src[j + 1] === "{") {
+        depth = 1;
+        out += "${";
+        j += 2;
+      } else {
+        out += src[j] === "\n" ? "\n" : " ";
+        j++;
+      }
+    } else if (src[j] === '"' || src[j] === "'") {
+      const [nested, stop] = blankStringLiteral(src, j, n);
+      out += nested;
+      j = stop;
+    } else if (src[j] === "{" || src[j] === "}") {
+      depth += src[j] === "{" ? 1 : -1;
+      out += src[j];
+      j++;
+    } else {
+      out += src[j];
+      j++;
+    }
+  }
+  return [out, j];
+}
+
+/** Comments and string literals with their contents removed, so require/forbid rules and style
+ * checks look at code only, not at words inside a string. Line breaks are kept, so line numbers
+ * stay the same. What a Kotlin ${...} template interpolates is code, and stays (see
+ * blankStringLiteral); Java content has no templates, so it is unaffected. */
 export function stripForRules(src) {
   let out = "";
   let i = 0;
@@ -71,17 +113,10 @@ export function stripForRules(src) {
       const stop = end < 0 ? n : end + 2;
       out += " " + src.slice(i, stop).replace(/[^\n]/g, "");
       i = stop;
-    } else if (c === '"' && src.startsWith('"""', i)) {
-      let j = i + 3;
-      while (j < n && !src.startsWith('"""', j)) j += src[j] === "\\" ? 2 : 1;
-      const stop = Math.min(n, j + 3);
-      out += '""' + src.slice(i, stop).replace(/[^\n]/g, "");
-      i = stop;
     } else if (c === '"' || c === "'") {
-      let j = i + 1;
-      while (j < n && src[j] !== c && src[j] !== "\n") j += src[j] === "\\" ? 2 : 1;
-      out += c + c;
-      i = j < n && src[j] === c ? j + 1 : j;
+      const [blanked, stop] = blankStringLiteral(src, i, n);
+      out += blanked;
+      i = stop;
     } else {
       out += c;
       i++;
