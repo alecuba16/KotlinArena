@@ -70,10 +70,9 @@ steps:
       ```
 
       ```javac
-      Main.kt:3:5: error: unresolved reference: getPlatform
+      Main.kt:3:21: error: unresolved reference 'getPlatform' on receiver of type 'Departure'.
           println(express.getPlatform())
-                 ^
-      1 error
+                          ^^^^^^^^^^^
       ```
 
       The properties are `val`, so nothing can assign them either: once a Departure is made, its values stay as they are, like a String's characters. When a train moves to another platform, the program makes a new Departure (step 4 shows a neat way to do that: `copy`).
@@ -527,7 +526,8 @@ steps:
       ```crash
       Exception in thread "main" java.lang.IllegalArgumentException: colder than absolute zero: -300.0
       	at Reading.<init>(Reading.kt:4)
-      	at MainKt.main(Main.kt:2)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
       ```
 
       `init { ... }` is an **init block**: Kotlin runs it as part of the constructor, right after the properties get their values. Inside it, the properties are already there, so you can:
@@ -553,7 +553,6 @@ steps:
       Reading.kt:3:9: error: 'val' cannot be reassigned.
               station = station.trim()
               ^^^^^^^
-      1 error
       ```
 
       Note that the check happens when the object is made, not when it's used: the constructor of `wrong` throws, so the second `println` never runs.
@@ -840,15 +839,14 @@ steps:
       ```
 
       ```javac
-      Money.kt:3:12: error: val cannot be reassigned
+      Money.kt:3:14: error: 'val' cannot be reassigned.
               this.cents = this.cents + other.cents
-                   ^
-      1 error
+                   ^^^^^
       ```
 
       A data class can have other properties of its own, but they don't take part in `equals`, `hashCode` or `toString`: only the ones in the primary constructor after the word `data` do. That's why a data class works best when everything it holds is in its header:
 
-      ```java error
+      ```java run
       fun main() {
           println(Money(350))
       }
@@ -904,6 +902,8 @@ steps:
         }
     solution:
       Waypoint.kt: |
+        import kotlin.math.sqrt
+
         data class Waypoint(val x: Double, val y: Double) {
             fun distanceTo(other: Waypoint): Double {
                 val dx = this.x - other.x
@@ -1145,10 +1145,9 @@ steps:
       ```
 
       ```javac
-      Tram.kt:2:40: error: this type is final, so it cannot be extended.
+      Tram.kt:1:40: error: this type is final, so it cannot be extended.
       class Tram(line: String, stops: Int) : Vehicle(line, stops) {
-                                         ^^^^^^^
-      1 error
+                                             ^^^^^^^
       ```
 
       The compiler stops at `Vehicle`'s name in the supertype list: a data class is final without saying so. (A data class can extend an `open` class itself, but it can't be extended.) A data class can **implement interfaces**, though, as a normal class does (module 35), and that includes Comparable.

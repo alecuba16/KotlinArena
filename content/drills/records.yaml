@@ -109,14 +109,14 @@ drills:
       data class Pet(var name: String, val age: Int) {
           init {
               val trimmed = name.trim()
-              println(trimmed) // BUG: the property is never changed
+              println(trimmed) // BUG
           }
       }
     body: |
       val pet = Pet("  Lumi ", 3)
       println(pet.name)
     fix: "name = name.trim()"
-    why: "Inside an init block, change the property, not a copy of it in a local variable. Writing `name = name.trim()` reassigns the `var` property directly, so the Pet keeps `Lumi`. Had the property been `val`, the reassignment wouldn't compile at all (`val cannot be reassigned`), which is the sign that a data class property isn't meant to change."
+    why: "Inside an init block, change the property, not a copy of it in a local variable. Writing `name = name.trim()` reassigns the `var` property directly, so the Pet keeps `Lumi`. The line that only prints the trimmed local value leaves the property as it was. Had the property been `val`, the reassignment wouldn't compile at all (`val cannot be reassigned`), which is the sign that a data class property isn't meant to change."
 
   - type: bug
     after: methods-and-factories
@@ -244,7 +244,7 @@ drills:
                 if (top == 0) {
                     bottom = 1
                 }
-                var divisor = min(top, bottom)
+                var divisor = minOf(top, bottom)
                 while (divisor > 1) {
                     if (top % divisor == 0 && bottom % divisor == 0) {
                         break
@@ -266,7 +266,7 @@ drills:
             }
 
             override fun toString(): String {
-              return "${this.top}/${this.bottom}"
+                return "${this.top}/${this.bottom}"
             }
         }
       Main.kt: |
@@ -278,7 +278,7 @@ drills:
             println(Fraction(2, 4) == Fraction(1, 2))
         }
     hints:
-      - "In the init block, start a divisor at `min(top, bottom)` and count down until it divides both `top` and `bottom` evenly (`%` gives 0). Then divide both properties by it. A top of 0 is a special case: make the bottom 1."
+      - "In the init block, start a divisor at `minOf(top, bottom)` and count down until it divides both `top` and `bottom` evenly (`%` gives 0). Then divide both properties by it. A top of 0 is a special case: make the bottom 1."
       - "`plus` and `times` just return `Fraction(...)` with the unreduced result: the init block reduces it. `toString` is `\"${this.top}/${this.bottom}\"`."
     require:
       - pattern: \binit\s*\{
