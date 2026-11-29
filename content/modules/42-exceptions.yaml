@@ -307,7 +307,7 @@ steps:
 
       ### The more specific class first
 
-      Since a parent class catches its children, the order of the `catch` blocks matters. A `catch` for a child class after its parent's could never run. Java's compiler refused such a program outright; Kotlin's compiler accepts it and prints a warning:
+      Since a parent class catches its children, the order of the `catch` blocks matters. A `catch` for a child class after its parent's could never run. Java's compiler refused such a program outright; Kotlin's compiler accepts it without a word, and the mistake shows up only in what the program prints:
 
       ```java run
       fun main() {
@@ -322,17 +322,11 @@ steps:
       }
       ```
 
-      ```javac
-      Main.kt:5: warning: unreachable code
-              } catch (e: NumberFormatException) {
-                ^
-      ```
-
       ```output
       That's not a valid value
       ```
 
-      The second block never runs: a NumberFormatException is an IllegalArgumentException, so the first block takes it. Java's compiler said `exception NumberFormatException has already been caught` and refused to compile; Kotlin only warns, but the program is wrong in exactly the same way. Swap the two blocks, and each exception goes to its own block. A common pattern is the specific classes first and a `catch (e: Exception)` at the end, for anything else.
+      The second block never runs: a NumberFormatException is an IllegalArgumentException, so the first block takes it. Java's compiler said `exception NumberFormatException has already been caught` and refused to compile; Kotlin compiles the program silently, but the program is wrong in exactly the same way. Swap the two blocks, and each exception goes to its own block. A common pattern is the specific classes first and a `catch (e: Exception)` at the end, for anything else.
 
       ### finally
 
@@ -441,7 +435,7 @@ steps:
           - "`12 / 0` throws an ArithmeticException, and the first `catch` block matches it. A NumberFormatException isn't an ArithmeticException, but it is a RuntimeException, so the second block catches it."
           - "The `finally` block runs at the end of every call, whether an exception was thrown or not."
       - task: |
-          An online course shows your progress written as `done/total`, such as `7/20` for 7 lessons done out of 20. The program should print `35% done` for `7/20`, `The total can't be 0` when the total is 0, `Use whole numbers, like 7/20` when a part isn't a whole number, and `Write it as done/total, like 7/20` for any other problem. Its `catch` blocks are in an order that can't work: the compiler warns about unreachable code. Fix the order, without changing what any block prints. With the input `7/0` it prints:
+          An online course shows your progress written as `done/total`, such as `7/20` for 7 lessons done out of 20. The program should print `35% done` for `7/20`, `The total can't be 0` when the total is 0, `Use whole numbers, like 7/20` when a part isn't a whole number, and `Write it as done/total, like 7/20` for any other problem. Its `catch` blocks are in an order that can't work. Fix the order, without changing what any block prints. With the input `7/0` it prints:
 
           ```
           The total can't be 0
@@ -479,7 +473,7 @@ steps:
               }
           }
         hints:
-          - "The compiler warns that the later blocks are unreachable code. `catch (e: Exception)` comes first, and it catches every exception, so the blocks after it could never run."
+          - "`catch (e: Exception)` comes first, and it catches every exception, so the blocks after it could never run: the `7/0` case never reaches the ArithmeticException block that should answer it."
           - "Move the `catch (e: Exception)` block to the end, after the ArithmeticException and NumberFormatException blocks."
         tests:
           - stdin: "7/0"
