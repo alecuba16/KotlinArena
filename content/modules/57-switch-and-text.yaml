@@ -1,26 +1,26 @@
 id: switch-and-text
-summary: An extra module, not part of the MOOC. The switch statement and its fall-through, switch expressions with arrows and yield, switch on strings and enums (and how javac checks that every constant is covered), var for local variables, and text blocks with String.format and printf for lining up columns.
+summary: An extra module, not part of the MOOC. The when expression and its branches (which never fall through), when on strings and enums (and how the compiler checks that every constant is covered), local type inference with val and var and where it needs a hand, and raw strings with trimIndent and String's format for lining up columns.
 steps:
   - id: switch-and-text-switch-statements
     slug: switch-statements
-    title: The switch statement
+    title: The when expression
     text: |
-      This module is an extra: the MOOC doesn't cover it. It shows three pieces of Java that the course never needed, but that you'll meet in a lot of Java code written today: `switch`, which picks one of several branches by a value; `var`, which lets the compiler work out a local variable's type; and text blocks with `String.format`, for text of several lines and for lining up columns. None of them lets a program do something it couldn't do before. They make some code shorter, and often easier to read.
+      This module is an extra: the MOOC doesn't cover it. It shows three pieces of Kotlin that this course used only in passing, but that you'll meet in a lot of Kotlin code written today: `when`, which picks one of several branches by a value; the type inference of `val` and `var`, and its corners; and raw strings with `trimIndent` and `format`, for text of several lines and for lining up columns. None of them lets a program do something it couldn't do before. They make some code shorter, and often easier to read.
 
       ### One value, many branches
 
       A snack machine has numbered buttons. With the tools of the course, a program that names the snack behind a button is a chain of `if` and `else if`:
 
       ```java main
-      int button = 3;
+      val button = 3
       if (button == 1) {
-          System.out.println("Chips");
+          println("Chips")
       } else if (button == 2) {
-          System.out.println("Chocolate bar");
+          println("Chocolate bar")
       } else if (button == 3) {
-          System.out.println("Apple");
+          println("Apple")
       } else {
-          System.out.println("No such button");
+          println("No such button")
       }
       ```
 
@@ -28,22 +28,15 @@ steps:
       Apple
       ```
 
-      Every condition compares the same variable with a different value. The `switch` statement says exactly that:
+      Every condition compares the same variable with a different value. The `when` expression says exactly that:
 
       ```java main
-      int button = 3;
-      switch (button) {
-          case 1:
-              System.out.println("Chips");
-              break;
-          case 2:
-              System.out.println("Chocolate bar");
-              break;
-          case 3:
-              System.out.println("Apple");
-              break;
-          default:
-              System.out.println("No such button");
+      val button = 3
+      when (button) {
+          1 -> println("Chips")
+          2 -> println("Chocolate bar")
+          3 -> println("Apple")
+          else -> println("No such button")
       }
       ```
 
@@ -51,53 +44,24 @@ steps:
       Apple
       ```
 
-      - `switch (button)` works out the value in the parentheses once. Then the program jumps to the `case` label with the same value, here `case 3:`, and runs the statements after it.
-      - `break` ends the switch: the program goes on after its closing brace.
-      - `default:` is where the program jumps when no label matches. It's optional: without it, a value that matches no label does nothing.
-      - A label is a constant: a literal such as `3`, `'x'` or `"tea"`, or a `final` variable given a literal. Two labels of one switch can't have the same value; javac stops with "duplicate case label".
-      - A switch on constants works on an `int` (and on the smaller whole-number types and `char`), on a String (since Java 7, step 3) and on an enum (step 3). It doesn't work on a `double`, a `long` or a `boolean`: `switch (price)` with a double price gives javac's error "selector type double is not allowed".
+      - `when (button)` works out the value in the parentheses once. Then the program runs the branch whose value matches, here `3 ->`, and only that branch.
+      - `else ->` is where the program goes when no branch matches. Used only as a statement, a `when` may leave `else` out: a value with no branch does nothing. When the `when` gives a value (next step), an `else` (or every case covered) is required.
+      - A branch starts with its values, then `->`. After the arrow comes one statement, or a block in braces for several. Several values share one branch, separated by commas: `4, 5 -> println("Water")`.
+      - The values are compared with `equals`: Ints, Strings, enums and any class with a meaningful `equals` all work.
+      - The first branch that matches wins, and a value belongs in exactly one branch. A value listed twice never reaches its second branch, so there's no sense in repeating one.
 
-      ### Falling through
+      ### No falling through
 
-      Here's what happens when a `break` is missing:
+      Java's `switch`, which `when` replaces, has a famous trap: when a `break` is missing, the program runs on past the next label and into the next case's statements. Kotlin's `when` never falls through: a branch is only what's after its own arrow. A forgotten `break` can't happen, because there are no breaks to forget.
 
-      ```java main
-      int button = 1;
-      switch (button) {
-          case 1:
-              System.out.println("Chips");
-          case 2:
-              System.out.println("Chocolate bar");
-              break;
-          case 3:
-              System.out.println("Apple");
-              break;
-      }
-      ```
-
-      ```output
-      Chips
-      Chocolate bar
-      ```
-
-      A `case` label only marks where the program starts. Once it's running the statements of a case, it keeps going, past the next label and into the next case's statements, until a `break` (or the end of the switch). This is called **falling through**. A forgotten `break` is the classic switch bug: javac says nothing, and the program does too much. The arrow labels of step 2 don't fall through, which is one reason they're preferred today.
-
-      ### Several values, one branch
-
-      Falling through has one honest use: several labels in a row share the statements after the last of them. Buttons 4 and 5 are both water, still and sparkling:
+      Several values sharing one branch is the one honest use of Java's fall-through, and `when` writes it directly with commas. Buttons 4 and 5 are both water, still and sparkling:
 
       ```java main
-      int button = 5;
-      switch (button) {
-          case 1:
-              System.out.println("Chips");
-              break;
-          case 4:
-          case 5:
-              System.out.println("Water");
-              break;
-          default:
-              System.out.println("Something else");
+      val button = 5
+      when (button) {
+          1 -> println("Chips")
+          4, 5 -> println("Water")
+          else -> println("Something else")
       }
       ```
 
@@ -105,67 +69,40 @@ steps:
       Water
       ```
 
-      `case 4:` has no statements of its own, so it falls straight through to `case 5:`. Since Java 14, the same can be written on one line, with the values separated by commas: `case 4, 5:`.
-
-      **Your turn:** a weekly pill organizer numbers its boxes from 1 (Monday) to 7 (Sunday). Read a day's number, a whole number on one line, and print the day's name with a switch: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday` or `Sunday`. For any other number, print `No such day`. With the input `3`, the program prints:
+      **Your turn:** a weekly pill organizer numbers its boxes from 1 (Monday) to 7 (Sunday). Read a day's number, a whole number on one line, and print the day's name with a when: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday` or `Sunday`. For any other number, print `No such day`. With the input `3`, the program prints:
 
       ```
       Wednesday
       ```
     seed: |
-      import java.util.Scanner;
+      fun main() {
+          val day = readln().toInt()
+          // print the day's name with a when
 
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int day = Integer.valueOf(scanner.nextLine());
-              // print the day's name with a switch
-
-          }
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int day = Integer.valueOf(scanner.nextLine());
-              switch (day) {
-                  case 1:
-                      System.out.println("Monday");
-                      break;
-                  case 2:
-                      System.out.println("Tuesday");
-                      break;
-                  case 3:
-                      System.out.println("Wednesday");
-                      break;
-                  case 4:
-                      System.out.println("Thursday");
-                      break;
-                  case 5:
-                      System.out.println("Friday");
-                      break;
-                  case 6:
-                      System.out.println("Saturday");
-                      break;
-                  case 7:
-                      System.out.println("Sunday");
-                      break;
-                  default:
-                      System.out.println("No such day");
-              }
+      fun main() {
+          val day = readln().toInt()
+          when (day) {
+              1 -> println("Monday")
+              2 -> println("Tuesday")
+              3 -> println("Wednesday")
+              4 -> println("Thursday")
+              5 -> println("Friday")
+              6 -> println("Saturday")
+              7 -> println("Sunday")
+              else -> println("No such day")
           }
       }
     hints:
-      - "Start with `switch (day) {`, then one `case` per day: `case 1:`, the line that prints `Monday`, and `break;`."
-      - "`default:` at the end catches every other number, such as 0 or 9. Check that every case ends with `break;`, or a day prints the next day's name too."
+      - "Start with `when (day) {`, then one branch per day: `1 -> println(\"Monday\")`."
+      - "`else -> println(\"No such day\")` catches every other number, such as 0 or 9. There's no `break` to forget: a branch is only its own lines."
     require:
-      - pattern: \bswitch\s*\(\s*day\s*\)
-        message: "Choose the name with `switch (day)`."
+      - pattern: \bwhen\s*\(\s*day\s*\)
+        message: "Choose the name with `when (day)`."
     forbid:
       - pattern: \bif\s*\(
-        message: "Use the switch's labels instead of `if`."
+        message: "Use the when's branches instead of `if`."
     tests:
       - stdin: "3"
       - stdin: "1"
@@ -180,80 +117,52 @@ steps:
         hidden: true
     more:
       - task: |
-          In the board game Ladder Race, a roll of the die decides what you do. The program reads a roll, a whole number on one line, and prints what it means. With a roll of 2 it should print `Pick a card`, but it prints two lines. Find the bug and fix it, keeping the switch. With the input `2`, the program prints:
+          In the board game Ladder Race, a roll of the die decides what you do. The program reads a roll, a whole number on one line, and prints what it means. With a roll of 2 it should print `Pick a card`, but it prints two lines. Find the line that doesn't belong in branch 2 and remove it, keeping the when. With the input `2`, the program prints:
 
           ```
           Pick a card
           ```
         seed: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int roll = Integer.valueOf(scanner.nextLine());
-                  switch (roll) {
-                      case 1:
-                          System.out.println("Miss a turn");
-                          break;
-                      case 2:
-                          System.out.println("Pick a card");
-                      case 3:
-                          System.out.println("Move 3 squares");
-                          break;
-                      case 4:
-                          System.out.println("Swap places with the leader");
-                          break;
-                      case 5:
-                          System.out.println("Move 5 squares");
-                          break;
-                      case 6:
-                          System.out.println("Move 6 squares");
-                          System.out.println("Roll again");
-                          break;
-                      default:
-                          System.out.println("Not a roll of a die");
+          fun main() {
+              val roll = readln().toInt()
+              when (roll) {
+                  1 -> println("Miss a turn")
+                  2 -> {
+                      println("Pick a card")
+                      println("Move 3 squares")
                   }
+                  3 -> println("Move 3 squares")
+                  4 -> println("Swap places with the leader")
+                  5 -> println("Move 5 squares")
+                  6 -> {
+                      println("Move 6 squares")
+                      println("Roll again")
+                  }
+                  else -> println("Not a roll of a die")
               }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int roll = Integer.valueOf(scanner.nextLine());
-                  switch (roll) {
-                      case 1:
-                          System.out.println("Miss a turn");
-                          break;
-                      case 2:
-                          System.out.println("Pick a card");
-                          break;
-                      case 3:
-                          System.out.println("Move 3 squares");
-                          break;
-                      case 4:
-                          System.out.println("Swap places with the leader");
-                          break;
-                      case 5:
-                          System.out.println("Move 5 squares");
-                          break;
-                      case 6:
-                          System.out.println("Move 6 squares");
-                          System.out.println("Roll again");
-                          break;
-                      default:
-                          System.out.println("Not a roll of a die");
+          fun main() {
+              val roll = readln().toInt()
+              when (roll) {
+                  1 -> println("Miss a turn")
+                  2 -> println("Pick a card")
+                  3 -> println("Move 3 squares")
+                  4 -> println("Swap places with the leader")
+                  5 -> println("Move 5 squares")
+                  6 -> {
+                      println("Move 6 squares")
+                      println("Roll again")
                   }
+                  else -> println("Not a roll of a die")
               }
           }
         hints:
-          - "Which line does it print after `Pick a card`? That's the first line of the next case: the program fell through into it."
-          - "Every case needs a `break;` at its end. One of them doesn't have one."
+          - "Branch 6 prints two lines on purpose, in braces: rolling a 6 means both things. Branch 2 prints two lines too, but only the first is what a roll of 2 means."
+          - "Everything inside a branch's braces belongs to that branch. The line `println(\"Move 3 squares\")` inside branch 2 is branch 3's business."
         require:
-          - pattern: \bswitch\s*\(\s*roll\s*\)
-            message: "Keep the `switch (roll)`."
+          - pattern: \bwhen\s*\(\s*roll\s*\)
+            message: "Keep the `when (roll)`."
         tests:
           - stdin: "2"
           - stdin: "1"
@@ -265,52 +174,37 @@ steps:
           - stdin: "8"
             hidden: true
       - task: |
-          The pill organizer's reminder now only needs to know the kind of day. Read a day's number (1 is Monday, 7 is Sunday), a whole number on one line, and print `weekday` for 1 to 5, `weekend` for 6 and 7, and `No such day` for any other number. Use a switch where several labels share one branch, so that the program has only three `println` lines. With the input `6`, the program prints:
+          The pill organizer's reminder now only needs to know the kind of day. Read a day's number (1 is Monday, 7 is Sunday), a whole number on one line, and print `weekday` for 1 to 5, `weekend` for 6 and 7, and `No such day` for any other number. Use a when where several values share one branch, so that the program has only three `println` lines. With the input `6`, the program prints:
 
           ```
           weekend
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
+              val day = readln().toInt()
 
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int day = Integer.valueOf(scanner.nextLine());
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  Scanner scanner = new Scanner(System.in);
-                  int day = Integer.valueOf(scanner.nextLine());
-                  switch (day) {
-                      case 1, 2, 3, 4, 5:
-                          System.out.println("weekday");
-                          break;
-                      case 6, 7:
-                          System.out.println("weekend");
-                          break;
-                      default:
-                          System.out.println("No such day");
-                  }
+          fun main() {
+              val day = readln().toInt()
+              when (day) {
+                  1, 2, 3, 4, 5 -> println("weekday")
+                  6, 7 -> println("weekend")
+                  else -> println("No such day")
               }
           }
         hints:
-          - "Labels in a row share the statements after the last of them: `case 6:` followed straight by `case 7:`. Or put the values on one line: `case 6, 7:`."
-          - "Days 1 to 5 are one label line too: `case 1, 2, 3, 4, 5:`. Then `default:` for everything else."
+          - "Several values share one branch, separated by commas: `6, 7 -> println(\"weekend\")`."
+          - "Days 1 to 5 are one branch too: `1, 2, 3, 4, 5 -> println(\"weekday\")`. Then `else` for everything else."
         require:
-          - pattern: \bswitch\s*\(\s*day\s*\)
-            message: "Choose the kind of day with `switch (day)`."
-          - pattern: System\.out\.println
+          - pattern: \bwhen\s*\(\s*day\s*\)
+            message: "Choose the kind of day with `when (day)`."
+          - pattern: println
             max: 3
             message: "Use three `println` lines at most: let the days that print the same word share one branch."
         forbid:
           - pattern: \bif\s*\(
-            message: "Use the switch's labels instead of `if`."
+            message: "Use the when's branches instead of `if`."
         tests:
           - stdin: "6"
           - stdin: "7"
@@ -326,101 +220,79 @@ steps:
 
   - id: switch-and-text-switch-expressions
     slug: switch-expressions
-    title: switch expressions and arrows
+    title: when as a value
     text: |
-      Since Java 14, a case can be written with an arrow, `->`, in place of the colon. An arrow case runs only what's after its arrow, and never falls through, so it needs no `break`:
+      Most whens choose a value: the name of a snack, a price, a number of points. In Kotlin, a `when` is an **expression**, so it gives a value like `a + b` does. The value of each branch is what comes after its arrow:
 
       ```java main
-      int button = 2;
-      switch (button) {
-          case 1 -> System.out.println("Chips");
-          case 2 -> System.out.println("Chocolate bar");
-          case 4, 5 -> System.out.println("Water");
-          default -> System.out.println("No such button");
+      val button = 4
+      val snack = when (button) {
+          1 -> "Chips"
+          2 -> "Chocolate bar"
+          3 -> "Apple"
+          4, 5 -> "Water"
+          else -> "nothing"
       }
-      ```
-
-      ```output
-      Chocolate bar
-      ```
-
-      After an arrow comes one statement, or a block in braces for several. Several values share a case with commas, `case 4, 5 ->`. One switch uses either colons or arrows, not both.
-
-      ### A switch that gives a value
-
-      Most switches choose a value: the name of a snack, a price, a number of points. Since Java 14, a switch can be an **expression**, which gives a value like `a + b` does. The value of each case is what comes after its arrow:
-
-      ```java main
-      int button = 4;
-      String snack = switch (button) {
-          case 1 -> "Chips";
-          case 2 -> "Chocolate bar";
-          case 3 -> "Apple";
-          case 4, 5 -> "Water";
-          default -> "nothing";
-      };
-      System.out.println("You get: " + snack);
+      println("You get: " + snack)
       ```
 
       ```output
       You get: Water
       ```
 
-      - The whole `switch (...) { ... }` is the value given to `snack`, so the statement ends with a semicolon after the closing brace.
-      - Every case gives a value of the same kind, here a String.
-      - A switch expression can be used wherever a value can: assigned to a variable, printed, or returned, as in `return switch (button) { ... };`.
+      - The whole `when (...) { ... }` is the value given to `snack`, so the line ends normally after the closing brace.
+      - Every branch gives a value of the same kind, here a String.
+      - A when expression can be used wherever a value can: assigned to a variable, printed, or returned, as in `return when (button) { ... }`.
 
-      ### Every value needs a case
+      Java needed a whole second kind of switch, the "switch expression", for this. In Kotlin the same `when` is both a statement and an expression: when the program only runs its branches, it works like a statement; when its value is used, the branches must give one.
 
-      A variable must get a value, so a switch expression must have a case for every value its selector can have. For an int, that means a `default`:
+      ### Every value needs a branch
+
+      A variable must get a value, so a when expression must have a branch for every value its subject can have. For an Int, that means an `else`:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              int button = 4;
-              String snack = switch (button) {
-                  case 1 -> "Chips";
-                  case 2 -> "Chocolate bar";
-              };
-              System.out.println(snack);
+      fun main() {
+          val button = 4
+          val snack = when (button) {
+              1 -> "Chips"
+              2 -> "Chocolate bar"
           }
+          println(snack)
       }
       ```
 
       ```javac
-      Main.java:4: error: the switch expression does not cover all possible input values
-              String snack = switch (button) {
-                             ^
+      main.kt:3:19: error: when expression must be exhaustive, add necessary 'else' branch
+          val snack = when (button) {
+                        ^
       1 error
       ```
 
-      A switch *statement* with arrows, like the first example of this step, has no such rule: a value without a case simply does nothing.
+      A when used only as a statement, like the examples of step 1, has no such rule: a value with no branch does nothing.
 
-      ### Several statements: yield
+      ### Several statements: the last line is the value
 
-      When a case needs a few statements to work out its value, the arrow is followed by a block, and `yield` gives the block's value. Buttons 6 to 9 are sandwiches, which cost more on the weekend:
+      When a branch needs a few statements to work out its value, the arrow is followed by a block, and the block's **last line** is the branch's value. Buttons 6 to 9 are sandwiches, which cost more on the weekend:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(price(2, false));
-              System.out.println(price(7, false));
-              System.out.println(price(7, true));
-          }
+      fun main() {
+          println(price(2, false))
+          println(price(7, false))
+          println(price(7, true))
+      }
 
-          public static int price(int button, boolean weekend) {
-              return switch (button) {
-                  case 1, 2, 3 -> 150;
-                  case 4, 5 -> 120;
-                  case 6, 7, 8, 9 -> {
-                      int base = 350;
-                      if (weekend) {
-                          base = base + 50;
-                      }
-                      yield base;
+      fun price(button: Int, weekend: Boolean): Int {
+          return when (button) {
+              1, 2, 3 -> 150
+              4, 5 -> 120
+              6, 7, 8, 9 -> {
+                  var base = 350
+                  if (weekend) {
+                      base = base + 50
                   }
-                  default -> 0;
-              };
+                  base
+              }
+              else -> 0
           }
       }
       ```
@@ -431,63 +303,53 @@ steps:
       400
       ```
 
-      `yield base;` ends the block, and `base` becomes the value of the switch. It's `yield`, not `return`: a `return` would try to leave the whole method, and javac doesn't allow it inside a switch expression. A block that reaches its end without a `yield` doesn't compile either: javac says "switch rule completes without providing a value".
+      `base` on the last line of the block is the branch's value. It's the last line, not a `yield` (Java's switch expressions need one) and not a `return`: a `return` would try to leave the whole function, and the value of the whole when would be lost. A block whose last line has the wrong type doesn't compile either: kotlinc says `type mismatch`.
 
-      **Your turn:** a shopping mall's directory sign shows what is on each level. The program reads a floor's number, a whole number on one line, and prints its place, with a chain of `if` and `else if`. Rewrite it so that a switch expression with arrows gives the place, and the program prints it. Keep what it prints the same: `Parking` for -1, `Lobby` for 0, `Shops` for 1, `Food court` for 2, and `Offices` for any other floor. With the input `2`, the program prints:
+      **Your turn:** a shopping mall's directory sign shows what is on each level. The program reads a floor's number, a whole number on one line, and prints its place, with a chain of `if` and `else if`. Rewrite it so that a when expression gives the place, and the program prints it. Keep what it prints the same: `Parking` for -1, `Lobby` for 0, `Shops` for 1, `Food court` for 2, and `Offices` for any other floor. With the input `2`, the program prints:
 
       ```
       Food court
       ```
     seed: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int floor = Integer.valueOf(scanner.nextLine());
-              String place;
-              if (floor == -1) {
-                  place = "Parking";
-              } else if (floor == 0) {
-                  place = "Lobby";
-              } else if (floor == 1) {
-                  place = "Shops";
-              } else if (floor == 2) {
-                  place = "Food court";
-              } else {
-                  place = "Offices";
-              }
-              System.out.println(place);
+      fun main() {
+          val floor = readln().toInt()
+          val place: String
+          if (floor == -1) {
+              place = "Parking"
+          } else if (floor == 0) {
+              place = "Lobby"
+          } else if (floor == 1) {
+              place = "Shops"
+          } else if (floor == 2) {
+              place = "Food court"
+          } else {
+              place = "Offices"
           }
+          println(place)
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int floor = Integer.valueOf(scanner.nextLine());
-              String place = switch (floor) {
-                  case -1 -> "Parking";
-                  case 0 -> "Lobby";
-                  case 1 -> "Shops";
-                  case 2 -> "Food court";
-                  default -> "Offices";
-              };
-              System.out.println(place);
+      fun main() {
+          val floor = readln().toInt()
+          val place = when (floor) {
+              -1 -> "Parking"
+              0 -> "Lobby"
+              1 -> "Shops"
+              2 -> "Food court"
+              else -> "Offices"
           }
+          println(place)
       }
     hints:
-      - "Start with `String place = switch (floor) {` and give each floor a line such as `case 0 -> \"Lobby\";`."
-      - "The `else` becomes `default -> \"Offices\";`. Remember the semicolon after the switch's closing brace: the whole switch is the value of `place`."
+      - "Start with `val place = when (floor) {` and give each floor a line such as `0 -> \"Lobby\"`."
+      - "The last `else` becomes `else -> \"Offices\"`. The whole when is the value of `place`, and `println(place)` prints it."
     require:
-      - pattern: (=|return|\()\s*switch\s*\(
-        message: "Get the place from a switch expression, such as `String place = switch (floor) { ... };`."
+      - pattern: (=|return)\s*when\s*\(
+        message: "Get the place from a when expression, such as `val place = when (floor) { ... }`."
       - pattern: ->
-        message: "Write the cases with arrows, such as `case 0 -> \"Lobby\";`."
+        message: "Write the branches with arrows, such as `0 -> \"Lobby\"`."
     forbid:
       - pattern: \bif\s*\(
-        message: "Replace the `if` chain with the switch."
+        message: "Replace the `if` chain with the when."
     tests:
       - stdin: "2"
       - stdin: "-1"
@@ -502,141 +364,132 @@ steps:
         hidden: true
     more:
       - task: |
-          A calendar needs the number of days in each month of a year that isn't a leap year. Write the method `daysInMonth(int month)`, which returns the number of days in the month (1 is January, 12 is December) with a switch expression with arrows: 31 for months 1, 3, 5, 7, 8, 10 and 12, 30 for months 4, 6, 9 and 11, and 28 for month 2. For any other number it returns 0. Give each number of days one case, with several values per case. The check runs `System.out.println(daysInMonth(4));`, which prints:
+          A calendar needs the number of days in each month of a year that isn't a leap year. Write the function `daysInMonth(month: Int)`, which returns the number of days in the month (1 is January, 12 is December) with a when expression with arrows: 31 for months 1, 3, 5, 7, 8, 10 and 12, 30 for months 4, 6, 9 and 11, and 28 for month 2. For any other number it returns 0. Give each number of days one branch, with several values per branch. The check runs `println(daysInMonth(4))`, which prints:
 
           ```
           30
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(daysInMonth(4));
-              }
+          fun main() {
+              println(daysInMonth(4))
+          }
 
-              public static int daysInMonth(int month) {
-                  return 0;
-              }
+          fun daysInMonth(month: Int): Int {
+              return 0
           }
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(daysInMonth(4));
-              }
+          fun main() {
+              println(daysInMonth(4))
+          }
 
-              public static int daysInMonth(int month) {
-                  return switch (month) {
-                      case 1, 3, 5, 7, 8, 10, 12 -> 31;
-                      case 4, 6, 9, 11 -> 30;
-                      case 2 -> 28;
-                      default -> 0;
-                  };
+          fun daysInMonth(month: Int): Int {
+              return when (month) {
+                  1, 3, 5, 7, 8, 10, 12 -> 31
+                  4, 6, 9, 11 -> 30
+                  2 -> 28
+                  else -> 0
               }
           }
         hints:
-          - "A case can list several values with commas: `case 4, 6, 9, 11 -> 30;`."
-          - "Return the switch's value straight away: `return switch (month) { ... };`, with `default -> 0;` as the last case."
+          - "A branch can list several values with commas: `4, 6, 9, 11 -> 30`."
+          - "Return the when's value straight away: `return when (month) { ... }`, with `else -> 0` as the last branch."
         require:
-          - pattern: \bswitch\s*\(\s*month\s*\)
-            message: "Choose the number with `switch (month)`."
-          - pattern: \bcase\s+\d+\s*,\s*\d+
-            message: "List the months that have the same number of days in one case, such as `case 4, 6, 9, 11 -> 30;`."
+          - pattern: \bwhen\s*\(\s*month\s*\)
+            message: "Choose the number with `when (month)`."
+          - pattern: \b\d+\s*,\s*\d+
+            message: "List the months that have the same number of days in one branch, such as `4, 6, 9, 11 -> 30`."
           - pattern: ->
-            message: "Write the cases with arrows."
+            message: "Write the branches with arrows."
         forbid:
           - pattern: \bif\s*\(
-            message: "Use the switch instead of `if`."
+            message: "Use the when instead of `if`."
         tests:
-          - call: System.out.println(daysInMonth(4));
-          - call: System.out.println(daysInMonth(1) + " " + daysInMonth(2) + " " + daysInMonth(3));
+          - call: println(daysInMonth(4));
+          - call: println(daysInMonth(1).toString() + " " + daysInMonth(2) + " " + daysInMonth(3));
             hidden: true
-          - call: System.out.println(daysInMonth(7) + " " + daysInMonth(8) + " " + daysInMonth(9));
+          - call: println(daysInMonth(7).toString() + " " + daysInMonth(8) + " " + daysInMonth(9));
             hidden: true
-          - call: System.out.println(daysInMonth(11) + " " + daysInMonth(12) + " " + daysInMonth(13) + " " + daysInMonth(0));
+          - call: println(daysInMonth(11).toString() + " " + daysInMonth(12) + " " + daysInMonth(13) + " " + daysInMonth(0));
             hidden: true
       - task: |
-          A parcel service charges by zone, in cents. Write the method `postage(int zone, int grams)` with a switch expression on the zone:
+          A parcel service charges by zone, in cents. Write the function `postage(zone: Int, grams: Int)` with a when expression on the zone:
 
           - zone 1 (the same town): 150, whatever the weight
           - zone 2 (the same country): 300, whatever the weight
           - zone 3 (abroad): 800, plus 50 for each full 100 grams over 500 grams. A parcel of 1250 grams is 750 grams over, which holds seven full hundreds, so it costs 800 + 7 * 50 = 1150.
           - any other zone: -1
 
-          Work out zone 3's price in a block that ends with `yield`. The check runs `System.out.println(postage(3, 1250));`, which prints:
+          Work out zone 3's price in a block, whose last line gives the value. The check runs `println(postage(3, 1250))`, which prints:
 
           ```
           1150
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(postage(3, 1250));
-              }
+          fun main() {
+              println(postage(3, 1250))
+          }
 
-              public static int postage(int zone, int grams) {
-                  return 0;
-              }
+          fun postage(zone: Int, grams: Int): Int {
+              return 0
           }
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(postage(3, 1250));
-              }
+          fun main() {
+              println(postage(3, 1250))
+          }
 
-              public static int postage(int zone, int grams) {
-                  return switch (zone) {
-                      case 1 -> 150;
-                      case 2 -> 300;
-                      case 3 -> {
-                          int over = Math.max(0, grams - 500);
-                          yield 800 + over / 100 * 50;
-                      }
-                      default -> -1;
-                  };
+          fun postage(zone: Int, grams: Int): Int {
+              return when (zone) {
+                  1 -> 150
+                  2 -> 300
+                  3 -> {
+                      val over = maxOf(0, grams - 500)
+                      800 + over / 100 * 50
+                  }
+                  else -> -1
               }
           }
         hints:
-          - "Zone 3's case is a block: `case 3 -> { ... yield price; }`. Inside it, work out how many grams the parcel is over 500. A parcel under 500 grams is over by 0, not by a negative number: `Math.max(0, grams - 500)`."
-          - "Integer division drops the rest: `750 / 100` is 7, the number of full hundreds. Then `yield 800 + over / 100 * 50;`."
+          - "Zone 3's branch is a block: `3 -> { ... }`. Inside it, work out how many grams the parcel is over 500. A parcel under 500 grams is over by 0, not by a negative number: `maxOf(0, grams - 500)`."
+          - "Integer division drops the rest: `750 / 100` is 7, the number of full hundreds. Then the block's last line gives the price: `800 + over / 100 * 50`."
         require:
-          - pattern: \bswitch\s*\(\s*zone\s*\)
-            message: "Choose the price with `switch (zone)`."
-          - pattern: \byield\b
-            message: "Work out zone 3's price in a block that ends with `yield`."
+          - pattern: \bwhen\s*\(\s*zone\s*\)
+            message: "Choose the price with `when (zone)`."
+          - pattern: 3\s*->\s*\{
+            message: "Work out zone 3's price in a block, `3 -> { ... }`."
         tests:
-          - call: System.out.println(postage(3, 1250));
-          - call: System.out.println(postage(1, 2000) + " " + postage(2, 300));
+          - call: println(postage(3, 1250));
+          - call: println(postage(1, 2000).toString() + " " + postage(2, 300));
             hidden: true
-          - call: System.out.println(postage(3, 400) + " " + postage(3, 500) + " " + postage(3, 599));
+          - call: println(postage(3, 400).toString() + " " + postage(3, 500) + " " + postage(3, 599));
             hidden: true
-          - call: System.out.println(postage(3, 600) + " " + postage(3, 3000));
+          - call: println(postage(3, 600).toString() + " " + postage(3, 3000));
             hidden: true
-          - call: System.out.println(postage(4, 100) + " " + postage(0, 100));
+          - call: println(postage(4, 100).toString() + " " + postage(0, 100));
             hidden: true
 
   - id: switch-and-text-strings-and-enums
     slug: strings-and-enums
-    title: switch on strings and enums
+    title: when on strings and enums
     text: |
       ### Strings
 
-      Since Java 7, a switch can choose by a String. The labels are String literals, and a label matches when the String `equals` it, exactly: capitals count, and so do spaces. A radio reads commands:
+      A when can choose by a String. The branches are String literals, and a branch matches when the String `equals` it, exactly: capitals count, and so do spaces. A radio reads commands:
 
       ```java main
-      Scanner scanner = new Scanner(System.in);
-      int volume = 5;
+      var volume = 5
       while (true) {
-          String command = scanner.nextLine();
-          if (command.equals("off")) {
-              break;
+          val command = readln()
+          if (command == "off") {
+              break
           }
-          switch (command) {
-              case "louder" -> volume++;
-              case "quieter" -> volume--;
-              case "status" -> System.out.println("Volume " + volume);
-              default -> System.out.println("Unknown command: " + command);
+          when (command) {
+              "louder" -> volume++
+              "quieter" -> volume--
+              "status" -> println("Volume " + volume)
+              else -> println("Unknown command: " + command)
           }
       }
-      System.out.println("Radio off at volume " + volume);
+      println("Radio off at volume " + volume)
       ```
 
       ```input
@@ -653,33 +506,31 @@ steps:
       Radio off at volume 7
       ```
 
-      `Quieter` with a capital Q isn't `quieter`, so it goes to `default`. A program that should take both can switch on `command.toLowerCase()`.
+      `Quieter` with a capital Q isn't `quieter`, so it goes to `else`. A program that should take both can switch on `command.lowercase()`.
 
-      The check for `off` stays an `if` before the switch, and here's why: inside a switch, `break` ends the switch, not the loop around it. A `break` in a case would leave the switch and go on reading commands.
+      The check for `off` stays an `if` before the when: it isn't one of the commands, and the commands that control the loop belong outside the when, so the when handles only the commands themselves. Mixing loop control into a branch makes the loop hard to follow.
 
-      One more thing to know: a switch on a String that is `null` throws a NullPointerException, as calling a method on it would.
+      One more thing worth knowing: in Kotlin, `==` on Strings compares their contents, not whether they're the same object, so `command == "off"` does the same as Java's `equals`.
 
       ### Enums
 
-      A switch on an enum (module 39) uses the constants' names as labels. A cinema's tickets come in three kinds:
+      A when on an enum (module 39) uses the constants as branch values. A cinema's tickets come in three kinds:
 
       ```java run
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(price(Ticket.CHILD));
-              System.out.println(price(Ticket.ADULT) + price(Ticket.SENIOR));
-          }
+      fun main() {
+          println(price(Ticket.CHILD))
+          println(price(Ticket.ADULT) + price(Ticket.SENIOR))
+      }
 
-          public static int price(Ticket ticket) {
-              return switch (ticket) {
-                  case CHILD -> 6;
-                  case ADULT -> 12;
-                  case SENIOR -> 8;
-              };
+      fun price(ticket: Ticket): Int {
+          return when (ticket) {
+              Ticket.CHILD -> 6
+              Ticket.ADULT -> 12
+              Ticket.SENIOR -> 8
           }
       }
-      // ==== Ticket.java ====
-      public enum Ticket {
+
+      enum class Ticket {
           CHILD, ADULT, SENIOR
       }
       ```
@@ -689,45 +540,43 @@ steps:
       20
       ```
 
-      - A label is the constant's name alone, `case CHILD`, not `case Ticket.CHILD`: the switch already knows the enum. (Since Java 21 the long name is allowed too, but the short one is the custom.)
-      - This switch expression has no `default`, and it doesn't need one: an enum has only the values it lists, and the three cases cover them all, so javac knows the switch always gives a value.
+      - A branch value is the constant's full name, `Ticket.CHILD`. (Java's switch knows the enum already and lets you write `CHILD` alone; Kotlin wants the full name here.)
+      - This when expression has no `else`, and it doesn't need one: an enum has only the constants it lists, and the three branches cover them all, so the compiler knows the when always gives a value.
 
       ### When the enum grows
 
-      Leaving out `default` pays off when someone adds a constant. Say the cinema starts selling STUDENT tickets:
+      Leaving out `else` pays off when someone adds a constant. Say the cinema starts selling STUDENT tickets:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              System.out.println(price(Ticket.STUDENT));
-          }
+      fun main() {
+          println(price(Ticket.STUDENT))
+      }
 
-          public static int price(Ticket ticket) {
-              return switch (ticket) {
-                  case CHILD -> 6;
-                  case ADULT -> 12;
-                  case SENIOR -> 8;
-              };
+      fun price(ticket: Ticket): Int {
+          return when (ticket) {
+              Ticket.CHILD -> 6
+              Ticket.ADULT -> 12
+              Ticket.SENIOR -> 8
           }
       }
-      // ==== Ticket.java ====
-      public enum Ticket {
+
+      enum class Ticket {
           CHILD, ADULT, SENIOR, STUDENT
       }
       ```
 
       ```javac
-      Main.java:7: error: the switch expression does not cover all possible input values
-              return switch (ticket) {
-                     ^
+      main.kt:6:9: error: when expression must be exhaustive, add necessary 'Ticket.STUDENT' branch
+          return when (ticket) {
+                 ^
       1 error
       ```
 
-      javac points at every switch expression that has no case for STUDENT, and once each has one, the program is complete again. With `default -> 0;` in the switch, it would have compiled, and every student would have got in for free without anyone noticing. So for an enum, list every constant and leave `default` out.
+      The compiler points at every when that has no branch for STUDENT, and names the missing constant, so each one is easy to find and fix. With `else -> 0` in the when, it would have compiled, and every student would have got in for free without anyone noticing. So for an enum, list every constant and leave `else` out.
 
-      A switch *statement* on an enum, with arrows or with colons, may leave constants out, like a switch statement on an int.
+      A when used only as a statement, on an enum as on an Int, may leave constants out.
 
-      **Your turn:** a drinks machine is run by commands, one per line, until the line `quit`. It keeps a credit of coins, at first 0. Write the switch on the command, so that:
+      **Your turn:** a drinks machine is run by commands, one per line, until the line `quit`. It keeps a credit of coins, at first 0. Write the when on the command, so that:
 
       - `coin` adds one coin to the credit and prints the credit, like `Credit: 2`
       - `tea` costs 2 coins: if the credit is at least 2, it takes them and prints `Here is your tea`; otherwise it prints `Tea costs 2 coins`
@@ -762,67 +611,57 @@ steps:
       Bye
       ```
     seed: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int credit = 0;
-              while (true) {
-                  String command = scanner.nextLine();
-                  if (command.equals("quit")) {
-                      break;
-                  }
-                  // react to the command here, with a switch
-
+      fun main() {
+          var credit = 0
+          while (true) {
+              val command = readln()
+              if (command == "quit") {
+                  break
               }
-              System.out.println("Bye");
+              // react to the command here, with a when
+
           }
+          println("Bye")
       }
     solution: |
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              int credit = 0;
-              while (true) {
-                  String command = scanner.nextLine();
-                  if (command.equals("quit")) {
-                      break;
-                  }
-                  switch (command) {
-                      case "coin" -> {
-                          credit++;
-                          System.out.println("Credit: " + credit);
-                      }
-                      case "tea" -> {
-                          if (credit >= 2) {
-                              credit -= 2;
-                              System.out.println("Here is your tea");
-                          } else {
-                              System.out.println("Tea costs 2 coins");
-                          }
-                      }
-                      case "refund" -> {
-                          System.out.println("Returned " + credit + " coins");
-                          credit = 0;
-                      }
-                      default -> System.out.println("Unknown command: " + command);
-                  }
+      fun main() {
+          var credit = 0
+          while (true) {
+              val command = readln()
+              if (command == "quit") {
+                  break
               }
-              System.out.println("Bye");
+              when (command) {
+                  "coin" -> {
+                      credit++
+                      println("Credit: " + credit)
+                  }
+                  "tea" -> {
+                      if (credit >= 2) {
+                          credit -= 2
+                          println("Here is your tea")
+                      } else {
+                          println("Tea costs 2 coins")
+                      }
+                  }
+                  "refund" -> {
+                      println("Returned " + credit + " coins")
+                      credit = 0
+                  }
+                  else -> println("Unknown command: " + command)
+              }
           }
+          println("Bye")
       }
     hints:
-      - "Write `switch (command) {` with a case for each word: `case \"coin\" -> { ... }`. A case with two statements needs braces."
-      - "The `tea` case holds an `if`: enough credit or not. `default -> ...` catches every other word."
+      - "Write `when (command) {` with a branch for each word: `\"coin\" -> { ... }`. A branch with two statements needs braces."
+      - "The `tea` branch holds an `if`: enough credit or not. `else -> ...` catches every other word."
     require:
-      - pattern: \bswitch\s*\(\s*command\s*\)
-        message: "Choose what to do with `switch (command)`."
+      - pattern: \bwhen\s*\(\s*command\s*\)
+        message: "Choose what to do with `when (command)`."
     forbid:
-      - pattern: \.equals\s*\(\s*"(coin|tea|refund)"
-        message: "Let the switch's labels compare the command: `case \"coin\" -> ...`."
+      - pattern: ==\s*"(coin|tea|refund)"
+        message: "Let the when's branches compare the command: `\"coin\" -> ...`."
     tests:
       - stdin: |
           coin
@@ -852,72 +691,68 @@ steps:
         hidden: true
     more:
       - task: |
-          A car wash charges by the program. `Wash.java` has the enum `Wash`, with the constants `BASIC`, `FOAM` and `DELUXE`. In `Main.java`, write the method `washPrice(Wash wash)`, which returns the price in euros with a switch expression: 4 for BASIC, 7 for FOAM and 12 for DELUXE. Cover every constant, and leave out `default`. The check runs `System.out.println(washPrice(Wash.FOAM));`, which prints:
+          A car wash charges by the program. `Wash.kt` has the enum class `Wash`, with the constants `BASIC`, `FOAM` and `DELUXE`. In `Main.kt`, write the function `washPrice(wash: Wash)`, which returns the price in euros with a when expression: 4 for BASIC, 7 for FOAM and 12 for DELUXE. Cover every constant, and leave out `else`. The check runs `println(washPrice(Wash.FOAM))`, which prints:
 
           ```
           7
           ```
         seed:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    System.out.println(washPrice(Wash.FOAM));
-                }
-
-                public static int washPrice(Wash wash) {
-                    return 0;
-                }
+          Main.kt: |
+            fun main() {
+                println(washPrice(Wash.FOAM))
             }
-          Wash.java: |
-            public enum Wash {
+
+            fun washPrice(wash: Wash): Int {
+                return 0
+            }
+          Wash.kt: |
+            enum class Wash {
                 BASIC, FOAM, DELUXE
             }
         solution:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    System.out.println(washPrice(Wash.FOAM));
-                }
+          Main.kt: |
+            fun main() {
+                println(washPrice(Wash.FOAM))
+            }
 
-                public static int washPrice(Wash wash) {
-                    return switch (wash) {
-                        case BASIC -> 4;
-                        case FOAM -> 7;
-                        case DELUXE -> 12;
-                    };
+            fun washPrice(wash: Wash): Int {
+                return when (wash) {
+                    Wash.BASIC -> 4
+                    Wash.FOAM -> 7
+                    Wash.DELUXE -> 12
                 }
             }
-          Wash.java: |
-            public enum Wash {
+          Wash.kt: |
+            enum class Wash {
                 BASIC, FOAM, DELUXE
             }
         hints:
-          - "The labels are the constants' names alone: `case BASIC -> 4;`."
-          - "`return switch (wash) { ... };` with a case for each of the three constants compiles without a `default`, since nothing else is left."
+          - "The branch values are the constants' full names: `Wash.BASIC -> 4`."
+          - "`return when (wash) { ... }` with a branch for each of the three constants compiles without an `else`, since nothing else is left."
         require:
-          - pattern: \bswitch\s*\(\s*wash\s*\)
-            message: "Choose the price with `switch (wash)`."
+          - pattern: \bwhen\s*\(\s*wash\s*\)
+            message: "Choose the price with `when (wash)`."
         forbid:
-          - pattern: \bdefault\b
-            message: "Leave out `default`: cover each of the three constants with its own case, so that javac tells you when a new one is added."
+          - pattern: \belse\b
+            message: "Leave out `else`: cover each of the three constants with its own branch, so that the compiler tells you when a new one is added."
           - pattern: \bif\s*\(
-            message: "Use the switch instead of `if`."
+            message: "Use the when instead of `if`."
         tests:
-          - call: System.out.println(washPrice(Wash.FOAM));
-          - call: System.out.println(washPrice(Wash.BASIC) + " " + washPrice(Wash.DELUXE));
+          - call: println(washPrice(Wash.FOAM));
+          - call: println(washPrice(Wash.BASIC).toString() + " " + washPrice(Wash.DELUXE));
             hidden: true
           - call: |
-              int total = 0;
-              for (Wash w : Wash.values()) {
-                  total += washPrice(w) * 3;
+              var total = 0
+              for (w in Wash.entries) {
+                  total += washPrice(w) * 3
               }
-              System.out.println(total);
+              println(total)
             hidden: true
       - task: |
-          A puzzle game sets the player's lives and time limit by the difficulty. The designer has just added a fourth difficulty, `EXPERT`, to the enum in `Difficulty.java`, and now `Main.java` doesn't compile: javac says that the switch expressions don't cover all possible input values. Press Run to see it. Fix both methods: an expert game gives 1 life and 60 seconds. Don't add a `default`. The check runs:
+          A puzzle game sets the player's lives and time limit by the difficulty. The designer has just added a fourth difficulty, `EXPERT`, to the enum in `Difficulty.kt`, and now `Main.kt` doesn't compile: the compiler says that the when expressions must be exhaustive. Press Run to see it. Fix both functions: an expert game gives 1 life and 60 seconds. Don't add an `else`. The check runs:
 
           ```java fragment
-          System.out.println("Lives: " + startingLives(Difficulty.EXPERT) + ", time: " + timeLimit(Difficulty.EXPERT) + " seconds");
+          println("Lives: " + startingLives(Difficulty.EXPERT) + ", time: " + timeLimit(Difficulty.EXPERT) + " seconds")
           ```
 
           which prints:
@@ -926,175 +761,171 @@ steps:
           Lives: 1, time: 60 seconds
           ```
         seed:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    for (Difficulty difficulty : Difficulty.values()) {
-                        System.out.println(difficulty + ": lives " + startingLives(difficulty) + ", time " + timeLimit(difficulty) + " seconds");
-                    }
-                }
-
-                public static int startingLives(Difficulty difficulty) {
-                    return switch (difficulty) {
-                        case EASY -> 5;
-                        case NORMAL -> 3;
-                        case HARD -> 2;
-                    };
-                }
-
-                public static int timeLimit(Difficulty difficulty) {
-                    return switch (difficulty) {
-                        case EASY, NORMAL -> 300;
-                        case HARD -> 180;
-                    };
+          Main.kt: |
+            fun main() {
+                for (difficulty in Difficulty.entries) {
+                    println(difficulty.toString() + ": lives " + startingLives(difficulty) + ", time " + timeLimit(difficulty) + " seconds")
                 }
             }
-          Difficulty.java: |
-            public enum Difficulty {
+
+            fun startingLives(difficulty: Difficulty): Int {
+                return when (difficulty) {
+                    Difficulty.EASY -> 5
+                    Difficulty.NORMAL -> 3
+                    Difficulty.HARD -> 2
+                }
+            }
+
+            fun timeLimit(difficulty: Difficulty): Int {
+                return when (difficulty) {
+                    Difficulty.EASY, Difficulty.NORMAL -> 300
+                    Difficulty.HARD -> 180
+                }
+            }
+          Difficulty.kt: |
+            enum class Difficulty {
                 EASY, NORMAL, HARD, EXPERT
             }
         solution:
-          Main.java: |
-            public class Main {
-                public static void main(String[] args) {
-                    for (Difficulty difficulty : Difficulty.values()) {
-                        System.out.println(difficulty + ": lives " + startingLives(difficulty) + ", time " + timeLimit(difficulty) + " seconds");
-                    }
-                }
-
-                public static int startingLives(Difficulty difficulty) {
-                    return switch (difficulty) {
-                        case EASY -> 5;
-                        case NORMAL -> 3;
-                        case HARD -> 2;
-                        case EXPERT -> 1;
-                    };
-                }
-
-                public static int timeLimit(Difficulty difficulty) {
-                    return switch (difficulty) {
-                        case EASY, NORMAL -> 300;
-                        case HARD -> 180;
-                        case EXPERT -> 60;
-                    };
+          Main.kt: |
+            fun main() {
+                for (difficulty in Difficulty.entries) {
+                    println(difficulty.toString() + ": lives " + startingLives(difficulty) + ", time " + timeLimit(difficulty) + " seconds")
                 }
             }
-          Difficulty.java: |
-            public enum Difficulty {
+
+            fun startingLives(difficulty: Difficulty): Int {
+                return when (difficulty) {
+                    Difficulty.EASY -> 5
+                    Difficulty.NORMAL -> 3
+                    Difficulty.HARD -> 2
+                    Difficulty.EXPERT -> 1
+                }
+            }
+
+            fun timeLimit(difficulty: Difficulty): Int {
+                return when (difficulty) {
+                    Difficulty.EASY, Difficulty.NORMAL -> 300
+                    Difficulty.HARD -> 180
+                    Difficulty.EXPERT -> 60
+                }
+            }
+          Difficulty.kt: |
+            enum class Difficulty {
                 EASY, NORMAL, HARD, EXPERT
             }
         hints:
-          - "javac names two lines, one per switch expression. Each is missing a case for the new constant."
-          - "Add `case EXPERT -> 1;` to `startingLives` and `case EXPERT -> 60;` to `timeLimit`."
+          - "The compiler names two whens, one per function, and tells you which constant is missing: `Ticket.STUDENT`-style, here `Difficulty.EXPERT`."
+          - "Add `Difficulty.EXPERT -> 1` to `startingLives` and `Difficulty.EXPERT -> 60` to `timeLimit`."
         forbid:
-          - pattern: \bdefault\b
-            message: "Don't add `default`: give EXPERT its own case in each switch."
+          - pattern: \belse\b
+            message: "Don't add `else`: give EXPERT its own branch in each when."
         tests:
           - call: |
-              System.out.println("Lives: " + startingLives(Difficulty.EXPERT) + ", time: " + timeLimit(Difficulty.EXPERT) + " seconds");
-          - stdin: ""
-            hidden: true
-          - call: System.out.println(startingLives(Difficulty.HARD) + timeLimit(Difficulty.NORMAL));
+              println("Lives: " + startingLives(Difficulty.EXPERT) + ", time: " + timeLimit(Difficulty.EXPERT) + " seconds")
+          - call: println(startingLives(Difficulty.HARD).toString() + timeLimit(Difficulty.NORMAL));
             hidden: true
 
   - id: switch-and-text-var
     slug: var
-    title: var for local variables
+    title: val needs no type
     text: |
-      Apart from lambda parameters (module 37), every variable in this course has had its type written in front of its name. Since Java 10, a local variable (one declared inside a method) can be declared with `var` instead, and javac works out its type from the value it's given:
+      Every `val` and `var` in this course has got its type from its value: `val name = "Ada"` makes a String, because a String is what's on the right. The compiler works the type out once, when the variable is declared, and it stays:
 
       ```java main
-      var name = "Ada";
-      var age = 36;
-      var height = 1.65;
-      var languages = new ArrayList<String>();
-      languages.add("Java");
-      System.out.println(name.length() + age + " " + height + " " + languages);
+      val name = "Ada"
+      val age = 36
+      val height = 1.65
+      val languages = ArrayList<String>()
+      languages.add("Kotlin")
+      println(name.length + age + " " + height + " " + languages)
       ```
 
       ```output
-      39 1.65 [Java]
+      39 1.65 [Kotlin]
       ```
 
-      `name` is a String, `age` an int, `height` a double and `languages` an `ArrayList<String>`, exactly as if the types were written out. `var` isn't a type of its own, and it doesn't make Java a language where a variable can hold anything: the type is decided once, when the variable is declared, and stays.
+      `name` is a String, `age` an Int, `height` a Double and `languages` an `ArrayList<String>`. The type is decided once and stays:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              var count = 0;
-              count = "many";
-              System.out.println(count);
-          }
+      fun main() {
+          var count = 0
+          count = "many"
+          println(count)
       }
       ```
 
       ```javac
-      Main.java:4: error: incompatible types: String cannot be converted to int
-              count = "many";
-                      ^
+      main.kt:3:5: error: type mismatch: inferred type is String but Int was expected
+          count = "many"
+          ^
       1 error
       ```
 
-      ### Where var helps
+      ### Where the type has to be written
 
-      `var` is at its best when the type is long and the right-hand side already shows it:
-
-      ```java fragment
-      HashMap<String, ArrayList<Integer>> scores = new HashMap<String, ArrayList<Integer>>();
-      var scores = new HashMap<String, ArrayList<Integer>>();
-      ```
-
-      Both lines declare the same variable; the second says the type once. Note that the type arguments move to the right: `var scores = new HashMap<>();` would give javac nothing to work them out from, and it makes a `HashMap<Object, Object>`.
-
-      Where the right-hand side doesn't show the type, `var` makes code harder to read: in `var result = calculate(data);`, the reader has to look up `calculate` to know what `result` is. Many teams use `var` only when the type is plain to see.
-
-      ### Where var isn't allowed
-
-      javac must be able to work out the type from the declaration itself, so `var` needs a value right away, and `null` doesn't say which type is meant:
+      The compiler can only work a type out from the declaration itself. An empty collection says nothing about what it will hold:
 
       ```java error
-      public class Main {
-          public static void main(String[] args) {
-              var total;
-              var best = null;
-              System.out.println("Done");
-          }
+      fun main() {
+          val scores = ArrayList()
+          println("Done")
       }
       ```
 
       ```javac
-      Main.java:3: error: cannot infer type for local variable total
-              var total;
-                  ^
-        (cannot use 'var' on variable without initializer)
-      Main.java:4: error: cannot infer type for local variable best
-              var best = null;
-                  ^
-        (variable initializer is 'null')
-      2 errors
+      main.kt:2:14: error: type inference failed: Not enough information to infer type variable T
+          val scores = ArrayList()
+                   ^
+      1 error
       ```
 
-      `var` is only for local variables (the loop variables of `for` included) and a lambda's parameters. Instance and static variables, method parameters and return types still need their types written out: javac answers a `var` there with "'var' is not allowed here".
+      Write the type argument on the right, `ArrayList<String>()`, or the type on the left, `val scores: ArrayList<String> = ArrayList()`. Either gives the compiler something to work from.
 
-      ### var in loops, and a map's entries
+      Inference is at its best when the type is long and the right-hand side already shows it:
 
-      A for-each loop's variable can be `var` too. That's handy for going through a map. So far, the course went through a map's keys with `keySet()` and looked up each value with `get`. A map's `entrySet()` gives its **entries** instead, each a key and its value together, with `getKey()` and `getValue()`. An entry's type is `Map.Entry<String, Integer>` here, a mouthful that `var` saves you from writing. A `TreeMap`, which module 31 mentioned, keeps its keys sorted, so the loop goes through them in alphabetical order:
+      ```java fragment
+      val scores: HashMap<String, ArrayList<Int>> = HashMap<String, ArrayList<Int>>()
+      val scores = HashMap<String, ArrayList<Int>>()
+      ```
+
+      Both lines declare the same variable; the second says the type once. Where the right-hand side doesn't show the type, the left side helps the reader: in `val result = calculate(data)`, the reader has to look up `calculate` to know what `result` is, and `val result: Int = calculate(data)` says it on the spot.
+
+      A variable with no value yet needs its type written out, since there's no value to infer it from:
+
+      ```java error
+      fun main() {
+          var total
+          println("Done")
+      }
+      ```
+
+      ```javac
+      main.kt:2:5: error: expected type
+          var total
+              ^
+      1 error
+      ```
+
+      `var total = 0` fixes it, or `var total: Int`. And `null` alone doesn't say which type is meant either: `val best = null` compiles, but it gives `best` the type `Nothing?`, a type whose only value is null, so it's useless. Write `val best: String? = null` instead.
+
+      Inference is for local variables (the loop variables of `for` included) and nothing else: a function's parameters and return type always need their types written out. In return, the types of locals never clutter the code.
+
+      ### Loops, and a map's entries
+
+      A for loop's variable takes its type from the collection it goes through. That's handy for a map. So far, the course went through a map's keys with `keys` and looked up each value with `get`. A for loop can unpack each **entry**, a key and its value together, into two variables: a pair of names in parentheses. `sortedMapOf` makes a map that keeps its keys sorted (a `TreeMap`), so the loop goes through them in alphabetical order:
 
       ```java run
-      import java.util.TreeMap;
-
-      public class Main {
-          public static void main(String[] args) {
-              var stock = new TreeMap<String, Integer>();
-              stock.put("water", 12);
-              stock.put("apple", 4);
-              stock.put("chips", 0);
-              for (var entry : stock.entrySet()) {
-                  if (entry.getValue() == 0) {
-                      System.out.println(entry.getKey() + ": sold out");
-                  } else {
-                      System.out.println(entry.getKey() + ": " + entry.getValue());
-                  }
+      fun main() {
+          val stock = sortedMapOf<String, Int>()
+          stock["water"] = 12
+          stock["apple"] = 4
+          stock["chips"] = 0
+          for ((item, count) in stock) {
+              if (count == 0) {
+                  println(item + ": sold out")
+              } else {
+                  println(item + ": " + count)
               }
           }
       }
@@ -1106,7 +937,7 @@ steps:
       water: 12
       ```
 
-      **Your turn:** a dice tournament reads rolls, one per line as a player's name and the roll, such as `Noor 5`, until the line `end`, and prints each player's total, in the order the players first rolled. The program works, but its types make it wordy. Declare every local variable with `var` instead of its type: the ones inside the loops and the loops' own variables too. What it prints stays the same. With this input:
+      **Your turn:** a dice tournament reads rolls, one per line as a player's name and the roll, such as `Noor 5`, until the line `end`, and prints each player's total, in the order the players first rolled. The program works, but every local variable has its type written out, which Kotlin doesn't need. Take the type off every declaration, and off the loops' variables too. What it prints stays the same. With this input:
 
       ```input
       Noor 5
@@ -1123,79 +954,63 @@ steps:
       Elif: 12
       ```
     seed: |
-      import java.util.ArrayList;
-      import java.util.HashMap;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              Scanner scanner = new Scanner(System.in);
-              ArrayList<String> players = new ArrayList<String>();
-              HashMap<String, ArrayList<Integer>> rolls = new HashMap<String, ArrayList<Integer>>();
-              while (true) {
-                  String line = scanner.nextLine();
-                  if (line.equals("end")) {
-                      break;
-                  }
-                  String[] parts = line.split(" ");
-                  String player = parts[0];
-                  if (!rolls.containsKey(player)) {
-                      players.add(player);
-                      rolls.put(player, new ArrayList<Integer>());
-                  }
-                  rolls.get(player).add(Integer.valueOf(parts[1]));
+      fun main() {
+          val players: ArrayList<String> = ArrayList<String>()
+          val rolls: HashMap<String, ArrayList<Int>> = HashMap<String, ArrayList<Int>>()
+          while (true) {
+              val line: String = readln()
+              if (line == "end") {
+                  break
               }
-              for (String player : players) {
-                  int total = 0;
-                  for (int roll : rolls.get(player)) {
-                      total += roll;
-                  }
-                  System.out.println(player + ": " + total);
+              val parts: List<String> = line.split(" ")
+              val player: String = parts[0]
+              if (!rolls.containsKey(player)) {
+                  players.add(player)
+                  rolls[player] = ArrayList<Int>()
               }
+              rolls.getValue(player).add(parts[1].toInt())
+          }
+          for (player: String in players) {
+              var total: Int = 0
+              for (roll: Int in rolls.getValue(player)) {
+                  total += roll
+              }
+              println(player + ": " + total)
           }
       }
     solution: |
-      import java.util.ArrayList;
-      import java.util.HashMap;
-      import java.util.Scanner;
-
-      public class Main {
-          public static void main(String[] args) {
-              var scanner = new Scanner(System.in);
-              var players = new ArrayList<String>();
-              var rolls = new HashMap<String, ArrayList<Integer>>();
-              while (true) {
-                  var line = scanner.nextLine();
-                  if (line.equals("end")) {
-                      break;
-                  }
-                  var parts = line.split(" ");
-                  var player = parts[0];
-                  if (!rolls.containsKey(player)) {
-                      players.add(player);
-                      rolls.put(player, new ArrayList<Integer>());
-                  }
-                  rolls.get(player).add(Integer.valueOf(parts[1]));
+      fun main() {
+          val players = ArrayList<String>()
+          val rolls = HashMap<String, ArrayList<Int>>()
+          while (true) {
+              val line = readln()
+              if (line == "end") {
+                  break
               }
-              for (var player : players) {
-                  var total = 0;
-                  for (var roll : rolls.get(player)) {
-                      total += roll;
-                  }
-                  System.out.println(player + ": " + total);
+              val parts = line.split(" ")
+              val player = parts[0]
+              if (!rolls.containsKey(player)) {
+                  players.add(player)
+                  rolls[player] = ArrayList<Int>()
               }
+              rolls.getValue(player).add(parts[1].toInt())
+          }
+          for (player in players) {
+              var total = 0
+              for (roll in rolls.getValue(player)) {
+                  total += roll
+              }
+              println(player + ": " + total)
           }
       }
     hints:
-      - "Each declaration loses its type and gets `var`: `var line = scanner.nextLine();`. In the loops too: `for (var player : players)`."
-      - "When the right-hand side is `new ArrayList<String>()`, keep the type argument there: `var players = new ArrayList<String>();`. With `<>`, javac couldn't tell what the list holds."
-    require:
-      - pattern: \bvar\b
-        min: 9
-        message: "Declare all nine local variables with `var`: scanner, players, rolls, line, parts, both player variables, total and roll."
+      - "Each declaration loses its type: `val line = readln()`. In the loops too: `for (player in players)`."
+      - "Keep the type argument on the right where there is one: `val players = ArrayList<String>()`. The compiler can't tell what an empty `ArrayList()` holds."
     forbid:
-      - pattern: \b(Scanner|ArrayList\s*<[^>]*>|HashMap\s*<.*>|String(\s*\[\s*\])?|int)\s+\w+\s*[=:]
-        message: "A local variable still has its type written out. Use `var` for every one of them."
+      - pattern: \b(val|var)\s+\w+\s*:\s*\w
+        message: "A local variable still has its type written out. Let the compiler infer every one of them."
+      - pattern: for\s*\(\s*\w+\s*:\s*\w
+        message: "A loop variable still has its type written out. Drop it: `for (player in players)`."
     tests:
       - stdin: |
           Noor 5
@@ -1218,7 +1033,7 @@ steps:
         hidden: true
     more:
       - task: |
-          A dice game reads rolls, one per line as a name and the roll, such as `Ada 4`, until the line `end`, and prints the winner: the first player with the highest roll. Someone wrote it with `var` everywhere, and now it doesn't compile. Press Run to see javac's errors and fix each line it names, then run again: javac names more lines once the first ones are fixed. Keep going until the program works. With this input:
+          A dice game reads rolls, one per line as a name and the roll, such as `Ada 4`, until the line `end`, and prints the winner: the first player with the highest roll. Someone wrote it trusting inference everywhere, and now it doesn't compile. Press Run to see the compiler's errors and fix each line it names, then run again: the compiler names more lines once the first ones are fixed. Keep going until the program works. With this input:
 
           ```input
           Ada 4
@@ -1233,62 +1048,52 @@ steps:
           Bo wins with 6
           ```
         seed: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  var scanner = new Scanner(System.in);
-                  var highest;
-                  var winner = null;
-                  while (true) {
-                      var line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      var parts = line.split(" ");
-                      var roll = Integer.valueOf(parts[1]);
-                      if (winner == null || roll > highest) {
-                          highest = roll;
-                          winner = parts[0];
-                      }
+          fun main() {
+              var highest
+              val winner = null
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-                  announce(winner, highest);
+                  val parts = line.split(" ")
+                  val roll = parts[1].toInt()
+                  if (winner == null || roll > highest) {
+                      highest = roll
+                      winner = parts[0]
+                  }
               }
+              announce(winner, highest)
+          }
 
-              public static void announce(var name, var roll) {
-                  System.out.println(name + " wins with " + roll);
-              }
+          fun announce(name, roll) {
+              println(name.toString() + " wins with " + roll)
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  var scanner = new Scanner(System.in);
-                  var highest = 0;
-                  String winner = null;
-                  while (true) {
-                      var line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      var parts = line.split(" ");
-                      var roll = Integer.valueOf(parts[1]);
-                      if (winner == null || roll > highest) {
-                          highest = roll;
-                          winner = parts[0];
-                      }
+          fun main() {
+              var highest = 0
+              var winner: String? = null
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-                  announce(winner, highest);
+                  val parts = line.split(" ")
+                  val roll = parts[1].toInt()
+                  if (winner == null || roll > highest) {
+                      highest = roll
+                      winner = parts[0]
+                  }
               }
+              announce(winner, highest)
+          }
 
-              public static void announce(String name, int roll) {
-                  System.out.println(name + " wins with " + roll);
-              }
+          fun announce(name: String?, roll: Int) {
+              println(name.toString() + " wins with " + roll)
           }
         hints:
-          - "A method's parameters can't be `var` at all: give `announce` the parameters `String name, int roll`."
-          - "`var highest;` has no value to work out a type from: give it one, `var highest = 0;`, or write its type, `int highest = 0;`. And `null` doesn't say which type `winner` is: write `String winner = null;`."
+          - "A function's parameters always need their types: give `announce` the parameters `name: String?, roll: Int`."
+          - "`var highest` has no value to work a type from: give it one, `var highest = 0`. And `null` alone gives the type `Nothing?`, which can hold only null: write `var winner: String? = null`."
         tests:
           - stdin: |
               Ada 4
@@ -1307,7 +1112,7 @@ steps:
               end
             hidden: true
       - task: |
-          A board game club checks its dice by counting how often each face comes up. The program reads rolls, one whole number per line, until the line `end`, and counts them in a `TreeMap`. Write the loop that prints each face that came up and its count, like `3: 2`, smallest face first. Go through the map's `entrySet()` with a `var` loop variable. With this input:
+          A board game club checks its dice by counting how often each face comes up. The program reads rolls, one whole number per line, until the line `end`, and counts them in a map with sorted keys. Write the loop that prints each face that came up and its count, like `3: 2`, smallest face first. Go through the map's entries with a loop that unpacks each entry into a face and a count. With this input:
 
           ```input
           6
@@ -1327,52 +1132,40 @@ steps:
           6: 3
           ```
         seed: |
-          import java.util.Scanner;
-          import java.util.TreeMap;
-
-          public class Main {
-              public static void main(String[] args) {
-                  var scanner = new Scanner(System.in);
-                  var counts = new TreeMap<Integer, Integer>();
-                  while (true) {
-                      var line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      var face = Integer.valueOf(line);
-                      counts.put(face, counts.getOrDefault(face, 0) + 1);
+          fun main() {
+              val counts = sortedMapOf<Int, Int>()
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-                  // print each face and its count
-
+                  val face = line.toInt()
+                  counts[face] = counts.getOrDefault(face, 0) + 1
               }
+              // print each face and its count
+
           }
         solution: |
-          import java.util.Scanner;
-          import java.util.TreeMap;
-
-          public class Main {
-              public static void main(String[] args) {
-                  var scanner = new Scanner(System.in);
-                  var counts = new TreeMap<Integer, Integer>();
-                  while (true) {
-                      var line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      var face = Integer.valueOf(line);
-                      counts.put(face, counts.getOrDefault(face, 0) + 1);
+          fun main() {
+              val counts = sortedMapOf<Int, Int>()
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-                  for (var entry : counts.entrySet()) {
-                      System.out.println(entry.getKey() + ": " + entry.getValue());
-                  }
+                  val face = line.toInt()
+                  counts[face] = counts.getOrDefault(face, 0) + 1
+              }
+              for ((face, count) in counts) {
+                  println(face.toString() + ": " + count)
               }
           }
         hints:
-          - "`for (var entry : counts.entrySet()) {` goes through the entries, smallest key first, since a TreeMap keeps its keys sorted."
-          - "Each entry has `getKey()`, the face, and `getValue()`, its count."
+          - "`for ((face, count) in counts) {` unpacks each entry into two variables, smallest key first, since the map keeps its keys sorted."
+          - "The loop prints the face, a colon, and the count."
         require:
-          - pattern: for\s*\(\s*var\s+\w+\s*:\s*counts\s*\.\s*entrySet\s*\(\s*\)\s*\)
-            message: "Go through the entries with `for (var entry : counts.entrySet())`."
+          - pattern: for\s*\(\s*\(\s*\w+\s*,\s*\w+\s*\)\s+in\s+counts\s*\)
+            message: "Unpack the entries with `for ((face, count) in counts)`."
         tests:
           - stdin: |
               6
@@ -1397,20 +1190,20 @@ steps:
 
   - id: switch-and-text-text-blocks
     slug: text-blocks-and-format
-    title: Text blocks and formatted text
+    title: Raw strings and formatted text
     text: |
-      ### Text blocks
+      ### Raw strings
 
-      Text of several lines, such as a ticket, has so far been many `println` calls, or one String full of `\n`. Since Java 15, a **text block** holds text of several lines as it looks. It starts with three double quotes and a line break, and ends with three double quotes:
+      Text of several lines, such as a ticket, has so far been many `println` calls, or one String full of `\n`. A **raw string** holds text of several lines as it looks. It starts with three double quotes, and ends with three double quotes on their own line:
 
       ```java main
-      String ticket = """
-              FERRY TICKET
-              From: Harbor A
-              To:   Island Pier
-                Deck seat 14
-              """;
-      System.out.print(ticket);
+      val ticket = """
+          FERRY TICKET
+          From: Harbor A
+          To:   Island Pier
+            Deck seat 14
+          """.trimIndent()
+      print(ticket)
       ```
 
       ```output
@@ -1420,46 +1213,23 @@ steps:
         Deck seat 14
       ```
 
-      - The text starts on the line after the opening `"""`. Nothing but spaces may follow the opening quotes on their line.
-      - The lines are indented to fit the code, and javac removes that indentation: it finds the line with the fewest spaces in front (lines with nothing else on them don't count), counting the line of the closing `"""` too, and removes that many spaces from every line. Here the closing quotes are as far in as `FERRY TICKET`, so `FERRY TICKET` starts at the left edge, and `Deck seat 14`, two spaces further in, keeps its two spaces.
-      - Since the closing `"""` is on a line of its own, the text ends with a line break, after `Deck seat 14`. That's why the example uses `print`: `println` would add a second line break, an empty line. Write the closing quotes right after the last word, `Deck seat 14""";`, for a text block without that last line break.
-      - A double quote inside a text block needs no backslash: `Seat "14"` can be written as it is. `\n` and `\t` still work, a backslash at the very end of a line joins it with the next one, and spaces at the end of a line are removed (write `\s` for a space that must stay).
+      - The text starts on the line after the opening `"""`. (Unlike Java's text blocks, Kotlin also allows text on the line of the opening quotes: `"""Closed` starts a raw string whose first line is `Closed`.)
+      - A raw string keeps every space and every line break exactly as written. `trimIndent()` then strips the indentation that all the lines share, counting the line of the closing `"""`: here every line has eight spaces at the front, so `FERRY TICKET` starts at the left edge, and `Deck seat 14`, two spaces further in, keeps its two spaces.
+      - Since the closing `"""` is on a line of its own, the text ends with a line break, after `Deck seat 14`. That's why the example uses `print`: `println` would add a second line break, an empty line. Put the closing quotes right after the last word, `Deck seat 14"""`, for a raw string without that last line break.
+      - A double quote inside a raw string needs no backslash: `Seat "14"` can be written as it is. There are no escapes at all: `\n` in a raw string is a backslash and an n. `${...}` still works.
+      - A raw string is an ordinary String once it's made: `ticket.length`, `ticket.split("\n")` and the rest work as always.
 
-      Text on the line of the opening quotes doesn't compile:
+      ### String's format
 
-      ```java error
-      public class Main {
-          public static void main(String[] args) {
-              String sign = """Closed
-                  today""";
-              System.out.println(sign);
-          }
-      }
-      ```
-
-      ```javac
-      Main.java:3: error: illegal text block open delimiter sequence, missing line terminator
-              String sign = """Closed
-                               ^
-      Main.java:4: error: illegal text block open delimiter sequence, missing line terminator
-                  today""";
-                          ^
-      2 errors
-      ```
-
-      A text block is an ordinary String once it's made: `ticket.length()`, `ticket.split("\n")` and the rest work as always.
-
-      ### String.format
-
-      Building a line from text and values with `+` gets hard to read when there are many of them. `String.format` takes a **format**, a String with places marked by `%`, and the values to put there, in order:
+      Building a line from text and values with `+` gets hard to read when there are many of them. The `format` function takes a **format**, a String with places marked by `%`, and the values to put there, in order. In Kotlin it's an extension on String, so the format comes first:
 
       ```java main
-      String name = "Ada";
-      int seat = 14;
-      double price = 23.5;
-      String line = String.format("%s sits in seat %d and paid %.2f euros", name, seat, price);
-      System.out.println(line);
-      System.out.printf("Seat %d of %d%n", seat, 120);
+      val name = "Ada"
+      val seat = 14
+      val price = 23.5
+      val line = "%s sits in seat %d and paid %.2f euros".format(name, seat, price)
+      println(line)
+      System.out.printf("Seat %d of %d%n", seat, 120)
       ```
 
       ```output
@@ -1469,24 +1239,22 @@ steps:
 
       - `%s` puts a value as text (any value: a String, a number, an object's `toString`), `%d` a whole number, and `%f` a decimal number. `%.2f` rounds it to two decimals.
       - `System.out.printf` formats and prints in one go. Unlike `println`, it adds no line break: `%n` in the format is one.
-      - Since Java 15, a String has the method `formatted`, which does the same with the String as the format: `"Seat %d".formatted(seat)`. It goes well with a text block: write the text block with `%s` and `%d` in it, and call `.formatted(...)` on it.
+      - `format` is a function on any String, so a raw string can be the format: write the raw string with `%s` and `%d` in it, call `trimIndent()` and then `.format(...)` on it.
       - `%%` prints a percent sign.
-      - The decimal point follows the language settings of the computer: on Java Arena it's a point, but `String.format("%.2f", 23.5)` gives `23,50` on a computer set up for a language that writes a comma, such as German or Finnish.
+      - The decimal point follows the language settings of the computer: on Kotlin Arena it's a point, but `"%.2f".format(23.5)` gives `23,50` on a computer set up for a language that writes a comma, such as German or Finnish.
 
-      A value of the wrong kind for its place is an error only when the program runs: `%d` with a double crashes.
+      A value of the wrong kind for its place is an error only when the program runs: `%d` with a Double crashes.
 
       ```java run crash
-      public class Main {
-          public static void main(String[] args) {
-              double weight = 2.5;
-              System.out.println(String.format("%d kg", weight));
-          }
+      fun main() {
+          val weight = 2.5
+          println("%d kg".format(weight))
       }
       ```
 
       ```crash
       Exception in thread "main" java.util.IllegalFormatConversionException: d != java.lang.Double
-      	at Main.main(Main.java:4)
+      	at MainKt.main(Main.kt:3)
       ```
 
       ### Columns
@@ -1494,9 +1262,9 @@ steps:
       A number between the `%` and the letter is a **width**: the value takes at least that many characters, padded with spaces in front, so that it's right-aligned. A minus sign pads after the value instead, which aligns it left. `%8.2f` is a decimal number with two decimals in eight characters, `%-10s` a text left-aligned in ten, and `%03d` pads a whole number with zeros instead of spaces:
 
       ```java main
-      System.out.println(String.format("%-10s|%8.2f|", "tea", 3.5));
-      System.out.println(String.format("%-10s|%8.2f|", "cake", 12.25));
-      System.out.println(String.format("Locker %03d", 7));
+      println("%-10s|%8.2f|".format("tea", 3.5))
+      println("%-10s|%8.2f|".format("cake", 12.25))
+      println("Locker %03d".format(7))
       ```
 
       ```output
@@ -1507,7 +1275,7 @@ steps:
 
       Every line has its name in the same ten characters and its price in the same eight, so the columns line up, whatever the lengths. A value longer than its width isn't cut: it just takes more room.
 
-      **Your turn:** an ice rink prints a sign for its skate nights. Print this sign with one text block and one `System.out.print` or `System.out.println`. Watch the indentation: the second and third lines start with four spaces.
+      **Your turn:** an ice rink prints a sign for its skate nights. Print this sign with one raw string and one `print` or `println`. Watch the indentation: the second and third lines start with four spaces.
 
       ```
       *** SKATE NIGHT ***
@@ -1516,38 +1284,34 @@ steps:
       Skates for rent at the desk
       ```
     seed: |
-      public class Main {
-          public static void main(String[] args) {
-              String sign = "";
-              System.out.print(sign);
-          }
+      fun main() {
+          val sign = ""
+          print(sign)
       }
     solution: |
-      public class Main {
-          public static void main(String[] args) {
-              String sign = """
-                      *** SKATE NIGHT ***
-                          Friday at 19:00
-                          Rink B
-                      Skates for rent at the desk
-                      """;
-              System.out.print(sign);
-          }
+      fun main() {
+          val sign = """
+              *** SKATE NIGHT ***
+                  Friday at 19:00
+                  Rink B
+              Skates for rent at the desk
+              """.trimIndent()
+          print(sign)
       }
     hints:
-      - "Start the text block with `\"\"\"` at the end of the line `String sign = \"\"\"`, and write the lines of the sign on the lines after it."
-      - "javac removes the indentation that the least indented line has, counting the closing quotes. Put the closing `\"\"\"` as far in as `*** SKATE NIGHT ***`, and the lines with `Friday` and `Rink B` four spaces further."
+      - "Start the raw string with `\"\"\"` at the end of the line `val sign = \"\"\"`, and write the lines of the sign on the lines after it."
+      - "`trimIndent()` strips the indentation that the least indented line has, counting the closing quotes. Put the closing `\"\"\"` as far in as `*** SKATE NIGHT ***`, and the lines with `Friday` and `Rink B` four spaces further."
     require:
       - pattern: '"""'
         raw: true
-        message: "Write the sign in a text block, between `\"\"\"` and `\"\"\"`."
-      - pattern: System\.out\.print
+        message: "Write the sign in a raw string, between `\"\"\"` and `\"\"\"`."
+      - pattern: print\(
         max: 1
         message: "Print the sign with one `print` or `println`."
     forbid:
       - pattern: \\n
         raw: true
-        message: "Let the text block's own line breaks make the lines, without `\\n`."
+        message: "Let the raw string's own line breaks make the lines, without `\\n`."
     tests:
       - expect: |
           *** SKATE NIGHT ***
@@ -1556,47 +1320,43 @@ steps:
           Skates for rent at the desk
     more:
       - task: |
-          A dice game shows a line after each round. Write the method `roundLine(String player, int points, int round)`, which returns a line like `Round 03: Mia scored 12 points`: the round with at least two digits, padded with a zero in front, the player and the points. Build it with `String.format` (or `formatted`), without `+`. The check runs `System.out.println(roundLine("Mia", 12, 3));`, which prints:
+          A dice game shows a line after each round. Write the function `roundLine(player: String, points: Int, round: Int)`, which returns a line like `Round 03: Mia scored 12 points`: the round with at least two digits, padded with a zero in front, the player and the points. Build it with `format`, without `+`. The check runs `println(roundLine("Mia", 12, 3))`, which prints:
 
           ```
           Round 03: Mia scored 12 points
           ```
         seed: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(roundLine("Mia", 12, 3));
-              }
+          fun main() {
+              println(roundLine("Mia", 12, 3))
+          }
 
-              public static String roundLine(String player, int points, int round) {
-                  return "";
-              }
+          fun roundLine(player: String, points: Int, round: Int): String {
+              return ""
           }
         solution: |
-          public class Main {
-              public static void main(String[] args) {
-                  System.out.println(roundLine("Mia", 12, 3));
-              }
+          fun main() {
+              println(roundLine("Mia", 12, 3))
+          }
 
-              public static String roundLine(String player, int points, int round) {
-                  return String.format("Round %02d: %s scored %d points", round, player, points);
-              }
+          fun roundLine(player: String, points: Int, round: Int): String {
+              return "Round %02d: %s scored %d points".format(round, player, points)
           }
         hints:
-          - "The values fill the places in order, so the round comes first: `String.format(\"Round %02d: ...\", round, ...)`."
+          - "The values fill the places in order, so the round comes first: `\"Round %02d: ...\".format(round, ...)`."
           - "`%02d` is a whole number in at least two characters, padded with zeros: 3 becomes `03`, 12 stays `12`. Then `%s` for the player and `%d` for the points."
         require:
-          - pattern: String\.format\s*\(|\.formatted\s*\(
-            message: "Build the line with `String.format(...)` or `formatted(...)`."
+          - pattern: \.format\s*\(
+            message: "Build the line with `.format(...)`."
         forbid:
           - pattern: \+
             message: "Let the format put the values in place, without `+`."
         tests:
-          - call: System.out.println(roundLine("Mia", 12, 3));
-          - call: System.out.println(roundLine("Jonas", 0, 10));
+          - call: println(roundLine("Mia", 12, 3));
+          - call: println(roundLine("Jonas", 0, 10));
             hidden: true
-          - call: System.out.println(roundLine("Li", 105, 1));
+          - call: println(roundLine("Li", 105, 1));
             hidden: true
-          - call: System.out.println(roundLine("Ana", 7, 123));
+          - call: println(roundLine("Ana", 7, 123));
             hidden: true
       - task: |
           A snack bar prints receipts. The program reads lines, each an item, its price and a quantity separated by spaces, such as `coffee 2.80 2`, until the line `end`. For each item it prints the name left-aligned in 10 characters and the item's total (price times quantity) right-aligned in 8 characters with two decimals. Then it prints a line of 18 minus signs, and `TOTAL` with the sum of the totals in the same two columns. With this input:
@@ -1618,40 +1378,30 @@ steps:
           TOTAL        21.15
           ```
         seed: |
-          import java.util.Scanner;
+          fun main() {
 
-          public class Main {
-              public static void main(String[] args) {
-                  var scanner = new Scanner(System.in);
-
-              }
           }
         solution: |
-          import java.util.Scanner;
-
-          public class Main {
-              public static void main(String[] args) {
-                  var scanner = new Scanner(System.in);
-                  var sum = 0.0;
-                  while (true) {
-                      var line = scanner.nextLine();
-                      if (line.equals("end")) {
-                          break;
-                      }
-                      var parts = line.split(" ");
-                      var price = Double.valueOf(parts[1]);
-                      var quantity = Integer.valueOf(parts[2]);
-                      var total = price * quantity;
-                      sum += total;
-                      System.out.println(String.format("%-10s%8.2f", parts[0], total));
+          fun main() {
+              var sum = 0.0
+              while (true) {
+                  val line = readln()
+                  if (line == "end") {
+                      break
                   }
-                  System.out.println("------------------");
-                  System.out.println(String.format("%-10s%8.2f", "TOTAL", sum));
+                  val parts = line.split(" ")
+                  val price = parts[1].toDouble()
+                  val quantity = parts[2].toInt()
+                  val total = price * quantity
+                  sum += total
+                  println("%-10s%8.2f".format(parts[0], total))
               }
+              println("------------------")
+              println("%-10s%8.2f".format("TOTAL", sum))
           }
         hints:
-          - "Split each line with `split(\" \")`: the name, the price (`Double.valueOf`) and the quantity (`Integer.valueOf`). Keep a running sum of the totals."
-          - "`String.format(\"%-10s%8.2f\", name, total)` makes one line of the receipt, and the TOTAL line uses the same format."
+          - "Split each line with `split(\" \")`: the name, the price (`toDouble`) and the quantity (`toInt`). Keep a running sum of the totals."
+          - "`\"%-10s%8.2f\".format(name, total)` makes one line of the receipt, and the TOTAL line uses the same format."
         require:
           - pattern: '%-10s'
             raw: true
