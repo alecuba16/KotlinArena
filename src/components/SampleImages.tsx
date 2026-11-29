@@ -58,7 +58,7 @@ export default function SampleImages({ names, onChange, say }: { names: string[]
             ))}
           </ul>
           <p className="muted small">
-            Your program finds {shown.length === 1 ? "it" : "them"} in its folder: <code>new Image("file:{shown[0]}")</code> reads {shown.length === 1 ? "it" : shown[0]} with JavaFX.
+            Your program finds {shown.length === 1 ? "it" : "them"} in its folder: <code>new Image("file:{shown[0]}")</code> reads {shown.length === 1 ? "it" : shown[0]} with the GUI library.
           </p>
         </>
       )}

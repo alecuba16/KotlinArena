@@ -7,7 +7,7 @@ import InputText from "./InputText";
 import { WindowCompare } from "./WindowView";
 import { notesShown } from "../grader/notes";
 
-/** javac's errors, each with its line and a plain-English explanation, then the full output on request. */
+/** The compiler's errors, each with its line and a plain-English explanation, then the full output on request. */
 export function DiagnosticList({ diagnostics, raw, multiFile }: { diagnostics: FriendlyDiagnostic[]; raw: string; multiFile?: boolean }) {
   const [showRaw, setShowRaw] = useState(false);
   const errors = diagnostics.filter((d) => d.kind === "error");
@@ -41,7 +41,7 @@ export function DiagnosticList({ diagnostics, raw, multiFile }: { diagnostics: F
       {more > 0 && <p className="muted small">and {more} more. Fixing the first error often makes later ones go away.</p>}
       {raw && (
         <button type="button" className="linkish" aria-expanded={showRaw} onClick={() => setShowRaw(!showRaw)}>
-          {showRaw ? "Hide" : "Show"} what javac printed
+          {showRaw ? "Hide" : "Show"} what the compiler printed
         </button>
       )}
       {showRaw && (
@@ -160,7 +160,7 @@ export default function Results({ result }: { result: GradeResult }) {
       )}
       {result.status === "internal-error" && (
         <div className="banner banner-fail">
-          <span>{result.assetError ?? `The Java engine couldn't check this (${result.internalError}). Try again; if it keeps happening, reload the page.`}</span>
+          <span>{result.assetError ?? `The engine couldn't check this (${result.internalError}). Try again; if it keeps happening, reload the page.`}</span>
         </div>
       )}
       {result.ruleProblems.length > 0 && result.status !== "compile-error" && (
@@ -292,7 +292,7 @@ export default function Results({ result }: { result: GradeResult }) {
                 {!t.pass && notes[i] && <div className="t-note">{notes[i]}</div>}
                 {!t.pass && !t.hidden && t.stderr && (
                   <details className="stderr">
-                    <summary>What Java printed about the error</summary>
+                    <summary>What the program printed about the error</summary>
                     <pre tabIndex={0} className="console tiny">
                       {t.stderr}
                     </pre>

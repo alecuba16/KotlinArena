@@ -52,7 +52,7 @@ function save(s: Saved) {
 
 function announce(r: FreeRun): string {
   if (r.status === "compile-error") return "It didn't compile. The errors are listed below.";
-  if (r.status === "internal-error") return r.assetError ?? "The Java engine couldn't run this. Try again.";
+  if (r.status === "internal-error") return r.assetError ?? "The engine couldn't run this. Try again.";
   const files = r.written?.length ? ` and the ${r.written.length === 1 ? "file" : "files"} it wrote` : "";
   if (!r.note) return `The program finished. Its output${files} ${files ? "are" : "is"} below.`;
   // It ended normally but printed an error (an event handler's exception, or on System.err).
@@ -60,7 +60,7 @@ function announce(r: FreeRun): string {
   return `The program stopped with a problem. The output${files} and an explanation are below.`;
 }
 
-/** Write and run any Java program, with your own input; share it as a link. */
+/** Write and run any program, with your own input; share it as a link. */
 export default function Playground() {
   useTitle("Playground");
   const [code, setCode] = useState(() => loadSaved().code);
@@ -199,7 +199,7 @@ export default function Playground() {
     setLink(url);
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ title: "A Java program", url });
+        await navigator.share({ title: "A program", url });
         tell("Shared.");
         return;
       } catch {
@@ -226,7 +226,7 @@ export default function Playground() {
         <h1 ref={headingRef} tabIndex={-1}>
           Playground
         </h1>
-        <p className="muted">Write any Java program and run it with your own input. It runs on your device with the real javac 21, and it's saved in this browser.</p>
+        <p className="muted">Write any program and run it with your own input. It runs on your device, and it's saved in this browser.</p>
       </div>
       {shared && (
         <div className="banner banner-info">
@@ -256,7 +256,7 @@ export default function Playground() {
       <div className="workbench" ref={boxRef} data-checks={runs}>
         {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what="Running programs" now="write your program now" button="Run" />}
         {engine.state === "error" && !unsupported && <EngineErrorCard message={engine.message} />}
-        <FilesEditor value={code} onChange={(v) => edit({ code: v })} onRun={run} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="16rem" label="Java code editor" runAction="runs the program" canAddFiles />
+        <FilesEditor value={code} onChange={(v) => edit({ code: v })} onRun={run} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="16rem" label="Code editor" runAction="runs the program" canAddFiles />
         <SymbolBar container={boxRef} />
         <label className="lbl" htmlFor="pg-stdin">
           Input (what the program reads)
@@ -269,7 +269,7 @@ export default function Playground() {
               "Waiting…"
             ) : busy ? (
               waiting ? (
-                "Starting Java…"
+                "Starting the engine…"
               ) : (
                 "Running…"
               )
@@ -310,7 +310,7 @@ export default function Playground() {
         {result && (
           <div className="results">
             {result.status === "internal-error" ? (
-              <div className="banner banner-fail">{result.assetError ?? `The Java engine couldn't run this (${result.internalError}). Try again.`}</div>
+              <div className="banner banner-fail">{result.assetError ?? `The engine couldn't run this (${result.internalError}). Try again.`}</div>
             ) : result.status === "compile-error" ? (
               <>
                 <div className="banner banner-fail">

@@ -34,7 +34,7 @@ export default function MoocCredit({ module: m, compact }: { module: { mooc: Moo
         <a href={MOOC_LICENSE_URL} target="_blank" rel="noopener noreferrer license">
           CC BY-NC-SA 4.0{ext}
         </a>
-        . The explanations and exercises here are written for Java Arena and shared under the same license. Java Arena is not affiliated with or endorsed by the University of Helsinki. <Link to="/about/">More about credits</Link>
+        . The explanations and exercises here are written for Kotlin Arena and shared under the same license. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki. <Link to="/about/">More about credits</Link>
       </p>
     </aside>
   );

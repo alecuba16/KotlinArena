@@ -1,17 +1,17 @@
 <div align="center">
 
-<a href="https://javaarena.com"><img src="public/favicon.svg" width="88" height="88" alt="Kotlin Arena logo"></a>
+<a href="https://alecuba16.github.io/KotlinArena/"><img src="public/favicon.svg" width="88" height="88" alt="Kotlin Arena logo"></a>
 
 # Kotlin Arena
 
-**Learn Java by writing real Java.**
+**Learn Kotlin by writing real Kotlin.**
 
-The real `javac` 21 compiler and a Java virtual machine, compiled to WebAssembly and running in your browser.<br>
+Every solution, example and drill is compiled and run with the real Kotlin compiler when the site is built.<br>
 No backend, no account, no ads. Free and non-commercial.
 
-[**Start learning**](https://javaarena.com) &nbsp;·&nbsp; [Course plan](https://javaarena.com/learn/) &nbsp;·&nbsp; [Playground](https://javaarena.com/playground/) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Run it locally](#quick-start)
+[**Start learning**](https://alecuba16.github.io/KotlinArena/) &nbsp;·&nbsp; [Course plan](https://alecuba16.github.io/KotlinArena/learn/) &nbsp;·&nbsp; [Playground](https://alecuba16.github.io/KotlinArena/playground/) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Run it locally](#quick-start)
 
-[![javaarena.com](https://img.shields.io/website?url=https%3A%2F%2Fjavaarena.com&up_message=online&up_color=2EA043&label=javaarena.com&style=flat-square)](https://javaarena.com)
+[![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Java 21](https://img.shields.io/badge/Java-21-E11D21?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-654FF0?style=flat-square&logo=webassembly&logoColor=white)](#how-it-works)
 [![React 18](https://img.shields.io/badge/React-18-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev)
@@ -20,11 +20,11 @@ No backend, no account, no ads. Free and non-commercial.
 [![Code: MIT](https://img.shields.io/badge/code-MIT-2EA043?style=flat-square)](LICENSE)
 [![Lessons: CC BY-NC-SA 4.0](https://img.shields.io/badge/lessons-CC%20BY--NC--SA%204.0-F59E0B?style=flat-square)](content/LICENSE)
 
-<a href="https://javaarena.com">
+<a href="https://alecuba16.github.io/KotlinArena/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="docs/images/hero-light.png">
-    <img src="docs/images/hero-dark.png" width="880" alt="The Kotlin Arena home page: 'Learn Java by writing real Java', next to a Java program whose tests all passed">
+    <img src="docs/images/hero-dark.png" width="880" alt="The Kotlin Arena home page: 'Learn Kotlin by writing real Kotlin', next to a program whose tests all passed">
   </picture>
 </a>
 
@@ -36,12 +36,12 @@ No backend, no account, no ads. Free and non-commercial.
 
 ## Why Kotlin Arena
 
-- **A real compiler, not a look-alike.** Your code goes through OpenJDK's `javac` 21 and runs on a JVM with the real OpenJDK 21 class library, so it accepts exactly the APIs a real JDK 21 has.
+- **Runs on your device.** The site is static and nothing you write leaves your device. The browser engine is Java-based today (see [How it works](#how-it-works)); the swap to an engine that compiles Kotlin is in progress.
 - **Everything happens on your device.** The site is static: your code is compiled and run in the browser, not on a server. It works offline after the first visit and installs as an app.
-- **Every answer is checked against a real JDK.** The build compiles and runs every solution, example and drill on the reference JDK, and CI replays every lesson program in the browser engine and fails on any difference.
+- **Every answer is checked with real compilers.** The build compiles and runs every solution, example and drill with the real Kotlin compiler on the reference JDK, and CI replays every lesson program in the browser engine and fails on any difference.
 - **Written for beginners, and for phones.** Compile errors and crashes come with plain-English explanations, hints unlock one at a time, and every page type is tested from 320 px wide against WCAG 2.2 AA.
 
-The course follows the order and topics of the University of Helsinki's [Java Programming MOOC](https://java-programming.mooc.fi) (parts 1 to 14), with its own lessons and exercises, then adds five extra modules on recursion, newer Java features and linked data structures.
+The course follows the order and topics of the University of Helsinki's [Java Programming MOOC](https://java-programming.mooc.fi) (parts 1 to 14), with its own lessons and exercises, then adds five extra modules on recursion and linked data structures.
 
 ## What's inside
 
@@ -55,7 +55,7 @@ The course follows the order and topics of the University of Helsinki's [Java Pr
 | **Playground** | Write and run any program with your own input, in one file or several, and share it as a link that carries the code. |
 | **GUI lessons** | Windows, events, charts, a canvas and an Asteroids game, written as ordinary JavaFX code. The page draws your window and runs your program again for each click, using Kotlin Arena's own practice version of JavaFX, which CI checks against real OpenJFX 21. |
 | **Unit testing** | JUnit 4 runs in the browser. Your tests must pass on the correct class and catch the versions with bugs. |
-| **Topics A to Z** | 247 Java keywords, classes, methods and ideas, each with a one-line description and links to the steps that teach it. Searchable, also offline. |
+| **Topics A to Z** | 247 keywords, classes, methods and ideas, each with a one-line description and links to the steps that teach it. Searchable, also offline. |
 | **Your progress** | Saved in the browser. Move it to another device with a link, a QR code or a file, and print a personal record of what you finished. |
 
 Every feature is described in detail in [`docs/architecture.md`](docs/architecture.md).
@@ -96,8 +96,8 @@ flowchart LR
   end
   subgraph browser["In your browser"]
     direction TB
-    code["Your code"] --> javac["javac 21<br/>WebAssembly, via TeaVM"]
-    javac -->|class files| jvm["Ristretto JVM<br/>Rust compiled to WebAssembly"]
+    code["Your code"] --> compile["In-browser compiler<br/>WebAssembly, via TeaVM"]
+    compile -->|class files| jvm["Ristretto JVM<br/>Rust compiled to WebAssembly"]
     jvm --> output["What your program printed"]
   end
   expected --> grader{"Same?"}
@@ -147,6 +147,11 @@ Parts 1 to 7 are Java Programming I and parts 8 to 14 are Java Programming II. T
 
 </details>
 
+## Live site
+
+The site is published at [**https://alecuba16.github.io/KotlinArena/**](https://alecuba16.github.io/KotlinArena/). Start learning Kotlin there, no install needed.
+
+
 ## Quick start
 
 Needs Node 22.18 or newer. The reference JDK (Eclipse Temurin 21.0.10+7) is fetched by `scripts/get-jdk.sh` the first time a script needs it; set `JAVA_HOME` to use another JDK 21.
@@ -173,8 +178,6 @@ npm run dev        # checks the lessons, then serves http://localhost:5173/
 All scripts, and what each CI job does, are in [`docs/development.md`](docs/development.md). Rebuilding the engine itself is only needed when changing it: see [`engine/compiler/README.md`](engine/compiler/README.md) and [`engine/runner/README.md`](engine/runner/README.md).
 
 ## Quality gates
-
-The site is published at **https://alecuba16.github.io/KotlinArena/**
 
 [`deploy.yml`](.github/workflows/deploy.yml) builds and tests every pull request, and publishes to GitHub Pages when one merges into `main`. The site is published only after the build and every check job pass:
 
@@ -219,7 +222,7 @@ Kotlin Arena is one of four sites that teach a language the same way, free.
 | Site | Teaches | Source |
 |---|---|---|
 | [C/C++ Arena](https://cpparena.com) | C and C++ | [cpp-arena](https://github.com/AntonyPerez0/cpp-arena) |
-| **[Kotlin Arena](https://javaarena.com)** | Java | this repository |
+| **[Kotlin Arena](https://alecuba16.github.io/KotlinArena/)** | Kotlin | this repository |
 | [RustArena](https://rustarena.app) | Rust | [RustArena](https://github.com/AntonyPerez0/RustArena) |
 | [Python Arena](https://pythonarena.org) | Python | [pythonarena](https://github.com/AntonyPerez0/pythonarena) |
 

@@ -3,23 +3,24 @@ import { useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 
 /**
- * The Arena sites: C/C++ Arena, Java Arena, RustArena and Python Arena, each teaching a language
+ * The Arena sites: C/C++ Arena, Kotlin Arena, RustArena and Python Arena, each teaching a language
  * with its real compiler or interpreter. Every site links to the others from its header, its phone
  * menu and its footer.
  *
- * This file is the same in all four repositories (cpp-arena, Java-Arena, RustArena, pythonarena)
+ * This file is the same in all four repositories (cpp-arena, KotlinArena, RustArena, pythonarena)
  * except for HERE, so a change to the list or to a mark goes into all four.
  */
-export type ArenaId = "cpp" | "java" | "rust" | "python";
+export type ArenaId = "cpp" | "java" | "kotlin" | "rust" | "python";
 
 /** Which Arena this site is. */
-const HERE: ArenaId = "java";
+const HERE: ArenaId = "kotlin";
 
 type Arena = { id: ArenaId; name: string; language: string; url: string };
 
 export const ARENAS: Arena[] = [
   { id: "cpp", name: "C/C++ Arena", language: "C and C++", url: "https://cpparena.com/" },
   { id: "java", name: "Java Arena", language: "Java", url: "https://javaarena.com/" },
+  { id: "kotlin", name: "Kotlin Arena", language: "Kotlin", url: "https://alecuba16.github.io/KotlinArena/" },
   { id: "rust", name: "RustArena", language: "Rust", url: "https://rustarena.app/" },
   { id: "python", name: "Python Arena", language: "Python", url: "https://pythonarena.org/" },
 ];
@@ -36,6 +37,12 @@ export function ArenaMark({ id, className = "arena-mark" }: { id: ArenaId; class
         <>
           <rect width="32" height="32" rx="8" fill="#3776AB" />
           <path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" strokeWidth="2.9" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : id === "kotlin" ? (
+        <>
+          <rect width="32" height="32" rx="8" fill="#7F52FF" />
+          <path d="M11 10.5V16c0 2.1-1.1 3.2-2.9 3.2-1.1 0-2-.5-2.4-1.5" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M22.3 11.8c-1-1.1-2.6-1.7-4.4-1.7-2.9 0-4.9 1.6-4.9 3.9 0 2.1 1.6 3.1 4.2 3.7 2 .5 2.7.9 2.7 1.8 0 1-.9 1.6-2.5 1.6-1.7 0-3-.6-4-1.8" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : id === "java" ? (
         <>

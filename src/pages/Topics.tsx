@@ -1,4 +1,4 @@
-// /topics/: the topics reference, Java's keywords, classes, methods and ideas A to Z, each with one
+// /topics/: the topics reference, the language's keywords, classes, methods and ideas A to Z, each with one
 // line and links to the steps that teach it (content/topics.yaml, checked by the content build).
 // The whole list is in the pre-rendered page (scripts/prerender.mjs); the search box filters it.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -111,7 +111,7 @@ export default function Topics() {
         <p className="lead">
           {TOPICS_LEAD}{" "}
           <a href={JAVA_API_URL} target="_blank" rel="noopener noreferrer">
-            Java 21's API documentation<span className="visually-hidden"> (opens in a new tab)</span>
+            Kotlin API documentation<span className="visually-hidden"> (opens in a new tab)</span>
           </a>
           .
         </p>

@@ -85,7 +85,7 @@ export default function Record() {
     <div className="narrow record-page">
       <div className="page-head record-screen">
         <h1 id="record-h">Your record</h1>
-        <p className="muted">What you finished in Java Arena, from the progress saved in this browser. Print it or save it as a PDF to keep it.</p>
+        <p className="muted">What you finished in Kotlin Arena, from the progress saved in this browser. Print it or save it as a PDF to keep it.</p>
       </div>
 
       <section className="card record-controls record-screen" aria-label="Name and printing">
@@ -95,7 +95,7 @@ export default function Record() {
         <input id="record-name" className="record-name-input" type="text" autoComplete="name" maxLength={NAME_MAX} value={typed} onChange={(e) => patchSettings({ name: e.target.value })} />
         <p className="small muted">Kept in this browser's settings with your progress. It's never sent anywhere.</p>
         <div className="actions">
-          <button type="button" className="btn btn-primary" onClick={() => print("Java Arena record")}>
+          <button type="button" className="btn btn-primary" onClick={() => print("Kotlin Arena record")}>
             <Printer className="icon" aria-hidden="true" /> Print or save as PDF
           </button>
         </div>
@@ -106,7 +106,7 @@ export default function Record() {
           <span className="record-brand">
             <BrandMark />
             <span className="brand-name">
-              Java <b>Arena</b>
+              Kotlin <b>Arena</b>
             </span>
           </span>
           <span className="record-address">{address}</span>
@@ -212,7 +212,7 @@ export default function Record() {
                 <h3 id="record-pro-h" className="record-course-h">
                   Pro Track checklists
                 </h3>
-                <p className="record-pro-note">Projects made on your own computer. Java Arena can't see them or run their tests, so these are the checklist items you marked as done yourself.</p>
+                <p className="record-pro-note">Projects made on your own computer. Kotlin Arena can't see them or run their tests, so these are the checklist items you marked as done yourself.</p>
                 <ul className="record-list record-pro">
                   {pro.map((p) => (
                     <li key={p.id}>
@@ -226,7 +226,7 @@ export default function Record() {
           </>
         )}
         <p className="record-foot">
-          A module is finished when every one of its steps is done; its date is when the last step was. The course follows the order and topics of the University of Helsinki's Java Programming MOOC; Java Arena is not affiliated with or endorsed by the University of Helsinki.
+          A module is finished when every one of its steps is done; its date is when the last step was. The course follows the order and topics of the University of Helsinki's Java Programming MOOC; Kotlin Arena is not affiliated with or endorsed by the University of Helsinki.
         </p>
       </article>
 

@@ -22,10 +22,10 @@ import { JAVA_API_URL, KIND_LABEL, TOPICS_LEAD, aboutParts, matchCount, topicLet
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const DIST = path.join(ROOT, "dist");
 // Host names are case-insensitive, but canonical links should match what GitHub Pages serves (lower case).
-const siteUrl = new URL(process.env.SITE_URL ?? "https://javaarena.com");
+const siteUrl = new URL(process.env.SITE_URL ?? "https://alecuba16.github.io/KotlinArena");
 const SITE = `${siteUrl.protocol}//${siteUrl.host.toLowerCase()}${siteUrl.pathname}`.replace(/\/$/, "");
 const BASE = process.env.BASE_PATH ?? "/";
-const NAME = "Java Arena";
+const NAME = "Kotlin Arena";
 const MOOC = "https://java-programming.mooc.fi";
 const LICENSE = "https://creativecommons.org/licenses/by-nc-sa/4.0/";
 const GEN = path.join(ROOT, "src/generated");
@@ -43,7 +43,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const link = (p) => BASE + p.replace(/^\//, "").replace(/^([^.?#]*[^/.?#])$/, "$1/");
 const canonical = (route) => (route === "/" ? `${SITE}/` : `${SITE}${route.replace(/\/$/, "")}/`);
 
-const LABELS = { output: "Output", input: "Input", javac: "What javac prints", crash: "The program crashes with" };
+const LABELS = { output: "Output", input: "Input", javac: "What the compiler prints", crash: "The program crashes with" };
 marked.use({
   renderer: {
     code({ text, lang }) {
@@ -113,7 +113,7 @@ function credit(m) {
   // An extra module never gets a MOOC section line, whatever course.yaml says (the content build refuses one anyway).
   if (m.course === "extra" || !m.mooc?.length) return `<p>An extra module, not part of the University of Helsinki's course. Lesson text: <a href="${LICENSE}">CC BY-NC-SA 4.0</a>.</p>`;
   const secs = m.mooc.map((s) => `<a href="${MOOC}${s.path}">${esc(s.section)} ${esc(s.title)}</a>`).join(", ");
-  return `<p>This module follows ${m.mooc.length > 1 ? "sections" : "section"} ${secs} of <a href="${MOOC}">Java Programming</a> by Arto Hellas, Matti Luukkainen and contributors (Agile Education Research group, University of Helsinki), licensed under <a href="${LICENSE}">CC BY-NC-SA 4.0</a>. The explanations and exercises here are written for Java Arena and shared under the same license. Java Arena is not affiliated with or endorsed by the University of Helsinki.</p>`;
+  return `<p>This module follows ${m.mooc.length > 1 ? "sections" : "section"} ${secs} of <a href="${MOOC}">Java Programming</a> by Arto Hellas, Matti Luukkainen and contributors (Agile Education Research group, University of Helsinki), licensed under <a href="${LICENSE}">CC BY-NC-SA 4.0</a>. The explanations and exercises here are written for Kotlin Arena and shared under the same license. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki.</p>`;
 }
 
 const pages = [];
@@ -124,17 +124,17 @@ const moocCount = content.plan.length - extraCount;
 const page = (route, p) => pages.push({ route, index: true, type: "website", jsonld: null, ...p });
 
 page("/", {
-  title: `${NAME}: learn Java in your browser`,
-  description: `Free, non-commercial Java lessons with the real javac 21 compiler and a Java virtual machine running in your browser. Follows the University of Helsinki's Java Programming MOOC, plus extra modules of its own.`,
+  title: `${NAME}: learn Kotlin in your browser`,
+  description: `Free, non-commercial Kotlin lessons, every one checked against the real Kotlin compiler at build time. Follows the University of Helsinki's Java Programming MOOC, plus extra modules of its own.`,
   jsonld: {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: NAME,
     url: SITE + "/",
   },
-  body: `<h1>Learn Java by writing real Java</h1>
-<p>Every exercise is compiled by the real javac 21 compiler and run by a Java virtual machine, both inside your browser, on your own device. The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC, with their own explanations and exercises; the extra modules after them are Java Arena's own.</p>
-<p>${allLive ? `All ${content.plan.length} modules are online: ${moocCount} following the MOOC (Java Programming I and II)${extraCount ? ` and ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Java Arena's own` : ""}, with ${stepCount} steps and ${challengeCount} challenges.` : `Java Arena is new: ${content.modules.length} of ${content.plan.length} modules are online so far (${stepCount} steps, ${challengeCount} challenges). The rest of the course is added in batches.`}</p>
+  body: `<h1>Learn Kotlin by writing real Kotlin</h1>
+<p>Free Kotlin lessons and exercises for beginners. The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC, with their own explanations and exercises; the extra modules after them are Kotlin Arena's own.</p>
+<p>${allLive ? `All ${content.plan.length} modules are online: ${moocCount} following the MOOC (Java Programming I and II)${extraCount ? ` and ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Kotlin Arena's own` : ""}, with ${stepCount} steps and ${challengeCount} challenges.` : `Kotlin Arena is new: ${content.modules.length} of ${content.plan.length} modules are online so far (${stepCount} steps, ${challengeCount} challenges). The rest of the course is added in batches.`}</p>
 <ul>${content.modules.map((m) => `<li><a href="${link(modulePath(m))}">Module ${m.number}: ${esc(m.title)}</a>${extraTag(m)}</li>`).join("")}<li><a href="${link("/learn")}">All modules</a></li></ul>
 <p>Practice: <a href="${link("/deathmatch")}">Deathmatch drills</a>, <a href="${link("/daily")}">the daily challenge</a> and <a href="${link("/placement")}">a placement quiz</a>.</p>
 <p><a href="${link("/projects")}">Projects</a>: larger programs built over several milestones.</p>
@@ -143,9 +143,9 @@ page("/", {
 
 page("/learn", {
   title: `All modules | ${NAME}`,
-  description: `The course plan: ${moocCount} modules following the University of Helsinki's Java Programming MOOC, parts 1 to 14${extraCount ? `, plus ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Java Arena's own` : ""}. ${allLive ? "All of them are online." : `${content.modules.length} are online so far.`}`,
+  description: `The course plan: ${moocCount} modules following the University of Helsinki's Java Programming MOOC, parts 1 to 14${extraCount ? `, plus ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Kotlin Arena's own` : ""}. ${allLive ? "All of them are online." : `${content.modules.length} are online so far.`}`,
   body:
-    `<h1>The course</h1><p>Java Arena follows the order and topics of the University of Helsinki's Java Programming MOOC, parts 1 to 14, with its own lessons and exercises.${allLive ? "" : " Modules that aren't written yet are listed so you can see what's coming."}</p><p><a href="${link("/projects")}">Projects</a>: larger programs built over several milestones, each after the modules it needs.</p><p><a href="${link("/pro")}">Pro Track</a>: projects for your own computer, for after the course.</p><p><a href="${link("/topics")}">Topics A to Z</a>: Java keywords, classes, methods and ideas, each with the steps that teach it.</p>` +
+    `<h1>The course</h1><p>Kotlin Arena follows the order and topics of the University of Helsinki's Java Programming MOOC, parts 1 to 14, with its own lessons and exercises.${allLive ? "" : " Modules that aren't written yet are listed so you can see what's coming."}</p><p><a href="${link("/projects")}">Projects</a>: larger programs built over several milestones, each after the modules it needs.</p><p><a href="${link("/pro")}">Pro Track</a>: projects for your own computer, for after the course.</p><p><a href="${link("/topics")}">Topics A to Z</a>: the keywords, classes, methods and ideas from the lessons, each with the steps that teach it.</p>` +
     COURSES.filter(([c]) => content.plan.some((m) => m.course === c))
       .map(([c, name, note]) => `<h2>${esc(name)}</h2><p>${esc(note)}</p><ol>` + content.plan.filter((m) => m.course === c).map((m) => `<li value="${m.number}">${m.live ? `<a href="${link(modulePath(m))}">${esc(m.title)}</a>` : `${esc(m.title)} (not written yet)`}${extraTag(m)}</li>`).join("") + `</ol>`)
       .join(""),
@@ -177,7 +177,7 @@ for (const m of content.modules) {
         interactivityType: "active",
         isAccessibleForFree: true,
         inLanguage: "en",
-        programmingLanguage: "Java",
+        programmingLanguage: "Kotlin",
         license: LICENSE,
         url: canonical(stepPath(m, s)),
       },
@@ -228,7 +228,7 @@ for (const p of projects) {
       interactivityType: "active",
       isAccessibleForFree: true,
       inLanguage: "en",
-      programmingLanguage: "Java",
+      programmingLanguage: "Kotlin",
       license: LICENSE,
       url: canonical(projectPath(p)),
     },
@@ -290,7 +290,7 @@ pro.projects.forEach((p, k) => {
       learningResourceType: "Project",
       isAccessibleForFree: true,
       inLanguage: "en",
-      programmingLanguage: "Java",
+      programmingLanguage: "Kotlin",
       url: canonical(proPath(p)),
     },
     layout: true,
@@ -326,18 +326,18 @@ const topicHtml = (t) =>
 if (topics.length)
   page("/topics", {
     title: `Java topics A to Z | ${NAME}`,
-    description: `${topics.length} Java keywords, classes, methods and ideas, A to Z, each in one plain line with links to the Java Arena lessons that teach it.`,
+    description: `${topics.length} keywords, classes, methods and ideas from the lessons, A to Z, each in one plain line with links to the Kotlin Arena lessons that teach it.`,
     layout: true,
-    body: `<div class="topics-page narrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="${link("/learn")}">Learn</a> › <span>Topics A to Z</span></nav><div class="page-head"><h1>Topics A to Z</h1><p class="lead">${esc(TOPICS_LEAD)} <a href="${JAVA_API_URL}">Java 21's API documentation</a>.</p></div>
+    body: `<div class="topics-page narrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="${link("/learn")}">Learn</a> › <span>Topics A to Z</span></nav><div class="page-head"><h1>Topics A to Z</h1><p class="lead">${esc(TOPICS_LEAD)} <a href="${JAVA_API_URL}">Kotlin API documentation</a>.</p></div>
 <div class="topics-search" role="search"><label for="topics-q">Search the topics</label><input id="topics-q" type="search" autocomplete="off" spellcheck="false" aria-describedby="topics-count"><p id="topics-count" class="muted small" role="status">${esc(matchCount(topics.length, topics.length, ""))}</p></div>
 <nav class="topics-letters" aria-label="Letters"><ul>${topicGroups.map(([l]) => `<li><a href="#${letterId(l)}"${l === "#" ? ' aria-label="Operators and symbols"' : ""}>${esc(l)}</a></li>`).join("")}</ul></nav>
 ${topicGroups.map(([l, list]) => `<section aria-labelledby="${letterId(l)}"><h2 id="${letterId(l)}" class="topics-letter">${l === "#" ? "Operators and symbols" : l}</h2><ul class="topic-list">${list.map(topicHtml).join("")}</ul></section>`).join("\n")}</div>`,
   });
 page("/playground", {
   title: `Java playground | ${NAME}`,
-  description: "Write any Java program and run it with your own input, with the real javac 21 compiler running in your browser. Share programs as links.",
+  description: "Write any program and run it with your own input, with the in-browser engine running on your device. Share programs as links.",
   layout: true,
-  body: `<div class="playground"><div class="page-head"><h1>Playground</h1><p class="muted">Write any Java program and run it with your own input. It runs on your device with the real javac 21, and it's saved in this browser.</p></div></div>`,
+  body: `<div class="playground"><div class="page-head"><h1>Playground</h1><p class="muted">Write any program and run it with your own input. It runs on your device with the in-browser engine, and it's saved in this browser.</p></div></div>`,
 });
 
 // Practice pages: the text that describes them, the same as the app's first view of each.
@@ -360,12 +360,12 @@ page("/placement", {
   body: `<div class="narrow"><div class="page-head"><h1>Placement quiz</h1><p>Already know some Java? Answer a few quick questions, one for each module${allLive ? "" : " written so far"}. The first one you miss shows where to start, and you can skip the modules before it.</p></div></div>`,
 });
 
-page("/settings", { title: `Settings | ${NAME}`, description: "Theme, text size, the Java engine download, and your progress on this device: move it to another device with a transfer link, a QR code or a progress file.", body: `<h1>Settings</h1><p>Theme, text size, the Java engine download, and your progress. Everything here is saved in this browser only; a transfer link, a QR code or a progress file moves your progress to another device.</p>` });
+page("/settings", { title: `Settings | ${NAME}`, description: "Theme, text size, the engine download, and your progress on this device: move it to another device with a transfer link, a QR code or a progress file.", body: `<h1>Settings</h1><p>Theme, text size, the engine download, and your progress. Everything here is saved in this browser only; a transfer link, a QR code or a progress file moves your progress to another device.</p>` });
 // Where a transfer link opens (/transfer/#p=...): the link is read in the browser, so the page is
 // the same for every link. Not for search engines (noindex, not in the sitemap), but saved for offline use.
 page("/transfer", {
   title: `Move your progress | ${NAME}`,
-  description: "Bring your Java Arena progress to this device from a transfer link or a progress file.",
+  description: "Bring your Kotlin Arena progress to this device from a transfer link or a progress file.",
   index: false,
   layout: true,
   body: `<div class="narrow transfer-page"><div class="page-head"><h1>Move your progress</h1><p class="muted">A transfer link from Settings opens this page on the device you're moving to. Your progress comes in only when you choose Merge or Replace.</p></div></div>`,
@@ -383,21 +383,21 @@ page("/callback", {
 // same for everyone. Not for search engines (noindex, not in the sitemap), but saved for offline use.
 page("/record", {
   title: `Your record | ${NAME}`,
-  description: "A personal record of the Java Arena modules and projects you finished, from the progress saved in this browser. Print it or save it as a PDF.",
+  description: "A personal record of the Kotlin Arena modules and projects you finished, from the progress saved in this browser. Print it or save it as a PDF.",
   index: false,
   layout: true,
-  body: `<div class="narrow record-page"><div class="page-head record-screen"><h1>Your record</h1><p class="muted">What you finished in Java Arena, from the progress saved in this browser. Print it or save it as a PDF to keep it.</p></div><p class="record-notice">${esc(RECORD_NOTICE)}</p></div>`,
+  body: `<div class="narrow record-page"><div class="page-head record-screen"><h1>Your record</h1><p class="muted">What you finished in Kotlin Arena, from the progress saved in this browser. Print it or save it as a PDF to keep it.</p></div><p class="record-notice">${esc(RECORD_NOTICE)}</p></div>`,
 });
 page("/about", {
   title: `About and credits | ${NAME}`,
-  description: "What Java Arena is, the University of Helsinki course it follows, how the in-browser Java engine works, privacy and licenses.",
-  body: `<h1>About and credits</h1><p>Java Arena is a free, non-commercial site for learning Java, with real compiling and running in the browser. The modules of Java Programming I and II follow the order and topics of <a href="${MOOC}">Java Programming</a>, a free course by the University of Helsinki licensed under <a href="${LICENSE}">CC BY-NC-SA 4.0</a>; the extra modules after them are Java Arena's own and not part of the MOOC. Java Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle.</p>`,
+  description: "What Kotlin Arena is, the University of Helsinki course it follows, how the in-browser engine works, privacy and licenses.",
+  body: `<h1>About and credits</h1><p>Kotlin Arena is a free, non-commercial site for learning Kotlin, with real compiling and running in the browser. The modules of Java Programming I and II follow the order and topics of <a href="${MOOC}">Java Programming</a>, a free course by the University of Helsinki licensed under <a href="${LICENSE}">CC BY-NC-SA 4.0</a>; the extra modules after them are Kotlin Arena's own and not part of the MOOC. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle.</p>`,
 });
 
 // ---------------------------------------------------------------- write
 // The header and footer as the app draws them (src/App.tsx), so the page doesn't shift when it starts.
 const MARK = `<svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>`;
-const BRAND = `<a href="${link("/")}" class="brand" aria-label="Java Arena home">${MARK}<span class="brand-name">Java <b>Arena</b></span></a>`;
+const BRAND = `<a href="${link("/")}" class="brand" aria-label="Kotlin Arena home">${MARK}<span class="brand-name">Kotlin <b>Arena</b></span></a>`;
 const HEADER = `<header class="topbar">${BRAND}<nav id="main-nav" class="nav" aria-label="Main"><a href="${link("/learn")}">Learn</a><a href="${link("/deathmatch")}">Deathmatch</a><a href="${link("/daily")}">Daily</a><a href="${link("/playground")}">Playground</a><a href="${link("/settings")}">Settings</a><a href="${link("/about")}">About</a></nav><div class="topbar-right"><a href="${link("/learn")}" class="btn btn-primary btn-sm topbar-cta">Start learning</a></div></header>`;
 // The source (src/lib/site.ts, REPO_URL) and where reports go (REPORT_URL there).
 const REPO = "https://github.com/AntonyPerez0/Java-Arena";
@@ -407,18 +407,20 @@ const REPORT = process.env.REPORT_URL || `${REPO}/issues/new`;
 const ARENA_MARKS = {
   cpp: `<svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="arena-cpp-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C6BC0"></stop><stop offset="0.55" stop-color="#3F75B8"></stop><stop offset="1" stop-color="#00599C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#arena-cpp-g)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.25"></rect><path d="M17.6 10.1a7.2 7.2 0 1 0 0 11.8" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"></path><path d="M23.4 12.6v6.8M20 16h6.8" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg>`,
   java: `<svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#E11D21"></rect><path d="M11.5 8.8H21.5M18.6 8.8V18.4c0 3-1.7 4.8-4.4 4.8-1.9 0-3.2-.9-3.9-2.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
+  kotlin: `<svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#7F52FF"></rect><path d="M11 10.5V16c0 2.1-1.1 3.2-2.9 3.2-1.1 0-2-.5-2.4-1.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path><path d="M22.3 11.8c-1-1.1-2.6-1.7-4.4-1.7-2.9 0-4.9 1.6-4.9 3.9 0 2.1 1.6 3.1 4.2 3.7 2 .5 2.7.9 2.7 1.8 0 1-.9 1.6-2.5 1.6-1.7 0-3-.6-4-1.8" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
   python: `<svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8" fill="#3776AB"></rect><path d="M6.5 10.5 11.5 16l-5 5.5M12.5 10.5l5 5.5-5 5.5M18.5 10.5l5 5.5-5 5.5" fill="none" stroke="#FFD43B" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"></path></svg>`,
   rust: `<svg class="arena-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="arena-rust-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F98A1F"></stop><stop offset="0.5" stop-color="#E5531A"></stop><stop offset="1" stop-color="#B7410E"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#arena-rust-g)"></rect><rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#fff" stroke-opacity="0.22"></rect><path d="M5.2 15.4c-1.7-1.3-1.9-4-.4-5.6 1-1 2.4-1.2 3.6-.7l-1.3 2.3 2.4.4c.3 1.6-.4 3.2-1.8 3.9-.8.4-1.7.3-2.5-.3z" fill="#fff"></path><path d="M26.8 15.4c1.7-1.3 1.9-4 .4-5.6-1-1-2.4-1.2-3.6-.7l1.3 2.3-2.4.4c-.3 1.6.4 3.2 1.8 3.9.8.4 1.7.3 2.5-.3z" fill="#fff"></path><path d="M8.6 15.2l2.4 2.2M23.4 15.2l-2.4 2.2" stroke="#fff" stroke-width="1.6" stroke-linecap="round"></path><path d="M10.2 22.2l-2 2.6M12.6 23.2l-1.2 2.8M21.8 22.2l2 2.6M19.4 23.2l1.2 2.8" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path><path d="M8.6 20.4c0-3.9 3.3-7 7.4-7s7.4 3.1 7.4 7c0 1.9-3.3 3.3-7.4 3.3s-7.4-1.4-7.4-3.3zM9.6 16.6l.4-2.2 1.6 1M11.4 14.6l.9-2.1 1.3 1.4M14 13.4l1-1.9 1 1.9M17 13.4l1.3-1.4.9 2.1M19.4 14.6l1.6-1 .4 2.2" fill="#fff" stroke="#fff" stroke-width="1" stroke-linejoin="round"></path><circle cx="13.3" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="18.7" cy="18.6" r="1.35" fill="#2b1206"></circle><circle cx="13.7" cy="18.1" r="0.45" fill="#fff"></circle><circle cx="19.1" cy="18.1" r="0.45" fill="#fff"></circle></svg>`,
 };
 const ARENAS = [
   ["cpp", "C/C++ Arena", "C and C++", "https://cpparena.com/"],
   ["java", "Java Arena", "Java", "https://javaarena.com/"],
+  ["kotlin", "Kotlin Arena", "Kotlin", "https://alecuba16.github.io/KotlinArena/"],
   ["rust", "RustArena", "Rust", "https://rustarena.app/"],
   ["python", "Python Arena", "Python", "https://pythonarena.org/"],
 ];
 const arenaText = (name, sub) => `<span class="arena-text"><span class="arena-name">${name}</span><span class="arena-sub">${sub}</span></span>`;
-const ARENA_ROW = `<div class="arena-family"><h2>Arena sites</h2><p>Learn another language the same way, free.</p><ul class="arena-cards">${ARENAS.map(([id, name, language, url]) => `<li>${id === "java" ? `<div class="arena-item arena-here">${ARENA_MARKS[id]}${arenaText(name, "You're here")}</div>` : `<a class="arena-item" href="${url}">${ARENA_MARKS[id]}${arenaText(name, `Learn ${language} <span aria-hidden="true">·</span> ${new URL(url).host}`)}</a>`}</li>`).join("")}</ul></div>`;
-const FOOTER = `<footer class="footer"><div class="footer-inner"><div class="footer-grid"><div class="footer-brand">${BRAND}<p>Learn Java with the real compiler, running in your browser. Free and non-commercial.</p></div><div class="footer-col"><h2>Learn</h2><ul><li><a href="${link("/learn")}">All modules</a></li><li><a href="${link("/learn/printing")}">Start with module 1</a></li><li><a href="${link("/projects")}">Projects</a></li><li><a href="${link("/pro")}">Pro Track</a></li><li><a href="${link("/topics")}">Topics A to Z</a></li><li><a href="${link("/playground")}">Playground</a></li></ul></div><div class="footer-col"><h2>Practice</h2><ul><li><a href="${link("/deathmatch")}">Deathmatch</a></li><li><a href="${link("/daily")}">Daily challenge</a></li><li><a href="${link("/placement")}">Placement quiz</a></li></ul></div><div class="footer-col"><h2>Site</h2><ul><li><a href="${link("/settings")}">Settings</a></li><li><a href="${link("/about")}">About and credits</a></li><li><a href="${REPO}">Source on GitHub</a></li><li><a href="${esc(REPORT)}">Report a problem</a></li></ul></div></div>${ARENA_ROW}<div class="footer-bottom"><p>The course's lessons follow the order and topics of <a href="${MOOC}">Java Programming</a> by the University of Helsinki, licensed under <a href="${LICENSE}" rel="license">CC BY-NC-SA 4.0</a>; the extra modules after the course are Java Arena's own. Java Arena's lessons are shared under the same license; the site's code is MIT licensed. Java Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle. Java is a registered trademark of Oracle and/or its affiliates.</p><p>Your progress stays in this browser. No account, no ads, no tracking.</p></div></div></footer>`;
+const ARENA_ROW = `<div class="arena-family"><h2>Arena sites</h2><p>Learn another language the same way, free.</p><ul class="arena-cards">${ARENAS.map(([id, name, language, url]) => `<li>${id === "kotlin" ? `<div class="arena-item arena-here">${ARENA_MARKS[id]}${arenaText(name, "You're here")}</div>` : `<a class="arena-item" href="${url}">${ARENA_MARKS[id]}${arenaText(name, `Learn ${language} <span aria-hidden="true">·</span> ${new URL(url).host}`)}</a>`}</li>`).join("")}</ul></div>`;
+const FOOTER = `<footer class="footer"><div class="footer-inner"><div class="footer-grid"><div class="footer-brand">${BRAND}<p>Learn Kotlin with the in-browser engine, on your own device. Free and non-commercial.</p></div><div class="footer-col"><h2>Learn</h2><ul><li><a href="${link("/learn")}">All modules</a></li><li><a href="${link("/learn/printing")}">Start with module 1</a></li><li><a href="${link("/projects")}">Projects</a></li><li><a href="${link("/pro")}">Pro Track</a></li><li><a href="${link("/topics")}">Topics A to Z</a></li><li><a href="${link("/playground")}">Playground</a></li></ul></div><div class="footer-col"><h2>Practice</h2><ul><li><a href="${link("/deathmatch")}">Deathmatch</a></li><li><a href="${link("/daily")}">Daily challenge</a></li><li><a href="${link("/placement")}">Placement quiz</a></li></ul></div><div class="footer-col"><h2>Site</h2><ul><li><a href="${link("/settings")}">Settings</a></li><li><a href="${link("/about")}">About and credits</a></li><li><a href="${REPO}">Source on GitHub</a></li><li><a href="${esc(REPORT)}">Report a problem</a></li></ul></div></div>${ARENA_ROW}<div class="footer-bottom"><p>The course's lessons follow the order and topics of <a href="${MOOC}">Java Programming</a> by the University of Helsinki, licensed under <a href="${LICENSE}" rel="license">CC BY-NC-SA 4.0</a>; the extra modules after the course are Kotlin Arena's own. Kotlin Arena's lessons are shared under the same license; the site's code is MIT licensed. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle. Java is a registered trademark of Oracle and/or its affiliates.</p><p>Your progress stays in this browser. No account, no ads, no tracking.</p></div></div></footer>`;
 // The fonts are needed for the first paint: fetch them right away instead of after the CSS.
 const FONTS = fs
   .readdirSync(path.join(DIST, "assets"))

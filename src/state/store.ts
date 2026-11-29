@@ -96,7 +96,7 @@ export type State = {
     theme: Theme;
     /** Text size multiplier: 1, 1.125, 1.25 or 1.4. */
     textScale: number;
-    /** Download the Java engine without asking, even on mobile data or an unknown connection. */
+    /** Download the engine without asking, even on mobile data or an unknown connection. */
     mobileData: boolean;
     /** Deathmatch: sound effects (off unless turned on). */
     sound: boolean;

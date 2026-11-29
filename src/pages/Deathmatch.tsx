@@ -283,7 +283,7 @@ function Arena({ drills }: { drills: Drill[] }) {
               {newBest && mode === "deathmatch" && (
                 <ShareButton
                   card={{ kicker: "New personal best", title: `${runBest} in a row`, lines: [`Rank: ${rankFor(runBest).rank.name}`, "Java Deathmatch, one life"], file: "java-arena-streak.png" }}
-                  text={`New Deathmatch best on Java Arena: ${runBest} in a row (${rankFor(runBest).rank.name}).`}
+                  text={`New Deathmatch best on Kotlin Arena: ${runBest} in a row (${rankFor(runBest).rank.name}).`}
                 />
               )}
             </Death>
@@ -495,7 +495,7 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
         </p>
         <div className="toggles">
           <label>
-            <input type="checkbox" checked={s.settings.boss && canRun} disabled={!canRun} onChange={(e) => patchSettings({ boss: e.target.checked })} /> Boss reps (a small program every {BOSS_EVERY}th rep, run by the Java engine){canRun ? "" : ": this browser can't run the engine, so they're off"}
+            <input type="checkbox" checked={s.settings.boss && canRun} disabled={!canRun} onChange={(e) => patchSettings({ boss: e.target.checked })} /> Boss reps (a small program every {BOSS_EVERY}th rep, run by the engine){canRun ? "" : ": this browser can't run the engine, so they're off"}
           </label>
           <label>
             <input type="checkbox" checked={s.settings.sound} onChange={(e) => patchSettings({ sound: e.target.checked })} /> Sound

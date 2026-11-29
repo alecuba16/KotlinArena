@@ -1,8 +1,8 @@
 // The topics reference (/topics/): its entries' shape, as the content build writes them to
 // src/generated/topics.json (scripts/content/topics.mjs), and the search of its page.
 
-// Java's words for them (JLS 3.9 to 3.12): `null` is a literal, `@Override` an annotation, `%` an
-// operator and `->` a separator; `var`, `record`, `sealed` and `yield` are (contextual) keywords.
+// Kotlin's words for them: `null` is a literal, `@Override` an annotation, `%` an
+// operator and `->` a separator.
 export type TopicKind = "keyword" | "literal" | "annotation" | "operator" | "separator" | "class" | "method" | "idea" | "tool";
 
 /** A step that teaches a topic, with what a link to it needs. */
@@ -76,12 +76,12 @@ export function filterTopics<T extends Pick<Topic, "term" | "aliases" | "about">
   return ranked.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((r) => r[2]);
 }
 
-/** Java 21's API documentation, for everything the reference doesn't cover. */
-export const JAVA_API_URL = "https://docs.oracle.com/en/java/javase/21/docs/api/";
+/** Kotlin's API documentation, for everything the reference doesn't cover. */
+export const JAVA_API_URL = "https://kotlinlang.org/api/latest/jvm/stdlib/";
 
 /** The page's opening line, shared with the pre-rendered page (scripts/prerender.mjs). */
 export const TOPICS_LEAD =
-  "Java keywords, classes, methods and ideas from the lessons, A to Z, each in one line with the steps that teach it. It's a map of this course, not all of Java: for every class and method, see";
+  "Keywords, classes, methods and ideas from the lessons, A to Z, each in one line with the steps that teach it. It's a map of this course, not all of the language: for every class and method, see";
 
 /** How many entries match, for the search's live announcement and the count under the box. */
 export function matchCount(shown: number, total: number, query: string): string {

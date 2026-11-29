@@ -41,10 +41,10 @@ export default function Home() {
           <div>
             <div className="eyebrow">Free and non-commercial</div>
             <h1>
-              Learn Java by writing <span className="hero-accent">real</span> Java
+              Learn Kotlin by writing <span className="hero-accent">real</span> Kotlin
             </h1>
             <p className="hero-lead">
-              Every exercise is compiled by the real <code>javac</code> 21 compiler and run by a Java virtual machine, both inside your browser, on your own device. The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC, with their own explanations and exercises; the extra modules after them are Java Arena's own.
+              The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC, with their own explanations and exercises; the extra modules after them are Kotlin Arena's own.
             </p>
             <div className="hero-actions">
               {next && (
@@ -104,7 +104,7 @@ export default function Home() {
               <>
                 <h2 className="h3">The whole course is online</h2>
                 <p>
-                  All {plan.length} modules are online: {moocCount} following the MOOC (Java Programming I and II){extraCount > 0 && ` and ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Java Arena's own`}, with {totalSteps} steps, {totalChallenges} challenges and {drillCount} practice drills. <Link to="/learn/">The course page</Link> lists them all.
+                  All {plan.length} modules are online: {moocCount} following the MOOC (Java Programming I and II){extraCount > 0 && ` and ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Kotlin Arena's own`}, with {totalSteps} steps, {totalChallenges} challenges and {drillCount} practice drills. <Link to="/learn/">The course page</Link> lists them all.
                 </p>
                 <p>
                   {projects.length ? `${projects.length === 1 ? "A project lets" : `${projects.length} projects let`} you build a larger program over several milestones.` : "Projects, larger programs built over several milestones, are on their way."} <Link to="/projects/">See the projects</Link>
@@ -117,7 +117,7 @@ export default function Home() {
               <>
                 <h2 className="h3">Being built</h2>
                 <p>
-                  Java Arena is new. {modules.length} of {plan.length} modules are online so far ({totalSteps} steps, {totalChallenges} challenges, and {drillCount} practice drills); the rest of the course is added in batches. <Link to="/learn/">The course page</Link> lists every planned module.
+                  Kotlin Arena is new. {modules.length} of {plan.length} modules are online so far ({totalSteps} steps, {totalChallenges} challenges, and {drillCount} practice drills); the rest of the course is added in batches. <Link to="/learn/">The course page</Link> lists every planned module.
                 </p>
               </>
             )}
@@ -137,7 +137,7 @@ export default function Home() {
                 <BookOpen className="icon" />
               </span>
               <h3>Read</h3>
-              <p>A short explanation with example programs. Every example was compiled and run with a real JDK when the site was built, so the outputs shown are what Java really prints.</p>
+              <p>A short explanation with example programs. Every example was compiled and run on a real JDK when the site was built, so the outputs shown are what the program really prints.</p>
             </li>
             <li>
               <span className="how-icon" aria-hidden="true">
@@ -183,7 +183,7 @@ export default function Home() {
                 <Compass className="icon" />
               </span>
               <h3>Placement quiz</h3>
-              <p>Already know some Java? One question per module shows where to start, and which modules you can skip.</p>
+              <p>Already know some programming? One question per module shows where to start, and which modules you can skip.</p>
             </Link>
           </div>
         </div>
@@ -192,15 +192,15 @@ export default function Home() {
       <section className="section section-alt">
         <div className="container">
           <div className="section-head">
-            <h2>Real Java, on your device</h2>
+            <h2>The course runs on your device</h2>
           </div>
           <div className="features">
             <div className="feature">
               <span className="feature-icon" aria-hidden="true">
                 <Cpu className="icon" />
               </span>
-              <h3>The real compiler</h3>
-              <p>OpenJDK's javac 21, compiled to WebAssembly, with the real Java 21 class library. Error messages are the ones javac prints.</p>
+              <h3>In your browser</h3>
+              <p>The site has no backend: nothing you write is sent to a server. Error messages come with plain-English explanations.</p>
             </div>
             <div className="feature">
               <span className="feature-icon" aria-hidden="true">
@@ -229,7 +229,7 @@ export default function Home() {
             <details>
               <summary>Is this the University of Helsinki's course?</summary>
               <p>
-                No. Java Arena follows the order and topics of their free <a href={MOOC_URL}>Java Programming MOOC</a> and credits it on every lesson that follows it, but it's an independent project with its own explanations and exercises. It isn't affiliated with or endorsed by the university, and it doesn't give MOOC credits or certificates.
+                No. Kotlin Arena follows the order and topics of their free <a href={MOOC_URL}>Java Programming MOOC</a> and credits it on every lesson that follows it, but it's an independent project with its own explanations and exercises. It isn't affiliated with or endorsed by the university, and it doesn't give MOOC credits or certificates.
               </p>
             </details>
             <details>

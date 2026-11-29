@@ -58,10 +58,10 @@ export default function Settings() {
 
       <section className="card" aria-labelledby="engine-h">
         <h2 id="engine-h" className="h3">
-          Java engine
+          In-browser engine
         </h2>
         {!engineSupported() ? (
-          <p>This browser can't run the Java engine: it needs WebAssembly garbage collection and exception handling, which recent Chrome, Edge, Firefox and Safari have.</p>
+          <p>This browser can't run the engine: it needs WebAssembly garbage collection and exception handling, which recent Chrome, Edge, Firefox and Safari have.</p>
         ) : (
           <>
             <p>

@@ -69,7 +69,7 @@ export function reportUrl(r: ReportInfo): string {
     "",
     "",
     r.result ? `**Last result:** ${r.result}` : "",
-    code ? "**My code:**\n```java\n" + code.replace(/\n$/, "") + "\n```" : "",
+    code ? "**My code:**\n```kotlin\n" + code.replace(/\n$/, "") + "\n```" : "",
     "",
     `<sub>Browser: ${typeof navigator !== "undefined" ? navigator.userAgent : "unknown"}</sub>`,
   ]

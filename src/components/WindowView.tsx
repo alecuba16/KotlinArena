@@ -801,7 +801,7 @@ function GameKeys({ code, events, keys: withKeys, nodeOnly, replaying, send }: {
           </p>
           {nodeOnly && (
             <p className="fx-note">
-              Your key handlers are on a node, not on the scene. In Java Arena keys go only to the scene&apos;s handlers, so a node&apos;s own never run: put them on the scene (<code>scene.setOnKeyPressed</code>).
+              Your key handlers are on a node, not on the scene. In this site keys go only to the scene&apos;s handlers, so a node&apos;s own never run: put them on the scene (<code>scene.setOnKeyPressed</code>).
             </p>
           )}
         </>
@@ -847,7 +847,7 @@ const tapHeldTitle = (k: string, stillWanted: boolean) =>
 /** The note over a drawing that isn't the latest run's window. */
 const STALE_NOTE: Record<Exclude<WindowFailure, false>, string> = {
   compile: "Out of date: your code didn't compile, so this is the window from the last run that did.",
-  engine: "Out of date: the Java engine couldn't run your program this time, so this is the window from the run before.",
+  engine: "Out of date: the engine couldn't run your program this time, so this is the window from the run before.",
   time: "Out of date: the last run was stopped at the time limit before it left a window, so this is the one from before it.",
   none: "Out of date: the last run didn't leave a window, so this is the one from before it.",
 };
@@ -1205,8 +1205,8 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
       </div>
       <p className="fx-note">
         {game
-          ? "Java Arena draws your window and runs your program again from the start each time you run frames, tap a key, click, type, move a slider or use the mouse, with everything you did before."
-          : "Java Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before."}
+          ? "Kotlin Arena draws your window and runs your program again from the start each time you run frames, tap a key, click, type, move a slider or use the mouse, with everything you did before."
+          : "Kotlin Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before."}
       </p>
       {session.failed && session.window && <p className="fx-stale-note">{STALE_NOTE[session.failed]}</p>}
       {stale === "code" && <p className="fx-stale-note">Out of date: your code changed since this run. Run it again to use the window.</p>}

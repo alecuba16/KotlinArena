@@ -1,5 +1,5 @@
-// Keeps Java Arena working offline once visited. The build (scripts/finish-build.mjs) fills in
-// VERSION and ASSETS. The Java engine is not handled here: its workers keep their own copy in
+// Keeps Kotlin Arena working offline once visited. The build (scripts/finish-build.mjs) fills in
+// VERSION and ASSETS. The in-browser engine is not handled here: its workers keep their own copy in
 // Cache Storage.
 const VERSION = "dev";
 const ASSETS = [];

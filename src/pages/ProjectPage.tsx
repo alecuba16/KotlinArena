@@ -25,7 +25,7 @@ export default function ProjectPage() {
         <h1 tabIndex={-1}>{summary.title}</h1>
         {project === "gone" ? (
           <p role="alert">
-            Java Arena has been updated since this page was opened.{" "}
+            Kotlin Arena has been updated since this page was opened.{" "}
             <button type="button" className="linkish" onClick={() => location.reload()}>
               Reload the page
             </button>{" "}

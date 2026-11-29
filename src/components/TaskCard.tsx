@@ -101,7 +101,7 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
       {ex.kind === "fill" && (
         <p className="task-note">{coarse ? "Tap a field in the code below, then pick your answer from its options." : "Type your answers into the highlighted blanks in the code below."}</p>
       )}
-      {ex.kind === "predict" && <p className="task-note">Read the program below and type each line it prints. The answers are what Java really prints for it.</p>}
+      {ex.kind === "predict" && <p className="task-note">Read the program below and type each line it prints. The answers are what the program really prints for it.</p>}
       {shown && (
         <div className="task-expect" data-folded={folded || undefined}>
           <button type="button" className="linkish task-fold" aria-expanded={!folded} aria-controls="task-io" onClick={toggle}>

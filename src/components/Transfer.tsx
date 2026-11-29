@@ -21,7 +21,7 @@ const fmt = (k: number) => k.toLocaleString("en-US");
 export function TransferNote() {
   return (
     <p className="transfer-note">
-      A transfer link or progress file holds your progress (and your code, if you include it), and anyone with the link or file can open it. Java Arena has no server and doesn't keep a copy.
+      A transfer link or progress file holds your progress (and your code, if you include it), and anyone with the link or file can open it. Kotlin Arena has no server and doesn't keep a copy.
     </p>
   );
 }
@@ -272,7 +272,7 @@ export function ProgressTransfer() {
                 type="button"
                 className="btn"
                 onClick={() => {
-                  if (shareText("My Java Arena progress", made.link)) setStatus("Shared.");
+                  if (shareText("My Kotlin Arena progress", made.link)) setStatus("Shared.");
                   else setStatus("It couldn't be shared. Copy the link instead.");
                 }}
               >

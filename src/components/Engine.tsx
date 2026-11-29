@@ -1,4 +1,4 @@
-// The Java engine's status in the header, and the card that asks before downloading it.
+// The in-browser engine's status in the header, and the card that asks before downloading it.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { CircleCheck, Download, TriangleAlert } from "lucide-react";
 import { downloadMegabytes, engineSupported, ensureEngine, getEngineStatus, mayAutoDownload, mobileData, subscribeEngine, type EngineStatus } from "../engine/client";
@@ -16,21 +16,21 @@ export function EngineBadge() {
   if (s.state === "idle") return null;
   if (s.state === "ready")
     return (
-      <span className="pill pill-ready" title="The Java compiler and virtual machine are running in this browser">
-        <span className="live-dot" aria-hidden="true" /> Java ready
+      <span className="pill pill-ready" title="The compiler and virtual machine are running in this browser">
+        <span className="live-dot" aria-hidden="true" /> Engine ready
       </span>
     );
   if (s.state === "error")
     return (
       <span className="pill pill-error" title={s.message}>
-        <TriangleAlert className="icon" aria-hidden="true" /> Java engine error
+        <TriangleAlert className="icon" aria-hidden="true" /> Engine error
       </span>
     );
   const p = s.stage === "start" ? 100 : percent(s);
   return (
     <span className="pill pill-loading">
       <span className="pill-bar" style={{ width: `${p}%` }} aria-hidden="true" />
-      <span className="pill-text">{s.stage === "start" ? "Starting Java" : `Loading Java ${p}%`}</span>
+      <span className="pill-text">{s.stage === "start" ? "Starting the engine" : `Loading the engine ${p}%`}</span>
     </span>
   );
 }
@@ -90,10 +90,10 @@ export function DownloadCard({ what, now = "read the lesson now", button = "Chec
   return (
     <section className="card data-card" aria-labelledby="dl-h">
       <h2 id="dl-h" className="h3">
-        <Download className="icon" aria-hidden="true" /> Download the Java engine?
+        <Download className="icon" aria-hidden="true" /> Download the engine?
       </h2>
       <p>
-        {what} needs the Java compiler and virtual machine, which run on your device: a one-time download of {size}. After that they're saved in this browser and work offline.
+        {what} needs the compiler and virtual machine, which run on your device: a one-time download of {size}. After that they're saved in this browser and work offline.
       </p>
       <p className="muted small">{data === "yes" ? "Your browser says you're on mobile data." : "Your browser can't tell whether you're on Wi-Fi or mobile data."} You can {now} and download on Wi-Fi later; pressing {button} also starts the download.</p>
       <div className="actions">
@@ -113,7 +113,7 @@ export function UnsupportedCard() {
   return (
     <section className="card data-card" aria-labelledby="unsup-h">
       <h2 id="unsup-h" className="h3">
-        <TriangleAlert className="icon" aria-hidden="true" /> This browser can't run the Java engine
+        <TriangleAlert className="icon" aria-hidden="true" /> This browser can't run the engine
       </h2>
       <p>The engine needs WebAssembly features that recent versions of Chrome, Edge, Firefox and Safari have (garbage collection and exception handling). Updating the browser, or opening this page in another one, should fix it. You can still read every lesson here.</p>
     </section>
@@ -123,7 +123,7 @@ export function UnsupportedCard() {
 export function EngineErrorCard({ message }: { message: string }) {
   return (
     <div className="banner banner-fail" role="alert">
-      <span>The Java engine couldn't start: {message}.</span>
+      <span>The engine couldn't start: {message}.</span>
       <button type="button" className="btn" onClick={startAndFocusCheck}>
         Try again
       </button>
@@ -134,7 +134,7 @@ export function EngineErrorCard({ message }: { message: string }) {
 export function EngineReadyNote() {
   return (
     <span className="muted small">
-      <CircleCheck className="icon ic-good" aria-hidden="true" /> Java is ready
+      <CircleCheck className="icon ic-good" aria-hidden="true" /> The engine is ready
     </span>
   );
 }

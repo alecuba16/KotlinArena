@@ -17,47 +17,47 @@ export default function About() {
     <div className="narrow about md">
       <div className="page-head">
         <h1>About and credits</h1>
-        <p className="lead">Java Arena is a free, non-commercial site for learning Java, with real compiling and running in the browser.</p>
+        <p className="lead">Kotlin Arena is a free, non-commercial site for learning Kotlin, with real compiling and running in the browser.</p>
       </div>
 
       <h2>The course it follows</h2>
       <p>
-        The modules of Java Programming I and II follow the order and topics of <A href={MOOC_URL}>Java Programming</A>, a free online course (MOOC) by Arto Hellas, Matti Luukkainen and contributors, made by the Agile Education Research group at the University of Helsinki. Its material is licensed under <A href={MOOC_LICENSE_URL}>Creative Commons BY-NC-SA 4.0</A>. The course's <A href={`${MOOC_URL}/credits`}>credits page</A> names everyone who made it, including its contributors and translators. Every lesson page of those modules names the MOOC sections it follows and links to them. The extra modules after them (marked Extra) are Java Arena's own: they cover newer Java features and topics the MOOC doesn't, and they are not part of the MOOC.
+        The modules of Java Programming I and II follow the order and topics of <A href={MOOC_URL}>Java Programming</A>, a free online course (MOOC) by Arto Hellas, Matti Luukkainen and contributors, made by the Agile Education Research group at the University of Helsinki. Its material is licensed under <A href={MOOC_LICENSE_URL}>Creative Commons BY-NC-SA 4.0</A>. The course's <A href={`${MOOC_URL}/credits`}>credits page</A> names everyone who made it, including its contributors and translators. Every lesson page of those modules names the MOOC sections it follows and links to them. The extra modules after them (marked Extra) are Kotlin Arena's own: they cover topics the MOOC doesn't, and they are not part of the MOOC.
       </p>
       <p>
-        Java Arena's explanations and exercises are written for this site; no exercise templates, tests or images are copied from the MOOC. Because the lessons follow the MOOC's structure, the lesson content is shared under the same license, CC BY-NC-SA 4.0. Java Arena is an independent project: it is not affiliated with, sponsored or endorsed by the University of Helsinki or MOOC.fi, and completing modules here doesn't earn MOOC credits.
+        Kotlin Arena's explanations and exercises are written for this site; no exercise templates, tests or images are copied from the MOOC. Because the lessons follow the MOOC's structure, the lesson content is shared under the same license, CC BY-NC-SA 4.0. Kotlin Arena is an independent project: it is not affiliated with, sponsored or endorsed by the University of Helsinki or MOOC.fi, and completing modules here doesn't earn MOOC credits.
       </p>
       <p>
-        <Link to="/projects/">Projects</Link> are Java Arena's own too: larger programs built over several milestones, each starting from your code of the one before, and each checked on the reference JDK when the site is built, like the lessons.
+        <Link to="/projects/">Projects</Link> are Kotlin Arena's own too: larger programs built over several milestones, each starting from your code of the one before, and each checked on the reference JDK when the site is built, like the lessons.
       </p>
       <p>
-        The <Link to="/pro/">Pro Track</Link> is three projects for after the course, built on your own computer with a JDK 21, Maven and JUnit 5. Java Arena doesn't grade them and can't see your code or your test results: the tests run on your computer, or with GitHub Actions in your own GitHub repository, where only you (and whoever can see your repository) see them. The checklist on each project's page is your own ticks.
+        The <Link to="/pro/">Pro Track</Link> is three projects for after the course, built on your own computer with a JDK 21, Maven and JUnit 5. Kotlin Arena doesn't grade them and can't see your code or your test results: the tests run on your computer, or with GitHub Actions in your own GitHub repository, where only you (and whoever can see your repository) see them. The checklist on each project's page is your own ticks.
       </p>
       <p>
-        <Link to="/topics/">Topics A to Z</Link> lists Java keywords, classes, methods and ideas, each with one line and links to the lesson steps that teach it. It points into the lessons; it isn't complete Java documentation, which is Oracle's.
+        <Link to="/topics/">Topics A to Z</Link> lists the keywords, classes, methods and ideas from the lessons, each with one line and links to the lesson steps that teach it. It points into the lessons; it isn't complete language documentation.
       </p>
 
-      <h2>How the Java engine works</h2>
+      <h2>How the in-browser engine works</h2>
       <p>
-        When you press Check, your program is compiled by OpenJDK's javac 21, compiled to WebAssembly with <A href="https://github.com/konsoletyper/teavm-javac">teavm-javac</A> and TeaVM, and run by a patched copy of <A href="https://github.com/theseus-rs/ristretto">Ristretto</A>, a Java virtual machine written in Rust, with the OpenJDK 21 class library. Both run on your device; your code isn't sent anywhere.
+        When you press Check, your program is compiled and run on your device, and your code isn't sent anywhere. The engine is still Java-based: OpenJDK's javac 21, compiled to WebAssembly, running on Ristretto, a Java virtual machine written in Rust with the OpenJDK 21 class library. Swapping it for an engine that compiles Kotlin in the browser is in progress.
       </p>
       <p>
-        The expected outputs come from a real JDK ({course.jdk}) at build time, and every lesson program is run through the browser engine too, to check that both give the same result.
+        The expected outputs come from real runs on the reference JDK ({course.jdk}) at build time, so the outputs the lessons show are what the programs really print.
       </p>
       <p>
-        The lessons on graphical user interfaces use Java Arena's practice version of JavaFX, written for this site (it isn't OpenJFX's code). It has only the classes and methods those lessons use. The page draws your window approximately, and each click, bit of typing, slider move, use of the mouse, key tap or run of frames runs your program again from the start with everything done before it. A game doesn't run live: in a free run you choose the keys to hold and run some frames, and the page plays the recorded frames back as an animation. A check, <code>npm run fx-check</code>, runs every model solution and example on real OpenJFX 21 too and confirms that they show the same window contents and print the same output. For a game, the window is compared after each event line, each key and frames line included, and at the end; the frames inside one frames line are compared only through what the program prints. On your own computer, the same code runs with real JavaFX once JavaFX is installed, which the MOOC explains.
+        The lessons on graphical user interfaces use Kotlin Arena's practice version of JavaFX, written for this site (it isn't OpenJFX's code). It has only the classes and methods those lessons use. The page draws your window approximately, and each click, bit of typing, slider move, use of the mouse, key tap or run of frames runs your program again from the start with everything done before it. A game doesn't run live: in a free run you choose the keys to hold and run some frames, and the page plays the recorded frames back as an animation. A check, <code>npm run fx-check</code>, runs every model solution and example on real OpenJFX 21 too and confirms that they show the same window contents and print the same output. For a game, the window is compared after each event line, each key and frames line included, and at the end; the frames inside one frames line are compared only through what the program prints. On your own computer, the same code runs with real JavaFX once JavaFX is installed, which the MOOC explains.
       </p>
 
       <h2>How the site is checked</h2>
       <p>
         Before an update goes live, the build runs every lesson, drill and project program on the reference JDK and replays them in the browser engine; a suite of test programs and compile errors must give the same results in both; every JavaFX program is also run on real OpenJFX 21; the Pro Track's starter code must fail its tests and its model solutions pass them with real Maven; every link inside the site must lead to a page or file that exists, and links to other sites may go only to a short list of trusted hosts; and browser tests go through the pages, including an accessibility check (axe, WCAG 2.2 AA) of every kind of page on phone widths in both themes. Tests can still miss things: if something is wrong, please report it.
       </p>
-      <p>Java Arena was built with AI assistance (Claude); every solution, example and drill is compiled and run on a real JDK before the site is published.</p>
+      <p>Kotlin Arena was built with AI assistance (Claude); every solution, example and drill is compiled and run on a real JDK before the site is published.</p>
 
       <h2>Privacy</h2>
-      <p>No account, no ads, no analytics. Your progress and code are saved in this browser's storage only. The Java engine is kept in the browser's cache so it works offline.</p>
+      <p>No account, no ads, no analytics. Your progress and code are saved in this browser's storage only. The engine is kept in the browser's cache so it works offline.</p>
       <p>
-        To continue on another device, <Link to="/settings/">Settings</Link> makes a transfer link, a QR code or a progress file that carries your progress (and your code if you choose) to the other browser, which shows what would change before anything is imported; Java Arena has no server and doesn't keep a copy.
+        To continue on another device, <Link to="/settings/">Settings</Link> makes a transfer link, a QR code or a progress file that carries your progress (and your code if you choose) to the other browser, which shows what would change before anything is imported; Kotlin Arena has no server and doesn't keep a copy.
       </p>
       <p>
         <Link to="/record/">Your record</Link> lists the modules and projects finished in this browser, with their dates, and prints or saves as a PDF. It is made from this browser's progress only, and nobody checks it.
@@ -73,7 +73,7 @@ export default function About() {
           The Java engine includes OpenJDK code under GPL 2.0 with the Classpath Exception, and other open-source parts under their own licenses. Details, sources and the written offer: <A href={`${REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md`}>third-party notices</A> and <A href={`${REPO_URL}/blob/main/engine/SOURCES.md`}>engine sources</A>. The license texts are also published with the engine files, for example <a href={import.meta.env.BASE_URL + "engine/licenses/compiler/OpenJDK-LICENSE.txt"}>OpenJDK's license</a> and <a href={import.meta.env.BASE_URL + "engine/licenses/runner/THIRD_PARTY_LICENSES.txt"}>the runner's third-party licenses</a>.
         </li>
         <li>
-          The Pro Track's projects are MIT-licensed like the site's code. The libraries they use (JUnit 5 under the Eclipse Public License 2.0, H2 under the MPL 2.0 or EPL 1.0, OpenJFX under GPL 2.0 with the Classpath Exception) are downloaded by Maven from Maven Central on your computer; they aren't part of Java Arena's download.
+          The Pro Track's projects are MIT-licensed like the site's code. The libraries they use (JUnit 5 under the Eclipse Public License 2.0, H2 under the MPL 2.0 or EPL 1.0, OpenJFX under GPL 2.0 with the Classpath Exception) are downloaded by Maven from Maven Central on your computer; they aren't part of this site's download.
         </li>
         <li>
           The unit testing lessons run <A href="https://github.com/junit-team/junit4">JUnit</A> 4.13.2 (Eclipse Public License 1.0, <a href={import.meta.env.BASE_URL + "engine/licenses/libraries/JUnit-4.13.2-LICENSE.txt"}>license</a>; its source code is at the JUnit link) with <A href="https://github.com/hamcrest/JavaHamcrest">Hamcrest</A> Core 1.3 (BSD, <a href={import.meta.env.BASE_URL + "engine/licenses/libraries/Hamcrest-Core-1.3-LICENSE.txt"}>license</a>), unchanged. They're downloaded only when a program uses JUnit.

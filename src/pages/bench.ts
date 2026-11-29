@@ -107,7 +107,7 @@ const allowMobile = () => {
 // ---- Engine card ----
 // Only the status line is a live region, and it changes only when the state changes; the download
 // amount and progress bar update quietly, so screen readers aren't flooded during a download.
-const UNSUPPORTED = `<p role="status" class="bad"><b>This browser can't run the Java engine.</b> It needs WebAssembly features (garbage collection and exception handling) that current versions of Chrome, Edge, Firefox and Safari have. Please update your browser.</p>`;
+const UNSUPPORTED = `<p role="status" class="bad"><b>This browser can't run the engine.</b> It needs WebAssembly features (garbage collection and exception handling) that current versions of Chrome, Edge, Firefox and Safari have. Please update your browser.</p>`;
 let asked = false;
 let shown = "";
 async function renderEngine() {
@@ -139,7 +139,7 @@ async function renderEngine() {
     const size = await downloadMegabytes();
     const why = mobileData() === "yes" ? "<b>You're on mobile data.</b>" : "<b>This browser doesn't say whether you're on mobile data or Wi-Fi.</b>";
     el.classList.add("warn");
-    el.innerHTML = `<p role="status">${why} Running Java needs the engine, a one-time download${size ? ` of about ${size} MB` : ""}. After that it's saved on this device and works offline.</p>
+    el.innerHTML = `<p role="status">${why} Running programs needs the engine, a one-time download${size ? ` of about ${size} MB` : ""}. After that it's saved on this device and works offline.</p>
       <div class="row"><button id="dl" class="primary">Download the engine</button></div>
       <label class="inline"><input type="checkbox" id="always" ${allowMobile() ? "checked" : ""}> Always download without asking</label>`;
     $("dl").onclick = () => startEngine();
@@ -176,7 +176,7 @@ subscribeEngine(() => {
 
 async function autoload() {
   if (!engineSupported()) {
-    // Nothing to download or check: the page only explains why Java can't run here.
+    // Nothing to download or check: the page only explains why the engine can't run here.
     asked = true;
     await renderEngine();
     return;
@@ -254,7 +254,7 @@ function waitingForConsent(out: HTMLElement): boolean {
     return true;
   }
   if (getEngineStatus().state !== "idle" || !asked) return false;
-  out.innerHTML = `<div class="card warn"><p>Running Java needs the one-time engine download first. Use <b>Download the engine</b> above.</p></div>`;
+  out.innerHTML = `<div class="card warn"><p>Running programs needs the one-time engine download first. Use <b>Download the engine</b> above.</p></div>`;
   document.getElementById("dl")?.focus();
   return true;
 }
@@ -404,7 +404,7 @@ $("bench").onclick = async () => {
     const nav = navigator as Navigator & { deviceMemory?: number; connection?: { effectiveType?: string; type?: string } };
     rows.push(["Device", `${nav.hardwareConcurrency ?? "?"} cores, ${nav.deviceMemory ?? "?"} GB memory (as reported)`]);
     report = [
-      "Java Arena engine benchmark",
+      "Kotlin Arena engine benchmark",
       new Date().toISOString(),
       navigator.userAgent,
       `connection: ${nav.connection?.type ?? "?"} / ${nav.connection?.effectiveType ?? "?"}, mobile data: ${mobileData()}`,

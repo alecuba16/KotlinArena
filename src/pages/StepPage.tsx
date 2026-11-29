@@ -29,7 +29,7 @@ export default function StepPage() {
         </h1>
         {step === "gone" ? (
           <p role="alert">
-            Java Arena has been updated since this page was opened. <button type="button" className="linkish" onClick={() => location.reload()}>Reload the page</button> to get this lesson.
+            Kotlin Arena has been updated since this page was opened. <button type="button" className="linkish" onClick={() => location.reload()}>Reload the page</button> to get this lesson.
           </p>
         ) : step === "error" ? (
           <p role="alert">

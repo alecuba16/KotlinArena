@@ -57,7 +57,7 @@ export async function drawCard(card: Card): Promise<Blob> {
   ctx.restore();
   ctx.fillStyle = "#f4f4f5";
   ctx.font = `700 40px ${font}`;
-  ctx.fillText("Java Arena", 166, 118);
+  ctx.fillText("Kotlin Arena", 166, 118);
 
   ctx.fillStyle = "#ff8a8d";
   ctx.font = `700 28px ${font}`;
@@ -71,7 +71,7 @@ export async function drawCard(card: Card): Promise<Blob> {
   card.lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, 80, 320 + title.length * 78 + 20 + i * 46));
   ctx.fillStyle = "#a1a1aa";
   ctx.font = `600 30px ${font}`;
-  ctx.fillText("Java Arena  ·  learn Java with the real compiler, free", 80, 580);
+  ctx.fillText("Kotlin Arena  ·  learn Kotlin, free", 80, 580);
   return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error("The image couldn't be drawn"))), "image/png"));
 }
 

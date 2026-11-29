@@ -59,13 +59,13 @@ function Footer() {
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
-            <Link to="/" className="brand" aria-label="Java Arena home">
+            <Link to="/" className="brand" aria-label="Kotlin Arena home">
               <BrandMark />
               <span className="brand-name">
-                Java <b>Arena</b>
+                Kotlin <b>Arena</b>
               </span>
             </Link>
-            <p>Learn Java with the real compiler, running in your browser. Free and non-commercial.</p>
+            <p>Learn Kotlin with the real in-browser engine, on your own device. Free and non-commercial.</p>
           </div>
           <div className="footer-col">
             <h2>Learn</h2>
@@ -137,7 +137,7 @@ function Footer() {
             <a href={MOOC_LICENSE_URL} target="_blank" rel="noopener noreferrer license">
               CC BY-NC-SA 4.0{ext}
             </a>
-            ; the extra modules after the course are Java Arena's own. Java Arena's lessons are shared under the same license; the site's code is MIT licensed. Java Arena is not affiliated with or endorsed by the University of Helsinki, MOOC.fi or Oracle. Java is a registered trademark of Oracle and/or its affiliates.
+            ; the extra modules after the course are Kotlin Arena's own. Kotlin Arena's lessons are shared under the same license; the site's code is MIT licensed. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki or MOOC.fi. Java is a registered trademark of Oracle and/or its affiliates.
           </p>
           <p>Your progress stays in this browser. No account, no ads, no tracking.</p>
         </div>
@@ -195,10 +195,10 @@ function Header() {
         if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
-      <Link to="/" className="brand" aria-label="Java Arena home">
+      <Link to="/" className="brand" aria-label="Kotlin Arena home">
         <BrandMark />
         <span className="brand-name">
-          Java <b>Arena</b>
+          Kotlin <b>Arena</b>
         </span>
       </Link>
       <nav id="main-nav" ref={navRef} className={open ? "nav nav-open" : "nav"} aria-label="Main">

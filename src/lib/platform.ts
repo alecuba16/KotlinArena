@@ -48,7 +48,7 @@ export function shareText(text: string, url?: string): boolean {
     return true;
   }
   if (navigator.share) {
-    void navigator.share({ title: "Java Arena", text, url }).catch(() => {});
+    void navigator.share({ title: "Kotlin Arena", text, url }).catch(() => {});
     return true;
   }
   return false;
