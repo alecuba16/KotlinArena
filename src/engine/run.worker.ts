@@ -37,6 +37,7 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
   let stderr = "";
   let output = "";
   let truncated = false;
+  let trapped = false;
   let pendingTimers = 0;
   const emit = (stream: "stdout" | "stderr", text: string) => {
     if (truncated) return;
@@ -75,15 +76,16 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
     while (pendingTimers > 0 && performance.now() - drainStart < 30000) await new Promise((r) => setTimeout(r, 10));
   } catch (err: any) {
     // Traps cross the boundary as opaque WebAssembly.Exception; the message is useless to a
-    // learner, so it becomes one fixed sentence (friendly messages are M4's job). exitCode stays
-    // null (not 1): grade.ts would name it a System.exit otherwise, which a trap never is.
+    // learner, so it becomes one fixed sentence (the trap flag lets grade.ts say it plainly, and
+    // exitCode stays null: grade.ts would name it a System.exit otherwise, which a trap never is).
+    trapped = true;
     emit("stderr", "The program stopped with an error (uncaught exception).\n");
   }
   // .stdin and .arena/args.txt are this host's bookkeeping, not program output; the grader compares all files.
   if (stdinFile) io.jsIoFileDelete(io.jsIoFileNew(stdinFile));
   if (argsFile) io.jsIoFileDelete(io.jsIoFileNew(argsFile));
   const files = vfsReadAll(io);
-  return { stdout, stderr, output, exitCode: stderr ? null : 0, timedOut: false, truncated, ms: 0, files };
+  return { stdout, stderr, output, exitCode: stderr ? null : 0, timedOut: false, truncated, ms: 0, files, ...(trapped ? { trap: true } : {}) };
 }
 
 /** The run case being worked on, for output messages routed with its index. */

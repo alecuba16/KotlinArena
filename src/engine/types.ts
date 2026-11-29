@@ -46,6 +46,9 @@ export type RunResult = {
   files: Record<string, string | Uint8Array>;
   /** Set when the engine failed to run the program at all. */
   internalError?: string;
+  /** Kotlin engine only: the program trapped at the wasm boundary (an uncaught exception the
+   *   engine can't name); stderr then holds the fixed sentence, and grade.ts explains it. */
+  trap?: boolean;
   /** On the first case only: time from asking for a runner to the program starting. */
   workerStartMs?: number;
 };

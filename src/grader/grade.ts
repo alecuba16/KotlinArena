@@ -2,12 +2,13 @@
 // compare with the expected output (which came from a real JDK at build time).
 import { compile, runClasses, kotlinEngineOn, DEFAULT_TIME_LIMIT_MS, type ClassFile, type Diagnostic, type RunResult, type SourceFile } from "../engine/client";
 import { explainCrash, explainDiagnostic } from "../engine/friendly";
+import { explainMini } from "../engine/friendly-mini";
 import type { Exercise } from "../content/types";
 import { CHECK_CLASS, CHECK_FILE, checkRules, checkSource, kotlinCheckSource, normalizeOutput } from "./assemble.js";
 import { AssetLoadError, programFiles, type GivenFile } from "./assets";
 import { explainCalls, withoutCheckFrames } from "./calls";
 import { splitFiles } from "./files.js";
-import { JAVAFX_LIBRARY, WINDOW_FILE, withoutArenaFiles } from "./javafx.js";
+import { JAVAFX_LIBRARY, WINDOW_FILE, usesJavaFX, withoutArenaFiles } from "./javafx.js";
 import { JUNIT_LIBRARY, TEST_RUNNER_CLASS, TEST_RUNNER_FILE, TEST_RUNNER_SOURCE, parseTestReport, testClassesOf } from "./junit.js";
 import { librariesFor } from "./libraries.js";
 import { indentMessages } from "./style.js";
@@ -87,12 +88,21 @@ export function friendlyDiagnostics(list: Diagnostic[], sources: SourceFile[] = 
   return list.map((d) => ({ ...d, friendly: explainDiagnostic(d, sources) }));
 }
 
+/** The same for the Kotlin engine: its diagnostics carry code "minikotlin", whose friendly
+ * sentences live in friendly-mini.ts; javac's rule table in friendly.ts can never match them. */
+export function friendlyMiniDiagnostics(list: Diagnostic[]): FriendlyDiagnostic[] {
+  return list.map((d) => ({ ...d, friendly: explainMini(d) }));
+}
+
 /** A sentence about what went wrong in a run, or undefined when it ended normally. `sources` are
  * the learner's files (or their names), where the crash's line is looked for. */
 export function describeRun(r: RunResult | undefined, sources: (string | SourceFile)[] = ["Main.java"], limitMs = DEFAULT_TIME_LIMIT_MS): string | undefined {
   if (!r) return "This test didn't run.";
   if (r.internalError) return `The Java engine couldn't run the program (${r.internalError}). Try again; if it keeps happening, reload the page.`;
   if (r.timedOut) return `Time limit: the program ran for more than ${limitMs / 1000} seconds and was stopped. Look for a loop that never ends. What it printed until then is shown.`;
+  // The Kotlin engine's traps: an uncaught exception it can't name (no stack trace crosses the
+  // wasm boundary). JVM crashes fall through to the Java explanation below, unchanged.
+  if (r.trap) return "The program stopped with an error: an exception escaped without being caught. Look for what could go wrong where it stopped (for example a list index that doesn't exist, or a value your code didn't expect). What it printed until then is shown.";
   const crash = crashOf(r, sources);
   if (crash) return crash.text;
   if (r.truncated) {
@@ -250,6 +260,12 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
   // engine (kotlin-engine flag) can't take command-line arguments (its wasm exports take nothing
   // from the host), so its check dispatches on a seeded file instead of argv; see kotlinCheckSource.
   const kotlin = kotlinEngineOn();
+  // No GUI engine exists for minikotlin yet (swap plan M5 item 3): a JavaFX program would drown
+  // in unresolved-identifier errors instead of hearing why. Fail the check early, with a sentence.
+  if (kotlin && usesJavaFX(own)) {
+    const base = { diagnostics: [], javacOutput: "", ruleProblems, styleProblems, styleNotes, callProblems: [], compileMs: 0, multiFile: own.length > 1 };
+    return { ...base, status: "call-error", tests: [], callProblems: ["These lessons need the GUI engine, which the Kotlin engine doesn't have yet. Switch the engine off (Settings) to run them."] };
+  }
   const check = ex.tests.some((t) => t.call != null) ? (kotlin ? kotlinCheckSource(ex.tests, own) : checkSource(ex.tests, own)) : null;
   let c = await compile(check ? [...own, { path: CHECK_FILE, text: check.text }] : own, { libraries });
   let callProblems: string[] = [];
@@ -261,7 +277,7 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
       else c = alone;
     } else callProblems = explainCalls(c.diagnostics, check.ranges, ex.tests, code);
   }
-  const base = { diagnostics: friendlyDiagnostics(callProblems.length ? [] : c.diagnostics, own), javacOutput: callProblems.length ? "" : c.output ?? "", ruleProblems, styleProblems, styleNotes, callProblems, compileMs: c.ms, multiFile: own.length > 1 };
+  const base = { diagnostics: kotlin ? friendlyMiniDiagnostics(callProblems.length ? [] : c.diagnostics) : friendlyDiagnostics(callProblems.length ? [] : c.diagnostics, own), javacOutput: callProblems.length ? "" : c.output ?? "", ruleProblems, styleProblems, styleNotes, callProblems, compileMs: c.ms, multiFile: own.length > 1 };
   if (c.internalError) return { ...base, status: "internal-error", tests: [], internalError: c.internalError };
   if (callProblems.length) return { ...base, status: "call-error", tests: [] };
   if (!c.ok) return { ...base, status: "compile-error", tests: [] };
@@ -307,7 +323,7 @@ async function gradeJUnit(ex: Exercise, own: { path: string; text: string }[], r
   const changedGiven = own.filter((f) => given.has(f.path) && given.get(f.path)!.trim() !== f.text.trim()).map((f) => f.path);
   const withRunner = (replace?: Record<string, string>) => [...own.map((f) => ({ path: f.path, text: replace?.[f.path] ?? given.get(f.path) ?? f.text })), { path: TEST_RUNNER_FILE, text: TEST_RUNNER_SOURCE }];
   const c = await compile(withRunner(), { libraries });
-  const base = { diagnostics: friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", ...rest, callProblems: [], compileMs: c.ms, multiFile: own.length > 1 };
+  const base = { diagnostics: kotlinEngineOn() ? friendlyMiniDiagnostics(c.diagnostics) : friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", ...rest, callProblems: [], compileMs: c.ms, multiFile: own.length > 1 };
   if (c.internalError) return { ...base, status: "internal-error", tests: [], internalError: c.internalError };
   if (!c.ok) return { ...base, status: "compile-error", tests: [] };
   const tests: TestResult[] = [];
@@ -402,7 +418,7 @@ export async function runOnly(code: string, stdin: string, givenFiles?: Record<s
   // Without a @Test, the classes that use JUnit are run, so the report says why no test ran.
   const testClasses = libraries.includes(JUNIT_LIBRARY) && noMain ? (found.length ? found : own.filter((f) => /\borg\s*\.\s*junit\b/.test(f.text)).map((f) => f.path.replace(/\.java$/, "").replace(/\//g, "."))) : [];
   const c = await compile(testClasses.length ? [...own, { path: TEST_RUNNER_FILE, text: TEST_RUNNER_SOURCE }] : own, { libraries });
-  const base = { diagnostics: friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", multiFile: own.length > 1 };
+  const base = { diagnostics: kotlinEngineOn() ? friendlyMiniDiagnostics(c.diagnostics) : friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", multiFile: own.length > 1 };
   if (c.internalError) return { ...base, status: "internal-error", internalError: c.internalError };
   if (!c.ok) return { ...base, status: "compile-error" };
   const resolved = await filesOfRuns([givenFiles]);
