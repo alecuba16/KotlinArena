@@ -1,0 +1,20 @@
+KotlinArena patch against the vendored minikotlin.js (the Emscripten glue).
+(upstream snapshot from minikotlin.run, all rights reserved, no public repo)
+
+Reason: the upstream file ends with the standard Emscripten UMD tail, which
+only assigns module.exports when it is loaded as CommonJS. This repository is
+"type": "module", so the bundler treats the file as ECMAScript and the import
+in src/engine/compile.worker.ts (import createMinikotlin from
+".../minikotlin.js") failed: rollup refused to build with '"default" is not
+exported by "engine/dist/minikotlin/minikotlin.js"'.
+
+Exact diff (appended at end of file):
+
+  export default createMinikotlin;
+
+Nothing else in the file was changed. With this line the file is ESM: it no
+longer parses as CommonJS or as a classic script, and it only runs where
+`process` is undefined (a bundler-ESM worker or the browser), because the
+Emscripten node branch calls require()/__dirname. That is exactly how this
+repository uses it: the only consumer is the Vite-bundled compile worker.
+Drop this patch when upstream ships a true ESM build.
