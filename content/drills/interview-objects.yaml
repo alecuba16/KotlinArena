@@ -1,342 +1,322 @@
 topic: interview
 drills:
   - type: choice
-    prompt: How does Java pass arguments to a method?
+    prompt: How does Kotlin pass arguments to a function?
     choices:
-      - Primitives by value, objects by reference
+      - Basic types by value, objects by reference
       - Always by value; for an object, the value that is copied is the reference to it
       - Always by reference
-      - Objects are copied in full, so the method gets its own copy of the object
+      - Objects are copied in full, so the function gets its own copy of the object
     answer: 2
-    why: "Java always passes a copy of the value. For an object variable that value is a reference, so the method can change the object it points to, but it can't make the caller's variable point to a different object."
+    why: "Kotlin always passes a copy of the value. For an object variable that value is a reference, so the function can change the object it points to, but it can't make the caller's variable point to a different object."
 
   - type: predict
     pre: |
-      static class Box {
-          int value;
+      class Box {
+          var value = 0
       }
 
-      static void addTen(int n) {
-          n = n + 10;
+      fun addTen(n: Int): Int {
+          return n + 10
       }
 
-      static void update(Box b) {
-          b.value = 10;
-          b = new Box();
-          b.value = 20;
+      fun update(b: Box) {
+          b.value = 10
+          b = Box()
+          b.value = 20
       }
     body: |
-      int x = 5;
-      addTen(x);
-      Box box = new Box();
-      update(box);
-      System.out.println(x);
-      System.out.println(box.value);
-    why: "`addTen` gets a copy of `x`, so changing `n` leaves `x` alone. `b` starts as a copy of the reference in `box`, so `b.value = 10` changes the caller's object, but `b = new Box()` only points the method's own copy at a new object."
+      val x = 5
+      println(addTen(x))
+      println(x)
+      val box = Box()
+      update(box)
+      println(x)
+      println(box.value)
+    why: "`addTen` gets a copy of `x`, and its `n + 10` builds a new value: Kotlin parameters can't even be assigned, they work like `val`, so `x` is safe either way. `b` starts as a copy of the reference in `box`, so `b.value = 10` changes the caller's object, but `b = Box()` only points the function's own copy at a new object."
 
   - type: predict
     pre: |
-      static class Counter {
-          static int total = 0;
-          int mine = 0;
+      class Counter {
+          var mine = 0
 
-          void hit() {
-              total++;
-              mine++;
+          fun hit() {
+              total++
+              mine++
+          }
+
+          companion object {
+              var total = 0
           }
       }
     body: |
-      Counter a = new Counter();
-      Counter b = new Counter();
-      a.hit();
-      a.hit();
-      b.hit();
-      System.out.println(a.mine);
-      System.out.println(b.mine);
-      System.out.println(Counter.total);
-    why: "A `static` field belongs to the class, so there is one `total` shared by every `Counter`. Each object has its own `mine`, which counts only that object's calls."
+      val a = Counter()
+      val b = Counter()
+      a.hit()
+      a.hit()
+      b.hit()
+      println(a.mine)
+      println(b.mine)
+      println(Counter.total)
+    why: "A property in a `companion object` belongs to the class, so there is one `total` shared by every `Counter`. Each object has its own `mine`, which counts only that object's calls."
 
   - type: bug
     prompt: "Each new ticket should get the next number, so the program should print 1 and then 2. Which line is wrong?"
     pre: |
-      static class Ticket {
-          static int nextId = 1;
-          int id;
+      class Ticket {
+          var id = 0
 
-          Ticket() {
-              id = nextId; // BUG
+          init {
+              id = nextId // BUG
+          }
+
+          companion object {
+              var nextId = 1
           }
       }
     body: |
-      Ticket first = new Ticket();
-      Ticket second = new Ticket();
-      System.out.println(first.id);
-      System.out.println(second.id);
-    fix: id = nextId++;
-    why: "`nextId` is `static`, so all tickets share one counter, but nothing ever increases it, so every ticket gets 1. `id = nextId++;` stores the current number and then moves the shared counter on."
+      val first = Ticket()
+      val second = Ticket()
+      println(first.id)
+      println(second.id)
+    fix: id = nextId++
+    why: "`nextId` lives in the companion object, so all tickets share one counter, but nothing ever increases it, so every ticket gets 1. `id = nextId++;` stores the current number and then moves the shared counter on."
 
   - type: predict
     pre: |
-      static class Pizza {
-          String size;
-          int slices;
+      class Pizza(var size: String) {
+          var slices = 0
 
-          Pizza() {
-              this("medium");
-              System.out.println("no-arg");
+          init {
+              slices = 8
+              println("size $size")
           }
 
-          Pizza(String size) {
-              this.size = size;
-              slices = 8;
-              System.out.println("size " + size);
+          constructor() : this("medium") {
+              println("no-arg")
           }
       }
     body: |
-      Pizza p = new Pizza();
-      System.out.println(p.size + " " + p.slices);
-    why: "`new Pizza()` runs the no-argument constructor, whose first statement, `this(\"medium\")`, calls the other constructor, so that one prints first. Inside it, `this.size` is the field and `size` is the parameter."
+      val p = Pizza()
+      println("${p.size} ${p.slices}")
+    why: "`Pizza()` runs the secondary constructor, whose first statement, `this(\"medium\")`, calls the primary one, so its `init` block runs and prints first. Inside the class, `size` is the property declared in the primary constructor."
 
   - type: bug
     prompt: The account should start with a balance of 50. Which line is wrong?
     pre: |
-      static class Account {
-          String owner;
-          int balance;
-
-          Account(String owner, int balance) {
-              this.owner = owner;
-              balance = balance; // BUG
-          }
+      class Account(val owner: String, balance: Int) {
+          var balance = 0 // BUG
       }
     body: |
-      Account acc = new Account("Ada", 50);
-      System.out.println(acc.owner);
-      System.out.println(acc.balance);
-    fix: this.balance = balance;
-    why: "Inside the constructor, the parameter `balance` hides the field with the same name, so `balance = balance` assigns the parameter to itself and the field stays 0. `this.balance` names the field of the object being built."
+      val acc = Account("Ada", 50)
+      println(acc.owner)
+      println(acc.balance)
+    fix: var balance = balance
+    why: "A property initializer can see the primary constructor's parameters, so `var balance = balance` gives the property the parameter's value: the name on the right side means the parameter, the one on the left the property being created. With `= 0` the parameter is simply ignored and every account starts broke."
 
   - type: predict
     pre: |
-      static class Animal {
-          String sound() {
-              return "...";
+      open class Animal {
+          open fun sound(): String {
+              return "..."
           }
       }
 
-      static class Dog extends Animal {
-          @Override
-          String sound() {
-              return "Woof";
+      class Dog : Animal() {
+          override fun sound(): String {
+              return "Woof"
           }
       }
 
-      static String describe(Animal a) {
-          return "animal " + a.sound();
+      fun describe(a: Animal): String {
+          return "animal ${a.sound()}"
       }
 
-      static String describe(Dog d) {
-          return "dog " + d.sound();
+      fun describe(d: Dog): String {
+          return "dog ${d.sound()}"
       }
     body: |
-      Animal pet = new Dog();
-      System.out.println(pet.sound());
-      System.out.println(describe(pet));
-      System.out.println(describe(new Dog()));
-    why: "An overridden method is chosen while the program runs, from the object's actual class, so `pet.sound()` runs `Dog`'s version. An overloaded method is chosen by the compiler from the declared type of the argument, and `pet` is declared as `Animal`, so `describe(pet)` calls `describe(Animal)`."
+      val pet: Animal = Dog()
+      println(pet.sound())
+      println(describe(pet))
+      println(describe(Dog()))
+    why: "An overridden function is chosen while the program runs, from the object's actual class, so `pet.sound()` runs `Dog`'s version. An overloaded function is chosen by the compiler from the declared type of the argument, and `pet` is declared as `Animal`, so `describe(pet)` calls `describe(a: Animal)`."
 
   - type: compiles
     pre: |
-      static int parse(String text) {
-          return Integer.parseInt(text);
+      fun parse(text: String): Int {
+          return text.toInt()
       }
 
-      static double parse(String text) {
-          return Double.parseDouble(text);
+      fun parse(text: String): Double {
+          return text.toDouble()
       }
     body: |
-      System.out.println(parse("5"));
-    why: "Overloads must differ in their parameter lists; a different return type alone isn't enough, because a call like `parse(\"5\")` couldn't tell them apart. javac reports that `parse(String)` is already defined."
+      println(parse("5"))
+    why: "Overloads must differ in their parameter lists; a different return type alone isn't enough, because a call like `parse(\"5\")` couldn't tell them apart. The compiler reports a conflicting overload: `parse(String)` is already defined."
 
   - type: choice
-    prompt: A class overrides `equals` so that two objects with the same fields are equal, but it doesn't override `hashCode`. What can go wrong?
+    prompt: A class overrides `equals` so that two objects with the same properties are equal, but it doesn't override `hashCode`. What can go wrong?
     choices:
       - Nothing, `hashCode` is only used when an object is printed
       - The class no longer compiles
       - Two equal objects will usually get different hash codes, so a `HashSet` or `HashMap` may not find an equal object that is already in it
       - "`equals` is ignored and `==` is used instead"
     answer: 3
-    why: "The contract says that equal objects must have equal hash codes, because hash-based collections use `hashCode` to pick where to look before they call `equals`. The `hashCode` inherited from `Object` usually differs between two separate objects, even equal ones."
+    why: "The contract says that equal objects must have equal hash codes, because hash-based collections use `hashCode` to pick where to look before they call `equals`. The `hashCode` inherited from `Any` usually differs between two separate objects, even equal ones."
 
   - type: predict
     pre: |
-      static class Coin {
-          int value;
+      class Coin(val value: Int)
 
-          Coin(int value) {
-              this.value = value;
-          }
-      }
-
-      record Point(int x, int y) {}
+      data class Point(val x: Int, val y: Int)
     body: |
-      System.out.println(new Coin(5).equals(new Coin(5)));
-      System.out.println(new Point(1, 2).equals(new Point(1, 2)));
-      java.util.Set<Point> points = new java.util.HashSet<>();
-      points.add(new Point(1, 2));
-      points.add(new Point(1, 2));
-      System.out.println(points.size());
-    why: "`Coin` inherits `equals` from `Object`, which is `true` only for the very same object. A record automatically gets `equals` and `hashCode` that compare its components, so the two points are equal and the set keeps only one."
+      println(Coin(5).equals(Coin(5)))
+      println(Point(1, 2) == Point(1, 2))
+      val points = mutableSetOf<Point>()
+      points.add(Point(1, 2))
+      points.add(Point(1, 2))
+      println(points.size)
+    why: "`Coin` inherits `equals` from `Any`, which is `true` only for the very same object. A data class automatically gets `equals` and `hashCode` that compare its properties, so the two points are equal and the set keeps only one."
 
   - type: choice
-    prompt: Which statement about interfaces and abstract classes is true in Java 21?
+    prompt: Which statement about interfaces and classes with `abstract` members is true in Kotlin?
     choices:
-      - A class can implement several interfaces, but it can extend only one class
-      - An interface can't contain any method with a body
+      - A class can implement several interfaces, but it can inherit from only one class
+      - An interface can't contain any function with a body
       - An abstract class can't have a constructor
-      - An interface can declare instance fields, and each object that implements it gets its own copy
+      - An interface can declare instance properties with backing fields, and each object that implements it gets its own copy
     answer: 1
-    why: "A class extends at most one class but may implement any number of interfaces. Since Java 8, interfaces can have `default` and `static` methods with bodies, but their fields are always `public static final` constants, while an abstract class can have constructors and instance fields."
+    why: "A class inherits from at most one class but may implement any number of interfaces. Kotlin interfaces can have functions with bodies and properties with accessors, but they have no backing fields and no state of their own, while an abstract class can have constructors and real properties."
 
   - type: compiles
     pre: |
       interface Shape {
-          double area();
+          fun area(): Double
       }
 
-      static class Square implements Shape {
-          double side = 2;
+      class Square : Shape {
+          var side = 2.0
 
-          double area() {
-              return side * side;
+          private fun area(): Double {
+              return side * side
           }
       }
     body: |
-      System.out.println(new Square().area());
-    why: "Methods declared in an interface are implicitly `public`, and an implementing method can't be less visible. Without `public`, `area()` in `Square` is package-private, so javac reports `attempting to assign weaker access privileges; was public`."
+      println(Square().area())
+    why: "Functions declared in an interface are implicitly `public`, and an implementing function can't be less visible. `area()` in `Square` is `private`, so the compiler reports that `Square` doesn't implement the member: the body compiles as a private function of its own, but it never fulfills the interface."
 
   - type: choice
-    prompt: "A field is declared with no access modifier at all: `int count;`. Which code can use it?"
+    prompt: "A property is declared inside a class with no visibility modifier at all: `var count = 0`. Which code can use it?"
     choices:
       - Code anywhere in the program
-      - Only code inside its own class
+      - Only code inside its own file
       - Only code in its own class and its subclasses
-      - Code in any class in the same package
-    answer: 4
-    why: "No modifier means package-private access: every class in the same package can use the field, but no class in another package can, not even a subclass. From most to least restrictive, the levels are `private`, package-private, `protected` and `public`."
+      - Code anywhere in the same module, and subclasses anywhere
+    answer: 2
+    why: "No modifier in Kotlin means `public`, which is visible everywhere. The narrower levels are `private` (only inside the class or file), `internal` (only inside the same module) and `protected` (the class and its subclasses). Kotlin has no package-private."
 
   - type: choice
-    prompt: "`Team` has only `private final` fields and no setters. Is it immutable?"
+    prompt: "`Team` has only a `val` property and no way to change it. Is it immutable?"
     pre: |
-      static final class Team {
-          private final java.util.List<String> members;
-
-          Team(java.util.List<String> members) {
-              this.members = members;
-          }
-
-          java.util.List<String> getMembers() {
-              return members;
-          }
+      class Team(members: List<String>) {
+          val members: List<String> = members
       }
     choices:
-      - "Yes, a `final` field can never change"
-      - "No, the list it holds can still be changed through the caller's reference, or through the one `getMembers()` returns"
-      - "Yes, because the class itself is `final`"
-      - "No, a class with a `List` field can never be immutable"
+      - "Yes, a `val` property can never change"
+      - "No, the list it holds can still be changed through the caller's reference, or through the one `members` returns"
+      - "Yes, because the property is declared with `val`"
+      - "No, a class with a `List` property can never be immutable"
     answer: 2
-    why: "`final` stops `members` from pointing at another list, but not that list from changing, and the caller and `getMembers()` both share it. Storing an unmodifiable copy, for example `java.util.List.copyOf(members)`, makes `Team` immutable."
+    why: "`val` stops `members` from pointing at another list, but not that list from changing, and the caller shares it. Storing an unmodifiable copy, for example `members.toList()`, makes `Team` immutable. (Kotlin's read-only `List` type also blocks `add` and `remove` through that reference.)"
 
   - type: choice
-    prompt: Which of these is a checked exception, one that a method must either catch or declare with `throws`?
+    prompt: Kotlin has no checked exceptions. Which statement is true?
     choices:
-      - "`NullPointerException`"
-      - "`ArithmeticException`"
-      - "`java.io.IOException`"
-      - "`IllegalArgumentException`"
+      - Every exception must be caught or the code doesn't compile
+      - "`IOException` and other Java checked exceptions must be declared with `@Throws` before a function can throw them"
+      - The compiler never forces a function to catch or declare an exception; catching is a runtime decision, not a compile-time one
+      - Kotlin code can't call Java functions that throw checked exceptions
     answer: 3
-    why: "Checked exceptions are subclasses of `Exception` that are not subclasses of `RuntimeException`, like `IOException`, and the compiler makes you handle them. `RuntimeException`, `Error` and their subclasses are unchecked."
+    why: "Kotlin dropped checked exceptions: the compiler never checks which exceptions a function may throw. `@Throws` exists only for Java interop, to write the `throws` clause that Java callers see."
 
   - type: compiles
     pre: |
-      static int parseAge(String text) {
+      fun parseAge(text: String): Int {
           if (text.isEmpty()) {
-              throw new Exception("no age given");
+              throw Exception("no age given")
           }
-          return Integer.parseInt(text);
+          return text.toInt()
       }
     body: |
-      System.out.println(parseAge("42"));
-    why: "`Exception` is a checked exception, so a method that throws it must declare `throws Exception` or catch it, and javac reports `unreported exception Exception; must be caught or declared to be thrown`. Throwing an unchecked one, such as `IllegalArgumentException`, would compile."
+      println(parseAge("42"))
+    why: "This compiles in Kotlin: unlike Java, where `Exception` is checked and the method would need `throws Exception`, Kotlin has no checked exceptions, so a function may throw anything with no declaration. An explicit `@Throws(Exception::class)` would only be needed for Java callers."
 
   - type: predict
     pre: |
-      static int divide(int a, int b) {
+      fun divide(a: Int, b: Int): Int {
           try {
-              System.out.println("try");
-              return a / b;
-          } catch (ArithmeticException e) {
-              System.out.println("catch");
-              return -1;
+              println("try")
+              return a / b
+          } catch (e: ArithmeticException) {
+              println("catch")
+              return -1
           } finally {
-              System.out.println("finally");
+              println("finally")
           }
       }
     body: |
-      System.out.println(divide(6, 0));
-    why: "Dividing an `int` by zero throws an `ArithmeticException`, so the `return` in `try` never finishes and the matching `catch` runs. The `finally` block runs before the method actually returns, whether or not an exception was thrown, and only then is -1 printed."
+      println(divide(6, 0))
+    why: "Dividing an `Int` by zero throws an `ArithmeticException`, so the `return` in `try` never finishes and the matching `catch` runs. The `finally` block runs before the function actually returns, whether or not an exception was thrown, and only then is -1 printed."
 
   - type: predict
     body: |
-      Integer a = 127;
-      Integer b = 127;
-      Integer c = 1000;
-      Integer d = 1000;
-      System.out.println(a == b);
-      System.out.println(c.equals(d));
-    why: "The language guarantees that autoboxing a value from -128 to 127 always gives the same cached `Integer` object, so `a == b` is `true`. For other values `==` is not guaranteed to be `true`, which is why `Integer` values are compared with `equals`."
+      val a: Int? = 127
+      val b: Int? = 127
+      val c: Int? = 1000
+      val d: Int? = 1000
+      println(a === b)
+      println(c == d)
+    why: "On the JVM, autoboxing a value from -128 to 127 usually gives the same cached `Integer` object, so `a === b` may be `true`. For other values identity is not guaranteed, which is why boxed `Int?` values are compared with `==`, and nullable numbers are usually avoided."
 
   - type: choice
     prompt: What happens when this code runs?
     body: |
-      Integer count = null;
-      int total = count + 1;
-      System.out.println(total);
+      var count: Int? = null
+      val total = count + 1
+      println(total)
     choices:
       - "It throws a `NullPointerException`"
       - "It prints `1`"
       - "It prints `null1`"
       - "It doesn't compile"
     answer: 1
-    why: "To do the addition, Java unboxes `count` to an `int`, and unboxing `null` throws a `NullPointerException`. It compiles, because an `Integer` variable is allowed to hold `null`."
+    why: "`count + 1` compiles, because Kotlin even has `plus` for a nullable `Int?`. To do the addition it unboxes `count` to a non-null `Int`, and unboxing `null` throws a `NullPointerException` when the line runs."
 
   - type: predict
     body: |
-      ArrayList<Integer> list = new ArrayList<>();
-      list.add(10);
-      list.add(20);
-      list.add(30);
-      list.remove(1);
-      list.remove(Integer.valueOf(10));
-      System.out.println(list);
-    why: "`ArrayList` has two `remove` methods: `remove(1)`, with an `int`, removes the element at index 1 (the 20), while `remove(Integer.valueOf(10))` removes the first element equal to 10. Only 30 is left."
+      val list = mutableListOf(10, 20, 30)
+      list.removeAt(1)
+      list.remove(10)
+      println(list)
+    why: "Kotlin separates the two removals that Java overloads under one name: `removeAt(1)` removes the element at index 1 (the 20), while `remove(10)` removes the first element equal to 10. Only 30 is left."
 
   - type: choice
-    prompt: Which is true about arrays and `ArrayList`?
+    prompt: Which is true about arrays and lists in Kotlin?
     choices:
-      - "An `ArrayList<int>` can hold `int` values directly"
-      - Arrays can only hold primitive values
-      - "`array.length` and `list.length` both give the number of elements"
-      - "An array's length is fixed when it is created, while an `ArrayList` grows and shrinks as elements are added and removed"
+      - "A `List<Int>` holds `Int` values directly, with no boxing"
+      - Arrays can only hold basic type values
+      - "`arr.size` and `list.size` both give the number of elements"
+      - "An array's length is fixed when it is created, while a `MutableList` grows and shrinks as elements are added and removed"
     answer: 4
-    why: "An array has a fixed length (`arr.length`) and can hold primitives or references. An `ArrayList` resizes itself and reports its `size()`, but it holds only objects, so `int` values go in as `Integer` through autoboxing."
+    why: "An array has a fixed `size` and can hold basic types or references, and `IntArray` holds plain `Int` values with no boxing. A `MutableList` resizes itself, but `List<Int>` holds boxed `Integer` objects on the JVM. Both report their size with `.size`."
 
   - type: choice
     prompt: When can the garbage collector reclaim an object?
     choices:
-      - As soon as the method that created it returns
+      - As soon as the function that created it returns
       - Once the program can no longer reach it through any chain of references
       - Only after the program calls `System.gc()`
       - Never, the program must free it with `delete`
     answer: 2
-    why: "An object becomes eligible for garbage collection once it is unreachable. The JVM decides when, or whether, to actually reclaim it, `System.gc()` is only a request, and Java has no `delete`."
+    why: "An object becomes eligible for garbage collection once it is unreachable. The runtime decides when, or whether, to actually reclaim it, `System.gc()` is only a request, and Kotlin (like Java) has no `delete`."
