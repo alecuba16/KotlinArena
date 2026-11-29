@@ -30,6 +30,7 @@ steps:
       ```crash
       Exception in thread "main" java.lang.NumberFormatException: For input string: "180 cm"
       	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
       ```
 
       `toInt()` can't turn `180 cm` into a number, and it can't return a made-up number either. So it **throws an exception**: it creates an object that describes the problem, and hands that object to the code that called it, in place of a return value. Nothing here catches it, so it goes on out of `main`, and the runtime stops the program and prints the report:
@@ -502,6 +503,11 @@ steps:
 
       `Files.readAllLines` reads all the lines of a file at once and returns them in a `List<String>`. `Files` is in `java.nio.file`, next to `Paths`. This function reads a settings file, with one setting per line, a name and a value with `=` between them, and looks up one setting. In Java this didn't compile; in Kotlin it does, and without a `try` it crashes at run time when the file is missing:
 
+      ```file settings.txt
+      volume=7
+      theme=dark
+      ```
+
       ```java run crash
       import java.nio.file.Files
       import java.nio.file.Paths
@@ -525,10 +531,9 @@ steps:
 
       ```crash
       Exception in thread "main" java.nio.file.NoSuchFileException: backup.txt
-      	at java.base/java.nio.file.Files.newInputStream(Files.java:...)
-      	...
       	at MainKt.readSetting(Main.kt:10)
-      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
       ```
 
       The missing `backup.txt` makes `readAllLines` throw, `readSetting` passes the exception on (no `throws` needed, in either direction), and `main` doesn't catch it, so the program stops.
@@ -600,7 +605,8 @@ steps:
 
       ```crash
       Exception in thread "main" java.nio.file.NoSuchFileException: settings.txt
-      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt:5)
+      	at MainKt.main(Main.kt)
       ```
 
       In Java, `main` needed `throws Exception` for this, and you'll see Java's `main` written that way in many examples, the MOOC's among them. In Kotlin there's nothing to write: the exception goes on to the runtime, which handles it the only way it can: the program stops, with the report. Here there's no `settings.txt`, so that's what happens. With the file above, the program would print `2 settings`.
@@ -937,7 +943,8 @@ steps:
                   Faucet("hot").use { hot ->
                       Faucet("cold").use { cold ->
                           println("filling")
-                          val level = 10 / 0
+                          val size = 0
+                          val level = 10 / size
                           println("level $level")
                       }
                   }
@@ -1070,8 +1077,9 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.IllegalArgumentException: The amount must be positive, not -40
-      	at Transfer.<init>(Transfer.kt:8)
-      	at MainKt.main(Main.kt:3)
+      	at Transfer.<init>(Transfer.kt:4)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
       ```
 
       - `IllegalArgumentException("...")` creates an exception object, like any other object. The text becomes its message.
@@ -1642,6 +1650,7 @@ steps:
       - "The header is `override fun isValid(code: String): Boolean`. A list's `contains` tells whether the code is on it."
     require:
       - pattern: \bclass\s+CodeList\s*:\s*DoorCodes\b
+        message: "Make `CodeList` implement `DoorCodes`, so that a DoorCodes variable can hold one."
       - pattern: \boverride\s+fun\s+isValid\b
         message: "Put `override` on `isValid`, so that the compiler checks its header against the interface's."
     tests:
@@ -1861,15 +1870,16 @@ steps:
 
       ```crash
       Exception in thread "main" java.lang.NumberFormatException: For input string: "10h05"
-      	at MainKt.minutesOf(Main.kt:13)
-      	at MainKt.latest(Main.kt:7)
+      	at MainKt.minutesOf(Main.kt:16)
+      	at MainKt.latest(Main.kt:9)
       	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
       ```
 
       Read it from the top:
 
-      - `at MainKt.minutesOf(Main.kt:13)`: the exception was thrown on line 13, in `minutesOf`, by `toInt()`. `10h05` has no colon, so `parts[0]` is the whole text.
-      - `at MainKt.latest(Main.kt:7)`: `minutesOf` was called on line 7, in `latest`'s loop.
+      - `at MainKt.minutesOf(Main.kt:16)`: the exception was thrown on line 16, in `minutesOf`, by `toInt()`. `10h05` has no colon, so `parts[0]` is the whole text.
+      - `at MainKt.latest(Main.kt:9)`: `minutesOf` was called on line 9, in `latest`'s loop.
       - `at MainKt.main(Main.kt:3)`: and `latest` was called on line 3 of `main`, where it all started.
 
       The top line says where it happened, and the lines below it say how the program got there. You can also read it from the bottom up, as the MOOC does: `main` called `latest`, which called `minutesOf`. The fix isn't always on the top line: here the mistake is in the data, `10h05`. On your own computer, lines from inside the standard library come first; skip them to the first line from your own code. `MainKt` in each line is the class Kotlin gives the top-level functions of `Main.kt`.
