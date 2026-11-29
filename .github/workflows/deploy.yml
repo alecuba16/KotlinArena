@@ -53,7 +53,7 @@ env:
   # The site's own domain, also set under Settings > Pages > Custom domain (DNS at Cloudflare).
   # Only the upstream repository owns it; forks publish at their github.io address
   # (https://<owner>.github.io/<repo>/) unless a repository variable overrides it.
-  CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN || (github.repository == 'alecuba16/KotlinArena' && 'kotlinarena.com') || '' }}
+  CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN || '' }}
   # Where "Report a problem" goes: a GitHub "new issue" address, a mailto: address or any other https
   # address (docs/development.md, "Hosting your own copy"). Empty: this repository's issues.
   REPORT_URL: ""
@@ -83,10 +83,19 @@ jobs:
           path: ~/.cache/java-arena
           key: reference-jdk-${{ hashFiles('scripts/get-jdk.sh') }}
 
+      - name: Cache the Kotlin compiler
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/java-arena/kotlin-2.4.21
+          key: kotlin-compiler-${{ hashFiles('scripts/get-kotlin.sh') }}
+
       - name: Reference JDK (Temurin 21.0.10+7, the build the engine's class library comes from)
         run: |
           echo "JAVA_HOME=$(bash scripts/get-jdk.sh)" >> "$GITHUB_ENV"
           "$(bash scripts/get-jdk.sh)/bin/java" -version
+
+      - name: Kotlin compiler (2.4.21, what the content build checks the lessons with)
+        run: bash scripts/get-kotlin.sh > /dev/null
 
       - name: Install dependencies (also copies the Java engine into public/engine)
         run: npm ci
@@ -154,6 +163,7 @@ jobs:
       - uses: ./.github/actions/check-job-setup
         with:
           jdk: "true"
+          kotlin: "true"
           system-deps: "true"
 
       # After npm ci, which empties node_modules. Keyed by the pinned versions.

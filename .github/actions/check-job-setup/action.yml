@@ -10,6 +10,9 @@ inputs:
   jdk:
     description: "'true' to set up the reference JDK (sets JAVA_HOME)"
     default: "false"
+  kotlin:
+    description: "'true' to set up the Kotlin compiler distribution (the content checks' compile check)"
+    default: "false"
   chromium:
     description: "'true' to install Chromium for Playwright, with its system libraries"
     default: "false"
@@ -40,6 +43,18 @@ runs:
       run: |
         echo "JAVA_HOME=$(bash scripts/get-jdk.sh)" >> "$GITHUB_ENV"
         "$(bash scripts/get-jdk.sh)/bin/java" -version
+
+    - name: Cache the Kotlin compiler
+      if: inputs.kotlin == 'true'
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/java-arena/kotlin-2.4.21
+        key: kotlin-compiler-${{ hashFiles('scripts/get-kotlin.sh') }}
+
+    - name: Kotlin compiler (2.4.21, what the content build checks the lessons with)
+      if: inputs.kotlin == 'true'
+      shell: bash
+      run: bash scripts/get-kotlin.sh > /dev/null
 
     - name: Install dependencies (also copies the Java engine into public/engine)
       if: inputs.npm == 'true'
