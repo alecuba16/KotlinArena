@@ -17,6 +17,7 @@ const engine = {
     build.onLoad({ filter: /.*/, namespace: "stand-in" }, () => ({
       contents: `
         export const DEFAULT_TIME_LIMIT_MS = 10_000;
+        export function kotlinRoutingOn() { return false; }
         export async function compile() { return { ok: true, classes: [], diagnostics: [], output: "", ms: 1 }; }
         export async function runClasses(classes, mainClass, inputs, limitMs, options) { return inputs.map((input) => globalThis.__gradeNotesRun({ input, limitMs, options })); }
       `,
