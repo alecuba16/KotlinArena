@@ -29,6 +29,8 @@ export const ALLOWED_HOSTS = [
   'pythonarena.org',
   // Java itself.
   'docs.oracle.com',
+  // Kotlin itself.
+  'kotlinlang.org',
   'openjdk.org',
   'dev.java',
   'adoptium.net',
