@@ -14,11 +14,11 @@ import { mergePro, tickCount, type ProChecklists } from "./pro.ts";
 /** The format version of links and files. A newer one is refused with a message to reload the site. */
 export const TRANSFER_VERSION = 1;
 /** The `format` of a progress file. */
-export const FILE_FORMAT = "java-arena-progress";
+export const FILE_FORMAT = "kotlin-arena-progress";
 /** Above this many characters, the page says that some apps cut long links and suggests the file. */
 export const LONG_LINK = 8000;
 
-/** The Playground's saved program (localStorage "java-arena-playground"); `savedAt` from Batch 19 on. */
+/** The Playground's saved program (localStorage "kotlin-arena-playground"); `savedAt` from Batch 19 on. */
 export type PlaygroundSave = { code: string; stdin: string; samples?: string[]; savedAt?: number };
 
 /** The progress a link or file carries. Without code, no challenge has code, blanks or savedAt, and there's no Playground program. */
@@ -321,9 +321,9 @@ export function toWire(t: Transfer): Wire {
 
 /** The link's JSON back to a checked Transfer. Throws a TransferError. */
 export function fromWire(w: unknown): Transfer {
-  if (!isObj(w) || !isNum(w.v)) throw new TransferError("unknown", "This isn't a Java Arena transfer link, so nothing was changed.");
+  if (!isObj(w) || !isNum(w.v)) throw new TransferError("unknown", "This isn't a Kotlin Arena transfer link, so nothing was changed.");
   if (w.v > TRANSFER_VERSION) throw newer("link");
-  if (w.v !== TRANSFER_VERSION || !Array.isArray(w.s) || !Array.isArray(w.d)) throw new TransferError("unknown", "This isn't a Java Arena transfer link, so nothing was changed.");
+  if (w.v !== TRANSFER_VERSION || !Array.isArray(w.s) || !Array.isArray(w.d)) throw new TransferError("unknown", "This isn't a Kotlin Arena transfer link, so nothing was changed.");
   const withCode = w.c === 1;
   const steps: Record<string, unknown> = {};
   let prev = 0;
@@ -380,7 +380,7 @@ export function fromWire(w: unknown): Transfer {
 }
 
 const newer = (what: "link" | "file") =>
-  new TransferError("newer", `This ${what} was made by a newer version of Java Arena than the one in this browser, so nothing was changed. Reload the page to get the newest version, then try again.`);
+  new TransferError("newer", `This ${what} was made by a newer version of Kotlin Arena than the one in this browser, so nothing was changed. Reload the page to get the newest version, then try again.`);
 
 // ---------------------------------------------------------------- bytes: deflate-raw and base64url
 
@@ -460,7 +460,7 @@ export const dayOf = (ms: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-export const fileName = (ms: number) => `java-arena-progress-${dayOf(ms)}.json`;
+export const fileName = (ms: number) => `kotlin-arena-progress-${dayOf(ms)}.json`;
 
 /** A progress file's text: pretty JSON with the format, its version, the site's address, the date and the data (always with code). */
 export function fileText(t: Transfer, site: string): string {
@@ -476,7 +476,7 @@ export function parseFile(text: string): Transfer {
   } catch {
     throw new TransferError("damaged", "This file is damaged or isn't a progress file (it isn't JSON), so nothing was changed.");
   }
-  if (!isObj(v) || v.format !== FILE_FORMAT) throw new TransferError("unknown", "This isn't a Java Arena progress file, so nothing was changed.");
+  if (!isObj(v) || v.format !== FILE_FORMAT) throw new TransferError("unknown", "This isn't a Kotlin Arena progress file, so nothing was changed.");
   if (!isNum(v.version) || !Number.isInteger(v.version) || v.version < 1) throw new TransferError("unknown", "This progress file has an unknown version, so nothing was changed.");
   if (v.version > TRANSFER_VERSION) throw newer("file");
   return checkTransfer(v.data, v.withCode !== false, isNum(v.madeAt) ? v.madeAt : 0);

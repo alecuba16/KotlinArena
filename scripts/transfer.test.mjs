@@ -114,9 +114,9 @@ test("a damaged, cut, unknown or newer link is refused with a clear message", as
   await refused("#p=abc$%", "damaged", /damaged/);
   await refused("#p=" + toBase64Url(storedDeflate(new TextEncoder().encode("not json"))), "damaged", /damaged/);
   const wire = (o) => "#p=" + toBase64Url(storedDeflate(new TextEncoder().encode(JSON.stringify(o))));
-  await refused(wire({ hello: 1 }), "unknown", /isn't a Java Arena transfer link/);
-  await refused(wire([1, 2]), "unknown", /isn't a Java Arena transfer link/);
-  await refused(wire({ ...toWire(tr(sample())), v: TRANSFER_VERSION + 1 }), "newer", /newer version of Java Arena.*Reload/);
+  await refused(wire({ hello: 1 }), "unknown", /isn't a Kotlin Arena transfer link/);
+  await refused(wire([1, 2]), "unknown", /isn't a Kotlin Arena transfer link/);
+  await refused(wire({ ...toWire(tr(sample())), v: TRANSFER_VERSION + 1 }), "newer", /newer version of Kotlin Arena.*Reload/);
   // Right version, wrong insides.
   const w = toWire(tr(sample()));
   await refused(wire({ ...w, s: [["x", 1, "soon", []]] }), "damaged", /finishing time/);
@@ -133,7 +133,7 @@ test("a progress file: pretty JSON with the format, version, site, date and data
   const pg = { code: "class P {}", stdin: "", savedAt: T0 };
   const text = fileText(tr(s, pg, true), "https://example.org/Java-Arena/");
   const json = JSON.parse(text);
-  assert.equal(json.format, "java-arena-progress");
+  assert.equal(json.format, "kotlin-arena-progress");
   assert.equal(json.version, 1);
   assert.equal(json.site, "https://example.org/Java-Arena/");
   assert.match(json.date, /^\d{4}-\d{2}-\d{2}$/);
@@ -143,7 +143,7 @@ test("a progress file: pretty JSON with the format, version, site, date and data
   assert.deepEqual(parseFile(text), tr(s, pg, true));
   // A byte order mark (some editors add one) is fine.
   assert.deepEqual(parseFile("﻿" + text), tr(s, pg, true));
-  assert.equal(fileName(new Date(2026, 0, 5, 23, 59).getTime()), "java-arena-progress-2026-01-05.json");
+  assert.equal(fileName(new Date(2026, 0, 5, 23, 59).getTime()), "kotlin-arena-progress-2026-01-05.json");
 });
 
 test("a damaged, unknown or newer file is refused with a clear message", () => {
@@ -151,9 +151,9 @@ test("a damaged, unknown or newer file is refused with a clear message", () => {
   const bad = (text, problem, words) => assert.throws(() => parseFile(text), (e) => e instanceof TransferError && e.problem === problem && words.test(e.message));
   bad("{ not json", "damaged", /isn't JSON/);
   bad("", "damaged", /isn't JSON/);
-  bad(JSON.stringify({ format: "something-else", version: 1 }), "unknown", /isn't a Java Arena progress file/);
-  bad(JSON.stringify([1]), "unknown", /isn't a Java Arena progress file/);
-  bad(JSON.stringify({ ...good, version: 2 }), "newer", /newer version of Java Arena/);
+  bad(JSON.stringify({ format: "something-else", version: 1 }), "unknown", /isn't a Kotlin Arena progress file/);
+  bad(JSON.stringify([1]), "unknown", /isn't a Kotlin Arena progress file/);
+  bad(JSON.stringify({ ...good, version: 2 }), "newer", /newer version of Kotlin Arena/);
   bad(JSON.stringify({ ...good, version: "1" }), "unknown", /unknown version/);
   bad(JSON.stringify({ ...good, version: 0 }), "unknown", /unknown version/);
   bad(JSON.stringify({ ...good, data: null }), "damaged", /damaged/);

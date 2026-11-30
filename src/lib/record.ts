@@ -6,7 +6,7 @@ import type { State } from "../state/store";
 
 /** Shown on the record page and printed with it, word for word. */
 export const RECORD_NOTICE =
-  "This is a personal record made by Java Arena from the progress saved in this browser. It is not a certificate. It isn't issued or checked by the University of Helsinki or the MOOC, and nobody verifies it.";
+  "This is a personal record made by Kotlin Arena from the progress saved in this browser. It is not a certificate. It isn't issued or checked by the University of Helsinki or the MOOC, and nobody verifies it.";
 
 /** The longest name the record keeps. */
 export const NAME_MAX = 80;

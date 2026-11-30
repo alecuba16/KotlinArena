@@ -9,7 +9,7 @@ export const PRO_LEAD =
 
 /** What the site does and doesn't do with them, said plainly. */
 export const PRO_HONEST =
-  "These projects run on your computer, not on this site. Java Arena can't see your code or your test results and doesn't grade anything: the project's tests tell you when it works. The checklist on each project's page is yours to tick.";
+  "These projects run on your computer, not on this site. Kotlin Arena can't see your code or your test results and doesn't grade anything: the project's tests tell you when it works. The checklist on each project's page is yours to tick.";
 
 const ext = (href: string, text: string) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}<span class="visually-hidden"> (opens in a new tab)</span></a>`;
 // Code boxes can scroll sideways on a phone, so they take the keyboard focus (as in lessons).
@@ -33,7 +33,7 @@ ${shell("cd PROJECT-FOLDER\nmvn test")}</li>
 </ol>
 <p>In an IDE, open the project's folder (or its <code>pom.xml</code>) as a project, and run the tests from the IDE's Maven panel or by right-clicking the <code>src/test/java</code> folder.</p>
 <h2>Put a project on GitHub (optional)</h2>
-<p>Each project has a GitHub Actions workflow (<code>.github/workflows/test.yml</code>): in your own GitHub repository, GitHub runs the tests on its computers every time you push. The results are in your repository, for you to see; Java Arena never sees them.</p>
+<p>Each project has a GitHub Actions workflow (<code>.github/workflows/test.yml</code>): in your own GitHub repository, GitHub runs the tests on its computers every time you push. The results are in your repository, for you to see; Kotlin Arena never sees them.</p>
 <ol>
 <li>Sign in to ${ext("https://github.com", "GitHub")} (an account is free) and create a new repository, public or private, without a README.</li>
 <li>Put the project's files in it, with Git or in the browser:
