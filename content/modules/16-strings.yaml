@@ -1,5 +1,5 @@
 id: strings
-summary: Working with text. A String's own tools such as length, uppercase and trim, comparing with == and equals with ignoreCase, characters and the Char type, substring and indexOf, splitting text into a list, reading data in a fixed format line by line, and a program that uses lists, arrays and strings together. The end of MOOC part 3.
+summary: Working with text. A String's own tools such as length, uppercase and trim, comparing with == and case-insensitive comparison, characters and the Char type, substring and indexOf, splitting text into a list, reading data in a fixed format line by line, and a program that uses lists, arrays and strings together. The end of MOOC part 3.
 steps:
   - id: strings-reading-printing
     slug: strings-again
@@ -137,12 +137,12 @@ steps:
 
       ### Ignoring capitals
 
-      Both `==` and `equals` count capitals: `"Yes" == "yes"` is `false`. When capitals shouldn't matter, String's `equals` takes a second argument, `ignoreCase`. There's no separate `equalsIgnoreCase` as in Java:
+      Both `==` and `equals` count capitals: `"Yes" == "yes"` is `false`. When capitals shouldn't matter, the idiomatic way is to compare with both sides in the same case: `lowercase()` (or `uppercase()`) turns a String's characters into small (or big) letters, and the comparison then sees no difference between them. (Java has `equalsIgnoreCase` for this; Kotlin's `equals` also takes a second `ignoreCase` argument, but folding the case first is the spelling this course uses.)
 
       ```java main
       println("Play again? (yes/no)")
       val answer = readln()
-      if (answer.equals("yes", ignoreCase = true)) {
+      if (answer.lowercase() == "yes") {
           println("New game!")
       } else {
           println("Thanks for playing")
@@ -161,7 +161,7 @@ steps:
       Two more tools go well with comparing:
 
       - `!` in front turns the result around: `if (answer != "no")` runs its block for every answer except `no`.
-      - People sometimes type a space before or after a word without noticing. `answer.trim().equals("yes", ignoreCase = true)` trims first and then compares, so `" Yes "` counts too.
+      - People sometimes type a space before or after a word without noticing. `answer.trim().lowercase() == "yes"` trims first and then compares, so `" Yes "` counts too.
 
       A function can return the result of a comparison as a `Boolean`:
 
@@ -173,7 +173,7 @@ steps:
       }
 
       fun isWeekend(day: String): Boolean {
-          return day.equals("saturday", ignoreCase = true) || day.equals("sunday", ignoreCase = true)
+          return day.lowercase() == "saturday" || day.lowercase() == "sunday"
       }
       ```
 
@@ -199,15 +199,15 @@ steps:
       fun main() {
           println("Discount code:")
           val code = readln()
-          if (code.equals("SPRING10", ignoreCase = true)) {
+          if (code.lowercase() == "spring10") {
               println("Code accepted")
           } else {
               println("Unknown code")
           }
       }
     hints:
-      - "A plain `==` or `equals` would say no to `spring10`, because capitals count. The `ignoreCase` argument doesn't count them."
-      - "`if (code.equals(\"SPRING10\", ignoreCase = true)) { ... } else { ... }`"
+      - "A plain `==` or `equals` would say no to `spring10`, because capitals count. `lowercase()` folds the capitals away before the comparison."
+      - "`if (code.lowercase() == \"spring10\") { ... } else { ... }`"
     tests:
       - stdin: spring10
       - stdin: SPRING10
@@ -238,11 +238,11 @@ steps:
 
           fun isYes(answer: String): Boolean {
               val cleaned = answer.trim()
-              return cleaned.equals("yes", ignoreCase = true) || cleaned.equals("y", ignoreCase = true)
+              return cleaned.lowercase() == "yes" || cleaned.lowercase() == "y"
           }
         hints:
           - "Trim the answer first and keep the result: `val cleaned = answer.trim()`."
-          - "Then compare twice and join the two comparisons with `||`, the way `isWeekend` does."
+          - "Then compare twice, in one case, and join the two comparisons with `||`, the way `isWeekend` does."
         require:
           - pattern: \.trim\s*\(
             message: "Remove the spaces around the answer with `trim()`."
@@ -1318,14 +1318,14 @@ steps:
           fun countWord(text: String, word: String): Int {
               var count = 0
               for (part in text.split(" ")) {
-                  if (part.equals(word, ignoreCase = true)) {
+                  if (part.lowercase() == word.lowercase()) {
                       count++
                   }
               }
               return count
           }
         hints:
-          - "Split `text` at the spaces, and compare each part with `word` using `equals(word, ignoreCase = true)`."
+          - "Split `text` at the spaces, and compare each part with `word` in one case, such as `part.lowercase() == word.lowercase()`."
           - "Compare whole words: `contains` would also count the `the` inside `other`."
         require:
           - pattern: \.split\s*\(
