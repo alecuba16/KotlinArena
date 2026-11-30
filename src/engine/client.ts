@@ -4,6 +4,7 @@
 // remaining cases then continue in a new worker.
 import { CACHE_PREFIX, downloadSize, fetchManifest, type Manifest } from "./manifest";
 import { engineSupported } from "./support";
+import { kotlinEngineFor } from "./routing";
 import type { ClassFile, CompileResult, EngineStatus, RunInput, RunResult, SourceFile } from "./types";
 
 export type { ClassFile, CompileResult, Diagnostic, EngineStatus, RunInput, RunResult, SourceFile } from "./types";
@@ -135,6 +136,33 @@ export function kotlinEngineOn(): boolean {
   }
 }
 
+// The module whose lesson is open decides which engine the flag turns on (routing.ts): flipped
+// modules get minikotlin, everything else keeps javac even with the flag on. The page sets this
+// from its URL (StepPage) or its drill's module (Reps); without it (the Playground, the engine
+// demo) javac stays on, so the free-run surface keeps its Java behavior until it flips too.
+let currentModuleId: string | null = null;
+
+/** Remember which module the page is on, so engine decisions can route per module. */
+export function setEngineModule(moduleId: string | null) {
+  if (moduleId === currentModuleId) return;
+  const was = kotlinRoutingOn();
+  currentModuleId = moduleId;
+  // The engine already started in the other mode can't compile this module's language: restart it.
+  if (was !== kotlinRoutingOn()) {
+    compileWorker?.terminate();
+    compileWorker = null;
+    spare?.worker.terminate();
+    spare = null;
+    if (status.state !== "error") status = { state: "idle" };
+    ensureEngine();
+  }
+}
+
+/** Whether the current module runs on minikotlin (a flipped module with the flag on). */
+export function kotlinRoutingOn(): boolean {
+  return kotlinEngineFor(currentModuleId, kotlinEngineOn());
+}
+
 /** Start downloading and starting the engine (no-op if already started or ready). */
 export function ensureEngine() {
   if (!engineSupported()) {
@@ -170,7 +198,7 @@ export function ensureEngine() {
     if (worker === compileWorker) failEngine(e.message || "The Java engine stopped unexpectedly");
   };
   setStatus({ state: "loading", loaded: 0, total: 1, stage: "download" });
-  worker.postMessage({ type: "init", base: engineBase(), kotlinEngine: kotlinEngineOn() });
+  worker.postMessage({ type: "init", base: engineBase(), kotlinEngine: kotlinRoutingOn() });
 }
 
 /** Resolves once the engine is ready, or rejects with its error. */
@@ -212,7 +240,7 @@ function startRunWorker(): RunWorker {
   rw.worker.onerror = (e) => {
     rw.failed = e.message || "the runner stopped unexpectedly";
   };
-  rw.worker.postMessage({ type: "init", base: engineBase(), manifest: runnerManifest, modules: runnerModules, jdkZip, kotlinEngine: kotlinEngineOn() });
+  rw.worker.postMessage({ type: "init", base: engineBase(), manifest: runnerManifest, modules: runnerModules, jdkZip, kotlinEngine: kotlinRoutingOn() });
   return rw;
 }
 

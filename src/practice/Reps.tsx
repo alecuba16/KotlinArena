@@ -16,7 +16,7 @@ import Markdown, { InlineMd } from "../components/Markdown";
 import SymbolBar from "../components/SymbolBar";
 import ReportLink from "../components/ReportLink";
 import { DownloadCard, EngineErrorCard, UnsupportedCard, useEngineAutoload, useEngineStatus } from "../components/Engine";
-import { engineSupported } from "../engine/client";
+import { engineSupported, setEngineModule } from "../engine/client";
 import { grade, type GradeResult } from "../grader/grade";
 import { fillTemplate } from "../grader/assemble.js";
 import { usesJavaFX } from "../grader/javafx.js";
@@ -259,6 +259,8 @@ function CompilesRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
 
 function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   const ex = drill.exercise!;
+  // A boss rep's engine follows its topic module's routing (minikotlin when its module is flipped).
+  useEffect(() => setEngineModule(drill.topic || null), [drill.topic]);
   const [code, setCode] = useState(ex.seed);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<GradeResult | null>(null);
@@ -302,7 +304,7 @@ function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
       <Markdown text={drill.prompt} className="rep-task" wrapCode />
       {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what="A boss rep" now="read the task now" button="Fire" />}
       {engine.state === "error" && !unsupported && <EngineErrorCard message={engine.message} />}
-      <FilesEditor value={code} onChange={setCode} onRun={fire} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="12rem" label="Java code editor" />
+      <FilesEditor value={code} onChange={setCode} onRun={fire} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="12rem" label="Kotlin code editor" />
       <div className="actions">
         <button type="button" id="check" className="btn btn-primary" onClick={fire} disabled={unsupported} aria-busy={busy || undefined}>
           {busy ? (engine.state === "ready" ? "Checking…" : "Starting Java…") : <>Fire <kbd aria-hidden="true">Ctrl ↵</kbd></>}

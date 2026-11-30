@@ -10,11 +10,14 @@ import Workbench from "../components/Workbench";
 import TaskCard from "../components/TaskCard";
 import AfterModule from "../components/AfterModule";
 import NotFound from "./NotFound";
+import { setEngineModule } from "../engine/client";
 import { useTitle } from "../lib/title";
 import { isoDay, recordDate } from "../lib/record";
 
 export default function ProjectPage() {
   const { projectId = "" } = useParams();
+  // A project is a larger Java program (multi-file, beyond the flipped modules): javac.
+  useEffect(() => setEngineModule(null), [projectId]);
   const summary = projectById.get(projectId);
   const { project, waited } = useProject(projectId);
   useTitle(summary ? `${summary.title} · Projects` : "Project not found");

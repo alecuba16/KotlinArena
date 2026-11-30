@@ -1,6 +1,6 @@
 // Checks a learner's program: compile with javac 21, run every test in the browser's JVM, and
 // compare with the expected output (which came from a real JDK at build time).
-import { compile, runClasses, kotlinEngineOn, DEFAULT_TIME_LIMIT_MS, type ClassFile, type Diagnostic, type RunResult, type SourceFile } from "../engine/client";
+import { compile, runClasses, kotlinRoutingOn, DEFAULT_TIME_LIMIT_MS, type ClassFile, type Diagnostic, type RunResult, type SourceFile } from "../engine/client";
 import { explainCrash, explainDiagnostic } from "../engine/friendly";
 import { explainMini } from "../engine/friendly-mini";
 import type { Exercise } from "../content/types";
@@ -257,9 +257,9 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
   if (ex.tests.some((t) => t.junit)) return gradeJUnit(ex, own, { ruleProblems, styleProblems, styleNotes });
   const libraries = librariesFor(own);
   // Tests that call methods run a hidden check program next to the learner's Main. The minikotlin
-  // engine (kotlin-engine flag) can't take command-line arguments (its wasm exports take nothing
+  // engine (kotlin-engine flag, per-module routing) can't take command-line arguments (its wasm exports take nothing
   // from the host), so its check dispatches on a seeded file instead of argv; see kotlinCheckSource.
-  const kotlin = kotlinEngineOn();
+  const kotlin = kotlinRoutingOn();
   // No GUI engine exists for minikotlin yet (swap plan M5 item 3): a JavaFX program would drown
   // in unresolved-identifier errors instead of hearing why. Fail the check early, with a sentence.
   if (kotlin && usesJavaFX(own)) {
@@ -323,7 +323,7 @@ async function gradeJUnit(ex: Exercise, own: { path: string; text: string }[], r
   const changedGiven = own.filter((f) => given.has(f.path) && given.get(f.path)!.trim() !== f.text.trim()).map((f) => f.path);
   const withRunner = (replace?: Record<string, string>) => [...own.map((f) => ({ path: f.path, text: replace?.[f.path] ?? given.get(f.path) ?? f.text })), { path: TEST_RUNNER_FILE, text: TEST_RUNNER_SOURCE }];
   const c = await compile(withRunner(), { libraries });
-  const base = { diagnostics: kotlinEngineOn() ? friendlyMiniDiagnostics(c.diagnostics) : friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", ...rest, callProblems: [], compileMs: c.ms, multiFile: own.length > 1 };
+  const base = { diagnostics: kotlinRoutingOn() ? friendlyMiniDiagnostics(c.diagnostics) : friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", ...rest, callProblems: [], compileMs: c.ms, multiFile: own.length > 1 };
   if (c.internalError) return { ...base, status: "internal-error", tests: [], internalError: c.internalError };
   if (!c.ok) return { ...base, status: "compile-error", tests: [] };
   const tests: TestResult[] = [];
@@ -418,7 +418,7 @@ export async function runOnly(code: string, stdin: string, givenFiles?: Record<s
   // Without a @Test, the classes that use JUnit are run, so the report says why no test ran.
   const testClasses = libraries.includes(JUNIT_LIBRARY) && noMain ? (found.length ? found : own.filter((f) => /\borg\s*\.\s*junit\b/.test(f.text)).map((f) => f.path.replace(/\.java$/, "").replace(/\//g, "."))) : [];
   const c = await compile(testClasses.length ? [...own, { path: TEST_RUNNER_FILE, text: TEST_RUNNER_SOURCE }] : own, { libraries });
-  const base = { diagnostics: kotlinEngineOn() ? friendlyMiniDiagnostics(c.diagnostics) : friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", multiFile: own.length > 1 };
+  const base = { diagnostics: kotlinRoutingOn() ? friendlyMiniDiagnostics(c.diagnostics) : friendlyDiagnostics(c.diagnostics, own), javacOutput: c.output ?? "", multiFile: own.length > 1 };
   if (c.internalError) return { ...base, status: "internal-error", internalError: c.internalError };
   if (!c.ok) return { ...base, status: "compile-error" };
   const resolved = await filesOfRuns([givenFiles]);

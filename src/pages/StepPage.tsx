@@ -12,10 +12,13 @@ import TaskCard from "../components/TaskCard";
 import MoocCredit from "../components/MoocCredit";
 import ExtraTag from "../components/ExtraTag";
 import NotFound from "./NotFound";
+import { setEngineModule } from "../engine/client";
 import { useTitle } from "../lib/title";
 
 export default function StepPage() {
   const { moduleId = "", stepSlug = "" } = useParams();
+  // Which engine this lesson runs on (minikotlin or javac) follows the module's routing.
+  useEffect(() => setEngineModule(moduleId || null), [moduleId]);
   const summary = moduleById.get(moduleId);
   const stepSummary = summary?.steps.find((s) => s.slug === stepSlug);
   const { step, waited } = useStep(moduleId, stepSlug);
