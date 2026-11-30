@@ -780,7 +780,7 @@ const lessonSession = await newPage();
   await test('a class in its own file: a tab per file, errors marked in the right file, and a pass', async () => {
     await page.goto(BASE + 'learn/classes/constructors/');
     await lessonReady(page);
-    expect((await page.locator('.file-tab').allInnerTexts()).join() === 'Parcel.java,Main.java', 'a tab per file, the class first');
+    expect((await page.locator('.file-tab').allInnerTexts()).join() === 'Parcel.kt,Main.kt', 'a tab per file, the class first');
     // The editor sits below the tabs, not over them (the desktop column shrinks the editor, never the tabs).
     const gap = await page.evaluate(() => document.querySelector('[role=tabpanel]').getBoundingClientRect().top - document.querySelector('.file-tab').getBoundingClientRect().bottom);
     expect(gap >= -1, `the editor covers the tabs by ${-gap} px`);
@@ -3470,7 +3470,7 @@ await test('module 54 DAO challenge: the starter code in its file tabs fails the
   await openChallenge(page, 'libraries-and-tools', found);
   const paths = await tabPaths(page);
   expect(JSON.stringify(paths) === JSON.stringify(splitFiles(ex.seed).map((f) => f.path)), `the file tabs: ${paths}`);
-  expect(paths.some((p) => /Dao\.java$/.test(p)), `a DAO file: ${paths}`);
+  expect(paths.some((p) => /Dao\.kt$/.test(p)), `a DAO file: ${paths}`);
   const out = await check(page);
   expect(!out.includes('All tests passed'), `the starter code passes: ${out}`);
   await setProgram(page, ex.solution);
@@ -3501,7 +3501,7 @@ await test('module 55: a recursion challenge whose base case is jumped over cras
 });
 
 await test('module 55: the starter code of the no-base-case challenge checks quickly (it prints nothing per call), the overflow is explained once, and the model solution passes', async () => {
-  const found = challengesOf(moduleOf('recursion')).find(({ ex }) => /return 1 \+ heights\(height \/ 2\);/.test(ex.seed ?? '') && !/if \(/.test(ex.seed ?? ''));
+  const found = challengesOf(moduleOf('recursion')).find(({ ex }) => /return 1 \+ heights\(height \/ 2\)/.test(ex.seed ?? '') && !/if \(/.test(ex.seed ?? ''));
   expect(found, 'no module 55 challenge with heights and no base case');
   const { ex } = found;
   const { ctx, page, errors } = await newPage();
@@ -3526,16 +3526,17 @@ await test('module 55: the starter code of the no-base-case challenge checks qui
 
 await test('module 57: a java error example (a switch expression without a default) shows what javac prints, and the same code in the editor gets that error from the browser\'s javac, explained', async () => {
   const mod = moduleOf('switch-and-text');
-  // The build keeps a java error example as a java block followed by its javac block.
-  const example = /```java\n((?:(?!```)[\s\S])*String snack = switch \(button\)(?:(?!```)[\s\S])*)```\s*```javac\n([^`]*does not cover all possible input values[^`]*)```/;
+  // The build keeps a java error example as a java block followed by its javac block. The translated
+  // content carries kotlinc's wording ('when' expression must be exhaustive), not javac's old one.
+  const example = /```java\n((?:(?!```)[\s\S])*val snack = when \(button\)(?:(?!```)[\s\S])*)```\s*```javac\n([^`]*'when' expression must be exhaustive[^`]*)```/;
   const step = mod.steps.find((s) => example.test(s.text));
-  expect(step, 'no module 57 lesson text with the snack switch error');
+  expect(step, 'no module 57 lesson text with the snack when error');
   const m = example.exec(step.text);
   const [code, javac] = [m[1], m[2]];
   const { ctx, page, errors } = await newPage();
   await page.goto(BASE + `learn/switch-and-text/${step.slug}/`);
   await lessonReady(page);
-  const figure = page.locator('article.step-text figure.io-javac', { hasText: 'does not cover all possible input values' });
+  const figure = page.locator('article.step-text figure.io-javac', { hasText: "'when' expression must be exhaustive" });
   expect((await figure.count()) === 1, 'the javac block of the example');
   expect((await figure.locator('figcaption').textContent()).trim() === 'What javac prints', 'its label');
   expect((await figure.locator('pre').innerText()).trim() === javac.trim(), `what the page shows: ${await figure.locator('pre').innerText()}`);
@@ -5076,9 +5077,9 @@ await test('a browser without the WebAssembly features gets a clear message and 
   });
   requests.length = 0;
   await page.goto(BASE + 'bench/');
-  await page.getByText("This browser can't run the Java engine").first().waitFor();
+  await page.getByText("This browser can't run the engine").first().waitFor();
   await page.click('#run');
-  expect((await page.locator('#result').innerText()).includes("can't run the Java engine"), 'Run explains it too');
+  expect((await page.locator('#result').innerText()).includes("can't run the engine"), 'Run explains it too');
   await page.waitForTimeout(500);
   expect(requests.filter((p) => p.includes('/engine/')).length === 0, 'no engine requests');
   await axe(page, 'unsupported browser');
@@ -5161,7 +5162,7 @@ await test('phone: a lesson asks before downloading, the symbol bar types into t
   });
   requests.length = 0;
   await page.goto(BASE + 'learn/printing/several-lines/');
-  await page.getByText('Download the Java engine?').waitFor();
+  await page.getByText('Download the engine?').waitFor();
   await page.waitForTimeout(1000);
   const engineRequests = requests.filter((p) => p.includes('/engine/') && !p.endsWith('manifest.json'));
   expect(engineRequests.length === 0, `requested before agreeing: ${engineRequests.join(', ')}`);
@@ -5206,16 +5207,16 @@ await test('phone width 320 px: no page in the sitemap scrolls sideways', async 
 console.log('The other Arena sites');
 // src/components/Arenas.tsx: a button in the header, a group in the phone menu and a row in the
 // footer. Their links leave the site: they are checked, and the one the header test opens gets a stand-in page.
-const SISTERS = ['https://cpparena.com/', 'https://rustarena.app/', 'https://pythonarena.org/'];
+const SISTERS = ['https://cpparena.com/', 'https://javaarena.com/', 'https://rustarena.app/', 'https://pythonarena.org/'];
 /** The links of a part of the page: where each goes, and how it opens. */
 const outsideLinks = (part) => part.locator('a').evaluateAll((as) => as.map((a) => ({ href: a.getAttribute('href'), target: a.target, rel: a.rel, text: a.textContent })));
 function opensInNewTab(links, label) {
   expect(JSON.stringify(links.map((l) => l.href)) === JSON.stringify(SISTERS), `${label}: links to ${links.map((l) => l.href).join(', ')}`);
   for (const l of links) expect(l.target === '_blank' && l.rel.split(' ').includes('noopener') && l.text.endsWith(' (opens in a new tab)'), `${label}: ${JSON.stringify(l)} doesn't open in a new tab, or doesn't say so`);
 }
-await test('the other Arena sites: the header button lists all four, this one marked and the others linked in a new tab; axe passes with it open; a click on its text keeps it open; Escape, a click outside and a chosen site close it and give the focus back; with Larger text at 1360 px the header has no room for it, so it hides', async () => {
+await test('the other Arena sites: the header button lists all five, this one marked and the others linked in a new tab; axe passes with it open; a click on its text keeps it open; Escape, a click outside and a chosen site close it and give the focus back; with Larger text at 1360 px the header has no room for it, so it hides', async () => {
   const { ctx, page, errors } = await newPage({ viewport: { width: 1360, height: 900 } });
-  await ctx.route(/^https:\/\/(cpparena\.com|rustarena\.app|pythonarena\.org)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<title>Arena</title>' }));
+  await ctx.route(/^https:\/\/(cpparena\.com|javaarena\.com|rustarena\.app|pythonarena\.org)\//, (r) => r.fulfill({ contentType: 'text/html', body: '<title>Arena</title>' }));
   await page.goto(BASE + 'learn/');
   await page.locator('.module-live').first().waitFor();
   const button = page.getByRole('button', { name: 'Other Arena sites' });
@@ -5226,8 +5227,8 @@ await test('the other Arena sites: the header button lists all four, this one ma
   await list.waitFor();
   expect((await button.getAttribute('aria-expanded')) === 'true', 'the button says it is open');
   const names = await list.locator('.arena-name').allInnerTexts();
-  expect(names.join(', ') === 'C/C++ Arena, Kotlin Arena, RustArena, Python Arena', `listed: ${names.join(', ')}`);
-  const here = list.locator('li').nth(1);
+  expect(names.join(', ') === 'C/C++ Arena, Java Arena, Kotlin Arena, RustArena, Python Arena', `listed: ${names.join(', ')}`);
+  const here = list.locator('li').nth(2);
   expect((await here.innerText()).includes("You're here") && (await here.locator('a').count()) === 0, "Kotlin Arena says You're here and isn't a link");
   opensInNewTab(await outsideLinks(list), 'the header list');
   await axe(page, 'the Arena list open');
@@ -5286,14 +5287,14 @@ await test('the other Arena sites on a short tablet screen at the largest text s
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
-await test('the other Arena sites: the footer row has all four, the other three linked in a new tab; the pre-rendered footer has the same row', async () => {
+await test('the other Arena sites: the footer row has all five, the other four linked in a new tab; the pre-rendered footer has the same row', async () => {
   const { ctx, page } = await newPage({ viewport: { width: 1360, height: 900 } });
   await page.goto(BASE + 'about/');
   await page.locator('#main h1').waitFor();
   const row = page.locator('footer .arena-family');
   expect((await row.locator('h2').innerText()) === 'Arena sites', 'the row is headed Arena sites');
-  expect((await row.locator('li').count()) === 4, 'four Arenas in the row');
-  expect((await row.locator('li').nth(1).innerText()).includes("You're here"), "Kotlin Arena says You're here");
+  expect((await row.locator('li').count()) === 5, 'five Arenas in the row');
+  expect((await row.locator('li').nth(2).innerText()).includes("You're here"), "Kotlin Arena says You're here");
   opensInNewTab(await outsideLinks(row), 'the footer row');
   // The page as scripts/prerender.mjs wrote it (JavaScript off): the same row, less what the app adds to
   // its outside links and the marks' generated gradient ids, and as tall, so the footer doesn't move
@@ -5318,7 +5319,7 @@ await test('the other Arena sites: the footer row has all four, the other three 
   await still.ctx.close();
   await ctx.close();
 });
-await test('the other Arena sites on a phone: no header button; the menu lists the other three under "Other Arena sites", with a line before the Theme row; the focus moves through them with the menu open; nothing scrolls sideways', async () => {
+await test('the other Arena sites on a phone: no header button; the menu lists the other four under "Other Arena sites", with a line before the Theme row; the focus moves through them with the menu open; nothing scrolls sideways', async () => {
   const { ctx, page, errors } = await newPage({ ...PHONE });
   await page.goto(BASE + 'learn/');
   await page.locator('.module-live').first().waitFor();
@@ -5485,7 +5486,7 @@ for (const width of [360, 390]) {
     expect(titleWidth > width * 0.45, `module title only ${Math.round(titleWidth)} px wide`);
     await page.goto(BASE + 'learn/reading-input/reading-a-line/');
     await lessonReady(page);
-    await fillBlank(page, 0, 'Scanner');
+    await fillBlank(page, 0, 'val');
     await check(page);
     await noOverflow(page, `lesson ${width}`);
     await axe(page, `lesson ${width}`);
