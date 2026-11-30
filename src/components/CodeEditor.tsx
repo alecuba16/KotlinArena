@@ -43,8 +43,8 @@ type Props = {
 export type SavedEditor = { doc: string; [key: string]: unknown };
 const savedFields = { history: historyField };
 
-/** The Java code editor (CodeMirror), with javac's errors marked on their lines. */
-export default function CodeEditor({ value, onChange, onRun, diagnostics = [], minHeight = "10rem", label = "Java code editor", runAction = "checks your code", file = "Main.java", saved, onLeave }: Props) {
+/** The Kotlin code editor (CodeMirror), with the engine's errors marked on their lines. */
+export default function CodeEditor({ value, onChange, onRun, diagnostics = [], minHeight = "10rem", label = "Kotlin code editor", runAction = "checks your code", file = "Main.java", saved, onLeave }: Props) {
   const helpId = useId();
   // Only the state this editor started with matters; a saved state for other text is ignored.
   const [initialState] = useState(() => (saved && saved.doc === value ? { json: saved, fields: savedFields } : undefined));
@@ -78,7 +78,17 @@ export default function CodeEditor({ value, onChange, onRun, diagnostics = [], m
       Prec.highest(
         keymap.of([
           {
+            // e2e presses Control+Enter; CodeMirror's Mod is Command on a Mac, so Control+Enter
+            // never reached this handler there (it fell through to defaultKeymap's Mod-Enter →
+            // insertBlankLine). Both bindings exist so the key works on every platform.
             key: "Mod-Enter",
+            run: () => {
+              onRun?.();
+              return true;
+            },
+          },
+          {
+            key: "Control-Enter",
             run: () => {
               onRun?.();
               return true;

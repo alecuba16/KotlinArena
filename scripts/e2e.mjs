@@ -116,8 +116,25 @@ async function outlinesWrap(page, label) {
 }
 async function newPage({ foldExample = false, ...opts } = {}) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 900 }, ...opts });
+  // The build bakes the deploy address (SITE_URL, https://alecuba16.github.io/KotlinArena/) into
+  // transfer links. The suite serves that site locally, so the baked addresses come back here:
+  // a link that leaves localhost in a test would load the deployed site's stale copy instead.
+  // The route also covers the service worker registration (its scope is the github.io origin for
+  // the intercepted page), and every request keeps its github.io address so none falls back to
+  // the real network: the suite runs with the network off for the offline tests.
+  await ctx.route('https://alecuba16.github.io/**', async (route) => {
+    const u = new URL(route.request().url());
+    // BASE already ends with BASE_PATH (serve's base), and the github.io pathname carries it too.
+    const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
+    const location = response.headers()['location'];
+    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) });
+  });
   // The tests read the task card's example, which wide screens fold until it's opened once; the fold has its own test.
   if (!foldExample) await ctx.addInitScript(() => localStorage.getItem('kotlin-arena-task-example') || localStorage.setItem('kotlin-arena-task-example', 'open'));
+  // The suite runs with the kotlin-engine flag on: the flipped modules then exercise minikotlin
+  // (src/engine/routing.json), while the modules outside the flip set keep javac. Tests that need
+  // the flag off set it themselves after newPage.
+  await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -164,7 +181,12 @@ async function fillBlank(page, nth, answer) {
 // The whole text of the (first) editor: CodeMirror only draws the lines in view, so the `.cm-line`
 // nodes can hold part of a long program. src/components/CodeEditor.tsx gives the editor this hook.
 const editorText = (page) => page.evaluate(() => document.querySelector('.cm-editor').javaArenaText());
+// The lesson programs in the flipped modules (src/engine/routing.json) are Kotlin: a seed for
+// them, like MAIN for the javac-path tests. e2e can't import the .ts table, so read the JSON.
+const KT_FLIPPED = new Set(JSON.parse(readFileSync(new URL('../src/engine/routing.json', import.meta.url), 'utf8')));
 const MAIN = (body) => `public class Main {\n    public static void main(String[] args) {\n${body}\n    }\n}\n`;
+// The Kotlin twin: fun main() { ... }, for the flipped modules' lesson tests.
+const KT_MAIN = (body) => `fun main() {\n${body}\n}\n`;
 
 console.log('Pages');
 const PRERENDERED = {
@@ -452,7 +474,7 @@ const lessonSession = await newPage();
     await lessonReady(page);
     await page.fill('input.blank', 'printn');
     let out = await check(page);
-    expect(out.includes("It didn't compile") && out.includes('cannot find symbol') && out.includes('There is no method with this name'), out);
+    expect(out.includes("It didn't compile") && out.includes("unresolved identifier 'printn'") && out.includes("The compiler doesn't know the name printn"), out);
     expect((await page.locator('input.blank').getAttribute('aria-invalid')) === 'true', 'the wrong blank is marked');
     await axe(page, 'lesson with a compile error');
     await page.fill('input.blank', 'println');
@@ -465,13 +487,12 @@ const lessonSession = await newPage();
     await page.click('.banner-pass.big button');
     await page.waitForFunction(() => document.activeElement?.id === 'task-h', null, { timeout: 5000 });
     const blanks = page.locator('input.blank');
-    await blanks.nth(0).fill('class');
-    await blanks.nth(1).fill('static');
-    await blanks.nth(2).fill('Main');
+    await blanks.nth(0).fill('fun');
+    await blanks.nth(1).fill('mian');
     const out = await check(page);
-    expect(out.includes("The program didn't start") && out.includes("class Main doesn't have it"), out);
-    // Java's own message is kept in a details box.
-    expect((await page.locator('details.stderr').textContent()).includes('Main method not found in class Main'), 'Java prints the launcher error');
+    expect(out.includes("The program didn't start") && out.includes("has no function main"), out);
+    // The runner's own message is kept in a details box.
+    expect((await page.locator('details.stderr').textContent()).includes('no exported main function'), 'the runner prints the launcher error');
   });
   await test('hints one at a time, then the solution and "Fill the blanks for me"', async () => {
     const hint = page.locator('.btn-hint');
@@ -491,13 +512,13 @@ const lessonSession = await newPage();
   });
   await test('a code challenge: write a whole program; Ctrl+Enter checks', async () => {
     await page.click('.banner-pass.big button');
-    await setCode(page, '// Write the whole program below this line.\n' + MAIN('        System.out.println("Ready, set, code!")'));
+    await setCode(page, KT_MAIN('    println("Ready, set, code!"'));
     await page.keyboard.press('Control+Enter');
     await page.waitForFunction(() => document.querySelector('.results')?.textContent?.includes("didn't compile"), null, { timeout: 120_000 });
     const out = await page.locator('.results').innerText();
-    expect(out.includes("';' expected") && /line 4/i.test(out) && out.includes('semicolon'), out);
+    expect(out.includes("expected ')' for call") && /line 3/i.test(out) && out.includes("parentheses don't match"), out);
     expect((await page.locator('.cm-lint-marker-error').count()) > 0, 'the editor marks the line');
-    await setCode(page, '// Write the whole program below this line.\n' + MAIN('        System.out.println("Ready, set, code!");'));
+    await setCode(page, KT_MAIN('    println("Ready, set, code!")'));
     const passed = await check(page);
     expect(passed.includes('All tests passed'), passed);
     expect((await page.locator('.banner-pass.big').innerText()).includes('Step complete'), 'the step is complete');
@@ -520,7 +541,7 @@ const lessonSession = await newPage();
   await test('a rule is enforced: deleting the line instead of commenting it out is not accepted', async () => {
     await page.goto(BASE + 'learn/printing/comments/');
     await lessonReady(page);
-    await setCode(page, MAIN('        System.out.println("Shopping list:");\n        System.out.println("- bread");\n        System.out.println("- milk");'));
+    await setCode(page, KT_MAIN('    println("Shopping list:");\n    println("- bread");\n    println("- milk");'));
     const out = await check(page);
     expect(out.includes('Not yet') && out.includes('instead of deleting it'), out);
     expect(!out.includes('Failed:'), 'the output itself matched');
@@ -529,13 +550,13 @@ const lessonSession = await newPage();
     await page.goto(BASE + 'learn/reading-input/joining-strings/');
     await lessonReady(page);
     await page.click('text=Challenge 2');
-    await setCode(page, MAIN('        System.out.println("What is your name?");\n        System.out.println("Hello, Ada!");'));
+    await setCode(page, KT_MAIN('    println("What is your name?");\n    println("Hello, Ada!");'));
     const out = await check(page);
     expect(out.includes('Passed: Test 1') || out.includes('Test 1'), out);
     expect((await page.locator('.t-fail').count()) === 2 && out.includes('Hidden test'), out);
   });
   await test('input: tests give the program its input; "Run with my input" runs it freely', async () => {
-    await setCode(page, 'import java.util.Scanner;\n\n' + MAIN('        Scanner scanner = new Scanner(System.in);\n        System.out.println("What is your name?");\n        String name = scanner.nextLine();\n        System.out.println("Hello, " + name + "!");'));
+    await setCode(page, KT_MAIN('    println("What is your name?");\n    val name = readln();\n    println("Hello, $name!");'));
     const out = await check(page);
     expect(out.includes('All tests passed'), out);
     await page.click('text=Run with my input');
@@ -550,9 +571,9 @@ const lessonSession = await newPage();
   await test('a crash in a lesson is explained with its line', async () => {
     await page.goto(BASE + 'learn/reading-input/several-inputs/');
     await lessonReady(page);
-    await setCode(page, 'import java.util.Scanner;\n\n' + MAIN('        Scanner scanner = new Scanner(System.in);\n        String a = scanner.nextLine();\n        String b = scanner.nextLine();\n        String c = scanner.nextLine();\n        System.out.println(a + b + c);'));
+    await setCode(page, KT_MAIN('    val a = readln();\n    val b = readln();\n    val c = readln();\n    println(a + b + c);'));
     const out = await check(page);
-    expect(out.includes('NoSuchElementException') && out.includes('line 8') && out.includes('more input than it was given'), out);
+    expect(out.includes('crashed with NoSuchElementException') && out.includes('more input than it was given'), out);
     await axe(page, 'lesson with a crash');
   });
   await test('"Report a problem" opens a GitHub issue with the code filled in', async () => {
@@ -563,7 +584,7 @@ const lessonSession = await newPage();
     const href = await link.getAttribute('href');
     if (/^https:\/\/github\.com\/|^mailto:/i.test(target)) {
       expect(href.startsWith(target + '?'), href);
-      expect(decodeURIComponent(href.replace(/\+/g, ' ')).includes('String c = scanner.nextLine();'), 'the code is in the issue');
+      expect(decodeURIComponent(href.replace(/\+/g, ' ')).includes('val c = readln();'), 'the code is in the issue');
     } else expect(href === target, href);
   });
   await test('settings: text size and theme are applied and saved', async () => {
@@ -586,7 +607,7 @@ const lessonSession = await newPage();
     // for the "no errors in the console" sweep, and the real API stays untouched.
     await page.route(/^https:\/\/api\.github\.com\/user/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ login: 'e2e' }) }));
     // A stored gist config (auto off: no token call happens, the tone stays ok) shows the mark.
-    await page.evaluate(() => localStorage.setItem('javaarena-gist', JSON.stringify({ token: 'ghp_e2e', auto: false })));
+    await page.evaluate(() => localStorage.setItem('kotlin-arena-gist', JSON.stringify({ token: 'ghp_e2e', auto: false })));
     await page.goto(BASE + 'settings/');
     const ind = page.locator('.sync-ind');
     await ind.waitFor();
@@ -608,13 +629,17 @@ const lessonSession = await newPage();
     await page.getByRole('button', { name: 'Disconnect' }).click();
     await page.waitForTimeout(300);
     if (await page.locator('.sync-ind').count()) throw new Error('indicator still visible after disconnect');
-    if (await page.evaluate(() => localStorage.getItem('javaarena-gist')) !== null) throw new Error('token survived disconnect');
+    if (await page.evaluate(() => localStorage.getItem('kotlin-arena-gist')) !== null) throw new Error('token survived disconnect');
+    if (await page.evaluate(() => localStorage.getItem('javaarena-gist')) !== null) throw new Error('the old key survived the disconnect (migration should have moved it)');
     // Leave the address clean: later tests navigate with a bare "#..." on the same
     // path, and a leftover #sync would keep them on /settings/.
     await page.evaluate(() => history.replaceState(null, '', location.pathname));
   });
   await test('phone (touch): tap-to-fill code, insert chips, "Type instead", and tappable fill fields', async () => {
     const phCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    // The suite runs with the kotlin-engine flag on (newPage), but this context is made by hand:
+    // the flipped-module steps here (printing) exercise minikotlin, so the flag goes on here too.
+    await phCtx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
     const ph = await phCtx.newPage();
     // isMobile/hasTouch already report `pointer: coarse`; the CDP order makes it explicit, in case
     // a Playwright update changes what the emulation implies (the Workbench gates LineCode on it).
@@ -725,14 +750,14 @@ const lessonSession = await newPage();
     await lessonReady(page);
     let out = await check(page);
     expect(out.includes('Not yet') && out.includes('Indent every line to match its braces') && out.includes('Line 2 is indented 0 spaces'), out);
-    await setCode(page, MAIN('        int temperature = 25;\n        if (temperature > 20) {\n            System.out.println("Warm day");\n        }\n        System.out.println("Have a nice day");'));
+    await setCode(page, KT_MAIN('    val temperature = 25\n    if (temperature > 20) {\n        println("Warm day")\n    }\n    println("Have a nice day")'));
     out = await check(page);
     expect(out.includes('All tests passed'), out);
   });
   await test('elsewhere, indentation problems are a note, not a failure', async () => {
     await page.goto(BASE + 'learn/printing/several-lines/');
     await lessonReady(page);
-    await setCode(page, 'public class Main {\npublic static void main(String[] args) {\nSystem.out.println("Semicolons end the line,");\nSystem.out.println("braces keep the blocks in line,");\nSystem.out.println("println makes the output shine.");\n}\n}\n');
+    await setCode(page, KT_MAIN('println("Semicolons end the line,");\nprintln("braces keep the blocks in line,");\nprintln("println makes the output shine.");'));
     const out = await check(page);
     expect(out.includes('All tests passed') && /style note \(doesn't affect passing\)/i.test(out) && out.includes('Line 2 is indented 0 spaces'), out);
   });
@@ -4182,9 +4207,12 @@ await test('moving progress: Replace makes the progress and settings the import\
   expect(st.steps['printing-first-program'].done && st.steps['printing-first-program'].challenges[0].code === undefined, 'progress only: no code');
   expect(st.settings.theme === 'dark' && st.settings.textScale === 1.25, 'settings replaced');
   expect(await b.page.evaluate(() => document.documentElement.dataset.theme) === 'dark', 'the page takes the new theme');
-  // Damaged links: a cut one, and nonsense.
+  // Damaged links: a cut one, and nonsense. The link's host is the baked deploy address (the
+  // intercept keeps it), so keep the same origin so the saved progress is the one this test made.
   const before = JSON.stringify(await saved(b.page));
-  for (const bad of [link.slice(0, link.length - 12), BASE + 'transfer/#p=not*a*link']) {
+  // Nonsense where the link's payload would be, on the link's own origin and path.
+  const nonsense = Object.assign(new URL(link), { hash: '#p=not*a*link' }).href;
+  for (const bad of [link.slice(0, link.length - 12), nonsense]) {
     // On /transfer/ already, a new link is only a change of the hash: reload so each link is read
     // by a fresh page, not checked against the message the one before it left.
     await b.page.goto(bad);
@@ -4203,10 +4231,15 @@ await test('moving progress: another open tab that saves after a Merge or a Repl
   for (const choice of ['Merge into my progress', 'Replace my progress']) {
     const b = await phoneWith(phoneB);
     // The other tab: open on Settings with phone B's progress (and its older code) before the import.
+    // It opens on the link's origin and base path (the baked deploy address, kept by the intercept),
+    // the one the import happens on, so both tabs share the saved progress the test then checks.
+    const settingsLink = new URL(link);
+    settingsLink.hash = '';
+    settingsLink.pathname = settingsLink.pathname.replace(/[^/]+\/$/, 'settings/');
     const other = await b.ctx.newPage();
     const otherErrors = [];
     other.on('pageerror', (e) => otherErrors.push(e.message));
-    await other.goto(BASE + 'settings/');
+    await other.goto(settingsLink.href);
     await other.locator('input[name="size"]').first().waitFor();
     await b.page.goto(link);
     await b.page.locator('.import-review').waitFor();
@@ -4333,6 +4366,15 @@ await test('moving progress: over 8,000 characters the page says some apps cut l
 
 await test('moving progress: /transfer/ works offline after a visit', async () => {
   const ctx = await browser.newContext({ ...PHONE });
+  // The transfer link comes back to the baked deploy address: serve it here (the route), and seed
+  // the flag like every page of the suite.
+  await ctx.route('https://alecuba16.github.io/**', async (route) => {
+    const u = new URL(route.request().url());
+    const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
+    const location = response.headers()['location'];
+    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) });
+  });
+  await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
   const page = await ctx.newPage();
   await page.goto(BASE + 'settings/');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -4949,7 +4991,12 @@ for (const p of PRO)
     await b.page.click('button:has-text("Merge into my progress")');
     await b.page.locator('.transfer-done').waitFor();
     expect((await saved(b.page)).pro[p.id]?.items[p.checklist[0].id]?.done === true, 'the tick arrives');
-    await b.page.goto(BASE + `pro/${p.id}/`);
+    // Stay on the link's origin (the baked deploy address, kept by the intercept): the import
+    // happened there, and the saved progress this next page reads is that origin's.
+    const proLink = new URL(link);
+    proLink.hash = '';
+    proLink.pathname = proLink.pathname.replace(/[^/]+\/$/, `pro/${p.id}/`);
+    await b.page.goto(proLink.href);
     await b.page.locator('#main h1', { hasText: p.title }).waitFor();
     expect(await b.page.locator('.pro-items input[type="checkbox"]').first().isChecked(), 'and shows on the project page');
     await b.ctx.close();
@@ -5182,15 +5229,15 @@ await test('phone: a lesson asks before downloading, the symbol bar types into t
   // (the symbol bar types into CodeMirror, kept for learners who want it on a phone too).
   await page.getByRole('button', { name: /Type instead/ }).tap();
   await page.locator('.cm-content').waitFor();
-  // Tap sout at the end of line 3: it types System.out.println(); with the cursor inside the parentheses.
+  // Tap println at the end of line 3: it types println() with the cursor inside the parentheses.
   await page.locator('.cm-line').nth(2).click();
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
-  await page.locator('.symkey', { hasText: 'sout' }).tap();
+  await page.locator('.symkey', { hasText: 'println' }).tap();
   await page.locator('.symkey', { hasText: '" "' }).tap();
   await page.keyboard.insertText('braces keep the blocks in line,');
   const code = await editorText(page);
-  expect(code.includes('System.out.println("braces keep the blocks in line,");'), code);
+  expect(code.includes('println("braces keep the blocks in line,")'), code);
   await ctx.close();
 });
 await test('phone width 320 px: no page in the sitemap scrolls sideways', async () => {

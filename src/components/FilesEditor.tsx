@@ -39,7 +39,7 @@ function newClass(input: string, files: SourceFile[]): SourceFile | string {
   return { path, text: `${parts.length ? `package ${parts.join(".")};\n\n` : ""}public class ${name} {\n\n}\n` };
 }
 
-export default function FilesEditor({ value, onChange, onRun, diagnostics = [], minHeight, label = "Java code editor", runAction, canAddFiles = false }: Props) {
+export default function FilesEditor({ value, onChange, onRun, diagnostics = [], minHeight, label = "Kotlin code editor", runAction, canAddFiles = false }: Props) {
   // Each file's exact text is kept here while typing (the joined string tidies line breaks between
   // files); a new value from outside, such as Reset, replaces it.
   const [files, setFiles] = useState(() => splitFiles(value) as SourceFile[]);
