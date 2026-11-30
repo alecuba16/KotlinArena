@@ -69,22 +69,50 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
     // The entry: the check program's exported top-level function, or the learner's main. Any
     // `fun main(args)` traps at this boundary (no host-to-wasm arguments); its test then fails
     // with the trap sentence, never a false pass.
-    ((inst.exports as any)[mainClass === "Main" ? "main" : mainClass] ?? (inst.exports as any).main)?.();
+    const entry = (inst.exports as any)[mainClass === "Main" ? "main" : mainClass];
+    if (!entry) {
+      // Compiled, but nothing to start: a misspelled `fun mian()` is legal Kotlin that exports
+      // mian, and the boundary can't guess. Real kotlinc refuses to start such a program too;
+      // this is the engine's own wording (the wasm genuinely has no main export), which
+      // friendly.ts reads as a launcher error. Nothing ran, so there are no files to report.
+      emit("stderr", "Error: no exported main function: the program has no function main\n");
+      return { stdout, stderr, output, exitCode: null, timedOut: false, truncated, ms: 0, files: {} };
+    }
+    entry();
     // Coroutine drain: a test is done only once every timer/fetch callback has fired and no new
     // one was scheduled; bounded so a program that keeps scheduling can't hang the worker past
     // the page's kill timer.
     const drainStart = performance.now();
     while (pendingTimers > 0 && performance.now() - drainStart < 30000) await new Promise((r) => setTimeout(r, 10));
   } catch (err: any) {
-    // Traps cross the boundary as opaque WebAssembly.Exception; the message is useless to a
-    // learner, so it becomes one fixed sentence (the trap flag lets grade.ts say it plainly, and
-    // exitCode stays null: grade.ts would name it a System.exit otherwise, which a trap never is).
-    trapped = true;
-    emit("stderr", "The program stopped with an error (uncaught exception).\n");
+    // Traps cross the boundary as opaque WebAssembly.Exception, so the crash is attributed through
+    // the marker the prelude wrote before throwing (see minikotlin.ts): the index asked for and
+    // the list's size, or that the input ran out. The stderr line is the real JVM's shape, so
+    // grade.ts explains it exactly like a Java crash. No stack frames cross the boundary, so none
+    // are invented: the note names the index and the size (or the missing input) instead of a line.
+    const marker = (p: string) => {
+      const f = io.jsIoFileNew(p);
+      return io.jsIoFileExists(f) ? io.jsIoFileReadText(f) : "";
+    };
+    const oob = /^(-?\d+)\/(\d+)$/.exec(marker(".arena/oob.marker"));
+    if (oob) emit("stderr", `Exception in thread "main" java.lang.IndexOutOfBoundsException: Index ${oob[1]} out of bounds for length ${oob[2]}\n`);
+    else if (marker(".arena/eof.marker") === "eof") emit("stderr", "Exception in thread \"main\" kotlin.io.ReadAfterEOFException: EOF has already been reached\n");
+    else {
+      // No attribution (a division by zero, say): one fixed sentence. The trap flag lets grade.ts
+      // say it plainly, and exitCode stays null: grade.ts would name it a System.exit otherwise,
+      // which a trap never is.
+      trapped = true;
+      emit("stderr", "The program stopped with an error (uncaught exception).\n");
+    }
   }
-  // .stdin and .arena/args.txt are this host's bookkeeping, not program output; the grader compares all files.
+  // .stdin, .arena/args.txt and the crash markers are this host's bookkeeping, not program
+  // output; the grader compares all files.
   if (stdinFile) io.jsIoFileDelete(io.jsIoFileNew(stdinFile));
   if (argsFile) io.jsIoFileDelete(io.jsIoFileNew(argsFile));
+  for (const p of [".arena/oob.marker", ".arena/eof.marker"]) {
+    const f = io.jsIoFileNew(p);
+    if (io.jsIoFileExists(f)) io.jsIoFileDelete(f);
+  }
   const files = vfsReadAll(io);
   return { stdout, stderr, output, exitCode: stderr ? null : 0, timedOut: false, truncated, ms: 0, files, ...(trapped ? { trap: true } : {}) };
 }
