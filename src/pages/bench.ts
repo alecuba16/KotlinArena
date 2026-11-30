@@ -94,8 +94,9 @@ public class Main {
   },
 ];
 
-// Settings kept in this browser only.
-const MOBILE_KEY = "java-arena-mobile-data";
+// Settings kept in this browser only, under the same key as the store's setting (src/state/store.ts),
+// so "Always download without asking" agrees between this page and the lessons.
+const MOBILE_KEY = "kotlin-arena-mobile-data";
 const allowMobile = () => {
   try {
     return localStorage.getItem(MOBILE_KEY) === "1";
