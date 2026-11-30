@@ -34,7 +34,7 @@ if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const requests = [];
 const { server, url: BASE } = await serve({ onRequest: (p) => requests.push(p) });
-// The site's base path (/ at javaarena.com, /<repo>/ on a github.io project page).
+// The site's base path (/ at the Kotlin Arena site, /<repo>/ on a github.io project page).
 const BASE_PATH = process.env.BASE_PATH ?? '/';
 const browser = await launchChromium();
 const ENGINE_TIMEOUT = 180_000;
@@ -168,10 +168,10 @@ const MAIN = (body) => `public class Main {\n    public static void main(String[
 
 console.log('Pages');
 const PRERENDERED = {
-  '': 'Learn Java by writing real Java',
+  '': 'Learn Kotlin by writing real Kotlin',
   'learn/': 'The course',
   'learn/printing/': 'Printing',
-  'learn/printing/first-program/': 'Your first Java program',
+  'learn/printing/first-program/': 'Your first Kotlin program',
   'learn/reading-input/several-inputs/': 'Several inputs in order',
   'playground/': 'Playground',
   'deathmatch/': 'Deathmatch',
@@ -5340,7 +5340,7 @@ await test('Topics A to Z: pre-rendered with every entry, in the sitemap and sav
   expect(TOPICS.length >= 150 && TOPICS.length <= 250, `${TOPICS.length} topics`);
   expect((html.match(/<li id="[^"]+" class="topic">/g) ?? []).length === TOPICS.length, 'every topic is in the pre-rendered page');
   for (const t of TOPICS) expect(html.includes(`<li id="${t.id}" class="topic">`), `the pre-rendered page has #${t.id}`);
-  expect(html.includes('docs.oracle.com/en/java/javase/21/docs/api/'), 'the page points to the Java 21 API documentation');
+  expect(html.includes('kotlinlang.org/api/latest/jvm/stdlib/'), 'the page points to the Kotlin stdlib API documentation');
   const sitemap = await (await fetch(BASE + 'sitemap.xml')).text();
   const sw = await (await fetch(BASE + 'sw.js')).text();
   expect(sitemap.includes('/topics/</loc>') && sw.includes('"topics/"'), 'topics/ is in the sitemap and saved for offline use');

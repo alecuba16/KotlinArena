@@ -325,7 +325,7 @@ const topicHtml = (t) =>
     .join("")}${t.drills ? `<li><a href="${link("/deathmatch")}?topic=${encodeURIComponent(t.drills.topic)}">Drills in Deathmatch</a> <span class="muted">(topic: ${esc(t.drills.title)})</span></li>` : ""}</ul></li>`;
 if (topics.length)
   page("/topics", {
-    title: `Java topics A to Z | ${NAME}`,
+    title: `Kotlin topics A to Z | ${NAME}`,
     description: `${topics.length} keywords, classes, methods and ideas from the lessons, A to Z, each in one plain line with links to the Kotlin Arena lessons that teach it.`,
     layout: true,
     body: `<div class="topics-page narrow"><nav class="crumbs" aria-label="Breadcrumb"><a href="${link("/learn")}">Learn</a> › <span>Topics A to Z</span></nav><div class="page-head"><h1>Topics A to Z</h1><p class="lead">${esc(TOPICS_LEAD)} <a href="${JAVA_API_URL}">Kotlin API documentation</a>.</p></div>

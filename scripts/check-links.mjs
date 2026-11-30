@@ -23,6 +23,7 @@ export const ALLOWED_HOSTS = [
   'alecuba16.github.io',
   'antonyperez0.github.io',
   // The other Arena sites, linked from the header and the footer.
+  'javaarena.com',
   'cpparena.com',
   'rustarena.app',
   'pythonarena.org',
