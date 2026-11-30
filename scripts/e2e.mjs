@@ -22,7 +22,7 @@ import { launchChromium } from './browser.mjs';
 import { serve } from './serve.mjs';
 import { indentProblems } from '../src/grader/style.js';
 import { folderOf, joinFiles, splitFiles } from '../src/grader/files.js';
-import { describeEvents, parseEventLine } from '../src/grader/window.ts';
+import { describeEvents, parseEventLine, javaNumber } from '../src/grader/window.ts';
 import { readZip, zipProject } from './pro-track/project.mjs';
 import { readProTrack } from './pro-track/site.mjs';
 
@@ -557,7 +557,7 @@ const lessonSession = await newPage();
   });
   await test('"Report a problem" opens a GitHub issue with the code filled in', async () => {
     // REPORT_URL as for the build (src/lib/site.ts); by default this repository's issues.
-    const target = process.env.REPORT_URL || 'https://github.com/AntonyPerez0/Java-Arena/issues/new';
+    const target = process.env.REPORT_URL || 'https://github.com/alecuba16/KotlinArena/issues/new';
     const link = page.locator('.report-link');
     await link.focus();
     const href = await link.getAttribute('href');
@@ -581,6 +581,10 @@ const lessonSession = await newPage();
     // Logged out: no icon in the top bar.
     await page.goto(BASE + 'settings/');
     if (await page.locator('.sync-ind').count()) throw new Error('indicator visible while logged out');
+    // The fake token is never valid, and the settings page checks it with GitHub (the panel asks
+    // for the login name on mount). Fulfil that check locally: no network call, no console error
+    // for the "no errors in the console" sweep, and the real API stays untouched.
+    await page.route(/^https:\/\/api\.github\.com\/user/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ login: 'e2e' }) }));
     // A stored gist config (auto off: no token call happens, the tone stays ok) shows the mark.
     await page.evaluate(() => localStorage.setItem('javaarena-gist', JSON.stringify({ token: 'ghp_e2e', auto: false })));
     await page.goto(BASE + 'settings/');
@@ -2981,13 +2985,14 @@ await test('module 52 lesson: an image example shows its asset with its name and
 });
 
 await test("module 51 chart challenge: the task card draws the chart the program should show; wrong blanks show both charts with the differing lines marked; the right ones pass", async () => {
-  const found = challengesOf(moduleOf('charts')).find(({ ex }) => ex.kind === 'fill' && windowNodes(cardTest(ex)?.window).some((n) => n.type === 'LineChart') && /new NumberAxis\("[^"]*", [^,]+, [^,]+, \[\[(\d+)\]\]\)/.test(ex.seed));
+  const found = challengesOf(moduleOf('charts')).find(({ ex }) => ex.kind === 'fill' && windowNodes(cardTest(ex)?.window).some((n) => n.type === 'LineChart') && /NumberAxis\("[^"]*", [^,]+, [^,]+, \[\[([\d.]+)\]\]\)/.test(ex.seed));
   expect(found, 'no fill-in chart challenge in module 51 whose blank is a NumberAxis tick unit');
   const { ex } = found;
   const shown = cardTest(ex);
   const answers = blankAnswers(ex);
-  const tick = /new NumberAxis\("[^"]*", [^,]+, [^,]+, \[\[(\d+)\]\]\)/.exec(ex.seed)[1];
-  const wrong = answers.map((x, i) => (i === answers.indexOf(tick) ? String(Number(tick) + 1) : x));
+  const tick = /NumberAxis\("[^"]*", [^,]+, [^,]+, \[\[([\d.]+)\]\]\)/.exec(ex.seed)[1];
+  const nextTick = tick.endsWith('.0') ? `${Number(tick) + 1}.0` : String(Number(tick) + 1);
+  const wrong = answers.map((x, i) => (i === answers.indexOf(tick) ? nextTick : x));
   const { ctx, page, errors } = await newPage();
   await openChallenge(page, 'charts', found);
   const card = page.locator('.task-card');
@@ -3007,8 +3012,10 @@ await test("module 51 chart challenge: the task card draws the chart the program
   const marks = async (side) => (await cmp.locator(':scope > div').nth(side).locator('mark.fx-differs').allTextContents()).map((t) => t.replace(/^Differs: /, '').trim());
   const should = await marks(0);
   const yours = await marks(1);
-  expect(should.length === 1 && / x axis NumberAxis .* by \S+$/.test(` ${should[0]}`) && should[0].endsWith(`by ${tick}`), `marked in the expected window: ${should}`);
-  expect(yours.length === 1 && yours[0] === should[0].replace(new RegExp(`by ${tick}$`), `by ${Number(tick) + 1}`), `marked in your window: ${yours}`);
+  const shownTick = javaNumber(tick); // the outline prints 1.0 as 1, like the JVM does
+  const shownNext = javaNumber(nextTick);
+  expect(should.length === 1 && / x axis NumberAxis .* by \S+$/.test(` ${should[0]}`) && should[0].endsWith(`by ${shownTick}`), `marked in the expected window: ${should}`);
+  expect(yours.length === 1 && yours[0] === should[0].replace(new RegExp(`by ${shownTick}$`), `by ${shownNext}`), `marked in your window: ${yours}`);
   await page.setViewportSize({ width: 320, height: 800 });
   await noOverflow(page, 'a failed chart challenge at 320 px');
   for (const colorScheme of ['light', 'dark']) {
@@ -3424,8 +3431,9 @@ await test('module 54 lesson: an xml block is shown colored under its file\'s na
   expect(i >= 0, `no Java block shows the fragment exactly (${texts.length} Java blocks)`);
   const fragPre = javaPres.nth(i);
   // The coloring is applied a moment after the text shows: wait for it (a slow runner needs longer).
-  await fragPre.locator('span.tk-kw', { hasText: /^try$/ }).first().waitFor({ timeout: 15000 }).catch(() => {});
-  expect((await fragPre.locator('span.tk-kw', { hasText: /^try$/ }).count()) >= 1 && (await fragPre.locator('span.tk-str').count()) >= 1, 'the fragment is colored');
+  // The fragment is Kotlin now (`class ... : RepairJobDao`, no `try`), so wait for its class keyword.
+  await fragPre.locator('span.tk-kw', { hasText: /^class$/ }).first().waitFor({ timeout: 15000 }).catch(() => {});
+  expect((await fragPre.locator('span.tk-kw', { hasText: /^class$/ }).count()) >= 1 && (await fragPre.locator('span.tk-str').count()) >= 1, 'the fragment is colored');
   expect((await fragPre.getAttribute('tabindex')) === '0', 'the fragment takes the keyboard focus to scroll');
   expect((await fragPre.locator('xpath=..').locator('button').count()) === 0, 'the fragment has a button');
   const fragHtml = await (await page.request.get(BASE + `learn/libraries-and-tools/${fragStep.slug}/`)).text();
