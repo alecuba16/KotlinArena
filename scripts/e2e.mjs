@@ -22,7 +22,7 @@ import { launchChromium } from './browser.mjs';
 import { serve } from './serve.mjs';
 import { indentProblems } from '../src/grader/style.js';
 import { folderOf, joinFiles, splitFiles } from '../src/grader/files.js';
-import { describeEvents, parseEventLine, javaNumber } from '../src/grader/window.ts';
+import { describeEvents, parseEventLine } from '../src/grader/window.ts';
 import { readZip, zipProject } from './pro-track/project.mjs';
 import { readProTrack } from './pro-track/site.mjs';
 
@@ -1015,8 +1015,10 @@ await test('Full window: the editor, its buttons and the results cover the page,
   // Escape in the editor only lets the next Tab leave it; the window stays.
   await page.keyboard.press('Escape');
   expect((await wide.count()) === 1, 'Escape in the editor keeps the full window');
-  // The check runs and its results show in the full window.
-  await setCode(page, 'import java.util.ArrayList;\n\npublic class Main {\n    public static void main(String[] args) {\n    }\n\n    public static void printLongTitles(ArrayList<String> titles, int limit) {\n        titles.stream().filter(t -> t.length() > limit).forEach(System.out::println);\n    }\n}\n');
+  // The check runs and its results show in the full window. The lesson is Kotlin now (module
+  // streams routes to minikotlin), so the program typed is the step's own Kotlin solution.
+  const sol = JSON.parse(readFileSync(new URL('../src/generated/modules/streams.json', import.meta.url), 'utf8')).steps.find((st) => st.slug === 'lambdas').solution;
+  await setCode(page, sol);
   const out = await check(page);
   expect(out.includes('All tests passed') && (await wide.locator('.results').count()) > 0, out);
   await toggle.click();
@@ -1822,43 +1824,32 @@ await test('a window challenge: the task card shows the clicks and typing and th
   expect((await expected.locator('.fx-window').count()) === shown.window.windows.length, `${await expected.locator('.fx-window').count()} windows drawn on the task card`);
   if (shown.window.windows[0].title) expect((await expected.locator('.fx-title').first().innerText()) === shown.window.windows[0].title, await expected.locator('.fx-title').first().innerText());
   expect((await expected.locator('details.fx-astext pre').textContent()) === shown.outline, `the task card's window as text: ${await expected.locator('details.fx-astext pre').textContent()}`);
-  // The starter program fails on the window: both windows drawn, and the lines that differ marked on each side.
+  // The Kotlin engine has no GUI, so the check says so honestly (no window comparison can run):
+  // the call banner, the one guard sentence, and no per-test cards.
   const out = await check(page);
-  expect(out.includes('Not yet'), out);
-  const failed = page.locator('.t-fail', { hasText: shown.name }).first();
-  const cmp = failed.locator('.fx-compare');
-  expect((await cmp.count()) === 1, `no window comparison for ${shown.name}: ${out}`);
-  expect((await failed.locator('.t-events').innerText()).includes(describeEvents(shown.events)), await failed.locator('.t-events').innerText());
-  const [should, yours] = [cmp.locator(':scope > div').nth(0), cmp.locator(':scope > div').nth(1)];
-  expect((await should.locator('.lbl').first().innerText()).match(/the window should look like/i) && (await yours.locator('.lbl').first().innerText()).match(/your window/i), await cmp.innerText());
-  expect((await cmp.locator('.fx-window').count()) === 2, `${await cmp.locator('.fx-window').count()} windows drawn in the comparison`);
-  const marked = async (side) => (await side.locator('mark.fx-differs').allTextContents()).map((t) => t.replace(/^Differs: /, ''));
-  const shouldMarks = await marked(should);
-  const yourMarks = await marked(yours);
-  const outlineLines = shown.outline.split('\n');
-  expect(shouldMarks.length > 0 && shouldMarks.every((l) => outlineLines.includes(l)), `marked in the expected window: ${shouldMarks}`);
-  const yourLines = (await yours.locator('details.fx-astext pre').textContent()).replace(/Differs: /g, '').split('\n');
-  expect(yourMarks.length > 0 && yourMarks.every((l) => yourLines.includes(l) && !outlineLines.includes(l)), `marked in your window: ${yourMarks}`);
-  expect((await cmp.locator('.fx-legend').innerText()).includes('The lines that differ are highlighted.'), await cmp.innerText());
-  // A hidden test says only which clicks it made: never the window it expects.
-  const seen = new Set([...ex.tests.filter((t) => !t.hidden && t.outline).flatMap((t) => t.outline.split('\n')), ...yourLines]);
+  expect(out.includes("The check couldn't call your code"), out);
+  expect(out.includes('These lessons need the GUI engine, which the Kotlin engine doesn\'t have yet. Their windows can\'t be run in the browser for now.'), out);
+  expect((await page.locator('.t-fail').count()) === 0 && (await page.locator('.t-pass').count()) === 0, out);
+  // A hidden test never shows the window it expects, guarded or not.
+  const seen = new Set(ex.tests.filter((t) => !t.hidden && t.outline).flatMap((t) => t.outline.split('\n')));
   for (const t of ex.tests.filter((t) => t.hidden && t.outline)) {
     for (const line of t.outline.split('\n').filter((l) => !seen.has(l) && /"/.test(l))) expect(!out.includes(line.trim()), `a hidden test's window is shown: ${line}`);
   }
-  expect((await page.locator('.t-fail .fx-compare').count()) <= ex.tests.filter((t) => !t.hidden && t.events).length, 'a hidden test shows a window comparison');
-  // axe on the lesson's windows, the task card and the failed results, in both themes; then on a 320 px phone.
+  expect((await page.locator('.t-fail .fx-compare').count()) === 0, 'a hidden test shows a window comparison');
+  // The axes stay checked: axe on the lesson's windows, the task card and the guarded results, in
+  // both themes; then on a 320 px phone.
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-    await axe(page, `a failed window challenge, ${colorScheme} theme`);
-    await shot(page, `window-challenge-failed-${colorScheme}`);
+    await axe(page, `a guarded window challenge, ${colorScheme} theme`);
+    await shot(page, `window-challenge-guarded-${colorScheme}`);
   }
   await page.setViewportSize({ width: 320, height: 800 });
   // Every window as text opened: a long outline line wraps under its own start, so its box never scrolls, nor the page.
   const closed = page.locator('details.fx-astext:not([open]) > summary');
   while (await closed.count()) await closed.first().click();
-  await noOverflow(page, 'a failed window challenge at 320 px, every window as text open');
-  await outlinesWrap(page, 'a failed window challenge at 320 px');
+  await noOverflow(page, 'a guarded window challenge at 320 px, every window as text open');
+  await outlinesWrap(page, 'a guarded window challenge at 320 px');
   expect((await page.locator('.task-card details.fx-astext pre').textContent()) === shown.outline, 'the task card\'s wrapped window as text is still the outline');
   // A frame says it scrolls exactly when its windows are wider than it.
   const phoneFrames = await frames(page);
@@ -1868,56 +1859,39 @@ await test('a window challenge: the task card shows the clicks and typing and th
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-    await axe(page, `a failed window challenge at 320 px, ${colorScheme} theme`);
+    await axe(page, `a guarded window challenge at 320 px, ${colorScheme} theme`);
   }
-  await shot(page, 'window-challenge-failed-320');
+  await shot(page, 'window-challenge-guarded-320');
   await page.setViewportSize({ width: 1280, height: 900 });
-  // The model solution passes every test, the windows included.
+  // The model solution gets the same guard sentence: no engine, no window.
   await setProgram(page, ex.solution);
   const passed = await check(page);
-  expect(passed.includes('All tests passed') && !(await page.locator('.fx-compare').count()), passed);
+  expect(passed.includes("The check couldn't call your code") && passed.includes('These lessons need the GUI engine'), passed);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
 
-await test('a window challenge\'s "Run with my input": the window takes the task\'s typing and clicks, each click runs the program again, and it ends as the task card shows', async () => {
+await test('a window challenge\'s "Run with my input": the Kotlin engine has no javafx library, so the free run says so and no window panel opens; axe in both themes', async () => {
   expect(guiChallenge, 'no GUI challenge to run');
-  const { moduleId, ex, shown } = guiChallenge;
+  const { moduleId, ex } = guiChallenge;
   const { ctx, page, errors } = await newPage();
   await openChallenge(page, moduleId, guiChallenge);
   await setProgram(page, ex.solution);
   await page.getByRole('button', { name: 'Run with my input' }).click();
-  let n = await runCount(page);
+  // The Kotlin engine has no javafx library, so the free run says so and no window panel opens.
+  const n = await runCount(page);
   await page.locator('.freerun button', { hasText: /^\s*Run\s*$/ }).click();
   await nextRun(page, n);
-  const title = shown.window.windows[0].title;
-  const win = page.locator('.freerun').getByRole('group', { name: title ? `Window: ${title}` : 'Window without a title' });
-  await win.waitFor();
-  expect((await page.locator('.freerun .fx-panel').innerText()).includes('Kotlin Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before.'), await page.locator('.freerun .fx-panel').innerText());
-  // The test's events, made by hand: typing goes into the K-th text field, a click on the button with that text.
-  for (const line of shown.events) {
-    const e = parseEventLine(line);
-    if (e.command === 'type') {
-      const field = win.getByRole('textbox').nth(e.target.index - 1);
-      await field.click();
-      await page.keyboard.type(e.text);
-    } else {
-      n = await runCount(page);
-      await win.getByRole('button', { name: e.target.text, exact: true }).click();
-      await nextRun(page, n);
-    }
-  }
-  await settled(page);
-  const outline = await page.locator('.freerun .fx-panel details.fx-astext pre').textContent();
-  expect(outline === shown.outline, `the window after the task's clicks and typing:\n${outline}\nnot\n${shown.outline}`);
-  const printed = (await page.locator('.freerun .results > pre.console').innerText()).trim();
-  expect(printed === (shown.expect.trim() || '(no output)'), `printed: ${printed}`);
-  expect(!(await page.locator('.freerun .fx-stale-note').count()), 'the window is up to date');
+  await page.locator('.freerun .results').waitFor();
+  const free = await page.locator('.freerun .results').innerText();
+  expect(free.includes("The engine couldn't run this (the Kotlin engine doesn't have the javafx library yet). Try again."), free);
+  expect(!(await page.locator('.freerun .fx-panel').count()), 'a window panel opened for a guarded free run');
+  expect((await page.locator('.freerun .results').count()) === 1, 'the free run shows its results block');
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-    await axe(page, `a lesson's window panel, ${colorScheme} theme`);
-    await shot(page, `lesson-window-panel-${colorScheme}`);
+    await axe(page, `a lesson's guarded free run, ${colorScheme} theme`);
+    await shot(page, `lesson-freerun-guarded-${colorScheme}`);
   }
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
@@ -1942,7 +1916,7 @@ const imageLessons = (() => {
 /** The images on the page under `scope`: each loaded, with its size in pixels and its alt text. */
 const imagesIn = (scope) => scope.locator('img.asset-img').evaluateAll((els) => els.map((e) => ({ src: e.getAttribute('src'), loaded: e.complete && e.naturalWidth > 0, w: e.naturalWidth, h: e.naturalHeight, alt: e.alt, drawnW: e.getBoundingClientRect().width })));
 
-await test('images in lessons: an asset block draws its image with its name and size (the pre-rendered page too); a challenge\'s image is on its task card and in the results, never as text; Run with my input gives it to the program; the model solution passes', async () => {
+await test('images in lessons: an asset block draws its image with its name and size (the pre-rendered page too); a challenge\'s image is on its task card, its check and run say honestly what the Kotlin engine can\'t do, and the image never appears as text', async () => {
   const { step, challenge } = imageLessons;
   if (!step && !challenge) {
     console.log('       (skipped: no lesson gives a program an image of content/assets yet)');
@@ -1979,31 +1953,30 @@ await test('images in lessons: an asset block draws its image with its name and 
     expect(onCard.length === images.length && images.every(([, v], k) => onCard[k].w === v.width && onCard[k].alt === v.alt), `task card images: ${JSON.stringify(onCard)}`);
     const cardText = await card.innerText();
     for (const [name] of images) expect(new RegExp(`The image\\s+${name.replace('.', '\\.')}`, 'i').test(cardText), `the task card names ${name}: ${cardText}`);
-    // The starter program fails; the results show the visible test's image as an image, and no file as text.
+    // The Kotlin engine has no GUI, so the check says so honestly (a call banner, no test cards) and
+    // the image never appears as text in the results.
     const out = await check(page);
-    expect(out.includes('Not yet'), out);
+    expect(out.includes("The check couldn't call your code") && out.includes('These lessons need the GUI engine'), out);
     expect(!/PNG|�|IHDR/.test(out), `an image shown as text in the results: ${out}`);
-    const failedShown = page.locator('.t-fail', { hasText: shown.name }).first();
-    if (await failedShown.count()) expect((await imagesIn(failedShown)).length === images.length, 'the failed test shows its images');
-    // "Run with my input" gives the program the same images; they aren't listed as files it wrote.
+    expect((await page.locator('.t-fail').count()) === 0, out);
+    // "Run with my input" still says which files the program can read; the run itself hits the
+    // missing javafx library, so it ends in the honest banner, never a window or a binary dump.
     await setProgram(page, ex.solution);
     await page.getByRole('button', { name: 'Run with my input' }).click();
     expect((await page.locator('.freerun').innerText()).includes(`The program can also read ${Object.keys(shown.files).join(' and ')}`), await page.locator('.freerun').innerText());
-    const n = await runCount(page);
     await page.locator('.freerun button', { hasText: /^\s*Run\s*$/ }).click();
-    await nextRun(page, n);
-    await settled(page);
+    await page.locator('.freerun .results').waitFor();
     const freeRun = await page.locator('.freerun .results').innerText();
-    expect(!/after the run/i.test(freeRun) && !/PNG|�/.test(freeRun), `the free run lists or shows the image: ${freeRun}`);
-    expect(!/couldn't be (loaded|downloaded)|didn't start|crashed/i.test(freeRun), freeRun);
+    expect(freeRun.includes("The engine couldn't run this (the Kotlin engine doesn't have the javafx library yet). Try again."), freeRun);
+    expect(!/PNG|�/.test(freeRun), `the free run lists or shows the image: ${freeRun}`);
     const passed = await check(page);
-    expect(passed.includes('All tests passed'), passed);
+    expect(passed.includes("The check couldn't call your code") && passed.includes('These lessons need the GUI engine'), passed);
     await page.setViewportSize({ width: 320, height: 800 });
-    await noOverflow(page, 'a challenge with an image at 320 px');
+    await noOverflow(page, 'a guarded challenge with an image at 320 px');
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-      await axe(page, `a challenge with an image at 320 px, ${colorScheme} theme`);
+      await axe(page, `a guarded challenge with an image at 320 px, ${colorScheme} theme`);
       await shot(page, `image-challenge-${colorScheme}`);
     }
   }
@@ -2704,7 +2677,7 @@ await test('playground: an animation with no key handlers: only the Run buttons 
   await ctx.close();
 });
 
-await test('part 14 in lessons: a java window example with a chart, canvas, image view or slider is drawn in the lesson text and in the pre-rendered page (a canvas as SVG there); a challenge with one draws it on its task card and in both windows of its results; the model solution passes', async () => {
+await test('part 14 in lessons: a java window example with a chart, canvas, image view or slider is drawn in the lesson text and in the pre-rendered page (a canvas as SVG there); a challenge with one draws it on its task card, and its check says honestly that the Kotlin engine has no GUI', async () => {
   const { example, challenge } = part14;
   if (!example && !challenge) {
     console.log('       (skipped: no lesson shows a chart, canvas, image view or slider yet)');
@@ -2743,25 +2716,14 @@ await test('part 14 in lessons: a java window example with a chart, canvas, imag
     const types = new Set(windowNodes(shown.window).map((n) => n.type).filter((t) => PART14.includes(t)));
     const card = page.locator('.task-card');
     for (const t of types) expect((await card.locator(drawnAs[t]).count()) > 0, `the task card draws no ${t}`);
-    // The starter program: when its window differs, both windows are drawn with the same kinds of node.
+    // The Kotlin engine has no GUI, so the check says so honestly: a call banner with the guard
+    // sentence, no per-test cards, no window comparison.
     const out = await check(page);
-    expect(out.includes('Not yet'), out);
-    const compare = page.locator('.fx-compare').first();
-    if (await compare.count()) {
-      const expected = compare.locator(':scope > div').first();
-      for (const t of types) expect((await expected.locator(drawnAs[t]).count()) > 0, `the expected window in the results draws no ${t}`);
-      await page.setViewportSize({ width: 320, height: 800 });
-      await noOverflow(page, 'failed part 14 results at 320 px');
-      for (const colorScheme of ['light', 'dark']) {
-        await page.emulateMedia({ colorScheme });
-        await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-        await axe(page, `failed part 14 results at 320 px, ${colorScheme} theme`);
-      }
-      await page.setViewportSize({ width: 1280, height: 900 });
-    }
+    expect(out.includes("The check couldn't call your code") && out.includes('These lessons need the GUI engine'), out);
+    expect((await page.locator('.fx-compare').count()) === 0, out);
     await setProgram(page, ex.solution);
     const passed = await check(page);
-    expect(passed.includes('All tests passed'), passed);
+    expect(passed.includes("The check couldn't call your code") && passed.includes('These lessons need the GUI engine'), passed);
   }
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
@@ -2859,16 +2821,6 @@ async function fillBlanks(page, answers) {
   expect((await blanks.count()) === answers.length, `${await blanks.count()} blanks, not ${answers.length}`);
   for (const [i, a] of answers.entries()) await blanks.nth(i).fill(a);
 }
-/** Opens "Run with my input" and runs the program once: its window panel. */
-async function runWithMyInput(page) {
-  await page.getByRole('button', { name: 'Run with my input' }).click();
-  const n = await runCount(page);
-  await page.locator('.freerun button', { hasText: /^\s*Run\s*$/ }).click();
-  await nextRun(page, n);
-  await settled(page);
-  return page.locator('.freerun .fx-panel');
-}
-
 await test('module 51 lesson: a chart example is drawn in the lesson (title, axis labels, a line per series through each point, the legend) and the pre-rendered page has the same chart; axe in both themes and at 320 px', async () => {
   const found = windowExample('charts', (b) => { const r = b.window.windows[0]?.scene?.root; return r?.type === 'LineChart' && r.title && r.legendVisible !== false && r.series.length >= 2 && r.xAxis.label && r.yAxis.label; });
   expect(found, 'no line chart with a title, axis labels, a legend and two series in module 51');
@@ -2995,15 +2947,12 @@ await test('module 52 lesson: an image example shows its asset with its name and
   await ctx.close();
 });
 
-await test("module 51 chart challenge: the task card draws the chart the program should show; wrong blanks show both charts with the differing lines marked; the right ones pass", async () => {
+await test("module 51 chart challenge: the task card draws the chart the program should show; the Kotlin engine has no GUI, so a check says so honestly whatever the blanks hold", async () => {
   const found = challengesOf(moduleOf('charts')).find(({ ex }) => ex.kind === 'fill' && windowNodes(cardTest(ex)?.window).some((n) => n.type === 'LineChart') && /NumberAxis\("[^"]*", [^,]+, [^,]+, \[\[([\d.]+)\]\]\)/.test(ex.seed));
   expect(found, 'no fill-in chart challenge in module 51 whose blank is a NumberAxis tick unit');
   const { ex } = found;
   const shown = cardTest(ex);
   const answers = blankAnswers(ex);
-  const tick = /NumberAxis\("[^"]*", [^,]+, [^,]+, \[\[([\d.]+)\]\]\)/.exec(ex.seed)[1];
-  const nextTick = tick.endsWith('.0') ? `${Number(tick) + 1}.0` : String(Number(tick) + 1);
-  const wrong = answers.map((x, i) => (i === answers.indexOf(tick) ? nextTick : x));
   const { ctx, page, errors } = await newPage();
   await openChallenge(page, 'charts', found);
   const card = page.locator('.task-card');
@@ -3013,104 +2962,56 @@ await test("module 51 chart challenge: the task card draws the chart the program
   expect((await cardChart.locator('polyline').count()) === chartNode.series.length, 'a line per series on the task card');
   expect((await card.locator('details.fx-astext pre').textContent()) === shown.outline, `the task card's window as text: ${await card.locator('details.fx-astext pre').textContent()}`);
   for (const f of Object.keys(shown.files ?? {})) expect((await card.innerText()).includes(f), `the task card shows ${f}`);
-  await fillBlanks(page, wrong);
+  // Even the right blanks can't pass: the check says the engine has no GUI (a call banner, no
+  // per-test cards, no window comparison, whatever the blanks hold).
+  await fillBlanks(page, answers);
   const out = await check(page);
-  expect(out.includes('Not yet'), out);
-  const failed = page.locator('.t-fail', { hasText: shown.name }).first();
-  const cmp = failed.locator('.fx-compare');
-  expect((await cmp.count()) === 1, `no window comparison: ${out}`);
-  expect((await cmp.locator('.fx-chart svg polyline').count()) === 2 * chartNode.series.length, 'both windows draw the chart');
-  const marks = async (side) => (await cmp.locator(':scope > div').nth(side).locator('mark.fx-differs').allTextContents()).map((t) => t.replace(/^Differs: /, '').trim());
-  const should = await marks(0);
-  const yours = await marks(1);
-  const shownTick = javaNumber(tick); // the outline prints 1.0 as 1, like the JVM does
-  const shownNext = javaNumber(nextTick);
-  expect(should.length === 1 && / x axis NumberAxis .* by \S+$/.test(` ${should[0]}`) && should[0].endsWith(`by ${shownTick}`), `marked in the expected window: ${should}`);
-  expect(yours.length === 1 && yours[0] === should[0].replace(new RegExp(`by ${shownTick}$`), `by ${shownNext}`), `marked in your window: ${yours}`);
+  expect(out.includes("The check couldn't call your code") && out.includes('These lessons need the GUI engine'), out);
+  expect((await page.locator('.fx-compare').count()) === 0, out);
   await page.setViewportSize({ width: 320, height: 800 });
-  await noOverflow(page, 'a failed chart challenge at 320 px');
+  await noOverflow(page, 'a guarded chart challenge at 320 px');
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-    await axe(page, `a failed chart challenge at 320 px, ${colorScheme} theme`);
+    await axe(page, `a guarded chart challenge at 320 px, ${colorScheme} theme`);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });
   await threeShots(page, 'm51-chart-challenge-card', card.locator('.fx-figure').first());
-  await threeShots(page, 'm51-chart-challenge-failed', cmp);
-  await fillBlanks(page, answers);
-  const passed = await check(page);
-  expect(passed.includes('All tests passed'), passed);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
 
-await test('module 51 slider challenge, "Run with my input": the slider is a real one; the arrow keys move it a tick a press (Page Up by its block increment) and the mouse drags it, each running the program once; it ends as the task card shows', async () => {
+await test('module 51 slider challenge, "Run with my input": the Kotlin engine has no javafx library, so the free run says so and no slider appears; the task card keeps the events and the slider it describes; axe in both themes and on phones', async () => {
   const found = challengesOf(moduleOf('charts')).find(({ ex }) => ex.kind === 'code' && (cardTest(ex)?.events ?? []).length && cardTest(ex).events.every((e) => /^set Slider 1 \S+$/.test(e)));
   expect(found, 'no module 51 code challenge whose task card moves a slider');
   const { ex } = found;
   const shown = cardTest(ex);
-  const target = Number(/^set Slider 1 (\S+)$/.exec(shown.events.at(-1))[1]);
-  const sliderNode = windowNodes(shown.window).find((n) => n.type === 'Slider');
   const { ctx, page, errors } = await newPage();
   await openChallenge(page, 'charts', found);
   expect((await page.locator('.task-card .task-events').innerText()) === describeEvents(shown.events), await page.locator('.task-card .task-events').innerText());
+  expect((await page.locator('.task-card .fx-slider').count()) === 1, 'the task card draws the slider');
   await setProgram(page, ex.solution);
-  const panel = await runWithMyInput(page);
-  const title = shown.window.windows[0].title;
-  const win = panel.getByRole('group', { name: title ? `Window: ${title}` : 'Window without a title' });
-  await win.waitFor();
-  const slider = win.getByRole('slider', { name: 'Slider 1' });
-  const start = Number(await slider.inputValue());
-  expect((await slider.getAttribute('min')) === String(sliderNode.min) && (await slider.getAttribute('max')) === String(sliderNode.max), `slider from ${await slider.getAttribute('min')} to ${await slider.getAttribute('max')}`);
-  // The arrow keys: one step a press, sent once they stop; the program runs once.
-  let n = await runCount(page);
-  await slider.focus();
-  const steps = Math.round(target - start);
-  for (let i = 0; i < Math.abs(steps); i++) await page.keyboard.press(steps > 0 ? 'ArrowRight' : 'ArrowLeft');
+  await page.getByRole('button', { name: 'Run with my input' }).click();
+  // No window panel opens; the free run's results hold the honest library banner.
+  const n = await runCount(page);
+  await page.locator('.freerun button', { hasText: /^\s*Run\s*$/ }).click();
   await nextRun(page, n);
-  await settled(page);
-  expect((await runCount(page)) === n + 1, `the arrow keys ran the program ${(await runCount(page)) - n} times`);
-  const outline = await panel.locator('details.fx-astext pre').textContent();
-  expect(outline === shown.outline, `the window after the slider moved to ${target}:\n${outline}\nnot\n${shown.outline}`);
-  expect((await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Slider 1', 'the slider keeps the focus');
-  // Page Up: by the block increment, as JavaFX's keys (here past the end: to the maximum).
-  n = await runCount(page);
-  await page.keyboard.press('PageUp');
-  await nextRun(page, n);
-  await settled(page);
-  const paged = Math.min(sliderNode.max, target + Math.max(sliderNode.blockIncrement ?? 10, 1));
-  expect((await panel.locator('details.fx-astext pre').textContent()).includes(`Slider ${sliderNode.min} to ${sliderNode.max}, value ${paged},`), await panel.locator('details.fx-astext pre').textContent());
-  // The mouse: dragged to the minimum and let go, one run, the window follows.
-  n = await runCount(page);
-  await slider.scrollIntoViewIfNeeded();
-  const box = await slider.boundingBox();
-  const at = (v) => box.x + 8 + ((v - sliderNode.min) / (sliderNode.max - sliderNode.min)) * (box.width - 16);
-  await page.mouse.move(at(paged), box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(at(sliderNode.min) - 20, box.y + box.height / 2, { steps: 8 });
-  await page.mouse.up();
-  await nextRun(page, n);
-  await settled(page);
-  expect((await runCount(page)) === n + 1, `letting the slider go ran the program ${(await runCount(page)) - n} times`);
-  const after = await panel.locator('details.fx-astext pre').textContent();
-  expect(after.includes(`Slider ${sliderNode.min} to ${sliderNode.max}, value ${sliderNode.min},`) && (await slider.inputValue()) === String(sliderNode.min), after);
-  expect(!(await page.locator('.freerun .fx-stale-note').count()), 'the window is up to date');
-  await bothThemes(page, 'a module 51 slider challenge run with my input', null);
-  await onPhones(page, 'a module 51 slider challenge run with my input', null);
-  await threeShots(page, 'm51-slider-run', panel);
+  await page.locator('.freerun .results').waitFor();
+  const free = await page.locator('.freerun .results').innerText();
+  expect(free.includes("The engine couldn't run this (the Kotlin engine doesn't have the javafx library yet). Try again."), free);
+  expect(!(await page.locator('.freerun .fx-panel').count()) && (await page.locator('.freerun [role="slider"]').count()) === 0, 'a slider or window panel opened for a guarded free run');
+  await bothThemes(page, 'a guarded module 51 slider challenge run with my input', null);
+  await onPhones(page, 'a guarded module 51 slider challenge run with my input', null);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
 
-await test('module 52 mouse-drawing challenge, "Run with my input": drawing the task\'s stroke with the mouse runs the program once and leaves the window the task card shows; the lesson\'s table keeps method names whole', async () => {
+await test('module 52 mouse-drawing challenge: the lesson\'s table keeps method names whole, the task card keeps the stroke in words and its canvas; the Kotlin engine has no javafx library, so the free run says so and nothing to draw on appears; axe in both themes and on phones', async () => {
   const found = challengesOf(moduleOf('drawing-and-images')).find(({ ex }) => ex.kind === 'code' && (cardTest(ex)?.events ?? []).some((e) => e.startsWith('drag ')) && /^press /.test(cardTest(ex).events[0]) && /^release /.test(cardTest(ex).events.at(-1)) && cardTest(ex).events.filter((e) => e.startsWith('press ')).length === 1);
   expect(found, 'no module 52 code challenge whose task card is one press, drags and a release');
   const { ex } = found;
   const shown = cardTest(ex);
-  const pts = shown.events.map((e) => /(?:at|to) (\S+) (\S+)$/.exec(e).slice(1).map(Number));
-  const target = /^\w+ (Canvas \d+)/.exec(shown.events[0])[1];
-  const canvasNode = windowNodes(shown.window).find((n) => n.type === 'Canvas');
   const { ctx, page, errors } = await newPage();
   await openChallenge(page, 'drawing-and-images', found);
   // The lesson's table of mouse methods keeps each name on one line (a too-wide table scrolls inside itself), on a desktop and a 320 px phone.
@@ -3124,37 +3025,17 @@ await test('module 52 mouse-drawing challenge, "Run with my input": drawing the 
   expect((await page.locator('.task-card .task-events').innerText()) === describeEvents(shown.events), await page.locator('.task-card .task-events').innerText());
   expect((await page.locator('.task-card .fx-canvas').count()) === 1, 'the task card draws the canvas');
   await setProgram(page, ex.solution);
-  const panel = await runWithMyInput(page);
-  expect((await panel.locator('.fx-draw-note').innerText()).includes('the drawing updates when you lift your finger'), await panel.locator('.fx-draw-note').innerText());
-  const pad = panel.getByRole('application', { name: `${target}, ${canvasNode.width} x ${canvasNode.height}` });
-  await pad.waitFor();
-  // The stroke of the task, with the mouse: pressed at its first point, moved straight to each next one, let go at the last.
+  await page.getByRole('button', { name: 'Run with my input' }).click();
+  // The Kotlin engine has no javafx library, so the free run says so: no draw pad, no window panel.
   const n = await runCount(page);
-  await pad.scrollIntoViewIfNeeded();
-  const b = await pad.boundingBox();
-  await page.mouse.move(b.x + pts[0][0] + 0.5, b.y + pts[0][1] + 0.5);
-  await page.mouse.down();
-  for (const [x, y] of pts.slice(1, -1)) await page.mouse.move(b.x + x + 0.5, b.y + y + 0.5);
-  expect((await runCount(page)) === n, 'nothing is sent before the button lifts');
-  await page.mouse.up();
+  await page.locator('.freerun button', { hasText: /^\s*Run\s*$/ }).click();
   await nextRun(page, n);
-  await settled(page);
-  expect((await runCount(page)) === n + 1, `the stroke ran the program ${(await runCount(page)) - n} times`);
-  const outline = await panel.locator('details.fx-astext pre').textContent();
-  expect(outline === shown.outline, `the window after the stroke:\n${outline}\nnot\n${shown.outline}`);
-  // The page paints what the program drew: the stroke's color halfway along its first line.
-  const first = /strokeLine (\S+) (\S+) (\S+) (\S+), stroke (#[0-9a-f]{6})/.exec(shown.outline);
-  if (first) {
-    const [x1, y1, x2, y2] = first.slice(1, 5).map(Number);
-    const px = await canvasPixel(pad.locator('canvas.fx-canvas-el'), (x1 + x2) / 2, (y1 + y2) / 2);
-    expect(near(px.slice(0, 3), hexRgb(first[5]), 80) && px[3] >= 160, `the stroke is painted ${px}, not ${first[5]}`);
-  }
-  await bothThemes(page, 'a module 52 drawing challenge run with my input', null);
-  await onPhones(page, 'a module 52 drawing challenge run with my input', null);
-  await threeShots(page, 'm52-drawing-run', panel);
-  // The model solution passes.
-  const passed = await check(page);
-  expect(passed.includes('All tests passed'), passed);
+  await page.locator('.freerun .results').waitFor();
+  const free = await page.locator('.freerun .results').innerText();
+  expect(free.includes("The engine couldn't run this (the Kotlin engine doesn't have the javafx library yet). Try again."), free);
+  expect(!(await page.locator('.freerun .fx-panel').count()) && (await page.locator('.freerun [role="application"]').count()) === 0, 'a draw pad or window panel opened for a guarded free run');
+  await bothThemes(page, 'a guarded module 52 drawing challenge run with my input', null);
+  await onPhones(page, 'a guarded module 52 drawing challenge run with my input', null);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
@@ -3288,7 +3169,7 @@ await test('module 53 lesson: a game example is drawn in the lesson after its ke
   await r.ctx.close();
 });
 
-await test('module 53 game challenge: the task card says the keys and frames in words and draws the window they leave (no player: a test keeps only the count); a wrong program shows both windows with the differing line marked and its own frames in a player; axe in both themes and at 320 px; the model solution passes', async () => {
+await test('module 53 game challenge: the task card says the keys and frames in words and draws the window they leave (no player: a test keeps only the count); the Kotlin engine has no GUI, so the check says so honestly; axe in both themes and at 320 px', async () => {
   const found = challengesOf(moduleOf('asteroids')).find(({ ex }) => ex.kind === 'code' && (cardTest(ex)?.events ?? []).filter((e) => e.startsWith('frames ')).length >= 2 && cardTest(ex).events.some((e) => /^press key /.test(e)) && cardTest(ex).expect === '' && /^\s+Polygon /m.test(cardTest(ex).outline) && /launch\(/.test(ex.seed));
   expect(found, 'no module 53 code challenge whose task card holds a key, runs frames twice and prints nothing');
   const { ex } = found;
@@ -3302,46 +3183,31 @@ await test('module 53 game challenge: the task card says the keys and frames in 
   expect((await card.locator('svg.fx-shapes polygon').count()) >= 1, 'the task card draws the shapes');
   expect((await card.locator('.fx-player').count()) === 0, 'the task card has no player');
   expect((await card.locator('details.fx-astext pre').textContent()) === shown.outline && shown.outline.endsWith(`frames run: ${ran}`), `the task card's window as text: ${await card.locator('details.fx-astext pre').textContent()}`);
-  // The starter code is wrong: the polygon doesn't end where it should.
+  // The starter code can't be graded: the check says the engine has no GUI (call banner, guard
+  // sentence, no per-test cards, no comparison, no frames player in any results).
   await setProgram(page, ex.seed);
   const out = await check(page);
-  expect(out.includes('Not yet'), out);
-  const failed = page.locator('.t-fail', { hasText: shown.name }).first();
-  const cmp = failed.locator('.fx-compare');
-  expect((await cmp.count()) === 1, `no window comparison: ${out}`);
-  const sides = cmp.locator(':scope > div');
-  expect((await sides.nth(0).locator('svg.fx-shapes polygon').count()) >= 1 && (await sides.nth(1).locator('svg.fx-shapes polygon').count()) >= 1, 'both windows draw the shapes');
-  const marks = async (side) => (await sides.nth(side).locator('mark.fx-differs').allTextContents()).map((t) => t.replace(/^Differs: /, '').trim());
-  const should = await marks(0);
-  const yours = await marks(1);
-  expect(should.length >= 1 && should.every((l) => l.startsWith('Polygon ')) && shown.outline.split('\n').map((l) => l.trim()).includes(should[0]), `marked in the expected window: ${should}`);
-  expect(yours.length === should.length && yours[0].startsWith('Polygon ') && yours[0] !== should[0], `marked in your window: ${yours}`);
-  // Only the learner's run has its frames: a player under their window, which plays to the end; the expected window has none.
-  expect((await sides.nth(0).locator('.fx-player').count()) === 0 && (await sides.nth(1).locator('.fx-player').count()) === 1, 'a player under your window only');
-  const yourCount = sides.nth(1).locator('.fx-pl-count');
-  await sides.nth(1).scrollIntoViewIfNeeded();
-  await playedToEnd(page, sides.nth(1), ran);
-  expect((await yourCount.textContent()) === `frame ${ran} of ${ran}`, await yourCount.textContent());
+  expect(out.includes("The check couldn't call your code") && out.includes('These lessons need the GUI engine'), out);
+  expect((await page.locator('.fx-compare').count()) === 0 && (await page.locator('.t-fail').count()) === 0, out);
   await page.setViewportSize({ width: 320, height: 800 });
-  await noOverflow(page, 'a failed game challenge at 320 px');
+  await noOverflow(page, 'a guarded game challenge at 320 px');
   for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme });
     await page.waitForFunction((t) => document.documentElement.dataset.theme === t, colorScheme);
-    await axe(page, `a failed game challenge at 320 px, ${colorScheme} theme`);
+    await axe(page, `a guarded game challenge at 320 px, ${colorScheme} theme`);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ colorScheme: 'light' });
-  await lessonBothThemes(page, 'a failed game challenge');
+  await lessonBothThemes(page, 'a guarded game challenge');
   await threeShots(page, 'm53-game-challenge-card', card.locator('.task-events'));
-  await threeShots(page, 'm53-game-challenge-failed', cmp);
   await setProgram(page, ex.solution);
   const passed = await check(page);
-  expect(passed.includes('All tests passed'), passed);
+  expect(passed.includes("The check couldn't call your code") && passed.includes('These lessons need the GUI engine'), passed);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
 
-await test('module 53 keys challenge, "Run with my input": the key row offers the keys the code names; holding one and running 30 frames sends them, plays the 30 frames and ends as the task card shows; letting go and running 30 more plays only the new ones; axe in both themes and at 320 and 390 px', async () => {
+await test('module 53 keys challenge, "Run with my input": the Kotlin engine has no javafx library, so the free run says so and no key row or frames appear; the task card keeps its words; axe in both themes and on phones', async () => {
   const found = challengesOf(moduleOf('asteroids')).find(({ ex }) => {
     const ev = cardTest(ex)?.events ?? [];
     return ex.kind === 'code' && ev.length === 3 && /^press key (\w+)$/.test(ev[0]) && ev[1] === 'frames 30' && ev[2] === ev[0].replace('press', 'release');
@@ -3355,47 +3221,17 @@ await test('module 53 keys challenge, "Run with my input": the key row offers th
   await openChallenge(page, 'asteroids', found);
   expect((await page.locator('.task-card .task-events').innerText()) === `Hold ${keyName}, run 30 frames, then let go of ${keyName}`, await page.locator('.task-card .task-events').innerText());
   await setProgram(page, ex.solution);
-  const panel = await runWithMyInput(page);
-  const title = shown.window.windows[0].title;
-  await panel.getByRole('group', { name: `Window: ${title}` }).waitFor();
-  const keys = panel.getByRole('group', { name: 'Keys to hold' });
-  const names = await keys.getByRole('button').evaluateAll((bs) => bs.map((b) => b.querySelector('.fx-key-name').textContent));
-  const named = [...new Set([...ex.solution.matchAll(/KeyCode\.(\w+)/g)].map((m) => m[1]))].filter((c) => !['LEFT', 'RIGHT', 'UP', 'DOWN', 'SPACE'].includes(c));
-  expect(names.slice(0, 5).join(',') === 'Left,Right,Up,Down,Space' && names.length === 5 + named.length, `the keys offered: ${names}`);
-  expect((await panel.innerText()).includes("The game doesn't run live here: choose the keys to hold, run some frames, and the page shows them as an animation."), 'the note under the key row');
-  // Hold the key and run 30 frames: one run, the 30 frames play from the first, and the window is the task card's.
-  await keys.getByRole('button', { name: keyName, exact: true }).click();
-  expect((await keys.getByRole('button', { name: keyName, exact: true }).getAttribute('aria-pressed')) === 'true', `${keyName} is held`);
-  await watchPlayer(page);
-  let n = await runCount(page);
-  await panel.getByRole('button', { name: 'Run 30 frames' }).click();
+  await page.getByRole('button', { name: 'Run with my input' }).click();
+  // The free run hits the missing javafx library: no window panel, no key row, no frames player.
+  const n = await runCount(page);
+  await page.locator('.freerun button', { hasText: /^\s*Run\s*$/ }).click();
   await nextRun(page, n);
-  await page.waitForFunction(() => document.querySelector('.fx-panel .fx-pl-count')?.textContent === 'frame 30 of 30' && !document.querySelector('.fx-panel .fx-anim[data-on]'), null, { timeout: 30_000 });
-  expect((await runCount(page)) === n + 1, `Run 30 frames ran the program ${(await runCount(page)) - n} times`);
-  let seen = await page.evaluate(() => window.__frames);
-  expect(seen[0] === 'frame 1 of 30' && seen.length >= 3, `played: ${seen.slice(0, 4).join(', ')} (${seen.length})`);
-  const outline = await outlineOf(page);
-  expect(outline === shown.outline, `the window after holding ${keyName} for 30 frames:\n${outline}\nnot\n${shown.outline}`);
-  const [, ox, oy] = /^\s+Polygon [^\n]*, at \(([-\d.]+), ([-\d.]+)\)/m.exec(shown.outline).map(Number);
-  const at = moveOf(await shipTransform(page));
-  expect(at.x === ox && at.y === oy, `the polygon is drawn at (${at.x}, ${at.y}), the task card's at (${ox}, ${oy})`);
-  // Let go and run 30 more: the program gets the release, only frames 31 to 60 play, and nothing moves.
-  await keys.getByRole('button', { name: keyName, exact: true }).click();
-  await watchPlayer(page);
-  n = await runCount(page);
-  await panel.getByRole('button', { name: 'Run 30 frames' }).click();
-  await nextRun(page, n);
-  await page.waitForFunction(() => document.querySelector('.fx-panel .fx-pl-count')?.textContent === 'frame 60 of 60' && !document.querySelector('.fx-panel .fx-anim[data-on]'), null, { timeout: 30_000 });
-  seen = await page.evaluate(() => window.__frames);
-  expect(seen[0] === 'frame 31 of 60', `the new frames played: ${seen.slice(0, 3).join(', ')}`);
-  const after = await outlineOf(page);
-  expect(after === shown.outline.replace(/frames run: 30$/, 'frames run: 60'), `after letting go and 30 more frames:\n${after}`);
-  expect(!(await page.locator('.freerun .fx-stale-note').count()), 'the window is up to date');
-  await bothThemes(page, 'a module 53 keys challenge run with my input', null);
-  await onPhones(page, 'a module 53 keys challenge run with my input', null);
-  await threeShots(page, 'm53-keys-run', panel);
-  const passed = await check(page);
-  expect(passed.includes('All tests passed'), passed);
+  await page.locator('.freerun .results').waitFor();
+  const free = await page.locator('.freerun .results').innerText();
+  expect(free.includes("The engine couldn't run this (the Kotlin engine doesn't have the javafx library yet). Try again."), free);
+  expect(!(await page.locator('.freerun .fx-panel').count()) && (await page.locator('.freerun [role="group"][aria-label="Keys to hold"]').count()) === 0, 'a key row or window panel opened for a guarded free run');
+  await bothThemes(page, 'a guarded module 53 keys challenge run with my input', null);
+  await onPhones(page, 'a guarded module 53 keys challenge run with my input', null);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });

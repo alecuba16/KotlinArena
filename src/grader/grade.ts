@@ -98,7 +98,7 @@ export function friendlyMiniDiagnostics(list: Diagnostic[]): FriendlyDiagnostic[
  * the learner's files (or their names), where the crash's line is looked for. */
 export function describeRun(r: RunResult | undefined, sources: (string | SourceFile)[] = ["Main.java"], limitMs = DEFAULT_TIME_LIMIT_MS): string | undefined {
   if (!r) return "This test didn't run.";
-  if (r.internalError) return `The Java engine couldn't run the program (${r.internalError}). Try again; if it keeps happening, reload the page.`;
+  if (r.internalError) return `The engine couldn't run the program (${r.internalError}). Try again; if it keeps happening, reload the page.`;
   if (r.timedOut) return `Time limit: the program ran for more than ${limitMs / 1000} seconds and was stopped. Look for a loop that never ends. What it printed until then is shown.`;
   // The Kotlin engine's traps: an uncaught exception it can't name (no stack trace crosses the
   // wasm boundary). JVM crashes fall through to the Java explanation below, unchanged.
@@ -262,9 +262,11 @@ export async function grade(ex: Exercise, code: string): Promise<GradeResult> {
   const kotlin = kotlinRoutingOn();
   // No GUI engine exists for minikotlin yet (swap plan M5 item 3): a JavaFX program would drown
   // in unresolved-identifier errors instead of hearing why. Fail the check early, with a sentence.
+  // The old advice to switch the engine off no longer holds: these lessons are Kotlin now, and
+  // javac can't parse them either. The engine can only say it can't run them yet.
   if (kotlin && usesJavaFX(own)) {
     const base = { diagnostics: [], javacOutput: "", ruleProblems, styleProblems, styleNotes, callProblems: [], compileMs: 0, multiFile: own.length > 1 };
-    return { ...base, status: "call-error", tests: [], callProblems: ["These lessons need the GUI engine, which the Kotlin engine doesn't have yet. Switch the engine off (Settings) to run them."] };
+    return { ...base, status: "call-error", tests: [], callProblems: ["These lessons need the GUI engine, which the Kotlin engine doesn't have yet. Their windows can't be run in the browser for now."] };
   }
   const check = ex.tests.some((t) => t.call != null) ? (kotlin ? kotlinCheckSource(ex.tests, own) : checkSource(ex.tests, own)) : null;
   let c = await compile(check ? [...own, { path: CHECK_FILE, text: check.text }] : own, { libraries });
