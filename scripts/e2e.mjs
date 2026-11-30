@@ -568,12 +568,12 @@ const lessonSession = await newPage();
     const free = await page.locator('.freerun').innerText();
     expect(free.includes('Hello, Grace!'), free);
   });
-  await test('a crash in a lesson is explained with its line', async () => {
+  await test('a crash in a lesson is explained in plain words', async () => {
     await page.goto(BASE + 'learn/reading-input/several-inputs/');
     await lessonReady(page);
     await setCode(page, KT_MAIN('    val a = readln();\n    val b = readln();\n    val c = readln();\n    println(a + b + c);'));
     const out = await check(page);
-    expect(out.includes('crashed with NoSuchElementException') && out.includes('more input than it was given'), out);
+    expect(out.includes('crashed with ReadAfterEOFException') && out.includes('more input than it was given'), out);
     await axe(page, 'lesson with a crash');
   });
   await test('"Report a problem" opens a GitHub issue with the code filled in', async () => {
@@ -767,48 +767,42 @@ const lessonSession = await newPage();
     await page.click('text=Challenge 2');
     await page.locator('.cm-content').waitFor();
     const card = await page.locator('.task-card').innerText();
-    expect(/the check runs/i.test(card) && card.includes('countdown(3);') && card.includes('Liftoff!'), card);
+    expect(/the check calls/i.test(card) && card.includes('countdown(3)') && card.includes('Liftoff!'), card);
     // Code shows the characters to type: >= stays two characters, not one ligature.
     const ligatures = await page.evaluate(() => ['.editor .cm-scroller', 'article pre', '.task-card code'].map((q) => getComputedStyle(document.querySelector(q)).fontVariantLigatures));
     expect(ligatures.every((l) => l === 'none'), `ligatures: ${ligatures}`);
-    const withMethod = (m) => `public class Main {\n    public static void main(String[] args) {\n        countdown(3);\n    }\n\n${m}\n}\n`;
-    // A private method compiles (main is inside Main) but the check can't call it: one plain reason.
-    await setCode(page, withMethod('    private static void countdown(int start) {\n        System.out.println("Liftoff!");\n    }'));
+    const withMethod = (m) => KT_MAIN('    countdown(3)') + '\n\n' + m + '\n';
+    // The function missing: a compile error with one plain reason, not knock-on errors.
+    await setCode(page, KT_MAIN('    countdown(3)'));
     let out = await check(page);
-    expect(out.includes("The check couldn't call your code") && out.includes('is private') && out.split('is private').length === 2, out);
-    // A problem with the whole class gets one sentence, not a list of knock-on errors.
-    await setCode(page, 'package lessons;\n\n' + withMethod('    public static void countdown(int start) {\n        System.out.println("Liftoff!");\n    }'));
+    expect(out.includes("It didn't compile") && out.includes("doesn't know the name countdown"), out);
+    // A crash inside the function: no stack crosses the wasm boundary, so the fixed trap sentence.
+    await setCode(page, withMethod('fun countdown(start: Int) {\n    println(10 / (start - 3))\n}'));
     out = await check(page);
-    expect(out.includes('remove the package line') && !out.includes('has no method'), out);
-    // A crash inside the method: explained with the learner's own line, without the check's frames.
-    await setCode(page, withMethod('    public static void countdown(int start) {\n        System.out.println(10 / (start - 3));\n    }'));
-    out = await check(page);
-    expect(out.includes('ArithmeticException') && out.includes('line 7, in countdown'), out);
-    const stderr = await page.locator('details.stderr pre').first().textContent();
-    expect(stderr.includes('Main.countdown') && !stderr.includes('ArenaCheck'), stderr);
-    await setCode(page, withMethod('    public static void countdown(int start) {\n        for (int i = start; i >= 1; i--) {\n            System.out.println(i);\n        }\n        System.out.println("Liftoff!");\n    }'));
+    expect(out.includes('stopped with an error') && out.includes('exception escaped without being caught'), out);
+    await setCode(page, withMethod('fun countdown(start: Int) {\n    for (i in start downTo 1) {\n        println(i)\n    }\n    println("Liftoff!")\n}'));
     out = await check(page);
     expect(out.includes('All tests passed'), out);
     await axe(page, 'method challenge');
-    // A void method whose value main prints: javac's error in Main.java, explained.
+    // A function that returns nothing, printed: an output mismatch, shown honestly.
     await page.goto(BASE + 'learn/return-values/computing-return-values/');
     await page.locator('.workbench').waitFor();
-    await setCode(page, 'public class Main {\n    public static void main(String[] args) {\n        System.out.println(perimeter(4, 3));\n    }\n\n    public static void perimeter(int width, int height) {\n        System.out.println(2 * width + 2 * height);\n    }\n}\n');
+    await setCode(page, 'fun main() {\n    println(perimeter(4, 3))\n}\n\nfun perimeter(width: Int, height: Int) {\n    println(2 * width + 2 * height)\n}\n');
     out = await check(page);
-    expect(out.includes("It didn't compile") && out.includes('a method that is void'), out);
+    expect(out.includes('Not yet') && out.includes('14') && !out.includes('All tests passed'), out);
   });
-  await test('a crash is explained in plain words, with its line; lessons can show a crash on purpose', async () => {
+  await test('a crash is explained in plain words; lessons can show a crash on purpose', async () => {
     await page.goto(BASE + 'learn/debugging/reading-a-crash/');
     await lessonReady(page);
     expect((await page.locator('figure.io-crash').count()) >= 2, 'the crash examples have their own labelled blocks');
-    // The starter code crashes when the first input is 0.
+    // A crash inside the function with no line the engine can name: the honest fixed sentence.
     const out = await check(page);
-    expect(out.includes('ArithmeticException (line 16)') && out.includes('divided a whole number by zero'), out);
+    expect(out.includes('stopped with an error') && out.includes('exception escaped without being caught'), out);
     // A list index crash says which index was asked for, of how many values.
     await page.goto(BASE + 'learn/lists/index-out-of-bounds/');
     await lessonReady(page);
     const list = await check(page);
-    expect(list.includes('IndexOutOfBoundsException (line 11)') && list.includes('asked for index 3 of a list with 3 values'), list);
+    expect(list.includes('IndexOutOfBoundsException') && list.includes('asked for index 3 of a list with 3 values'), list);
   });
   await test('a class in its own file: a tab per file, errors marked in the right file, and a pass', async () => {
     await page.goto(BASE + 'learn/classes/constructors/');
