@@ -4,6 +4,7 @@
 
 import type { Diagnostic, SourceFile } from "./types";
 import { textOrBytes } from "../grader/assets";
+import { CHECK_FILE } from "../grader/assemble.js";
 
 // Structural shape of the vendored js-runtime.mjs pieces the run path uses. The module itself is
 // plain JavaScript (no types), dynamically imported only while the kotlin-engine flag is on.
@@ -38,22 +39,50 @@ export type ConcatLine = { file: string; line: number } | null;
 // any source-level definition (probed in abi/m5-probe1.mjs, A1 vs B1), so the transform also
 // rewrites the call sites to the prelude's arenaStdin/arenaStdinOrNull. Renaming both sides
 // makes the builtin unreachable and collisions impossible by construction.
+// Prelude pieces are one string per line so the injection points stay readable. Both carry their
+// own marker writes; neither carries an import: concatKt emits ONE `import java.io.File` into the
+// hoisted import block when either fires (a duplicate import the learner also wrote is dropped by
+// the same dedup set), because an import after a declaration is a compile error in this compiler.
 const STDIN_PRELUDE = [
-  "import java.io.File",
   "var arenaStdinPos = 0",
   "fun arenaStdinOrNull(): String? {",
+  "    arenaAck()",
   '    val text = File(".stdin").readText()',
   "    if (arenaStdinPos >= text.length) return null",
   "    return arenaStdin()",
   "}",
   "fun arenaStdin(): String {",
+  "    arenaAck()",
   '    val text = File(".stdin").readText()',
-  "    if (arenaStdinPos >= text.length) throw IllegalStateException(\"readln at end of input\")",
+  "    if (arenaStdinPos >= text.length) {",
+  '        File(".arena/eof.marker").writeText("eof")',
+  "        throw IllegalStateException(\"readln at end of input\")",
+  "    }",
   '    var end = text.indexOf("\\n", arenaStdinPos)',
   "    if (end < 0) end = text.length",
   "    val line = text.substring(arenaStdinPos, end)",
   "    arenaStdinPos = if (end < text.length) end + 1 else text.length",
   "    return line",
+  "}",
+];
+
+// The list out-of-bounds prelude: a bounds-checked get. The compiler has no usable trap line info
+// (a trap crosses the wasm boundary with no name or line), so the crash is a catchable throw the
+// run worker can attribute through the marker. This prelude fires only when the concatenated
+// source has a `.get(` call site to wrap (rewriteListGets below).
+const OOB_PRELUDE = [
+  "fun arenaAck(): Boolean {",
+  '    File(".arena/oob.marker").writeText("")',
+  '    File(".arena/eof.marker").writeText("")',
+  "    return true",
+  "}",
+  "fun arenaInBounds(i: Int, n: Int): Boolean {",
+  "    arenaAck()",
+  "    return i >= 0 && i < n",
+  "}",
+  "fun arenaOob(i: Int, n: Int): Nothing {",
+  '    File(".arena/oob.marker").writeText(i.toString() + "/" + n.toString())',
+  "    throw IllegalStateException(\"index out of bounds\")",
   "}",
 ];
 
@@ -80,6 +109,83 @@ function renameReadlns(line: string): string {
   }
   return out;
 }
+
+// Rewrites `xs.get(i)` call sites to the checked form
+// `(if (arenaInBounds(i, xs.size)) xs.get(i) else arenaOob(i, xs.size))`, so an out-of-bounds read
+// throws with a marker the run worker can attribute (line info never crosses the wasm trap
+// boundary). Arg and receiver each appear twice in the splice: every arg in content is a pure
+// identifier or size-minus-one arithmetic (verified across all 18 flipped modules), and a String
+// receiver would trip the gate for every index (String.size is 0), so content's zero String
+// receivers are a hard fact, and a learner's String.get is the known tail. String templates
+// recurse, because the lists lesson's crash site is `"${menu.get(index)}"`; a receiver preceded
+// by `.` (a member chain, none in content) is left untouched: its gate name would not resolve and
+// a compiling program would stop compiling.
+function rewriteListGets(line: string): string {
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + rewritePlainGets(line.slice(i));
+    out += rewritePlainGets(line.slice(i, q)) + '"';
+    i = q + 1;
+    // carry the literal untouched, except template interiors, which are code
+    while (i < line.length) {
+      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
+      if (line[i] === "$" && line[i + 1] === "{") {
+        let depth = 1;
+        let j = i + 2;
+        while (j < line.length && depth > 0) {
+          if (line[j] === "{") depth++;
+          else if (line[j] === "}") depth--;
+          j++;
+        }
+        out += "${" + rewriteListGets(line.slice(i + 2, j - 1)) + "}";
+        i = j;
+        continue;
+      }
+      const c = line[i++];
+      out += c;
+      if (c === '"') break;
+    }
+  }
+  return out;
+}
+
+// The quote-free stretches: find identifier `.get(` sites and splice the checked form.
+function rewritePlainGets(s: string): string {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = s.slice(i);
+    const m = /([A-Za-z_][A-Za-z0-9_]*)\.get\(/.exec(rest);
+    if (!m) return out + rest;
+    const start = i + m.index;
+    // `foo.bar.get(...)`: no list identifier to gate on, so the site stays as it is. The scan
+    // continues right after the `get(`, so gets inside the skipped call's own argument still wrap.
+    if (s[start - 1] === ".") {
+      out += s.slice(i, start + m[0].length);
+      i = start + m[0].length;
+      continue;
+    }
+    const recv = m[1];
+    const argStart = start + m[0].length;
+    let depth = 1;
+    let j = argStart;
+    while (j < s.length && depth > 0) {
+      if (s[j] === "(") depth++;
+      else if (s[j] === ")") depth--;
+      j++;
+    }
+    const arg = rewritePlainGets(s.slice(argStart, j - 1));
+    out += s.slice(i, start);
+    out += `(if (arenaInBounds(${arg}, ${recv}.size)) ${recv}.get(${arg}) else arenaOob(${arg}, ${recv}.size))`;
+    i = j;
+  }
+}
+
+// A catch opener line: `} catch (e: X) {` with the try block's brace, or `catch (e: X) {` when
+// the brace closed the previous line. The inserted ack shares the catch's own indentation.
+const CATCH_LINE = /^(\s*)(?:\}\s*)?catch\s*\([^)]*\)\s*\{/;
 
 export function concatKt(files: SourceFile[]): { source: string; lineMap: ConcatLine[]; filename: string } {
   const importLines: string[] = [];
@@ -112,17 +218,54 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   if (usesStdin) for (const b of bodies) {
     for (const l of b.body) l.text = renameReadlns(l.text);
   }
+  // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
+  // never gains crash attribution of its own.
+  const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
+  if (usesGet) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = rewriteListGets(l.text);
+  }
+  // A swallowed exception leaves its marker behind, and a later unrelated trap would read the
+  // marker back and claim the wrong crash, so every learner catch block starts with arenaAck.
+  // Only when a prelude fired (a marker can only exist then: without one the call would not even
+  // resolve); no flipped module has a try/catch, so this is tail coverage, skipped for the check
+  // file like every other rewrite.
+  const usesCatch = (usesGet || usesStdin) &&
+    bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => CATCH_LINE.test(l.text)));
+  if (usesCatch) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    const withAck: { text: string; line: number }[] = [];
+    for (const l of b.body) {
+      withAck.push(l);
+      const m = CATCH_LINE.exec(l.text);
+      if (m) withAck.push({ text: m[1] + "    arenaAck()", line: l.line });
+    }
+    b.body = withAck;
+  }
+  // Both preludes read and write files, so the import they need goes through the same dedup set
+  // as the learner's own imports: once, at the top, before any declaration.
+  if (usesGet || usesStdin) {
+    const key = "import java.io.File";
+    if (!seen.has(key)) {
+      seen.add(key);
+      importLines.push(key);
+    }
+  }
   const out: string[] = [];
   const lineMap: ConcatLine[] = [];
-  // Imports must precede every declaration: the compiler rejects an import after one, so the
-  // stdin prelude (which starts with its own import) goes after the hoisted import block.
+  // Imports must precede every declaration: the compiler rejects an import after one, so both
+  // preludes go after the hoisted import block.
   for (const imp of importLines) {
     out.push(imp);
     lineMap.push(null);
   }
-  // The prelude sits before every file body, so a learner's own definition of the same names
-  // (however unlikely: none in content) would win by Kotlin's last-declaration-wins, probed in
-  // abi/m5-probe2.mjs P1.
+  // The oob prelude comes first: the stdin prelude calls its arenaAck. Both sit before every file
+  // body, so a learner's own definition of the same names (however unlikely: none in content)
+  // would win by Kotlin's last-declaration-wins, probed in abi/m5-probe2.mjs P1.
+  if (usesGet || usesStdin) for (const l of OOB_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
   if (usesStdin) for (const l of STDIN_PRELUDE) {
     out.push(l);
     lineMap.push(null);
