@@ -282,7 +282,7 @@ function Arena({ drills }: { drills: Drill[] }) {
               </button>
               {newBest && mode === "deathmatch" && (
                 <ShareButton
-                  card={{ kicker: "New personal best", title: `${runBest} in a row`, lines: [`Rank: ${rankFor(runBest).rank.name}`, "Java Deathmatch, one life"], file: "java-arena-streak.png" }}
+                  card={{ kicker: "New personal best", title: `${runBest} in a row`, lines: [`Rank: ${rankFor(runBest).rank.name}`, "Kotlin Deathmatch, one life"], file: "kotlin-arena-streak.png" }}
                   text={`New Deathmatch best on Kotlin Arena: ${runBest} in a row (${rankFor(runBest).rank.name}).`}
                 />
               )}

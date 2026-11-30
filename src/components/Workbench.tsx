@@ -64,7 +64,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
   // Touch screens get the tap-to-edit line editor instead of the keyboard editor, unless the
   // learner asked for the keyboard (kept in localStorage so it survives the next step).
   const [coarse, setCoarse] = useState(() => window.matchMedia("(pointer: coarse)").matches);
-  const [typeMode, setTypeMode] = useState(() => localStorage.getItem("javaarena-typemode") === "1");
+  const [typeMode, setTypeMode] = useState(() => localStorage.getItem("kotlin-arena-typemode") === "1");
   // Counts finished checks (the browser tests wait on it).
   const [checks, setChecks] = useState(0);
   const status = useEngineStatus();
@@ -222,7 +222,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
           lineKey={ex.seed}
           onTypeMode={() => {
             setTypeMode(true);
-            localStorage.setItem("javaarena-typemode", "1");
+            localStorage.setItem("kotlin-arena-typemode", "1");
           }}
         />
       ) : (

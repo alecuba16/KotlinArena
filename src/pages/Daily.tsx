@@ -36,7 +36,7 @@ export default function Daily() {
     return { key, state: key in daily ? (daily[key] ? "right" : "wrong") : "none", label: d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) };
   });
   // The typed answer is kept for this visit only; the result (right or wrong) is saved.
-  const givenKey = `java-arena-daily-${day}`;
+  const givenKey = `kotlin-arena-daily-${day}`;
   let given = "";
   try {
     given = sessionStorage.getItem(givenKey) ?? "";

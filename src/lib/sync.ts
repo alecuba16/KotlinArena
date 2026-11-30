@@ -38,14 +38,21 @@ export async function makeTransferLink(): Promise<string> {
 }
 
 // ------------------------------------------------------------ GitHub Gist
-const GIST_KEY = "javaarena-gist";
+const GIST_KEY = "kotlin-arena-gist";
+/** Pre-rebrand key: read for learners who saved a token before the rename, then dropped. */
+const GIST_KEY_OLD = "javaarena-gist";
 const FILE = "kotlin-arena-progress.json";
 type GistConfig = { token: string; id?: string; auto: boolean; last?: number };
 
 export function gistConfig(): GistConfig | null {
   try {
-    const raw = localStorage.getItem(GIST_KEY);
-    return raw ? (JSON.parse(raw) as GistConfig) : null;
+    const raw = localStorage.getItem(GIST_KEY) ?? localStorage.getItem(GIST_KEY_OLD);
+    if (raw === null) return null;
+    const cfg = JSON.parse(raw) as GistConfig;
+    // Move the config to the new key once, so the old one stops shadowing future saves.
+    if (localStorage.getItem(GIST_KEY) === null) localStorage.setItem(GIST_KEY, raw);
+    localStorage.removeItem(GIST_KEY_OLD);
+    return cfg;
   } catch {
     return null;
   }
@@ -53,7 +60,10 @@ export function gistConfig(): GistConfig | null {
 function setConfig(c: GistConfig | null) {
   try {
     if (c) localStorage.setItem(GIST_KEY, JSON.stringify(c));
-    else localStorage.removeItem(GIST_KEY);
+    else {
+      localStorage.removeItem(GIST_KEY);
+      localStorage.removeItem(GIST_KEY_OLD);
+    }
   } catch {
     /* storage blocked */
   }

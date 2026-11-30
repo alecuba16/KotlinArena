@@ -4,12 +4,21 @@
 // github.com/login/device, and we poll until GitHub hands back a token.
 
 const BUNDLED_CLIENT_ID = import.meta.env.VITE_GH_CLIENT_ID as string | undefined;
-const CLIENT_ID_KEY = "javaarena-gh-client-id";
+const CLIENT_ID_KEY = "kotlin-arena-gh-client-id";
+/** Pre-rebrand key, read once for learners who set their id before the rename. */
+const CLIENT_ID_KEY_OLD = "javaarena-gh-client-id";
 
 /** The OAuth app id: baked in at build time, or set in the app when the build has none. */
 export function ghClientId(): string {
   try {
-    const stored = localStorage.getItem(CLIENT_ID_KEY);
+    let stored = localStorage.getItem(CLIENT_ID_KEY);
+    if (stored === null) {
+      stored = localStorage.getItem(CLIENT_ID_KEY_OLD);
+      if (stored !== null) {
+        localStorage.setItem(CLIENT_ID_KEY, stored);
+        localStorage.removeItem(CLIENT_ID_KEY_OLD);
+      }
+    }
     if (stored !== null) return stored.trim();
   } catch {
     /* private mode: fall back to the bundled value */
@@ -22,7 +31,10 @@ export function setGhClientId(id: string) {
   try {
     const v = id.trim();
     if (v) localStorage.setItem(CLIENT_ID_KEY, v);
-    else localStorage.removeItem(CLIENT_ID_KEY);
+    else {
+      localStorage.removeItem(CLIENT_ID_KEY);
+      localStorage.removeItem(CLIENT_ID_KEY_OLD);
+    }
   } catch {
     /* private mode: the setting just does not persist */
   }

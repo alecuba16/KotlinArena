@@ -27,13 +27,7 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
   useGistToken(); // re-render this panel when login/logout happens elsewhere (the header indicator)
   const [cfg, setCfg] = useState(gistConfig());
   const [token, setToken] = useState("");
-  const [clientInput, setClientInput] = useState(() => {
-    try {
-      return localStorage.getItem("javaarena-gh-client-id") ?? "";
-    } catch {
-      return "";
-    }
-  });
+  const [clientInput, setClientInput] = useState(() => ghClientId());
   const [clientSaved, setClientSaved] = useState(false);
   const [clientSetupOpen, setClientSetupOpen] = useState(false);
   const ghClientIdNow = ghClientId();
