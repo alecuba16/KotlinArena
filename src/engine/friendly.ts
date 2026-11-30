@@ -7124,6 +7124,9 @@ const EXCEPTIONS: [RegExp, (message: string, c: CrashContext) => string][] = [
   [/NumberFormatException$/, explainNumber],
   [/InputMismatchException$/, () => "The program asked the Scanner for a number, but the next input wasn't one."],
   [/NoSuchElementException$/, (m, c) => explainNoSuchElement(m, c.library, c.javaFrames)],
+  // readln at the end of the input, the Kotlin engine's own crash (the marker the stdin prelude
+  // writes gives the real JVM's exception line); the same words as Scanner's No line found.
+  [/ReadAfterEOFException$/, () => "The program asked for more input than it was given: it read another line after the input ran out."],
   [/ClassCastException$/, (m, c) => explainCast(m, c.library, c)],
   [/ConcurrentModificationException$/, (m, c) => fxConcurrent(c) ?? explainConcurrent(m, c.library, c.javaFrames)],
   [/SQLException$/, noDriver],
@@ -7179,6 +7182,12 @@ const LAUNCHER: [RegExp, (m: RegExpExecArray) => Crash][] = [
       explanation:
         "Java Arena starts every program at public static void main(String[] args), and your Main class extends Application, so it needs one too, with launch(Main.class) in it: public static void main(String[] args) { launch(Main.class); }. Check the spelling of main, and that it is public static void with a String[] parameter. (Real JavaFX started from the module path can start an Application class without main, so some tutorials leave it out; that doesn't work here.)",
     }),
+  ],
+  [
+    // The Kotlin engine's launcher error: the wasm compiled, but no function main is in it (a
+    // misspelled fun mian() is legal Kotlin, so this is the first sign of the typo).
+    /^Error: no exported main function/,
+    () => ({ exception: "no main method", message: "", line: null, method: null, explanation: "The program has no function main, so there was nowhere to start it. Kotlin starts a program at fun main() { ... }; check the spelling of main, and that it sits at the top level, not inside a class or another function." }),
   ],
   [
     /^Error: Could not find or load main class ([\w.$]+)/,
