@@ -114,12 +114,17 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   }
   const out: string[] = [];
   const lineMap: ConcatLine[] = [];
-  if (usesStdin) for (const l of STDIN_PRELUDE) {
-    out.push(l);
-    lineMap.push(null);
-  }
+  // Imports must precede every declaration: the compiler rejects an import after one, so the
+  // stdin prelude (which starts with its own import) goes after the hoisted import block.
   for (const imp of importLines) {
     out.push(imp);
+    lineMap.push(null);
+  }
+  // The prelude sits before every file body, so a learner's own definition of the same names
+  // (however unlikely: none in content) would win by Kotlin's last-declaration-wins, probed in
+  // abi/m5-probe2.mjs P1.
+  if (usesStdin) for (const l of STDIN_PRELUDE) {
+    out.push(l);
     lineMap.push(null);
   }
   for (const idx of order) {
