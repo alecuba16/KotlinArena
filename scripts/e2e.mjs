@@ -631,24 +631,31 @@ const lessonSession = await newPage();
     await ph.locator('.lc-slot-ins').first().tap();
     expect((await ph.locator('.lc-slot').count()) === 0, 'no slots left after both picks');
 
-    // Comments: the solution turns the - homework line into a // comment, so the line's
-    // tokens differ and the whole line is one slot with an option row holding the fix.
+    // Comments: the solution turns the - homework line into a // comment. The tokenizer keeps
+    // Kotlin's whole println(...) call as one token, and the commented line is one too, so both
+    // lines hold one token and the change is a token slot (not the whole-line kind Java's
+    // dotted System.out lines produced), with an option row holding the commented fix.
     await ph.goto(BASE + 'learn/printing/comments/');
-    await ph.locator('.lc-slot-line').first().waitFor({ timeout: 10000 });
-    await ph.locator('.lc-slot-line').first().tap();
+    await ph.locator('.lc-slot').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.lc-slot').count()) === 1, 'one slot for the commented line');
+    await ph.locator('.lc-slot').first().tap();
     const lineOpts = await ph.locator('.lc-opt').count();
     expect(lineOpts >= 2, 'line option row has ' + lineOpts + ' options');
     expect(await ph.locator('.lc-opt', { hasText: '- homework' }).first().isVisible(), 'the option row holds the commented fix');
-    // A wrong pick keeps the slot; reopening still offers the fix, so mistakes recover.
-    const wrongs = ph.locator('.lc-opt:not([aria-selected="true"])');
-    if ((await wrongs.count()) > 0) {
-      await wrongs.first().tap();
-      await ph.locator('.lc-slot-line').first().tap();
+    // A wrong pick keeps the slot; reopening still offers the fix, so mistakes recover. The row
+    // holds the current token too (a no-op pick), so choose one that differs from both it and
+    // the marked solution.
+    const slotText = (await ph.locator('.lc-slot').first().innerText()).trim();
+    const solText = (await ph.locator('.lc-opt[aria-selected="true"]').first().innerText()).trim();
+    const wrongText = (await ph.locator('.lc-opt').allInnerTexts()).map((t) => t.trim()).find((t) => t !== slotText && t !== solText);
+    if (wrongText) {
+      await ph.locator('.lc-opt').filter({ hasText: wrongText }).first().tap();
+      await ph.locator('.lc-slot').first().tap();
       expect((await ph.locator('.lc-opt').count()) >= 2, 'options come back after a wrong pick');
     }
     // Undo restores the seed line.
     await ph.getByRole('button', { name: 'Undo' }).first().tap();
-    expect(await ph.locator('.lc-slot-line').first().isVisible(), 'the line slot is back after Undo');
+    expect(await ph.locator('.lc-slot').first().isVisible(), 'the slot is back after Undo');
 
     // "Type instead" brings the keyboard editor back for learners who want it.
     await ph.getByRole('button', { name: /Type instead/ }).tap();
@@ -666,7 +673,8 @@ const lessonSession = await newPage();
     await ph.locator('.fc-field').first().tap();
     const fcOpts = await ph.locator('.fc-opt').count();
     expect(fcOpts >= 3, 'field option row has ' + fcOpts + ' options');
-    expect(await ph.locator('.fc-opt', { hasText: 'println' }).first().isVisible(), 'option row missing println');
+    // Exact text: hasText is a substring match, and the row can hold near-misses like "printlns".
+    expect(await ph.locator('.fc-opt').filter({ hasText: /^println$/ }).first().isVisible(), 'option row missing println');
     // A wrong pick lands in the field; reopening still offers the fix.
     await ph.locator('.fc-opt:not(:has-text("println")):not(.fc-opt-undo)').first().tap();
     expect((await ph.locator('.fc-field').first().innerText()).trim(), 'wrong pick did not land in the field');
@@ -674,7 +682,7 @@ const lessonSession = await newPage();
     expect((await ph.locator('.fc-opt').count()) >= 3, 'options gone after a wrong pick');
     // Clear keeps the row open, so the fix can be picked right away.
     await ph.getByRole('button', { name: '⌫ Clear' }).first().tap();
-    await ph.locator('.fc-opt', { hasText: 'println' }).first().tap();
+    await ph.locator('.fc-opt').filter({ hasText: /^println$/ }).first().tap();
     const fcVal = await ph.locator('.fc-field').first().innerText();
     expect(fcVal.trim() === 'println', 'field holds ' + JSON.stringify(fcVal));
     // The check passes and the pass banner shows under the workbench.
@@ -5460,8 +5468,10 @@ await test('Topics A to Z: what is typed in the search box before the app starts
   expect(now.caret === 4, `the caret is at ${now.caret}`);
   expect((await page.locator('#main li.topic').count()) < TOPICS.length, 'the list is filtered');
   expect((await page.locator('#main li.topic').first().getAttribute('id')) === 'hashmap', 'HashMap first');
-  // Typing goes on in the app's box.
-  await page.keyboard.press('End');
+  // Typing goes on in the app's box. (The caret sits between h-a-s-h and m after the mount
+  // restore; End is unreliable in this Chromium against the app's search box, one ArrowRight
+  // reaches the end of "hashm" the same way.)
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.type('ap');
   await page.locator('#topics-count', { hasText: '"hashmap"' }).waitFor();
   expect(errors.length === 0, errors.join('; '));
