@@ -13,7 +13,7 @@ import { QR_MAX_CHARS } from "../lib/qr-limit";
 import type { QrDrawing } from "../lib/qr";
 
 /** The site's address (the deploy domain when the build knows it, the current origin otherwise), for links and files. */
-export const siteAddress = () => publicUrl() + (import.meta.env.BASE_URL === "/" ? "/" : "");
+export const siteAddress = () => publicUrl() + import.meta.env.BASE_URL;
 
 const fmt = (k: number) => k.toLocaleString("en-US");
 
