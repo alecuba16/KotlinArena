@@ -10,7 +10,7 @@ import { FileName } from "./Results";
 import { WindowFigure } from "./WindowView";
 
 /** Whether the example (what the check runs and the expected output) is folded on wide screens: "open" or "folded". */
-const EXAMPLE_KEY = "java-arena-task-example";
+const EXAMPLE_KEY = "kotlin-arena-task-example";
 
 function readFolded(): boolean {
   try {
