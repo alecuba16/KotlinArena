@@ -23,7 +23,8 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
   // Per-test state: the VFS must not leak between cases in this worker (R1).
   vfsReset(io);
   vfsSeed(io, t.files ?? {});
-  // stdin is stored but unreachable: no stdin import exists in the ABI yet (see the swap plan R3).
+  // The program's stdin, which the stdin prelude in concatKt reads back through File(".stdin")
+  // (see minikotlin.ts); deleted before the VFS readback so it never counts as a written file.
   if (t.stdin) io.jsIoFileWriteText(io.jsIoFileNew(".stdin"), t.stdin);
   // The check program's test number: the wasm boundary passes no arguments (a `fun main(args)`
   // is a TypeError there, probed in abi/m3-check-probe.mjs), so it crosses through this file

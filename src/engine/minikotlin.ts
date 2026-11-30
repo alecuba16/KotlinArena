@@ -30,6 +30,57 @@ export type ConcatLine = { file: string; line: number } | null;
 // import and package lines hoisted to the top (duplicates dropped) and the file that declares
 // fun main() placed last, so top-level declarations see each other — Kotlin's whole-file model.
 // lineMap[i] says where concatenated line i+1 came from, so a diagnostic's line can go home.
+// stdin: the engine has no stdin plumbing in its ABI and its builtin `readln` returns only "",
+// so a program that reads input gets a prelude (STDIN_PRELUDE below) backed by the VFS-seeded
+// .stdin file, plus a rename of every call site. Content data: 0 readln definitions and 0
+// string-literal mentions in blocks.jsonl (abi/m5 mining), so only call sites exist. The names
+// cannot be backed by a declaration alone: readln is a compiler builtin that always wins over
+// any source-level definition (probed in abi/m5-probe1.mjs, A1 vs B1), so the transform also
+// rewrites the call sites to the prelude's arenaStdin/arenaStdinOrNull. Renaming both sides
+// makes the builtin unreachable and collisions impossible by construction.
+const STDIN_PRELUDE = [
+  "import java.io.File",
+  "var arenaStdinPos = 0",
+  "fun arenaStdinOrNull(): String? {",
+  '    val text = File(".stdin").readText()',
+  "    if (arenaStdinPos >= text.length) return null",
+  "    return arenaStdin()",
+  "}",
+  "fun arenaStdin(): String {",
+  '    val text = File(".stdin").readText()',
+  "    if (arenaStdinPos >= text.length) throw IllegalStateException(\"readln at end of input\")",
+  '    var end = text.indexOf("\\n", arenaStdinPos)',
+  "    if (end < 0) end = text.length",
+  "    val line = text.substring(arenaStdinPos, end)",
+  "    arenaStdinPos = if (end < text.length) end + 1 else text.length",
+  "    return line",
+  "}",
+];
+
+// Rewrites the input-reading calls on one line (a space may sit between name and paren, matching
+// the detection regex above), leaving string literals alone (a learner
+// printing "call readln()" must not have their words edited; Kotlin has no char literals that
+// would collide here, and content carries no such strings, but the guard is cheap).
+function renameReadlns(line: string): string {
+  const mask = (s: string) => s.replace(/\breadlnOrNull\s*\(/g, "arenaStdinOrNull(").replace(/\breadln\s*\(/g, "arenaStdin(");
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + mask(line.slice(i));
+    out += mask(line.slice(i, q)) + '"';
+    i = q + 1;
+    // skip the literal (escape pairs included) and carry it over untouched
+    while (i < line.length) {
+      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
+      const c = line[i++];
+      out += c;
+      if (c === '"') break;
+    }
+  }
+  return out;
+}
+
 export function concatKt(files: SourceFile[]): { source: string; lineMap: ConcatLine[]; filename: string } {
   const importLines: string[] = [];
   const seen = new Set<string>();
@@ -55,8 +106,18 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     order.splice(order.indexOf(entry), 1);
     order.push(entry);
   }
+  // The prelude sits before every file, so a learner's own definition of the same names (however
+  // unlikely: none in content) would win by Kotlin's last-declaration-wins, probed in abi/m5-probe2.mjs P1.
+  const usesStdin = bodies.some((b) => b.body.some((l) => /\breadln(?:OrNull)?\b/.test(l.text)));
+  if (usesStdin) for (const b of bodies) {
+    for (const l of b.body) l.text = renameReadlns(l.text);
+  }
   const out: string[] = [];
   const lineMap: ConcatLine[] = [];
+  if (usesStdin) for (const l of STDIN_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
   for (const imp of importLines) {
     out.push(imp);
     lineMap.push(null);
