@@ -121,6 +121,13 @@ const KT_FILES = ["minikotlin.wasm"];
 /** Starts minikotlin: fetches the compiler's wasm (its glue is bundled with this worker),
  * instantiates it, and warms it up. */
 async function initKotlin(base: string) {
+  miniKotlinBase = base;
+  await startMini(base);
+}
+
+let miniKotlinBase = "";
+
+async function startMini(base: string) {
   const m = await fetchManifest(new URL("manifest.json", base).href);
   if (!m) throw new Error("couldn't download the Kotlin engine (check your connection)");
   const bytes = Object.fromEntries(
@@ -137,6 +144,19 @@ async function initKotlin(base: string) {
   miniErrorCol = mini.cwrap("mkc_error_col", "number", ["number", "number"]) as (r: number, i: number) => number;
   // Warm up, so the learner's first compile is as fast as the later ones.
   compileKotlin([{ path: "Main.kt", text: 'fun main() { println("ok") }' }], "Main.kt");
+}
+
+/** A Kotlin compile crashed inside the compiler's wasm (a trap such as "memory access out of
+ * bounds"): the instance is suspect, so it is re-created from the cached wasm and the client is
+ * told, so it can restart this worker if the fresh instance dies too. */
+async function recoverMini(): Promise<void> {
+  mini = null;
+  miniCompile = null;
+  readyKt = startMini(miniKotlinBase).catch((err: any) => {
+    readyKt = null;
+    throw err;
+  });
+  await readyKt;
 }
 
 /** Compiles .kt files with minikotlin: one concatenated source in, one main.wasm out. */
@@ -221,7 +241,19 @@ self.onmessage = async (e: MessageEvent) => {
           lineMap: r.lineMap,
         };
       } catch (err: any) {
-        result = { ok: false, diagnostics: [], classes: [], ms: performance.now() - t, internalError: String(err?.message ?? err) };
+        const message = String(err?.message ?? err);
+        result = { ok: false, diagnostics: [], classes: [], ms: performance.now() - t, internalError: message };
+        // A trap inside the compiler's wasm ("memory access out of bounds", a WebAssembly
+        // exception) leaves the instance poisoned: every later compile would die the same way.
+        // Re-create it now, so the next check works; if that fails, the "error" post fails the
+        // engine and the page says to reload.
+        if (/memory access out of bounds|WebAssembly|wasm trap/i.test(message)) {
+          try {
+            await recoverMini();
+          } catch {
+            post({ type: "error", message: "the Kotlin engine broke on this program; reload the page" });
+          }
+        }
       }
       post({ type: "compiled", id: msg.id, result }, result.classes.map((c) => c.bytes.buffer));
       return;

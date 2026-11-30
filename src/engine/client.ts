@@ -20,6 +20,10 @@ let status: EngineStatus = { state: "idle" };
 const listeners = new Set<() => void>();
 let nextId = 1;
 const pending = new Map<number, (m: CompileResult) => void>();
+/** The compile deadline while the Kotlin engine is on: minikotlin can hang on some class programs
+ * (the compiler, not the learner's code, stops; swap-plan risk D2), and a worker stuck inside wasm
+ * never posts back, so the client cuts the wait and restarts the worker instead of spinning forever. */
+const KT_COMPILE_LIMIT_MS = 20_000;
 
 // Handed over by the compile worker once the engine is ready: the manifest it used, the compiled
 // runner modules and the JDK image, so run workers start fast and never fetch anything.
@@ -225,8 +229,30 @@ export async function compile(files: SourceFile[], options: { libraries?: string
   if (!compileWorker) return { ok: false, diagnostics: [], classes: [], ms: 0, internalError: status.state === "error" ? status.message : "the engine isn't running" };
   const id = nextId++;
   const worker = compileWorker;
+  // A minikotlin compile can hang inside the compiler's wasm (it stops on some class programs); a
+  // Java compile never does (javac crashes into its own recover() instead), so only the Kotlin
+  // path arms a deadline. On fire every pending compile is answered with an honest internal
+  // error, the stuck worker is killed and a fresh one starts, exactly like a run-worker timeout.
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  if (kotlinRoutingOn())
+    timer = setTimeout(() => {
+      const message = "the Kotlin engine stopped responding; try checking again";
+      for (const resolve of pending.values()) resolve({ ok: false, diagnostics: [], classes: [], ms: 0, internalError: message });
+      pending.clear();
+      if (worker === compileWorker) {
+        worker.terminate();
+        compileWorker = null;
+        spare?.worker.terminate();
+        spare = null;
+        if (status.state !== "error") status = { state: "idle" };
+        ensureEngine();
+      }
+    }, KT_COMPILE_LIMIT_MS);
   return new Promise((resolve) => {
-    pending.set(id, resolve);
+    pending.set(id, (result) => {
+      if (timer) clearTimeout(timer);
+      resolve(result);
+    });
     worker.postMessage({ type: "compile", id, files, libraries: options.libraries ?? [] });
   });
 }
