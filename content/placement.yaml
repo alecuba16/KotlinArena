@@ -60,8 +60,8 @@ questions:
   - module: problem-patterns
     type: predict
     body: |
-      println(max(3, abs(-8)))
-    why: "`abs(-8)` is 8, and `max(3, 8)` is the larger of the two, 8."
+      println(kotlin.math.max(3, kotlin.math.abs(-8)))
+    why: "`abs(-8)` is 8, and `max(3, 8)` is the larger of the two, 8. Kotlin's math functions live in `kotlin.math`, written here with their full names."
 
   - module: loops
     type: predict
@@ -381,7 +381,7 @@ questions:
     prompt: "This program keeps a game piece's square in an `Int` in `main` and moves it with a top-level function. Which change makes it object-oriented?"
     pre: |
       fun move(square: Int, steps: Int): Int {
-          return min(square + steps, 30)
+          return kotlin.math.min(square + steps, 30)
       }
     body: |
       var square = 1
@@ -512,7 +512,7 @@ questions:
           }
 
           fun play(): String {
-              return "plays $sound"
+              return "plays ${sound()}"
           }
       }
 
@@ -530,7 +530,7 @@ questions:
   - module: interfaces
     type: predict
     pre: |
-      fun total(numbers: Collection<Int>): Int {
+      fun total(numbers: Iterable<Int>): Int {
           var sum = 0
           for (number in numbers) {
               sum += number
@@ -541,7 +541,7 @@ questions:
       val scans = mutableListOf(5, 7, 5)
       val codes = scans.toMutableSet()
       println("${total(scans)} ${total(codes)} ${codes.add(7)}")
-    why: "`total` takes a Collection, and a List and a Set are both Collections. The list keeps both 5s: 17. `toMutableSet()` keeps each value once, so the set holds 5 and 7: 12. `add` returns `false`, since 7 is in the set already."
+    why: "`total` takes an Iterable, and a List and a Set are both Iterables. The list keeps both 5s: 17. `toMutableSet()` keeps each value once, so the set holds 5 and 7: 12. `add` returns `false`, since 7 is in the set already."
 
   - module: polymorphism
     type: choice
@@ -945,7 +945,8 @@ questions:
       class Stop(val name: String, var next: Stop?)
     body: |
       var route: Stop? = Stop("Harbor", Stop("Market", Stop("Park", null)))
-      route!!.next = route!!.next!!.next
+      val harbor = route!!
+      harbor.next = harbor.next!!.next
       route = Stop("Depot", route)
       var names = ""
       var stop: Stop? = route

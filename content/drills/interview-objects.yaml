@@ -22,8 +22,9 @@ drills:
 
       fun update(b: Box) {
           b.value = 10
-          b = Box()
-          b.value = 20
+          var copy = b
+          copy = Box()
+          copy.value = 20
       }
     body: |
       val x = 5
@@ -33,7 +34,7 @@ drills:
       update(box)
       println(x)
       println(box.value)
-    why: "`addTen` gets a copy of `x`, and its `n + 10` builds a new value: Kotlin parameters can't even be assigned, they work like `val`, so `x` is safe either way. `b` starts as a copy of the reference in `box`, so `b.value = 10` changes the caller's object, but `b = Box()` only points the function's own copy at a new object."
+    why: "`addTen` gets a copy of `x`, and its `n + 10` builds a new value: Kotlin parameters can't even be assigned, they work like `val`, so `x` is safe either way. `b` starts as a copy of the reference in `box`, so `b.value = 10` changes the caller's object, but pointing a local copy `copy` at a new `Box()` only changes that local, not `box`."
 
   - type: predict
     pre: |
@@ -275,7 +276,7 @@ drills:
       val b: Int? = 127
       val c: Int? = 1000
       val d: Int? = 1000
-      println(a === b)
+      println(a as Any === b as Any)
       println(c == d)
     why: "On the JVM, autoboxing a value from -128 to 127 usually gives the same cached `Integer` object, so `a === b` may be `true`. For other values identity is not guaranteed, which is why boxed `Int?` values are compared with `==`, and nullable numbers are usually avoided."
 
@@ -283,7 +284,7 @@ drills:
     prompt: What happens when this code runs?
     body: |
       var count: Int? = null
-      val total = count + 1
+      val total = count!! + 1
       println(total)
     choices:
       - "It throws a `NullPointerException`"
