@@ -888,6 +888,15 @@ milestones:
     Calculator.java: |
       var store: String = ""
 
+      fun storeValue(word: String): Double {
+          val at = store.indexOf(word + ":")
+          if (at < 0) {
+              return word.toDouble()
+          }
+          val end = store.indexOf(";", at)
+          return store.substring(at + word.length + 1, end).toDouble()
+      }
+
       fun computeLine(line: String): String {
           scan(line)
           var text = line
@@ -960,7 +969,7 @@ milestones:
                           throw CalcException("unknown variable " + word)
                       }
                   }
-                  var x = if (at >= 0) store.substring(at + (i - start) + 1, store.indexOf(";", at)).toDouble() else word.toDouble()
+                  var x = if (at >= 0) store.substring(at + word.length + 1, store.indexOf(";", at)).toDouble() else word.toDouble()
                   if (neg) {
                       x = 0.0 - x
                       neg = false
@@ -984,7 +993,7 @@ milestones:
       }
 
       // p
-      // p
+
     Expr.java: |2+
 
     Literal.java: |2+
@@ -1016,7 +1025,8 @@ milestones:
           var i = 0
           while (i < line.length) {
               val c = line[i]
-              if (c != ' ' && c != '.' && !c.isLetterOrDigit() && "+-*/()=".indexOf(c) < 0) {
+              val ok = c == ' ' || c == '.' || c.isLetterOrDigit() || "+-*/()=".indexOf(c) >= 0
+              if (!ok) {
                   throw CalcException("unexpected character " + c.toString() + " at column " + (i + 1).toString())
               }
               i = i + 1
@@ -1024,3 +1034,4 @@ milestones:
           return ' '
       }
       // q
+
