@@ -208,12 +208,16 @@ milestones:
     hidden: true
   solution:
     Main.java: |
+      fun printLine(line: String) {
+          if (!line.isBlank()) {
+              println(calculate(line))
+          }
+      }
+
       fun main() {
           while (true) {
               val line = readlnOrNull() ?: break
-              if (!line.isBlank()) {
-                  println(calculate(line))
-              }
+              printLine(line)
           }
       }
     Lexer.java: |
@@ -248,8 +252,6 @@ milestones:
     SymbolToken.java: |
       data class SymbolToken(val symbol: Char, val column: Int) : Token
     Calculator.java: |
-      import java.io.File
-
       fun calculate(line: String): String {
           val parts = line.split(" ")
           var result = 0.0
@@ -347,7 +349,10 @@ milestones:
     Main.java: |
       fun main() {
           while (true) {
-              val line = readlnOrNull() ?: break
+              val line = readlnOrNull()
+              if (line == null) {
+                  break
+              }
               if (!line.isBlank()) {
                   println(calculate(line))
               }
@@ -694,6 +699,15 @@ milestones:
     Calculator.java: |
       var store: String = ""
 
+      fun storeValue(word: String): Double {
+          val at = store.indexOf(word + ":")
+          if (at < 0) {
+              return word.toDouble()
+          }
+          val end = store.indexOf(";", at)
+          return store.substring(at + word.length + 1, end).toDouble()
+      }
+
       fun computeLine(line: String): String {
           var text = line
           val eq = text.indexOf(" = ")
@@ -752,8 +766,7 @@ milestones:
                       }
                       i = i + 1
                   }
-                  val at = store.indexOf(text.substring(start, i) + ":")
-                  var x = if (at >= 0) store.substring(at + (i - start) + 1, store.indexOf(";", at)).toDouble() else text.substring(start, i).toDouble()
+                  var x = storeValue(text.substring(start, i))
                   if (neg) {
                       x = 0.0 - x
                       neg = false
@@ -772,8 +785,6 @@ milestones:
           }
           return r + ch
       }
-
-      // p
     Expr.java: |2+
 
     Literal.java: |2+
