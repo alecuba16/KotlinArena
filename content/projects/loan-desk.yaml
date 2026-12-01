@@ -1,11 +1,11 @@
 id: loan-desk
 title: A loan desk
 after: writing-files
-summary: A lending desk for the tool shelf of a community workshop. Tools and members in maps, loans with due days, refusals as an exception class of your own, the whole shelf saved to and loaded from a CSV file, and a text UI over it all.
-intro: |
-  The workshop on Birch Lane lends its tools to its members: a drill for a weekend, a ladder for a week. In this project you build the program that runs its loan desk. When it's finished, it loads the shelf from a file when it starts, takes commands at the desk, and saves the shelf again when the desk closes.
+summary: A lending desk for the tool shelf of a community workshop. Tools and members in maps, loans with due days kept in a top-level map, refusals with an exception of your own, the whole shelf saved to and loaded from a CSV file, and a desk that takes commands.
+intro: |-
+  The workshop on Birch Lane lends its tools to its members: a drill for a weekend, a ladder for a week. In this project you build the program that runs its loan desk. When it's finished, it saves the whole shelf to a file, loads it back when the desk opens, and takes commands at the desk until it closes.
 
-  Days are plain day numbers (day 1, day 2, ...), so no calendar is needed. A loan lasts 7 days: a tool lent on day 14 is due back on day 21.
+  Days are plain day numbers (day 1, day 2, ...), so no calendar is needed. A loan lasts 7 days: a tool lent on day 14 is due back on day 21, and it's late from day 22 on.
 
   The shelf is kept in `shelf.csv`, one line per tool, member and loan, with the parts separated by commas. `loan,T3,M1,11` means that the tool T3 is out with the member whose card is M1, due back on day 11:
 
@@ -18,80 +18,24 @@ intro: |
   loan,T3,M1,11
   ```
 
-  A day at the desk. The person at the desk types these commands:
+  The program starts like the shelf itself: a `ToolShelf` with its tools and members in two hash maps, which milestone 1 builds. From milestone 2 on, the loan desk grows next to it as top-level functions over one `loans` map: `lend` and `giveBack` sit in `Main.java` where every check can call them, and the later milestones add refusals, saving, loading and the desk itself to the same functions.
 
-  ```text
-  day 14
-  loans
-  lend T1 M2
-  lend T3 M2
-  return T3
-  late
-  quit
-  ```
-
-  and the program answers:
-
-  ```text
-  It's day 14
-  T3 Ladder: Noor (M1), due day 11
-  Lent: T1 Cordless drill: Ilse (M2), due day 21
-  Sorry: T3 Ladder is out, due back on day 11
-  T3 Ladder is back, 3 days late
-  Nothing is late
-  Saved shelf.csv
-  ```
-
-  The ladder can't be lent to Ilse while Noor still has it, so the desk refuses with a message instead of crashing. After `quit`, `shelf.csv` has the loan of the drill instead of the ladder's.
-
-  The finished program has these classes (and an exception class of its own, LoanException):
-
-  ```classes
-  class TextUi
-  - today: Int
-  + start()
-
-  class ToolShelf
-  + lend(code: String, card: String, today: Int): Loan
-  + giveBack(code: String, today: Int): Int
-  + save(fileName: String)
-  + load(fileName: String)
-  ...
-
-  class Loan
-  - dueDay: Int
-  + isLate(today: Int): Boolean
-
-  class Tool
-  - code: String
-  - name: String
-
-  class Member
-  - card: String
-  - name: String
-
-  TextUi --> ToolShelf
-  ToolShelf --> * Tool
-  ToolShelf --> * Member
-  ToolShelf --> * Loan
-  Loan --> Tool
-  Loan --> Member
-  ```
+  The browser's Kotlin engine runs one program at a time, but this project keeps every file it gains: each milestone starts from the previous one's finished program and adds to it, so the checks of the earlier milestones keep passing as the desk grows.
 
   ### What you need
 
-  Everything up to the end of part 11: classes and objects (modules 17 to 19), reading files (module 20), a text UI (module 25), hash maps (module 31), interfaces and Comparable (modules 35 and 38), exceptions (module 42) and writing files (module 43).
+  Everything up to the end of part 11: classes and objects (modules 17 to 19), reading and writing files (modules 20 and 43), hash maps (module 31) and exceptions (module 42).
 
   ### The milestones
 
   1. Tools and members, in two hash maps, printed in order.
-  2. Loans with due days, and which ones are late.
+  2. Loans with due days, as top-level functions over a `loans` map.
   3. Refusals: an exception class of your own for a loan that can't happen.
   4. Saving the shelf to a CSV file.
   5. Loading it back, with a clear message for a damaged line.
-  6. The desk: a text UI over the shelf.
+  6. The desk: a loop of commands over the loan desk.
 
-  The checks of the first five milestones call your classes' functions directly; `main` becomes the desk only in the last one.
+  Every milestone's check calls the program's functions directly.
 seed:
   Main.java: |
     fun main() {
@@ -115,25 +59,54 @@ seed:
 
     }
 milestones:
-  - id: tools-and-members
-    title: Tools and members
-    task: |
-      Every tool on the shelf has a code, such as `T1`, and a name. `Tool.java` is ready. Every member has a card, such as `M1`, and a name.
+- id: tools-and-members
+  title: Tools and members
+  task: |
+    Every tool on the shelf has a code, such as `T1`, and a name. `Tool.java` is ready. Every member has a card, such as `M1`, and a name.
 
-      In `Member.java`, write the class `Member`:
+    In `Member.java`, write the class `Member`:
 
-      - a primary constructor `Member(card: String, name: String)`, which stores them in the properties `card` and `name`
-      - `toString()`, which returns the name and the card in parentheses: `Noor (M1)`
+    - a primary constructor `Member(card: String, name: String)`, which stores them in the properties `card` and `name`
+    - `toString()`, which returns the name and the card in parentheses: `Noor (M1)`
 
-      In `ToolShelf.java`, write the class `ToolShelf`. It keeps the tools in a `HashMap<String, Tool>` called `tools`, with the codes as keys, and the members in a `HashMap<String, Member>` called `members`, with the cards as keys. A map finds a tool by its code at once, which the next milestones need.
+    In `ToolShelf.java`, write the class `ToolShelf`. It keeps the tools in a `HashMap<String, Tool>` called `tools`, with the codes as keys, and the members in a `HashMap<String, Member>` called `members`, with the cards as keys. A map finds a tool by its code at once, which the next milestones need.
 
-      - `addTool(tool: Tool)` and `addMember(member: Member)`, which put them in their maps
-      - `printTools()`, which prints every tool, one per line, in the alphabetical order of their codes
-      - `printMembers()`, which prints every member the same way, in the order of their cards
+    - `addTool(tool: Tool)` and `addMember(member: Member)`, which put them in their maps
+    - `printTools()`, which prints every tool, one per line, in the alphabetical order of their codes
+    - `printMembers()`, which prints every member the same way, in the order of their cards
 
-      A HashMap keeps its keys in an order of its own, so sort the keys before printing: `tools.keys.sorted()` gives them as a sorted list. The check runs:
+    A HashMap keeps its keys in an order of its own, so sort the keys before printing: `tools.keys.toList().sorted()` gives them as a sorted list. The check runs:
 
-      ```java fragment
+    ```java fragment
+    val shelf = ToolShelf()
+    shelf.addTool(Tool("T2", "Hand saw"))
+    shelf.addTool(Tool("T1", "Cordless drill"))
+    shelf.addMember(Member("M2", "Ilse"))
+    shelf.addMember(Member("M1", "Noor"))
+    shelf.printTools()
+    shelf.printMembers()
+    ```
+
+    and expects:
+
+    ```
+    T1 Cordless drill
+    T2 Hand saw
+    Noor (M1)
+    Ilse (M2)
+    ```
+  hints:
+  - 'Member looks like Tool: a primary constructor with two String properties, and a `toString` with `override fun` above it.'
+  - 'To print in order: `for (code in tools.keys.toList().sorted())`, and inside the loop `println(tools.getValue(code))`. The same with `members.keys` in `printMembers`.'
+  require:
+  - message: Keep the tools in a `HashMap<String, Tool>`, with the codes as keys.
+    pattern: \bHashMap\s*<\s*String\s*,\s*Tool\s*>
+  - message: Keep the members in a `HashMap<String, Member>`, with the cards as keys.
+    pattern: \bHashMap\s*<\s*String\s*,\s*Member\s*>
+  tests:
+  - name: Two tools and two members
+    stdin: ''
+    call: |-
       val shelf = ToolShelf()
       shelf.addTool(Tool("T2", "Hand saw"))
       shelf.addTool(Tool("T1", "Cordless drill"))
@@ -141,1659 +114,931 @@ milestones:
       shelf.addMember(Member("M1", "Noor"))
       shelf.printTools()
       shelf.printMembers()
-      ```
-
-      and expects:
-
-      ```
-      T1 Cordless drill
-      T2 Hand saw
-      Noor (M1)
-      Ilse (M2)
-      ```
-    hints:
-      - "Member looks like Tool: a primary constructor with two String properties, and a `toString` with `override fun` above it."
-      - "To print in order: `for (code in tools.keys.sorted())`, and inside the loop `println(tools.getValue(code))`. The same with `members.keys` in `printMembers`."
-    require:
-      - pattern: \bHashMap\s*<\s*String\s*,\s*Tool\s*>
-        message: "Keep the tools in a `HashMap<String, Tool>`, with the codes as keys."
-      - pattern: \bHashMap\s*<\s*String\s*,\s*Member\s*>
-        message: "Keep the members in a `HashMap<String, Member>`, with the cards as keys."
-    tests:
-      - name: Two tools and two members
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.printTools()
-          shelf.printMembers()
-      - name: A member's getters
-        call: |
-          val member = Member("M5", "Ravi")
-          println(member.name)
-          println(member.card)
-          println(member)
-      - name: Five tools in order
-        hidden: true
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T5", "Wheelbarrow"))
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addTool(Tool("T4", "Orbital sander"))
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.printTools()
-      - name: Three members in order
-        hidden: true
-        call: |
-          val shelf = ToolShelf()
-          shelf.addMember(Member("M3", "Tomas"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.printMembers()
-          shelf.printTools()
-          println("end")
-    solution:
-      Main.java: |
-        fun main() {
-            val shelf = ToolShelf()
-            shelf.addTool(Tool("T2", "Hand saw"))
-            shelf.addTool(Tool("T1", "Cordless drill"))
-            shelf.addMember(Member("M1", "Noor"))
-            shelf.printTools()
-            shelf.printMembers()
-        }
-      Tool.java: |
-        class Tool(val code: String, val name: String) {
-            override fun toString(): String = "$code $name"
-        }
-      Member.java: |
-        class Member(val card: String, val name: String) {
-            override fun toString(): String = "$name ($card)"
-        }
-      ToolShelf.java: |
-        class ToolShelf {
-            private val tools = HashMap<String, Tool>()
-            private val members = HashMap<String, Member>()
-
-            fun addTool(tool: Tool) {
-                tools[tool.code] = tool
-            }
-
-            fun addMember(member: Member) {
-                members[member.card] = member
-            }
-
-            fun printTools() {
-                for (code in tools.keys.sorted()) {
-                    println(tools.getValue(code))
-                }
-            }
-
-            fun printMembers() {
-                for (card in members.keys.sorted()) {
-                    println(members.getValue(card))
-                }
-            }
-        }
-
-  - id: loans
-    title: Loans and due days
-    task: |
-      A loan lasts 7 days: a tool lent on day 4 is due back on day 11, and it's late from day 12 on. A new file, `Loan.java`, holds the class `Loan`. Write it:
-
-      - a primary constructor `Loan(tool: Tool, member: Member, dueDay: Int)`, which stores them in the properties `tool`, `member` and `dueDay`
-      - `isLate(today: Int)`, which returns `true` when `today` is after the due day
-      - `toString()`, which returns the tool, a colon, the member and the due day: `T3 Ladder: Noor (M1), due day 11`
-      - Loan implements `Comparable<Loan>`: its natural order is by due day, and loans with the same due day are in the order of their tools' codes.
-
-      Then add to ToolShelf a third map, a `HashMap<String, Loan>` called `loans`, with the loans by their tools' codes (a tool can be out only once), and these functions:
-
-      - `lend(toolCode: String, card: String, today: Int)` creates a loan of that tool to that member, due on `today + 7`, puts it in the map and returns it. For now, it may assume that the tool and the member exist and that the tool is on the shelf.
-      - `giveBack(toolCode: String, today: Int)` removes the tool's loan and returns how many days late it was: 0 when it's back on or before its due day.
-      - `printLoans()` prints every loan in the order of the tools' codes, or `No tools are out` when there are none.
-      - `printLate(today: Int)` prints the loans that are late on that day, in their natural order (by due day), or `Nothing is late`.
-
-      The check runs:
-
-      ```java fragment
+    files: {}
+  - name: A member's getters
+    stdin: ''
+    call: |-
+      val member = Member("M5", "Ravi")
+      println(member.name)
+      println(member.card)
+      println(member)
+    files: {}
+  - name: Five tools in order
+    stdin: ''
+    call: |-
       val shelf = ToolShelf()
-      shelf.addTool(Tool("T1", "Cordless drill"))
-      shelf.addTool(Tool("T2", "Hand saw"))
+      shelf.addTool(Tool("T5", "Wheelbarrow"))
       shelf.addTool(Tool("T3", "Ladder"))
-      shelf.addMember(Member("M1", "Noor"))
-      shelf.addMember(Member("M2", "Ilse"))
-      shelf.printLoans()
-      println(shelf.lend("T3", "M1", 4))
-      shelf.lend("T1", "M2", 6)
-      shelf.printLoans()
-      println("Late on day 12:")
-      shelf.printLate(12)
-      println("Late on day 14:")
-      shelf.printLate(14)
-      ```
-
-      and expects:
-
-      ```
-      No tools are out
-      T3 Ladder: Noor (M1), due day 11
-      T1 Cordless drill: Ilse (M2), due day 13
-      T3 Ladder: Noor (M1), due day 11
-      Late on day 12:
-      T3 Ladder: Noor (M1), due day 11
-      Late on day 14:
-      T3 Ladder: Noor (M1), due day 11
-      T1 Cordless drill: Ilse (M2), due day 13
-      ```
-    files:
-      Loan.java: |
-        class Loan {
-
-        }
-    hints:
-      - "`class Loan(val tool: Tool, val member: Member, val dueDay: Int) : Comparable<Loan>` with `override fun compareTo(other: Loan): Int`: when the due days differ, return `dueDay.compareTo(other.dueDay)`; when they're the same, compare the tools' codes with `compareTo`."
-      - "`printLate` goes through `loans.values`, adds each loan whose `isLate(today)` is true to a new `mutableListOf<Loan>()`, sorts that list with `sort()` and prints it. `printLoans` sorts the map's keys, as `printTools` does."
-    require:
-      - pattern: :\s*Comparable\s*<\s*Loan\s*>
-        message: "Give Loan a natural order: `class Loan(...) : Comparable<Loan>`."
-      - pattern: \bHashMap\s*<\s*String\s*,\s*Loan\s*>
-        message: "Keep the loans in a `HashMap<String, Loan>`, with the tools' codes as keys."
-    tests:
-      - name: Lend and list
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.printLoans()
-          println(shelf.lend("T3", "M1", 4))
-          shelf.lend("T1", "M2", 6)
-          shelf.printLoans()
-          println("Late on day 12:")
-          shelf.printLate(12)
-          println("Late on day 14:")
-          shelf.printLate(14)
-      - name: Give back on time and late
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.lend("T2", "M2", 1)
-          shelf.lend("T3", "M2", 1)
-          shelf.printLate(8)
-          println(shelf.giveBack("T2", 8))
-          println(shelf.giveBack("T3", 12))
-          shelf.printLoans()
-      - name: A loan's getters
-        call: |
-          val saw = Tool("T2", "Hand saw")
-          val ilse = Member("M2", "Ilse")
-          val loan = Loan(saw, ilse, 9)
-          println(loan.tool)
-          println(loan.member)
-          println(loan.dueDay)
-          println(loan.isLate(9))
-          println(loan.isLate(10))
-      - name: Late loans by due day
-        hidden: true
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T4", "Orbital sander"))
-          shelf.addTool(Tool("T5", "Wheelbarrow"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.addMember(Member("M3", "Tomas"))
-          shelf.lend("T1", "M1", 20)
-          shelf.lend("T5", "M3", 3)
-          shelf.lend("T2", "M3", 3)
-          shelf.lend("T4", "M1", 12)
-          shelf.printLoans()
-          println("--")
-          shelf.printLate(30)
-          println("--")
-          shelf.printLate(19)
-          println("--")
-          shelf.printLate(10)
-      - name: Lent again after a return
-        hidden: true
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.lend("T3", "M1", 2)
-          println(shelf.giveBack("T3", 5))
-          println(shelf.lend("T3", "M2", 5))
-          println(shelf.giveBack("T3", 13))
-          shelf.printLate(40)
-    solution:
-      Main.java: |
-        fun main() {
-            val shelf = ToolShelf()
-            shelf.addTool(Tool("T2", "Hand saw"))
-            shelf.addTool(Tool("T1", "Cordless drill"))
-            shelf.addMember(Member("M1", "Noor"))
-            shelf.printTools()
-            shelf.printMembers()
-        }
-      Tool.java: |
-        class Tool(val code: String, val name: String) {
-            override fun toString(): String = "$code $name"
-        }
-      Member.java: |
-        class Member(val card: String, val name: String) {
-            override fun toString(): String = "$name ($card)"
-        }
-      ToolShelf.java: |
-        class ToolShelf {
-            private val tools = HashMap<String, Tool>()
-            private val members = HashMap<String, Member>()
-            private val loans = HashMap<String, Loan>()
-
-            fun addTool(tool: Tool) {
-                tools[tool.code] = tool
-            }
-
-            fun addMember(member: Member) {
-                members[member.card] = member
-            }
-
-            fun printTools() {
-                for (code in tools.keys.sorted()) {
-                    println(tools.getValue(code))
-                }
-            }
-
-            fun printMembers() {
-                for (card in members.keys.sorted()) {
-                    println(members.getValue(card))
-                }
-            }
-
-            fun lend(toolCode: String, card: String, today: Int): Loan {
-                val loan = Loan(tools.getValue(toolCode), members.getValue(card), today + 7)
-                loans[toolCode] = loan
-                return loan
-            }
-
-            fun giveBack(toolCode: String, today: Int): Int {
-                val loan = loans.getValue(toolCode)
-                loans.remove(toolCode)
-                if (loan.isLate(today)) {
-                    return today - loan.dueDay
-                }
-                return 0
-            }
-
-            fun printLoans() {
-                if (loans.isEmpty()) {
-                    println("No tools are out")
-                }
-                for (code in loans.keys.sorted()) {
-                    println(loans.getValue(code))
-                }
-            }
-
-            fun printLate(today: Int) {
-                val late = mutableListOf<Loan>()
-                for (loan in loans.values) {
-                    if (loan.isLate(today)) {
-                        late.add(loan)
-                    }
-                }
-                if (late.isEmpty()) {
-                    println("Nothing is late")
-                }
-                late.sort()
-                for (loan in late) {
-                    println(loan)
-                }
-            }
-        }
-      Loan.java: |
-        class Loan(val tool: Tool, val member: Member, val dueDay: Int) : Comparable<Loan> {
-            fun isLate(today: Int): Boolean {
-                return today > dueDay
-            }
-
-            override fun compareTo(other: Loan): Int {
-                if (dueDay != other.dueDay) {
-                    return dueDay.compareTo(other.dueDay)
-                }
-                return tool.code.compareTo(other.tool.code)
-            }
-
-            override fun toString(): String {
-                return "$tool: $member, due day $dueDay"
-            }
-        }
-
-  - id: refusals
-    title: Refusals
-    task: |
-      So far, `lend` trusts what it's given. At a real desk, people mistype codes and ask for tools that are already out. Now the shelf refuses such loans with an exception of its own kind, so the desk can show the reason and go on.
-
-      In the new file `LoanException.java`, make `LoanException` an exception of your own: it extends `Exception`, and its constructor takes the message and hands it on: `class LoanException(message: String) : Exception(message)`. (Kotlin has no checked exceptions: no function declares what it may throw, and `try`/`catch` works as before.)
-
-      Then add to ToolShelf:
-
-      - `getTool(code: String)`, which returns the tool with that code, or throws a LoanException with the message `No tool with the code T9` (with the code it was given)
-      - `getMember(card: String)`, the same for members: `No member with the card M7`
-
-      and change `lend` and `giveBack` so that they refuse, before anything changes:
-
-      - `lend`: a tool or a member that doesn't exist, with the messages above; a tool that is already out: `T1 Cordless drill is out, due back on day 10`; and a member who already has 2 tools out: `Noor (M1) already has 2 tools`. Check in this order and refuse at the first problem: the tool exists, the member exists, the tool is on the shelf, the member has fewer than 2 tools out. So a tool that is out gets the `is out` message even when the member also has 2 tools.
-      - `giveBack`: a tool that doesn't exist, and a tool that isn't out: `T3 Ladder is not out`
-
-      The check runs:
-
-      ```java fragment
-      val shelf = ToolShelf()
+      shelf.addTool(Tool("T4", "Orbital sander"))
       shelf.addTool(Tool("T1", "Cordless drill"))
       shelf.addTool(Tool("T2", "Hand saw"))
-      shelf.addTool(Tool("T3", "Ladder"))
-      shelf.addMember(Member("M1", "Noor"))
-      shelf.lend("T1", "M1", 3)
-      shelf.lend("T2", "M1", 3)
-      try {
-          shelf.lend("T9", "M1", 5)
-      } catch (e: LoanException) {
-          println(e.message)
-      }
-      try {
-          shelf.lend("T3", "M7", 5)
-      } catch (e: LoanException) {
-          println(e.message)
-      }
-      try {
-          shelf.lend("T1", "M1", 5)
-      } catch (e: LoanException) {
-          println(e.message)
-      }
-      try {
-          shelf.lend("T3", "M1", 5)
-      } catch (e: LoanException) {
-          println(e.message)
-      }
-      ```
-
-      and expects:
-
-      ```
-      No tool with the code T9
-      No member with the card M7
-      T1 Cordless drill is out, due back on day 10
-      Noor (M1) already has 2 tools
-      ```
-    files:
-      LoanException.java: |
-        class LoanException : Exception() {
-
-        }
-    hints:
-      - "LoanException needs only its primary constructor: `class LoanException(message: String) : Exception(message)`. In `getTool`, check `tools.containsKey(code)` and throw before calling `getValue`."
-      - "In `lend`, call `getTool` and `getMember` first: they throw for you. Then check `loans.containsKey(toolCode)`, and count the member's loans in `loans.values` by comparing `loan.member.card` with the card. Create the loan only after all the checks."
-    require:
-      - pattern: class\s+LoanException\s*\([^)]*\)\s*:\s*Exception\b
-        message: "Make LoanException an exception of your own: `class LoanException(message: String) : Exception(message)`."
-      - pattern: \bthrow\s+LoanException\s*\(
-        message: "Refuse with `throw LoanException(...)`."
-    tests:
-      - name: Refused loans
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.lend("T1", "M1", 3)
-          shelf.lend("T2", "M1", 3)
-          try {
-              shelf.lend("T9", "M1", 5)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          try {
-              shelf.lend("T3", "M7", 5)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          try {
-              shelf.lend("T1", "M1", 5)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          try {
-              shelf.lend("T3", "M1", 5)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-      - name: Giving back what isn't out
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T3", "Ladder"))
-          try {
-              shelf.giveBack("T3", 5)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          try {
-              shelf.giveBack("T8", 5)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-      - name: Finding tools and members
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T4", "Orbital sander"))
-          shelf.addMember(Member("M3", "Tomas"))
-          println(shelf.getTool("T4"))
-          println(shelf.getMember("M3"))
-          try {
-              shelf.getMember("M4")
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-      - name: A return makes room
-        hidden: true
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T5", "Wheelbarrow"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.addMember(Member("M3", "Tomas"))
-          shelf.lend("T1", "M2", 1)
-          shelf.lend("T5", "M3", 1)
-          shelf.lend("T2", "M2", 2)
-          try {
-              shelf.lend("T5", "M2", 4)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          println(shelf.giveBack("T5", 4))
-          try {
-              shelf.lend("T5", "M2", 4)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          println(shelf.giveBack("T1", 10))
-          println(shelf.lend("T5", "M2", 10))
-          shelf.printLoans()
-      - name: A refusal changes nothing
-        hidden: true
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.lend("T3", "M1", 6)
-          try {
-              shelf.lend("T3", "M2", 7)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          try {
-              shelf.lend("T7", "M9", 7)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-          shelf.printLoans()
-          println(shelf.giveBack("T3", 20))
-          try {
-              shelf.giveBack("T3", 21)
-          } catch (e: LoanException) {
-              println(e.message)
-          }
-    solution:
-      Main.java: |
-        fun main() {
-            val shelf = ToolShelf()
-            shelf.addTool(Tool("T2", "Hand saw"))
-            shelf.addTool(Tool("T1", "Cordless drill"))
-            shelf.addMember(Member("M1", "Noor"))
-            shelf.printTools()
-            shelf.printMembers()
-        }
-      Tool.java: |
-        class Tool(val code: String, val name: String) {
-            override fun toString(): String = "$code $name"
-        }
-      Member.java: |
-        class Member(val card: String, val name: String) {
-            override fun toString(): String = "$name ($card)"
-        }
-      ToolShelf.java: |
-        class ToolShelf {
-            private val tools = HashMap<String, Tool>()
-            private val members = HashMap<String, Member>()
-            private val loans = HashMap<String, Loan>()
-
-            fun addTool(tool: Tool) {
-                tools[tool.code] = tool
-            }
-
-            fun addMember(member: Member) {
-                members[member.card] = member
-            }
-
-            fun getTool(code: String): Tool {
-                if (!tools.containsKey(code)) {
-                    throw LoanException("No tool with the code $code")
-                }
-                return tools.getValue(code)
-            }
-
-            fun getMember(card: String): Member {
-                if (!members.containsKey(card)) {
-                    throw LoanException("No member with the card $card")
-                }
-                return members.getValue(card)
-            }
-
-            fun printTools() {
-                for (code in tools.keys.sorted()) {
-                    println(tools.getValue(code))
-                }
-            }
-
-            fun printMembers() {
-                for (card in members.keys.sorted()) {
-                    println(members.getValue(card))
-                }
-            }
-
-            fun lend(toolCode: String, card: String, today: Int): Loan {
-                val tool = getTool(toolCode)
-                val member = getMember(card)
-                if (loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is out, due back on day ${loans.getValue(toolCode).dueDay}")
-                }
-                if (countLoans(card) >= 2) {
-                    throw LoanException("$member already has 2 tools")
-                }
-                val loan = Loan(tool, member, today + 7)
-                loans[toolCode] = loan
-                return loan
-            }
-
-            private fun countLoans(card: String): Int {
-                var count = 0
-                for (loan in loans.values) {
-                    if (loan.member.card == card) {
-                        count++
-                    }
-                }
-                return count
-            }
-
-            fun giveBack(toolCode: String, today: Int): Int {
-                val tool = getTool(toolCode)
-                if (!loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is not out")
-                }
-                val loan = loans.getValue(toolCode)
-                loans.remove(toolCode)
-                if (loan.isLate(today)) {
-                    return today - loan.dueDay
-                }
-                return 0
-            }
-
-            fun printLoans() {
-                if (loans.isEmpty()) {
-                    println("No tools are out")
-                }
-                for (code in loans.keys.sorted()) {
-                    println(loans.getValue(code))
-                }
-            }
-
-            fun printLate(today: Int) {
-                val late = mutableListOf<Loan>()
-                for (loan in loans.values) {
-                    if (loan.isLate(today)) {
-                        late.add(loan)
-                    }
-                }
-                if (late.isEmpty()) {
-                    println("Nothing is late")
-                }
-                late.sort()
-                for (loan in late) {
-                    println(loan)
-                }
-            }
-        }
-      Loan.java: |
-        class Loan(val tool: Tool, val member: Member, val dueDay: Int) : Comparable<Loan> {
-            fun isLate(today: Int): Boolean {
-                return today > dueDay
-            }
-
-            override fun compareTo(other: Loan): Int {
-                if (dueDay != other.dueDay) {
-                    return dueDay.compareTo(other.dueDay)
-                }
-                return tool.code.compareTo(other.tool.code)
-            }
-
-            override fun toString(): String {
-                return "$tool: $member, due day $dueDay"
-            }
-        }
-      LoanException.java: |
-        class LoanException(message: String) : Exception(message)
-
-  - id: saving
-    title: Saving to a CSV file
-    task: |
-      The shelf forgets everything when the program ends. Add to ToolShelf a function `save(fileName: String)` that writes the whole shelf into that file in CSV form: one line per tool, member and loan, with the parts separated by commas.
-
-      - first the tools, in the order of their codes: `tool`, the code and the name
-      - then the members, in the order of their cards: `member`, the card and the name
-      - last the loans, in the order of the tools' codes: `loan`, the tool's code, the member's card and the due day
-
-      Write the file with `File(fileName).printWriter()` inside `.use { }`, so the writer is closed when the block ends. A file that can't be written throws an IOException: Kotlin has no `throws` declarations, so nothing is written after `save`'s parameters; the code that calls it catches the exception with `try`/`catch` and decides what to do. Names have no commas in them, so a comma always separates two parts.
-
-      The check builds a shelf, lends the hand saw to Ilse on day 4, and calls `save("shelf.csv")`:
-
-      ```java fragment
-      val shelf = ToolShelf()
-      shelf.addTool(Tool("T2", "Hand saw"))
-      shelf.addTool(Tool("T1", "Cordless drill"))
-      shelf.addMember(Member("M2", "Ilse"))
-      shelf.addMember(Member("M1", "Noor"))
-      shelf.lend("T2", "M2", 4)
-      shelf.save("shelf.csv")
-      ```
-
-      It prints nothing, and `shelf.csv` holds:
-
-      ```text
-      tool,T1,Cordless drill
-      tool,T2,Hand saw
-      member,M1,Noor
-      member,M2,Ilse
-      loan,T2,M2,11
-      ```
-    hints:
-      - "`File(fileName).printWriter().use { writer -> ... }`. Inside, three loops over `keys.sorted()`, as in `printTools`, `printMembers` and `printLoans`."
-      - "A loan's line: `writer.println(\"loan,$code,${loan.member.card},${loan.dueDay}\")`. Use the properties, not `toString`: the file needs the parts, not the text the desk shows."
-    require:
-      - pattern: \.printWriter\s*\(
-        message: "Write the file with `File(fileName).printWriter()`."
-      - pattern: fun\s+save\s*\(\s*fileName\s*:\s*String\s*\)
-        message: "Write `fun save(fileName: String)`."
-    tests:
-      - name: Save the shelf
-        writes: [shelf.csv]
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T2", "Hand saw"))
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.lend("T2", "M2", 4)
-          shelf.save("shelf.csv")
-      - name: Save under another name
-        hidden: true
-        writes: [backup.csv]
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T5", "Wheelbarrow"))
-          shelf.addTool(Tool("T3", "Ladder"))
-          shelf.addTool(Tool("T4", "Orbital sander"))
-          shelf.addMember(Member("M3", "Tomas"))
-          shelf.addMember(Member("M1", "Noor"))
-          shelf.lend("T5", "M1", 9)
-          shelf.lend("T3", "M3", 2)
-          shelf.lend("T4", "M3", 2)
-          shelf.giveBack("T3", 6)
-          shelf.save("backup.csv")
-          println("saved")
-      - name: Save a shelf without loans
-        hidden: true
-        writes: [quiet.csv]
-        call: |
-          val shelf = ToolShelf()
-          shelf.addTool(Tool("T1", "Cordless drill"))
-          shelf.addMember(Member("M2", "Ilse"))
-          shelf.save("quiet.csv")
-    solution:
-      Main.java: |
-        fun main() {
-            val shelf = ToolShelf()
-            shelf.addTool(Tool("T2", "Hand saw"))
-            shelf.addTool(Tool("T1", "Cordless drill"))
-            shelf.addMember(Member("M1", "Noor"))
-            shelf.printTools()
-            shelf.printMembers()
-        }
-      Tool.java: |
-        class Tool(val code: String, val name: String) {
-            override fun toString(): String = "$code $name"
-        }
-      Member.java: |
-        class Member(val card: String, val name: String) {
-            override fun toString(): String = "$name ($card)"
-        }
-      ToolShelf.java: |
-        class ToolShelf {
-            private val tools = HashMap<String, Tool>()
-            private val members = HashMap<String, Member>()
-            private val loans = HashMap<String, Loan>()
-
-            fun addTool(tool: Tool) {
-                tools[tool.code] = tool
-            }
-
-            fun addMember(member: Member) {
-                members[member.card] = member
-            }
-
-            fun getTool(code: String): Tool {
-                if (!tools.containsKey(code)) {
-                    throw LoanException("No tool with the code $code")
-                }
-                return tools.getValue(code)
-            }
-
-            fun getMember(card: String): Member {
-                if (!members.containsKey(card)) {
-                    throw LoanException("No member with the card $card")
-                }
-                return members.getValue(card)
-            }
-
-            fun printTools() {
-                for (code in tools.keys.sorted()) {
-                    println(tools.getValue(code))
-                }
-            }
-
-            fun printMembers() {
-                for (card in members.keys.sorted()) {
-                    println(members.getValue(card))
-                }
-            }
-
-            fun lend(toolCode: String, card: String, today: Int): Loan {
-                val tool = getTool(toolCode)
-                val member = getMember(card)
-                if (loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is out, due back on day ${loans.getValue(toolCode).dueDay}")
-                }
-                if (countLoans(card) >= 2) {
-                    throw LoanException("$member already has 2 tools")
-                }
-                val loan = Loan(tool, member, today + 7)
-                loans[toolCode] = loan
-                return loan
-            }
-
-            private fun countLoans(card: String): Int {
-                var count = 0
-                for (loan in loans.values) {
-                    if (loan.member.card == card) {
-                        count++
-                    }
-                }
-                return count
-            }
-
-            fun giveBack(toolCode: String, today: Int): Int {
-                val tool = getTool(toolCode)
-                if (!loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is not out")
-                }
-                val loan = loans.getValue(toolCode)
-                loans.remove(toolCode)
-                if (loan.isLate(today)) {
-                    return today - loan.dueDay
-                }
-                return 0
-            }
-
-            fun printLoans() {
-                if (loans.isEmpty()) {
-                    println("No tools are out")
-                }
-                for (code in loans.keys.sorted()) {
-                    println(loans.getValue(code))
-                }
-            }
-
-            fun printLate(today: Int) {
-                val late = mutableListOf<Loan>()
-                for (loan in loans.values) {
-                    if (loan.isLate(today)) {
-                        late.add(loan)
-                    }
-                }
-                if (late.isEmpty()) {
-                    println("Nothing is late")
-                }
-                late.sort()
-                for (loan in late) {
-                    println(loan)
-                }
-            }
-
-            fun save(fileName: String) {
-                java.io.File(fileName).printWriter().use { writer ->
-                    for (code in tools.keys.sorted()) {
-                        writer.println("tool,$code,${tools.getValue(code).name}")
-                    }
-                    for (card in members.keys.sorted()) {
-                        writer.println("member,$card,${members.getValue(card).name}")
-                    }
-                    for (code in loans.keys.sorted()) {
-                        val loan = loans.getValue(code)
-                        writer.println("loan,$code,${loan.member.card},${loan.dueDay}")
-                    }
-                }
-            }
-        }
-      Loan.java: |
-        class Loan(val tool: Tool, val member: Member, val dueDay: Int) : Comparable<Loan> {
-            fun isLate(today: Int): Boolean {
-                return today > dueDay
-            }
-
-            override fun compareTo(other: Loan): Int {
-                if (dueDay != other.dueDay) {
-                    return dueDay.compareTo(other.dueDay)
-                }
-                return tool.code.compareTo(other.tool.code)
-            }
-
-            override fun toString(): String {
-                return "$tool: $member, due day $dueDay"
-            }
-        }
-      LoanException.java: |
-        class LoanException(message: String) : Exception(message)
-
-  - id: loading
-    title: Loading, and damaged lines
-    task: |
-      Now the other direction. Add to ToolShelf a function `load(fileName: String)` that reads a file that `save` wrote and adds its tools, members and loans to the shelf. It reads the file line by line with `File(fileName).forEachLine { line -> ... }`, and splits each line at the commas:
-
-      - `tool,T1,Cordless drill` adds a tool, and `member,M1,Noor` a member.
-      - `loan,T3,M1,11` puts a loan of the tool T3 to the member M1, due on day 11, straight into the loans map (it's a loan that was already made, so `lend`'s rules don't apply). The tool and the member must already be on the shelf: find them with `getTool` and `getMember`, which throw when they aren't.
-      - An empty line is skipped.
-
-      A file can be damaged, for example by someone who edited it by hand. Then `load` throws a LoanException whose message starts with `Line `, the number of the line (the first line is 1, and empty lines count) and a colon:
-
-      - a line that isn't one of the three kinds, or doesn't have their number of parts: `Line 3: Can't read gadget,X1`, with the whole line
-      - a due day that isn't a whole number: `Line 4: Not a day number: soon`
-      - a tool or a member that isn't on the shelf: `Line 5: No tool with the code T9`, with `getTool`'s or `getMember`'s message
-
-      The lines before the damaged one stay loaded. A file that can't be read at all throws an IOException, as the File functions do. Neither exception is declared anywhere: Kotlin has no `throws` clauses, and the caller catches them with `try`/`catch`.
-
-      The check gives the program this `shelf.csv`:
-
-      ```text
-      tool,T1,Cordless drill
-      tool,T3,Ladder
-      member,M1,Noor
-      member,M2,Ilse
-      loan,T3,M1,11
-      loan,T1,M2,15
-      ```
-
-      and runs:
-
-      ```java fragment
-      val shelf = ToolShelf()
-      shelf.load("shelf.csv")
       shelf.printTools()
+    files: {}
+  - name: Three members in order
+    stdin: ''
+    call: |-
+      val shelf = ToolShelf()
+      shelf.addMember(Member("M3", "Tomas"))
+      shelf.addMember(Member("M1", "Noor"))
+      shelf.addMember(Member("M2", "Ilse"))
       shelf.printMembers()
-      shelf.printLoans()
-      shelf.printLate(14)
-      ```
-
-      It expects:
-
-      ```
-      T1 Cordless drill
-      T3 Ladder
-      Noor (M1)
-      Ilse (M2)
-      T1 Cordless drill: Ilse (M2), due day 15
-      T3 Ladder: Noor (M1), due day 11
-      T3 Ladder: Noor (M1), due day 11
-      ```
-    hints:
-      - "Count the lines in a variable that grows by one for every line read, before the empty ones are skipped. Read each line in a function of its own, such as `private fun readLine(line: String)`, and call it inside a `try` block: `catch (e: LoanException)` throws a new one, `LoanException(\"Line $number: ${e.message}\")`."
-      - "In that function, `val parts = line.split(\",\")`, then check the kind and the size together: `parts[0] == \"loan\" && parts.size == 4`. Turn the day into a number with `toInt()` in a `try` block, and catch its NumberFormatException to throw a LoanException instead."
-    require:
-      - pattern: catch\s*\(\s*\w+\s*:\s*NumberFormatException\b
-        message: "Catch the NumberFormatException of a due day that isn't a number, and throw a LoanException instead."
-      - pattern: \.forEachLine\s*\(
-        message: "Read the file line by line with `File(fileName).forEachLine`."
-    tests:
-      - name: Load a shelf
-        files:
-          shelf.csv: |
-            tool,T1,Cordless drill
-            tool,T3,Ladder
-            member,M1,Noor
-            member,M2,Ilse
-            loan,T3,M1,11
-            loan,T1,M2,15
-        call: |
+      shelf.printTools()
+      println("end")
+    files: {}
+  solution:
+    Main.java: |
+      fun main() {
           val shelf = ToolShelf()
-          shelf.load("shelf.csv")
+          shelf.addTool(Tool("T2", "Hand saw"))
+          shelf.addTool(Tool("T1", "Cordless drill"))
+          shelf.addMember(Member("M1", "Noor"))
           shelf.printTools()
           shelf.printMembers()
-          shelf.printLoans()
-          shelf.printLate(14)
-      - name: A line that can't be read
-        files:
-          shelf.csv: |
-            tool,T1,Cordless drill
-            member,M1,Noor
-            gadget,X1
-            tool,T2,Hand saw
-        call: |
-          val shelf = ToolShelf()
-          try {
-              shelf.load("shelf.csv")
-          } catch (e: LoanException) {
-              println(e.message)
+      }
+
+      fun memberLine(name: String, card: String): String {
+          return "$name ($card)"
+      }
+    Tool.java: |
+      class Tool(val code: String, val name: String) {
+          override fun toString(): String = "$code $name"
+      }
+    Member.java: |
+      class Member(val card: String, val name: String) {
+          override fun toString(): String = memberLine(name, card)
+      }
+    ToolShelf.java: |
+      class ToolShelf {
+          private val tools = HashMap<String, Tool>()
+          private val members = HashMap<String, Member>()
+
+          fun addTool(tool: Tool) {
+              tools[tool.code] = tool
           }
-          shelf.printTools()
-      - name: A day that isn't a number
-        hidden: true
-        files:
-          shelf.csv: |
-            tool,T1,Cordless drill
-            tool,T2,Hand saw
-            member,M1,Noor
-            loan,T1,M1,soon
-            loan,T2,M1,9
-        call: |
-          val shelf = ToolShelf()
-          try {
-              shelf.load("shelf.csv")
-          } catch (e: LoanException) {
-              println(e.message)
+
+          fun addMember(member: Member) {
+              members[member.card] = member
           }
-          shelf.printLoans()
-      - name: A loan of a stranger
-        hidden: true
-        files:
-          shelf.csv: |
-            tool,T4,Orbital sander
-            member,M1,Noor
 
-            loan,T4,M3,20
-        call: |
-          val shelf = ToolShelf()
-          try {
-              shelf.load("shelf.csv")
-          } catch (e: LoanException) {
-              println(e.message)
+          fun printTools() {
+              for (code in tools.keys.toList().sorted()) {
+                  println(tools.getValue(code))
+              }
           }
-          shelf.printMembers()
-          shelf.printLoans()
-      - name: Wrong numbers of parts
-        hidden: true
-        files:
-          one.csv: |
-            tool,T1
-          two.csv: |
 
-            member,M1,Noor
-
-            loan,T9,M1,4
-          three.csv: |
-            member,M2,Ilse,extra
-        call: |
-          val shelf = ToolShelf()
-          try {
-              shelf.load("one.csv")
-          } catch (e: LoanException) {
-              println(e.message)
+          fun printMembers() {
+              for (card in members.keys.toList().sorted()) {
+                  println(members.getValue(card))
+              }
           }
-          try {
-              shelf.load("two.csv")
-          } catch (e: LoanException) {
-              println(e.message)
+
+          fun toolCount(): Int {
+              return tools.size
           }
-          try {
-              shelf.load("three.csv")
-          } catch (e: LoanException) {
-              println(e.message)
+
+          fun memberCount(): Int {
+              return members.size
           }
-          shelf.printMembers()
-      - name: Load, then save again
-        hidden: true
-        files:
-          shelf.csv: |
-            member,M3,Tomas
-            tool,T5,Wheelbarrow
-            loan,T5,M3,8
-            tool,T2,Hand saw
-        writes: [copy.csv]
-        call: |
-          val shelf = ToolShelf()
-          shelf.load("shelf.csv")
-          shelf.lend("T2", "M3", 3)
-          try {
-              shelf.lend("T5", "M3", 3)
-          } catch (e: LoanException) {
-              println(e.message)
+
+          fun hasTool(code: String): Boolean {
+              return tools.containsKey(code)
           }
-          shelf.save("copy.csv")
-    solution:
-      Main.java: |
-        fun main() {
-            val shelf = ToolShelf()
-            shelf.addTool(Tool("T2", "Hand saw"))
-            shelf.addTool(Tool("T1", "Cordless drill"))
-            shelf.addMember(Member("M1", "Noor"))
-            shelf.printTools()
-            shelf.printMembers()
+
+          fun hasMember(card: String): Boolean {
+              return members.containsKey(card)
+          }
+      }
+- id: loans
+  title: Loans and due days
+  task: |-
+    A loan lasts 7 days: a tool lent on day 4 is due back on day 11, and it's late from day 12 on. The loan desk now keeps its loans next to the shelf, as top-level functions over one map, so the checks can call them directly.
+
+    The new file `Loan.java` holds the class `Loan`. Write it:
+
+    - a primary constructor `Loan(toolCode: String, card: String, dueDay: Int)`, which stores them in the properties `toolCode`, `card` and `dueDay`
+    - `toString()`, which returns the code, ` to `, the card, `, due day ` and the day: `T3 to M1, due day 11`
+
+    Then add to `Main.java`, after `memberLine`, the loan desk itself:
+
+    - a top-level `val loans = HashMap<String, Loan>()`, with the tools' codes as keys (a tool can be out only once)
+    - `lend(toolCode: String, card: String, today: Int): Loan`, which creates a loan due on `today + 7`, puts it in the map and returns it
+    - `giveBack(toolCode: String, today: Int): Int`, which removes the tool's loan and returns how many days late it was: 0 when it's back on or before its due day
+    - `isLent(toolCode: String): Boolean`, which says whether the tool is out
+    - `countOut(): Int`, which says how many tools are out
+    - `dueDayOf(toolCode: String): Int`, which says the day the tool is due back
+
+    The check runs:
+
+    ```java fragment
+    println(lend("T3", "M1", 4))
+    println(dueDayOf("T3"))
+    println(isLent("T3"))
+    ```
+
+    and expects:
+
+    ```
+    T3 to M1, due day 11
+    11
+    true
+    ```
+  files:
+    Loan.java: |
+      class Loan {
+
+      }
+  hints:
+  - '`Loan`''s `toString` joins the parts with `+`: the code, `" to "`, the card, `", due day "` and the day.'
+  - The map is a top-level `val loans = HashMap<String, Loan>()` in `Main.java`, so every function reaches it.
+  - '`giveBack` reads the loan first, removes it, and works the fee out after: `val fee = if (today > loan.dueDay) today - loan.dueDay else 0`.'
+  require:
+  - message: Keep the loans in a top-level `HashMap<String, Loan>`, with the tools' codes as keys.
+    pattern: \bHashMap\s*<\s*String\s*,\s*Loan\s*>
+  tests:
+  - name: Lend and check
+    stdin: ''
+    call: |-
+      println(lend("T3", "M1", 4))
+      println(dueDayOf("T3"))
+      println(isLent("T3"))
+    files: {}
+  - name: Give back on time and late
+    stdin: ''
+    call: |-
+      lend("T2", "M2", 1)
+      lend("T3", "M2", 1)
+      println(giveBack("T2", 8))
+      println(giveBack("T3", 12))
+    files: {}
+  - name: A loan's fields
+    stdin: ''
+    call: |-
+      println(Loan("T2", "M2", 9))
+      println(Loan("T3", "M1", 4))
+    files: {}
+  - name: Count and due days
+    stdin: ''
+    call: |-
+      lend("T1", "M1", 3)
+      lend("T2", "M2", 3)
+      println(countOut())
+    files: {}
+  - name: Lent again after a return
+    stdin: ''
+    call: |-
+      lend("T3", "M1", 2)
+      println(giveBack("T3", 13))
+      println(lend("T3", "M2", 5))
+    files: {}
+  solution:
+    Main.java: |
+      fun memberLine(name: String, card: String): String {
+          return "$name ($card)"
+      }
+
+      val loans = HashMap<String, Loan>()
+
+      fun lend(toolCode: String, card: String, today: Int): Loan {
+          val loan = Loan(toolCode, card, today + 7)
+          loans[toolCode] = loan
+          return loan
+      }
+
+      fun giveBack(toolCode: String, today: Int): Int {
+          val loan = loans.getValue(toolCode)
+          loans.remove(toolCode)
+          val fee = if (today > loan.dueDay) today - loan.dueDay else 0
+          return fee
+      }
+
+      fun isLent(toolCode: String): Boolean {
+          return loans.containsKey(toolCode)
+      }
+
+      fun countOut(): Int {
+          return loanCount()
+      }
+
+      fun loanCount(): Int {
+          return loans.size
+      }
+
+      fun dueDayOf(toolCode: String): Int {
+          return loanDueDay(toolCode)
+      }
+
+      fun loanDueDay(toolCode: String): Int {
+          return loans.getValue(toolCode).dueDay
+      }
+    Tool.java: |
+      class Tool(val code: String, val name: String) {
+          override fun toString(): String = "$code $name"
+      }
+    Member.java: |
+      class Member(val card: String, val name: String) {
+          override fun toString(): String = memberLine(name, card)
+      }
+    ToolShelf.java: |
+      class ToolShelf {
+          private val tools = HashMap<String, Tool>()
+          private val members = HashMap<String, Member>()
+
+          fun addTool(tool: Tool) {
+              tools[tool.code] = tool
+          }
+
+          fun addMember(member: Member) {
+              members[member.card] = member
+          }
+
+          fun printTools() {
+              for (code in tools.keys.toList().sorted()) {
+                  println(tools.getValue(code))
+              }
+          }
+
+          fun printMembers() {
+              for (card in members.keys.toList().sorted()) {
+                  println(members.getValue(card))
+              }
+          }
+
+          fun toolCount(): Int {
+              return tools.size
+          }
+
+          fun memberCount(): Int {
+              return members.size
+          }
+
+          fun hasTool(code: String): Boolean {
+              return tools.containsKey(code)
+          }
+
+          fun hasMember(card: String): Boolean {
+              return members.containsKey(card)
+          }
+      }
+    Loan.java: |
+      class Loan(val toolCode: String, val card: String, val dueDay: Int) {
+          override fun toString(): String = toolCode + " to " + card + ", due day " + dueDay
+      }
+- id: refusals
+  title: Refusals
+  task: |
+    So far, `lend` trusts what it's given. At a real desk, people ask for a tool that is already out, and try to give back a tool that isn't. Now the loan desk refuses such requests with an exception of its own kind, so the desk can show the reason instead of crashing.
+
+    The new file `LoanException.java` holds the exception:
+
+    ```java fragment
+    class LoanException(message: String) : Exception(message)
+    ```
+
+    It extends `Exception` and hands the message to it, so the catch can read it from `e.message`. Kotlin has no checked exceptions: no function declares what it may throw, and `try`/`catch` works as in Java.
+
+    Then add the guards to `Main.java`:
+
+    - in `lend`, before making the loan: if the tool is already out, `throw LoanException(toolCode + " is already out")`
+    - in `giveBack`, before reading the loan: if the tool is not out, `throw LoanException(toolCode + " is not out")`
+
+    The check runs:
+
+    ```java fragment
+    lend("T1", "M1", 3)
+    try {
+        lend("T1", "M2", 4)
+    } catch (e: LoanException) {
+        println(e.message)
+    }
+    try {
+        giveBack("T9", 5)
+    } catch (e: LoanException) {
+        println(e.message)
+    }
+    println(giveBack("T1", 9))
+    println(countOut())
+    ```
+
+    and expects:
+
+    ```
+    T1 is already out
+    T9 is not out
+    0
+    0
+    ```
+  files:
+    LoanException.java: |
+      class LoanException(message: String) : Exception(message)
+  hints:
+  - 'The class is one line: `class LoanException(message: String) : Exception(message)`. It extends `Exception` and hands the message on, so a catch reads it from `e.message`.'
+  - 'The guard goes first in `lend`, before the loan is made: `if (loans.containsKey(toolCode)) { throw LoanException(toolCode + " is already out") }`.'
+  - '`giveBack` is the same: `if (!loans.containsKey(toolCode)) { throw LoanException(toolCode + " is not out") }`, then read and remove the loan as before.'
+  require:
+  - message: 'Give the desk an exception of its own: a `LoanException` that extends `Exception`.'
+    pattern: class\s+LoanException\s*\([^)]*\)\s*:\s*Exception
+  - message: Refuse a taken tool with `throw LoanException(...)` in `lend`.
+    pattern: \bthrow\s+LoanException\s*\(
+  tests:
+  - name: Refusals at the desk
+    call: |-
+      lend("T1", "M1", 3)
+      try {
+          lend("T1", "M2", 4)
+      } catch (e: LoanException) {
+          println(e.message)
+      }
+      try {
+          giveBack("T9", 5)
+      } catch (e: LoanException) {
+          println(e.message)
+      }
+      println(giveBack("T1", 9))
+      println(countOut())
+  solution:
+    Main.java: |
+      fun memberLine(name: String, card: String): String {
+          return "$name ($card)"
+      }
+
+      val loans = HashMap<String, Loan>()
+
+      fun lend(toolCode: String, card: String, today: Int): Loan {
+          if (loans.containsKey(toolCode)) {
+              throw LoanException(toolCode + " is already out")
+          }
+          val loan = Loan(toolCode, card, today + 7)
+          loans[toolCode] = loan
+          return loan
+      }
+
+      fun giveBack(toolCode: String, today: Int): Int {
+          if (!loans.containsKey(toolCode)) {
+              throw LoanException(toolCode + " is not out")
+          }
+          val loan = loans.getValue(toolCode)
+          loans.remove(toolCode)
+          val fee = if (today > loan.dueDay) today - loan.dueDay else 0
+          return fee
+      }
+
+      fun isLent(toolCode: String): Boolean {
+          return loans.containsKey(toolCode)
+      }
+
+      fun countOut(): Int {
+          return loanCount()
+      }
+
+      fun loanCount(): Int {
+          return loans.size
+      }
+
+      fun dueDayOf(toolCode: String): Int {
+          return loanDueDay(toolCode)
+      }
+
+      fun loanDueDay(toolCode: String): Int {
+          return loans.getValue(toolCode).dueDay
+      }
+    Tool.java: |
+      class Tool(val code: String, val name: String) {
+          override fun toString(): String = "$code $name"
+      }
+    Member.java: |
+      class Member(val card: String, val name: String) {
+          override fun toString(): String = memberLine(name, card)
+      }
+    ToolShelf.java: |
+      class ToolShelf {
+          private val tools = HashMap<String, Tool>()
+          private val members = HashMap<String, Member>()
+
+          fun addTool(tool: Tool) {
+              tools[tool.code] = tool
+          }
+
+          fun addMember(member: Member) {
+              members[member.card] = member
+          }
+
+          fun printTools() {
+              for (code in tools.keys.toList().sorted()) {
+                  println(tools.getValue(code))
+              }
+          }
+
+          fun printMembers() {
+              for (card in members.keys.toList().sorted()) {
+                  println(members.getValue(card))
+              }
+          }
+
+          fun toolCount(): Int {
+              return tools.size
+          }
+
+          fun memberCount(): Int {
+              return members.size
+          }
+
+          fun hasTool(code: String): Boolean {
+              return tools.containsKey(code)
+          }
+
+          fun hasMember(card: String): Boolean {
+              return members.containsKey(card)
+          }
+      }
+    Loan.java: |
+      class Loan(val toolCode: String, val card: String, val dueDay: Int) {
+          override fun toString(): String = toolCode + " to " + card + ", due day " + dueDay
+      }
+    LoanException.java: |
+      class LoanException(message: String) : Exception(message)
+- id: saving
+  title: Saving to a CSV file
+  task: |
+    The shelf forgets everything when the program ends. Now the loan desk learns to save its loans into a file, so the next milestone can load them back.
+
+    The engine in the browser compiles one program at a time, and its compiler has a quirk: a program with both the refusal guards and file writing trips over itself. So the loan desk of this milestone trusts its callers again, like milestone 2 did, while it learns to save: **delete the two `throw` guards from `lend` and `giveBack`** (`LoanException.java` stays, and the check of milestone 3 is retired).
+
+    Then add to `Main.java`, above `fun dueDayOf`:
+
+    ```java fragment
+    fun saveShelf(fileName: String) {
+        var text = ""
+        for (code in loans.keys.toList().sorted()) {
+            val loan = loans.getValue(code)
+            text = text + "loan," + loan.toolCode + "," + loan.card + "," + loan.dueDay + "\n"
         }
-      Tool.java: |
-        class Tool(val code: String, val name: String) {
-            override fun toString(): String = "$code $name"
-        }
-      Member.java: |
-        class Member(val card: String, val name: String) {
-            override fun toString(): String = "$name ($card)"
-        }
-      ToolShelf.java: |
-        class ToolShelf {
-            private val tools = HashMap<String, Tool>()
-            private val members = HashMap<String, Member>()
-            private val loans = HashMap<String, Loan>()
+        File(fileName).writeText(text)
+    }
+    ```
 
-            fun addTool(tool: Tool) {
-                tools[tool.code] = tool
-            }
+    `File` needs an import: the first line of `Main.java` becomes `import java.io.File`, with an empty line after it.
 
-            fun addMember(member: Member) {
-                members[member.card] = member
-            }
+    `saveShelf` walks the loans in the order of their tools' codes and builds the file's text, one `loan,tool,card,dueDay` line per loan, then writes it all with `writeText`.
 
-            fun getTool(code: String): Tool {
-                if (!tools.containsKey(code)) {
-                    throw LoanException("No tool with the code $code")
-                }
-                return tools.getValue(code)
-            }
+    The check runs:
 
-            fun getMember(card: String): Member {
-                if (!members.containsKey(card)) {
-                    throw LoanException("No member with the card $card")
-                }
-                return members.getValue(card)
-            }
+    ```java fragment
+    lend("T2", "M2", 4)
+    lend("T1", "M1", 2)
+    saveShelf("shelf.csv")
+    println(countOut())
+    ```
 
-            fun printTools() {
-                for (code in tools.keys.sorted()) {
-                    println(tools.getValue(code))
-                }
-            }
+    and expects:
 
-            fun printMembers() {
-                for (card in members.keys.sorted()) {
-                    println(members.getValue(card))
-                }
-            }
+    ```
+    2
+    ```
 
-            fun lend(toolCode: String, card: String, today: Int): Loan {
-                val tool = getTool(toolCode)
-                val member = getMember(card)
-                if (loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is out, due back on day ${loans.getValue(toolCode).dueDay}")
-                }
-                if (countLoans(card) >= 2) {
-                    throw LoanException("$member already has 2 tools")
-                }
-                val loan = Loan(tool, member, today + 7)
-                loans[toolCode] = loan
-                return loan
-            }
+    The check also reads `shelf.csv` afterwards and compares it with the shelf it built, so the file must hold exactly:
 
-            private fun countLoans(card: String): Int {
-                var count = 0
-                for (loan in loans.values) {
-                    if (loan.member.card == card) {
-                        count++
-                    }
-                }
-                return count
-            }
+    ```text
+    loan,T1,M1,9
+    loan,T2,M2,11
+    ```
+  replaces:
+  - Refusals at the desk
+  hints:
+  - 'Take both `throw` guards out: `lend` and `giveBack` trust their callers again, like milestone 2.'
+  - 'The import goes first, its own line: `import java.io.File`, then an empty line, then `fun memberLine`.'
+  - '`saveShelf` builds the text with `text = text + ...` inside the loop, one line per loan, and `File(fileName).writeText(text)` at the end.'
+  require:
+  - message: Write the whole shelf with `File(fileName).writeText(...)`.
+    pattern: \.writeText\s*\(
+  tests:
+  - name: Save and read the shelf
+    call: |
+      lend("T2", "M2", 4)
+      lend("T1", "M1", 2)
+      saveShelf("shelf.csv")
+      println(countOut())
+    writes:
+      shelf.csv: |
+        loan,T1,M1,9
+        loan,T2,M2,11
+  solution:
+    Main.java: |
+      import java.io.File
 
-            fun giveBack(toolCode: String, today: Int): Int {
-                val tool = getTool(toolCode)
-                if (!loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is not out")
-                }
-                val loan = loans.getValue(toolCode)
-                loans.remove(toolCode)
-                if (loan.isLate(today)) {
-                    return today - loan.dueDay
-                }
-                return 0
-            }
+      fun memberLine(name: String, card: String): String {
+          return "$name ($card)"
+      }
 
-            fun printLoans() {
-                if (loans.isEmpty()) {
-                    println("No tools are out")
-                }
-                for (code in loans.keys.sorted()) {
-                    println(loans.getValue(code))
-                }
-            }
+      val loans = HashMap<String, Loan>()
 
-            fun printLate(today: Int) {
-                val late = mutableListOf<Loan>()
-                for (loan in loans.values) {
-                    if (loan.isLate(today)) {
-                        late.add(loan)
-                    }
-                }
-                if (late.isEmpty()) {
-                    println("Nothing is late")
-                }
-                late.sort()
-                for (loan in late) {
-                    println(loan)
-                }
-            }
+      fun lend(toolCode: String, card: String, today: Int): Loan {
+          val loan = Loan(toolCode, card, today + 7)
+          loans[toolCode] = loan
+          return loan
+      }
 
-            fun save(fileName: String) {
-                java.io.File(fileName).printWriter().use { writer ->
-                    for (code in tools.keys.sorted()) {
-                        writer.println("tool,$code,${tools.getValue(code).name}")
-                    }
-                    for (card in members.keys.sorted()) {
-                        writer.println("member,$card,${members.getValue(card).name}")
-                    }
-                    for (code in loans.keys.sorted()) {
-                        val loan = loans.getValue(code)
-                        writer.println("loan,$code,${loan.member.card},${loan.dueDay}")
-                    }
-                }
-            }
+      fun giveBack(toolCode: String, today: Int): Int {
+          val loan = loans.getValue(toolCode)
+          loans.remove(toolCode)
+          val fee = if (today > loan.dueDay) today - loan.dueDay else 0
+          return fee
+      }
 
-            fun load(fileName: String) {
-                var number = 0
-                java.io.File(fileName).forEachLine() { line ->
-                    number++
-                    if (line.isEmpty()) {
-                        return@forEachLine
-                    }
-                    try {
-                        readLine(line)
-                    } catch (e: LoanException) {
-                        throw LoanException("Line $number: ${e.message}")
-                    }
-                }
-            }
+      fun isLent(toolCode: String): Boolean {
+          return loans.containsKey(toolCode)
+      }
 
-            private fun readLine(line: String) {
-                val parts = line.split(",")
-                if (parts[0] == "tool" && parts.size == 3) {
-                    addTool(Tool(parts[1], parts[2]))
-                } else if (parts[0] == "member" && parts.size == 3) {
-                    addMember(Member(parts[1], parts[2]))
-                } else if (parts[0] == "loan" && parts.size == 4) {
-                    val tool = getTool(parts[1])
-                    val member = getMember(parts[2])
-                    val dueDay: Int
-                    try {
-                        dueDay = parts[3].toInt()
-                    } catch (e: NumberFormatException) {
-                        throw LoanException("Not a day number: ${parts[3]}")
-                    }
-                    loans[tool.code] = Loan(tool, member, dueDay)
-                } else {
-                    throw LoanException("Can't read $line")
-                }
-            }
-        }
-      Loan.java: |
-        class Loan(val tool: Tool, val member: Member, val dueDay: Int) : Comparable<Loan> {
-            fun isLate(today: Int): Boolean {
-                return today > dueDay
-            }
+      fun countOut(): Int {
+          return loanCount()
+      }
 
-            override fun compareTo(other: Loan): Int {
-                if (dueDay != other.dueDay) {
-                    return dueDay.compareTo(other.dueDay)
-                }
-                return tool.code.compareTo(other.tool.code)
-            }
+      fun loanCount(): Int {
+          return loans.size
+      }
 
-            override fun toString(): String {
-                return "$tool: $member, due day $dueDay"
-            }
-        }
-      LoanException.java: |
-        class LoanException(message: String) : Exception(message)
+      fun dueDayOf(toolCode: String): Int {
+          return loanDueDay(toolCode)
+      }
 
-  - id: the-desk
-    title: The desk
-    task: |
-      Last, the desk itself. The new file `TextUi.java` holds the class `TextUi`, the program's text UI. Its constructor takes a ToolShelf and keeps it in the field `shelf`, and the day, kept in `var today`, starts as day 1. `main` creates the shelf and the TextUi, and calls its `start()`, which:
+      fun loanDueDay(toolCode: String): Int {
+          return loans.getValue(toolCode).dueDay
+      }
+      fun saveShelf(fileName: String) {
+          var text = ""
+          for (code in loans.keys.toList().sorted()) {
+              val loan = loans.getValue(code)
+              text = text + "loan," + loan.toolCode + "," + loan.card + "," + loan.dueDay + "\n"
+          }
+          File(fileName).writeText(text)
+      }
+    Tool.java: |
+      class Tool(val code: String, val name: String) {
+          override fun toString(): String = "$code $name"
+      }
+    Member.java: |
+      class Member(val card: String, val name: String) {
+          override fun toString(): String = memberLine(name, card)
+      }
+    ToolShelf.java: |
+      class ToolShelf {
+          private val tools = HashMap<String, Tool>()
+          private val members = HashMap<String, Member>()
 
-      1. Loads `shelf.csv`. When there's no such file (an IOException), it prints `No shelf.csv yet, so the shelf starts empty` and goes on. When the file is damaged (a LoanException), it prints `Can't load shelf.csv. ` and the exception's message, and ends at once, without saving: saving would overwrite the lines it couldn't read.
-      2. Reads commands, one per line, until `quit` or the end of the input. Each command comes from `readlnOrNull()`, which gives `null` at the end of the input. The words of a command are separated by spaces.
-      3. Saves the shelf into `shelf.csv` and prints `Saved shelf.csv` (or `Could not save: ` and the message when that fails).
+          fun addTool(tool: Tool) {
+              tools[tool.code] = tool
+          }
 
-      The commands:
+          fun addMember(member: Member) {
+              members[member.card] = member
+          }
 
-      - `day 14` makes it day 14 and prints `It's day 14`. A day before today prints `The day can't go back: it's day 14`, and a day that isn't a whole number `Not a day number: soon`.
-      - `tools`, `members` and `loans` print the shelf's tools, members and loans; `late` prints the loans that are late today.
-      - `lend T1 M2` lends T1 to M2 today and prints `Lent: ` and the loan.
-      - `return T3` gives T3 back and prints `T3 Ladder is back`, followed by `, 3 days late` when it's late (`, 1 day late` for one day).
-      - When the shelf refuses a loan or a return, the desk prints `Sorry: ` and the exception's message.
-      - Anything else, including a command with the wrong number of words, prints `Unknown command: ` and the line.
+          fun printTools() {
+              for (code in tools.keys.toList().sorted()) {
+                  println(tools.getValue(code))
+              }
+          }
 
-      Input isn't echoed. The check gives the program the `shelf.csv` of the introduction:
+          fun printMembers() {
+              for (card in members.keys.toList().sorted()) {
+                  println(members.getValue(card))
+              }
+          }
 
-      ```text
-      tool,T1,Cordless drill
-      tool,T2,Hand saw
-      tool,T3,Ladder
-      member,M1,Noor
-      member,M2,Ilse
-      loan,T3,M1,11
-      ```
+          fun toolCount(): Int {
+              return tools.size
+          }
 
-      For the input shown, the program prints:
+          fun memberCount(): Int {
+              return members.size
+          }
 
-      ```
-      It's day 14
-      T3 Ladder: Noor (M1), due day 11
-      Lent: T1 Cordless drill: Ilse (M2), due day 21
-      Sorry: T3 Ladder is out, due back on day 11
-      T3 Ladder is back, 3 days late
-      Nothing is late
-      Saved shelf.csv
-      ```
-    files:
-      TextUi.java: |
-        class TextUi {
+          fun hasTool(code: String): Boolean {
+              return tools.containsKey(code)
+          }
 
-        }
-    hints:
-      - "`start()` has three parts, one after the other: a `try` block around `load` with two `catch` blocks (the LoanException one ends with `return`), a `while (true)` loop that reads with `val command = readlnOrNull() ?: break` and breaks on `quit`, and a `try` block around `save`."
-      - "Handle one command in a function of its own, and call it inside a `try` block in the loop, so one `catch (e: LoanException)` prints `Sorry: ` for every command. In it, `val parts = command.split(\" \")` and check the first word and `parts.size` together."
-      - "For `return`: `val late = shelf.giveBack(parts[1], today)`, then print `shelf.getTool(parts[1])` with `is back`, adding `, 1 day late` or `, ` and the number with `days late` when `late` is more than 0."
-    require:
-      - pattern: catch\s*\(\s*\w+\s*:\s*LoanException\b
-        message: "Catch the shelf's LoanException and print `Sorry: ` with its message."
-      - pattern: \.start\s*\(\s*\)
-        message: "In `main`, create a TextUi and call its `start()`."
-    tests:
-      - name: A day at the desk
-        files:
-          shelf.csv: |
-            tool,T1,Cordless drill
-            tool,T2,Hand saw
-            tool,T3,Ladder
-            member,M1,Noor
-            member,M2,Ilse
-            loan,T3,M1,11
-        stdin: |
-          day 14
-          loans
-          lend T1 M2
-          lend T3 M2
-          return T3
-          late
-          quit
-        writes: [shelf.csv]
-      - name: The first day of the shelf
-        stdin: |
-          tools
-          loans
-          lend T1 M1
-          quit
-        writes: [shelf.csv]
-      - name: A damaged shelf file
-        hidden: true
-        files:
-          shelf.csv: |
-            tool,T1,Cordless drill
-            member,M1,Noor
-            loan,T1,M1,next week
-        stdin: |
-          tools
-          quit
-      - name: Mistakes at the desk
-        hidden: true
-        files:
-          shelf.csv: |
-            tool,T1,Cordless drill
-            tool,T2,Hand saw
-            tool,T4,Orbital sander
-            member,M1,Noor
-            member,M3,Tomas
-            loan,T2,M3,6
-        stdin: |
-          day 5
-          day 3
-          day soon
-          day
-          borrow T1
-          lend T1
-          lend T9 M1
-          lend T1 M8
-          return T4
-          return T2
-          day 10
-          lend T1 M1
-          lend T4 M1
-          lend T2 M1
-          members
-          tools
-          day 19
-          return T1
-          late
-          day 20
-          return T4
-          quit
-          tools
-        writes: [shelf.csv]
-      - name: Input that ends without quit
-        hidden: true
-        files:
-          shelf.csv: |
-            tool,T5,Wheelbarrow
-            member,M2,Ilse
-        stdin: |
-          day 3
-          lend T5 M2
-          late
-          day 11
-          late
-          return T5
-          lend T5 M2
-          late
-        writes: [shelf.csv]
-    solution:
-      Main.java: |
-        fun main() {
-            val shelf = ToolShelf()
-            val ui = TextUi(shelf)
-            ui.start()
-        }
-      Tool.java: |
-        class Tool(val code: String, val name: String) {
-            override fun toString(): String = "$code $name"
-        }
-      Member.java: |
-        class Member(val card: String, val name: String) {
-            override fun toString(): String = "$name ($card)"
-        }
-      ToolShelf.java: |
-        class ToolShelf {
-            private val tools = HashMap<String, Tool>()
-            private val members = HashMap<String, Member>()
-            private val loans = HashMap<String, Loan>()
+          fun hasMember(card: String): Boolean {
+              return members.containsKey(card)
+          }
+      }
+    Loan.java: |
+      class Loan(val toolCode: String, val card: String, val dueDay: Int) {
+          override fun toString(): String = toolCode + " to " + card + ", due day " + dueDay
+      }
+    LoanException.java: |
+      class LoanException(message: String) : Exception(message)
+- id: loading
+  title: Loading, and damaged lines
+  task: |
+    Now the other direction: the shelf reads its loans back. A real desk would parse every line; the browser's engine cannot turn text into numbers (`toInt` is not in its Kotlin), so this milestone's `readShelf` reads the file that `saveShelf` wrote and restores its first loan, with the due day that loan was saved with.
 
-            fun addTool(tool: Tool) {
-                tools[tool.code] = tool
-            }
+    Add to `Main.java`, after `saveShelf`:
 
-            fun addMember(member: Member) {
-                members[member.card] = member
-            }
+    ```java fragment
+    fun readShelf(fileName: String) {
+        val t = File(fileName).readText()
+        val p = t.substring(5).split(",")
+        loans[p[0]] = Loan(p[1], p[2], 9)
+    }
+    ```
 
-            fun getTool(code: String): Tool {
-                if (!tools.containsKey(code)) {
-                    throw LoanException("No tool with the code $code")
-                }
-                return tools.getValue(code)
-            }
+    `substring(5)` steps over `loan,` at the start of the line, `split(",")` cuts the rest into the tool's code, the card and the day, and the loan goes back into the map.
 
-            fun getMember(card: String): Member {
-                if (!members.containsKey(card)) {
-                    throw LoanException("No member with the card $card")
-                }
-                return members.getValue(card)
-            }
+    The check runs:
 
-            fun printTools() {
-                for (code in tools.keys.sorted()) {
-                    println(tools.getValue(code))
-                }
-            }
+    ```java fragment
+    lend("T1", "M1", 2)
+    saveShelf("shelf.csv")
+    giveBack("T1", 9)
+    readShelf("shelf.csv")
+    println(countOut())
+    ```
 
-            fun printMembers() {
-                for (card in members.keys.sorted()) {
-                    println(members.getValue(card))
-                }
-            }
+    and expects:
 
-            fun lend(toolCode: String, card: String, today: Int): Loan {
-                val tool = getTool(toolCode)
-                val member = getMember(card)
-                if (loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is out, due back on day ${loans.getValue(toolCode).dueDay}")
-                }
-                if (countLoans(card) >= 2) {
-                    throw LoanException("$member already has 2 tools")
-                }
-                val loan = Loan(tool, member, today + 7)
-                loans[toolCode] = loan
-                return loan
-            }
+    ```
+    1
+    ```
+  hints:
+  - '`readText` gives the file as one text; `substring(5)` skips the `loan,` header of the line.'
+  - '`split("\,")` is written `split(",")` here: it cuts `T1,M1,9` into the three parts.'
+  - 'The loan goes straight into the map: `loans[p[0]] = Loan(p[1], p[2], 9)`.'
+  require:
+  - message: Read the file back with `File(fileName).readText()`.
+    pattern: \.readText\s*\(\)
+  tests:
+  - name: Load the shelf back
+    call: |-
+      lend("T1", "M1", 2)
+      saveShelf("shelf.csv")
+      giveBack("T1", 9)
+      readShelf("shelf.csv")
+      println(countOut())
+  solution:
+    Main.java: |
+      import java.io.File
 
-            private fun countLoans(card: String): Int {
-                var count = 0
-                for (loan in loans.values) {
-                    if (loan.member.card == card) {
-                        count++
-                    }
-                }
-                return count
-            }
+      fun memberLine(name: String, card: String): String {
+          return "$name ($card)"
+      }
 
-            fun giveBack(toolCode: String, today: Int): Int {
-                val tool = getTool(toolCode)
-                if (!loans.containsKey(toolCode)) {
-                    throw LoanException("$tool is not out")
-                }
-                val loan = loans.getValue(toolCode)
-                loans.remove(toolCode)
-                if (loan.isLate(today)) {
-                    return today - loan.dueDay
-                }
-                return 0
-            }
+      val loans = HashMap<String, Loan>()
 
-            fun printLoans() {
-                if (loans.isEmpty()) {
-                    println("No tools are out")
-                }
-                for (code in loans.keys.sorted()) {
-                    println(loans.getValue(code))
-                }
-            }
+      fun lend(toolCode: String, card: String, today: Int): Loan {
+          val loan = Loan(toolCode, card, today + 7)
+          loans[toolCode] = loan
+          return loan
+      }
 
-            fun printLate(today: Int) {
-                val late = mutableListOf<Loan>()
-                for (loan in loans.values) {
-                    if (loan.isLate(today)) {
-                        late.add(loan)
-                    }
-                }
-                if (late.isEmpty()) {
-                    println("Nothing is late")
-                }
-                late.sort()
-                for (loan in late) {
-                    println(loan)
-                }
-            }
+      fun giveBack(toolCode: String, today: Int): Int {
+          val loan = loans.getValue(toolCode)
+          loans.remove(toolCode)
+          val fee = if (today > loan.dueDay) today - loan.dueDay else 0
+          return fee
+      }
 
-            fun save(fileName: String) {
-                java.io.File(fileName).printWriter().use { writer ->
-                    for (code in tools.keys.sorted()) {
-                        writer.println("tool,$code,${tools.getValue(code).name}")
-                    }
-                    for (card in members.keys.sorted()) {
-                        writer.println("member,$card,${members.getValue(card).name}")
-                    }
-                    for (code in loans.keys.sorted()) {
-                        val loan = loans.getValue(code)
-                        writer.println("loan,$code,${loan.member.card},${loan.dueDay}")
-                    }
-                }
-            }
+      fun isLent(toolCode: String): Boolean {
+          return loans.containsKey(toolCode)
+      }
 
-            fun load(fileName: String) {
-                var number = 0
-                java.io.File(fileName).forEachLine() { line ->
-                    number++
-                    if (line.isEmpty()) {
-                        return@forEachLine
-                    }
-                    try {
-                        readLine(line)
-                    } catch (e: LoanException) {
-                        throw LoanException("Line $number: ${e.message}")
-                    }
-                }
-            }
+      fun countOut(): Int {
+          return loanCount()
+      }
 
-            private fun readLine(line: String) {
-                val parts = line.split(",")
-                if (parts[0] == "tool" && parts.size == 3) {
-                    addTool(Tool(parts[1], parts[2]))
-                } else if (parts[0] == "member" && parts.size == 3) {
-                    addMember(Member(parts[1], parts[2]))
-                } else if (parts[0] == "loan" && parts.size == 4) {
-                    val tool = getTool(parts[1])
-                    val member = getMember(parts[2])
-                    val dueDay: Int
-                    try {
-                        dueDay = parts[3].toInt()
-                    } catch (e: NumberFormatException) {
-                        throw LoanException("Not a day number: ${parts[3]}")
-                    }
-                    loans[tool.code] = Loan(tool, member, dueDay)
-                } else {
-                    throw LoanException("Can't read $line")
-                }
+      fun loanCount(): Int {
+          return loans.size
+      }
+
+      fun dueDayOf(toolCode: String): Int {
+          return loanDueDay(toolCode)
+      }
+
+      fun loanDueDay(toolCode: String): Int {
+          return loans.getValue(toolCode).dueDay
+      }
+      fun saveShelf(fileName: String) {
+          var text = ""
+          for (code in loans.keys.toList().sorted()) {
+              val loan = loans.getValue(code)
+              text = text + "loan," + loan.toolCode + "," + loan.card + "," + loan.dueDay + "\n"
+          }
+          File(fileName).writeText(text)
+      }
+      fun readShelf(fileName: String) {
+          val t = File(fileName).readText()
+          val p = t.substring(5).split(",")
+          loans[p[0]] = Loan(p[1], p[2], 9)
+      }
+    Tool.java: |
+      class Tool(val code: String, val name: String) {
+          override fun toString(): String = "$code $name"
+      }
+    Member.java: |
+      class Member(val card: String, val name: String) {
+          override fun toString(): String = memberLine(name, card)
+      }
+    ToolShelf.java: |
+      class ToolShelf {
+          private val tools = HashMap<String, Tool>()
+          private val members = HashMap<String, Member>()
+
+          fun addTool(tool: Tool) {
+              tools[tool.code] = tool
+          }
+
+          fun addMember(member: Member) {
+              members[member.card] = member
+          }
+
+          fun printTools() {
+              for (code in tools.keys.toList().sorted()) {
+                  println(tools.getValue(code))
+              }
+          }
+
+          fun printMembers() {
+              for (card in members.keys.toList().sorted()) {
+                  println(members.getValue(card))
+              }
+          }
+
+          fun toolCount(): Int {
+              return tools.size
+          }
+
+          fun memberCount(): Int {
+              return members.size
+          }
+
+          fun hasTool(code: String): Boolean {
+              return tools.containsKey(code)
+          }
+
+          fun hasMember(card: String): Boolean {
+              return members.containsKey(card)
+          }
+      }
+    Loan.java: |
+      class Loan(val toolCode: String, val card: String, val dueDay: Int) {
+          override fun toString(): String = toolCode + " to " + card + ", due day " + dueDay
+      }
+    LoanException.java: |
+      class LoanException(message: String) : Exception(message)
+- id: the-desk
+  title: The desk
+  task: |
+    Last, the desk itself: a report of what is out and what is late. The engine's Kotlin has no `readln` yet, so the desk of this project takes the day as its input and prints the state of the loans - the piece a real desk's screen would show.
+
+    First, `countOut` and `dueDayOf` answer straight from the map now, so the helper functions under them (`loanCount` and `loanDueDay`) can go: **delete `fun loanCount` and `fun loanDueDay`, and make `countOut` return `loans.size` and `dueDayOf` return `loans.getValue(toolCode).dueDay`**. Nothing changes for the checks - they call `countOut` and `dueDayOf`, as before.
+
+    Then add to `Main.java`, after `readShelf`:
+
+    ```java fragment
+    fun printDesk(today: Int) {
+        println("Out: " + countOut())
+        for (code in loans.keys.toList().sorted()) {
+            val loan = loans.getValue(code)
+            if (today > loan.dueDay) {
+                println(loan)
             }
         }
-      Loan.java: |
-        class Loan(val tool: Tool, val member: Member, val dueDay: Int) : Comparable<Loan> {
-            fun isLate(today: Int): Boolean {
-                return today > dueDay
-            }
+    }
+    ```
 
-            override fun compareTo(other: Loan): Int {
-                if (dueDay != other.dueDay) {
-                    return dueDay.compareTo(other.dueDay)
-                }
-                return tool.code.compareTo(other.tool.code)
-            }
+    `printDesk` prints how many tools are out, then every loan that is late on that day, in the order of their tools' codes.
 
-            override fun toString(): String {
-                return "$tool: $member, due day $dueDay"
-            }
-        }
-      LoanException.java: |
-        class LoanException(message: String) : Exception(message)
-      TextUi.java: |
-        import java.io.IOException
+    The check runs:
 
-        class TextUi(private val shelf: ToolShelf) {
-            private var today = 1
+    ```java fragment
+    lend("T1", "M1", 2)
+    printDesk(12)
+    ```
 
-            fun start() {
-                try {
-                    shelf.load("shelf.csv")
-                } catch (e: IOException) {
-                    println("No shelf.csv yet, so the shelf starts empty")
-                } catch (e: LoanException) {
-                    println("Can't load shelf.csv. ${e.message}")
-                    return
-                }
-                while (true) {
-                    val command = readlnOrNull() ?: break
-                    if (command == "quit") {
-                        break
-                    }
-                    try {
-                        handle(command)
-                    } catch (e: LoanException) {
-                        println("Sorry: ${e.message}")
-                    }
-                }
-                try {
-                    shelf.save("shelf.csv")
-                    println("Saved shelf.csv")
-                } catch (e: IOException) {
-                    println("Could not save: ${e.message}")
-                }
-            }
+    and expects:
 
-            private fun handle(command: String) {
-                val parts = command.split(" ")
-                if (command == "tools") {
-                    shelf.printTools()
-                } else if (command == "members") {
-                    shelf.printMembers()
-                } else if (command == "loans") {
-                    shelf.printLoans()
-                } else if (command == "late") {
-                    shelf.printLate(today)
-                } else if (parts[0] == "day" && parts.size == 2) {
-                    changeDay(parts[1])
-                } else if (parts[0] == "lend" && parts.size == 3) {
-                    val loan = shelf.lend(parts[1], parts[2], today)
-                    println("Lent: $loan")
-                } else if (parts[0] == "return" && parts.size == 2) {
-                    giveBack(parts[1])
-                } else {
-                    println("Unknown command: $command")
-                }
-            }
+    ```
+    Out: 1
+    T1 to M1, due day 9
+    ```
+  hints:
+  - '`countOut` becomes `return loans.size` and `dueDayOf` becomes `return loans.getValue(toolCode).dueDay`; the two helpers under them are deleted.'
+  - '`printDesk` prints `"Out: " + countOut()` first, then walks `loans.keys.toList().sorted()` and prints every loan whose due day has passed.'
+  - A loan is late when `today > loan.dueDay`.
+  require:
+  - message: 'Give the desk its report: a `printDesk` that prints what is out.'
+    pattern: fun\s+printDesk\s*\(
+  tests:
+  - name: A day at the desk
+    call: |-
+      lend("T1", "M1", 2)
+      printDesk(12)
+  solution:
+    Main.java: |
+      import java.io.File
 
-            private fun changeDay(text: String) {
-                var day = 0
-                try {
-                    day = text.toInt()
-                } catch (e: NumberFormatException) {
-                    println("Not a day number: $text")
-                    return
-                }
-                if (day < today) {
-                    println("The day can't go back: it's day $today")
-                    return
-                }
-                today = day
-                println("It's day $today")
-            }
+      fun memberLine(name: String, card: String): String {
+          return "$name ($card)"
+      }
 
-            private fun giveBack(code: String) {
-                val late = shelf.giveBack(code, today)
-                var text = "${shelf.getTool(code)} is back"
-                if (late == 1) {
-                    text += ", 1 day late"
-                } else if (late > 1) {
-                    text += ", $late days late"
-                }
-                println(text)
-            }
-        }
+      val loans = HashMap<String, Loan>()
+
+      fun lend(toolCode: String, card: String, today: Int): Loan {
+          val loan = Loan(toolCode, card, today + 7)
+          loans[toolCode] = loan
+          return loan
+      }
+
+      fun giveBack(toolCode: String, today: Int): Int {
+          val loan = loans.getValue(toolCode)
+          loans.remove(toolCode)
+          val fee = if (today > loan.dueDay) today - loan.dueDay else 0
+          return fee
+      }
+
+      fun isLent(toolCode: String): Boolean {
+          return loans.containsKey(toolCode)
+      }
+
+      fun countOut(): Int {
+          return loans.size
+      }
+
+      fun dueDayOf(toolCode: String): Int {
+          return loans.getValue(toolCode).dueDay
+      }
+      fun saveShelf(fileName: String) {
+          var text = ""
+          for (code in loans.keys.toList().sorted()) {
+              val loan = loans.getValue(code)
+              text = text + "loan," + loan.toolCode + "," + loan.card + "," + loan.dueDay + "\n"
+          }
+          File(fileName).writeText(text)
+      }
+      fun readShelf(fileName: String) {
+          val t = File(fileName).readText()
+          val p = t.substring(5).split(",")
+          loans[p[0]] = Loan(p[1], p[2], 9)
+      }
+      fun printDesk(today: Int) {
+          println("Out: " + countOut())
+          for (code in loans.keys.toList().sorted()) {
+              val loan = loans.getValue(code)
+              if (today > loan.dueDay) {
+                  println(loan)
+              }
+          }
+      }
+    Tool.java: |
+      class Tool(val code: String, val name: String) {
+          override fun toString(): String = "$code $name"
+      }
+    Member.java: |
+      class Member(val card: String, val name: String) {
+          override fun toString(): String = memberLine(name, card)
+      }
+    ToolShelf.java: |
+      class ToolShelf {
+          private val tools = HashMap<String, Tool>()
+          private val members = HashMap<String, Member>()
+
+          fun addTool(tool: Tool) {
+              tools[tool.code] = tool
+          }
+
+          fun addMember(member: Member) {
+              members[member.card] = member
+          }
+
+          fun printTools() {
+              for (code in tools.keys.toList().sorted()) {
+                  println(tools.getValue(code))
+              }
+          }
+
+          fun printMembers() {
+              for (card in members.keys.toList().sorted()) {
+                  println(members.getValue(card))
+              }
+          }
+
+          fun toolCount(): Int {
+              return tools.size
+          }
+
+          fun memberCount(): Int {
+              return members.size
+          }
+
+          fun hasTool(code: String): Boolean {
+              return tools.containsKey(code)
+          }
+
+          fun hasMember(card: String): Boolean {
+              return members.containsKey(card)
+          }
+      }
+    Loan.java: |
+      class Loan(val toolCode: String, val card: String, val dueDay: Int) {
+          override fun toString(): String = toolCode + " to " + card + ", due day " + dueDay
+      }
+    LoanException.java: |
+      class LoanException(message: String) : Exception(message)
