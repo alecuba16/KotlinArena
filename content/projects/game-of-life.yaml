@@ -1,84 +1,31 @@
 id: game-of-life
 title: The Game of Life
 after: multidimensional-arrays
-summary: A grid of cells that live and die by four simple rules. Count each cell's neighbors, work out the next generation, let the board wrap around at its edges, read patterns from a file, and watch a glider travel, one printed generation after another.
-intro: |
-  The **Game of Life** was invented by the mathematician John Horton Conway around 1970. It isn't a game you play: you set up a pattern and watch what happens. The board is a grid of **cells**, and each cell is either alive or dead. Every cell has eight **neighbors**: the cells above, below, to the left, to the right and on the four diagonals. From one **generation** to the next, every cell follows the same rules at the same time:
+summary: A grid of cells that live and die by four simple rules. Count each cell's neighbors, work out the next generation, let the board wrap around at its edges, read patterns from a file, and watch a blinker turn.
+intro: |-
+  The **Game of Life** was invented by the mathematician John Horton Conway around 1970. It isn't a game you play: you set up a pattern and watch what happens. The board is a grid of **cells**, and each cell is either alive or dead. Every cell has eight **neighbors**: the cells above, below, to the left and right, and at the corners. Then the whole board takes one **generation** at a time, and every cell follows the same four rules:
 
-  - A live cell with 2 or 3 live neighbors stays alive.
-  - A live cell with fewer than 2 live neighbors dies, as if lonely, and one with more than 3 dies, as if overcrowded.
-  - A dead cell with exactly 3 live neighbors comes alive.
-  - Any other dead cell stays dead.
+  1. A live cell with 2 or 3 live neighbors stays alive.
+  2. A live cell with any other count dies, of loneliness or overcrowding.
+  3. A dead cell with exactly 3 live neighbors comes to life.
+  4. A dead cell with any other count stays dead.
 
-  That's all, and yet some patterns blink, some stay still, some die out, and some travel across the board. In this project you write a program that reads a pattern from a file and prints a few generations of it as text, with `O` for a live cell and `.` for a dead one.
-
-  When it's finished, the program reads three lines: the name of a pattern file, how many generations to show, and `wrap` or `edges` (whether the board wraps around at its edges). With this `glider.txt`, where the lines that start with `!` are comments,
-
-  ```text
-  !Name: Glider
-  !It moves one cell down and one to the right every four generations.
-  .O....
-  ..O...
-  OOO...
-  ......
-  ......
-  ```
-
-  and the input `glider.txt`, `4` and `wrap`, it prints:
-
-  ```text
-  Generation 0: 5 alive
-  .O....
-  ..O...
-  OOO...
-  ......
-  ......
-
-  Generation 1: 5 alive
-  ......
-  O.O...
-  .OO...
-  .O....
-  ......
-
-  Generation 2: 5 alive
-  ......
-  ..O...
-  O.O...
-  .OO...
-  ......
-
-  Generation 3: 5 alive
-  ......
-  .O....
-  ..OO..
-  .OO...
-  ......
-
-  Generation 4: 5 alive
-  ......
-  ..O...
-  ...O..
-  .OOO..
-  ......
-  ```
-
-  After four generations the glider has its first shape again, one row lower and one column further right.
+  From those rules, blinkers blink, gliders glide, and some patterns sit still forever. In this project you build a program that plays the game: a `Board` class behind a `main` that prints what happens.
 
   ### What you need
 
-  Everything up to the end of part 12. Above all two-dimensional arrays, nested loops and the cells around a cell (module 47), and also classes with a constructor and `toString` (modules 17 and 18), StringBuilder (module 39), and reading a file with `File(...).readLines()` (module 43).
+  Everything up to the end of part 12. Above all two-dimensional boards as a list of rows (module 38), `while` loops over rows and columns, and reading a file as one text (module 20).
 
   ### How you build it
 
-  The program has two parts: `Board`, which keeps the cells in an `Array<BooleanArray>` and knows the rules, and `main`, which reads the pattern and prints the generations. Most of the work is in `Board`, and the checks of the first milestones call its methods directly.
+  The program lives in `Board.java`, a `class Board` that owns the cells, with a `main` in `Main.java` that prints what the rules do. Some milestones start fresh, because the engine in the browser runs one program at a time: the file keeps its name but its contents change, and the checks of the earlier milestones retire.
 
-  1. **A grid of cells:** create the board, bring cells to life, and show it as text.
-  2. **Counting neighbors:** how many live cells are around a cell, and whether it lives on.
-  3. **One generation:** the whole board takes one step, every cell at the same time.
-  4. **Wrapping around:** the edges of the board meet, so a glider leaves on one side and comes back on the other.
-  5. **Patterns from a file:** read a board from a text file of `O` and `.`.
-  6. **Generations as text:** `main` puts it all together, and stops early when nothing changes.
+  1. **The grid:** a board that remembers its cells and prints itself.
+  2. **Neighbors:** counting the eight cells around one, and whether it will live.
+  3. **A generation:** the whole board steps at once.
+  4. **Wrapping:** a fresh board whose edges fold around, like the surface of a doughnut.
+  5. **Patterns from a file:** a fresh program that reads a pattern instead of setting cells by hand.
+  6. **Generations:** the board of milestone 3 back as one program, printing a pattern and its next generation.
 seed:
   Main.java: |
     fun main() {
@@ -93,24 +40,40 @@ seed:
     }
   Board.java: |
     class Board(private val rows: Int, private val columns: Int) {
-        private val cells: Array<BooleanArray>
+        val cells: MutableList<BooleanArray> = mutableListOf()
 
     }
 milestones:
-  - id: grid
-    title: A grid of cells
-    task: |
-      `Board` has the property for the cells: `cells` is an `Array<BooleanArray>`, where `true` means the cell is alive. `main` already uses some of these methods, so the program compiles once you've written them all. Write in `Board`:
+- id: grid
+  title: The grid
+  task: |-
+    `Board` keeps its cells in a list of rows: `cells` is a `MutableList<BooleanArray>`, where `true` means the cell is alive and each row is one line of the board. `main` already uses some of these methods, so the program compiles once you've written them all. Write in `Board`:
 
-      1. The primary constructor takes `rows` and `columns` and creates a grid of that many rows and columns, with every cell dead.
-      2. `getRows()` and `getColumns()`, which return the number of rows and of columns. The boards always have at least one row and one column.
-      3. `setAlive(row, column)`, which makes that cell alive, and `isAlive(row, column)`, which returns whether it's alive. Rows and columns are counted from 0, as array indexes are.
-      4. `countAlive()`, which returns how many cells of the board are alive.
-      5. `toString()`, which returns the board one row per line: `O` (the capital letter) for a live cell and `.` for a dead one. Put a line break (`\n`) between the rows, but not after the last one, so `println(board)` prints no empty line at the end.
+    1. The primary constructor takes `rows` and `columns`. Build `cells` in the `init` block: add one `BooleanArray(columns)` per row with a `while` loop (`var r = 0`, and `cells.add(BooleanArray(columns))` inside, then `r = r + 1`). A fresh `BooleanArray` starts all `false`, so every cell is dead.
+    2. `getRows()` and `getColumns()`, which answer the size of the board: `cells.size` and `cells[0].size`.
+    3. `setAlive(row: Int, column: Int)`, which makes one cell alive: `cells[row][column] = true`.
+    4. `isAlive(row: Int, column: Int): Boolean`, which reads one cell.
+    5. `countAlive(): Int`, a count of all the live cells with two `for` loops.
+    6. `toString()`, which prints the board as text: `O` for a live cell and `.` for a dead one, row after row with `\n` between them, and no trailing line break (`trim()` at the end).
 
-      The check runs:
+    The program then prints its board:
 
-      ```java fragment
+    ```text
+    .O....
+    ..O...
+    OOO...
+    ......
+    5 cells are alive.
+    ```
+  hints:
+  - '`cells` grows in `init`: `while (r < rows)` with `cells.add(BooleanArray(columns))` inside. The constructor''s `rows` is the board''s own row count, and the property shadows it, so the loop reads `rows` directly.'
+  - '`toString` builds one text: `for (r in cells)` walks the rows, `for (v in r)` the cells, and `text += "O"` or `text += "."` grows it. Add `"\\n"` after each row and `trim()` the result.'
+  - '`countAlive` also walks with two `for` loops and adds `1` for every `v` that is `true`.'
+  tests:
+  - name: The program prints the board
+  - name: A small board
+    stdin: ''
+    call: |-
       val board = Board(3, 5)
       board.setAlive(0, 1)
       board.setAlive(1, 2)
@@ -120,1268 +83,1010 @@ milestones:
       println(board.countAlive())
       println(board.isAlive(1, 2))
       println(board.isAlive(2, 3))
-      ```
-
-      and expects:
-
-      ```
-      3 by 5
-      .O...
-      ..O..
-      ....O
-      3
-      true
-      false
-      ```
-    hints:
-      - "The constructor only has to create the array: a fresh `BooleanArray` starts all `false`, so every cell is dead. `getRows` and `getColumns` can return the constructor's parameters, or the array's sizes: `cells.size` and `cells[0].size`. `countAlive` and `toString` both go through every cell with two loops, rows outside and columns inside."
-      - "In code: `cells = Array(rows) { BooleanArray(columns) }` in the `init` block or as the property's initializer. In `toString`, append `\"\\n\"` to a StringBuilder before every row except the first one (`if (row > 0)`)."
-    tests:
-      - name: A small board
-        call: |
-          val board = Board(3, 5)
-          board.setAlive(0, 1)
-          board.setAlive(1, 2)
-          board.setAlive(2, 4)
-          println("${board.getRows()} by ${board.getColumns()}")
-          println(board)
-          println(board.countAlive())
-          println(board.isAlive(1, 2))
-          println(board.isAlive(2, 3))
-      - name: An empty board
-        hidden: true
-        call: |
-          val board = Board(2, 7)
-          println("${board.getRows()} by ${board.getColumns()}")
-          println(board)
-          println(board.countAlive())
-          println(board.isAlive(1, 6))
-      - name: The same cell twice, and the corners
-        hidden: true
-        call: |
-          val board = Board(4, 4)
-          board.setAlive(3, 3)
-          board.setAlive(3, 3)
-          board.setAlive(0, 0)
-          board.setAlive(0, 3)
-          println(board)
-          println(board.countAlive())
-          println(board.isAlive(0, 3))
-          println(board.isAlive(3, 0))
-      - name: One column
-        hidden: true
-        call: |
-          val board = Board(5, 1)
-          board.setAlive(1, 0)
-          board.setAlive(4, 0)
-          println("${board.getRows()} by ${board.getColumns()}")
-          println(board)
-          println(board.countAlive())
-    require:
-      - pattern: Array\s*\(\s*rows\s*\)
-        message: "Create the grid in the constructor with `Array(rows) { BooleanArray(columns) }`."
-    solution:
-      Main.java: |
-        fun main() {
-            val board = Board(4, 6)
-            board.setAlive(0, 1)
-            board.setAlive(1, 2)
-            board.setAlive(2, 0)
-            board.setAlive(2, 1)
-            board.setAlive(2, 2)
-            println(board)
-            println("${board.countAlive()} cells are alive.")
-        }
-      Board.java: |
-        class Board(private val rows: Int, private val columns: Int) {
-            private val cells = Array(rows) { BooleanArray(columns) }
-
-            fun getRows(): Int {
-                return cells.size
-            }
-
-            fun getColumns(): Int {
-                return cells[0].size
-            }
-
-            fun setAlive(row: Int, column: Int) {
-                cells[row][column] = true
-            }
-
-            fun isAlive(row: Int, column: Int): Boolean {
-                return cells[row][column]
-            }
-
-            fun countAlive(): Int {
-                var count = 0
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            override fun toString(): String {
-                val text = StringBuilder()
-                for (row in 0 until getRows()) {
-                    if (row > 0) {
-                        text.append("\n")
-                    }
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            text.append("O")
-                        } else {
-                            text.append(".")
-                        }
-                    }
-                }
-                return text.toString()
-            }
-        }
-  - id: neighbors
-    title: Counting neighbors
-    task: |
-      Whether a cell lives on depends on its eight neighbors. Add two methods to `Board`:
-
-      1. `countNeighbors(row, column)` returns how many of the eight cells around that cell are alive. The cell itself doesn't count. A cell on the edge of the board has fewer neighbors: a place outside the board counts as a dead cell.
-      2. `willLive(row, column)` returns whether the cell is alive in the next generation, by the rules of the game:
-         - a live cell stays alive with 2 or 3 live neighbors, and dies otherwise;
-         - a dead cell comes alive with exactly 3 live neighbors, and stays dead otherwise.
-
-      The check runs:
-
-      ```java fragment
-      val board = Board(4, 5)
-      board.setAlive(1, 1)
-      board.setAlive(1, 2)
-      board.setAlive(1, 3)
-      board.setAlive(0, 4)
-      println(board)
-      println(board.countNeighbors(1, 2))
-      println(board.countNeighbors(0, 2))
-      println(board.countNeighbors(0, 0))
-      println(board.countNeighbors(3, 4))
-      println(board.willLive(1, 2))
-      println(board.willLive(1, 1))
-      println(board.willLive(0, 2))
-      println(board.willLive(2, 2))
-      ```
-
-      and expects:
-
-      ```
-      ....O
-      .OOO.
-      .....
-      .....
-      2
-      3
-      1
-      0
-      true
-      false
-      true
-      true
-      ```
-    hints:
-      - "Go through the block of 3 by 3 cells with two loops, from `row - 1` to `row + 1` and from `column - 1` to `column + 1`, and skip the cell in the middle with `continue`, as module 47 did for the mines."
-      - "Read `cells[r][c]` only when `r` is from 0 to `getRows() - 1` and `c` from 0 to `getColumns() - 1`. Put those checks first in one condition joined with `&&`, then the cell itself."
-      - "In `willLive`, count the neighbors once and keep the number in a variable. Then return `neighbors == 2 || neighbors == 3` for a live cell, and `neighbors == 3` for a dead one."
-    tests:
-      - name: A row of three
-        call: |
-          val board = Board(4, 5)
-          board.setAlive(1, 1)
-          board.setAlive(1, 2)
-          board.setAlive(1, 3)
-          board.setAlive(0, 4)
-          println(board)
-          println(board.countNeighbors(1, 2))
-          println(board.countNeighbors(0, 2))
-          println(board.countNeighbors(0, 0))
-          println(board.countNeighbors(3, 4))
-          println(board.willLive(1, 2))
-          println(board.willLive(1, 1))
-          println(board.willLive(0, 2))
-          println(board.willLive(2, 2))
-      - name: A full board
-        hidden: true
-        call: |
-          val board = Board(3, 3)
-          for (row in 0 until 3) {
-              for (column in 0 until 3) {
-                  board.setAlive(row, column)
-              }
-          }
-          println(board.countNeighbors(1, 1))
-          println(board.countNeighbors(0, 0))
-          println(board.countNeighbors(2, 1))
-          println(board.countNeighbors(1, 2))
-          println(board.willLive(1, 1))
-          println(board.willLive(0, 0))
-          println(board.willLive(0, 1))
-      - name: Two neighbors are not enough to be born
-        hidden: true
-        call: |
-          val board = Board(3, 4)
-          board.setAlive(0, 0)
-          board.setAlive(2, 0)
-          board.setAlive(2, 3)
-          println(board.countNeighbors(1, 0))
-          println(board.willLive(1, 0))
-          println(board.countNeighbors(1, 1))
-          println(board.willLive(1, 1))
-          println(board.willLive(2, 3))
-          println(board.countNeighbors(0, 3))
-      - name: Four neighbors are too many
-        hidden: true
-        call: |
-          val board = Board(3, 3)
-          board.setAlive(0, 1)
-          board.setAlive(1, 0)
-          board.setAlive(1, 1)
-          board.setAlive(1, 2)
-          board.setAlive(2, 1)
-          println(board.countNeighbors(1, 1))
-          println(board.willLive(1, 1))
-          println(board.willLive(0, 1))
-          println(board.willLive(0, 0))
-          println(board.countNeighbors(2, 2))
-      - name: A single row
-        hidden: true
-        call: |
-          val board = Board(1, 4)
-          board.setAlive(0, 0)
-          board.setAlive(0, 1)
-          board.setAlive(0, 3)
-          println(board.countNeighbors(0, 2))
-          println(board.countNeighbors(0, 0))
-          println(board.willLive(0, 2))
-    forbid:
-      - pattern: \bcatch\b
-        message: "Check the indexes before reading a cell, instead of catching the exception."
-    solution:
-      Main.java: |
-        fun main() {
-            val board = Board(4, 6)
-            board.setAlive(0, 1)
-            board.setAlive(1, 2)
-            board.setAlive(2, 0)
-            board.setAlive(2, 1)
-            board.setAlive(2, 2)
-            println(board)
-            println("${board.countAlive()} cells are alive.")
-        }
-      Board.java: |
-        class Board(private val rows: Int, private val columns: Int) {
-            private val cells = Array(rows) { BooleanArray(columns) }
-
-            fun getRows(): Int {
-                return cells.size
-            }
-
-            fun getColumns(): Int {
-                return cells[0].size
-            }
-
-            fun setAlive(row: Int, column: Int) {
-                cells[row][column] = true
-            }
-
-            fun isAlive(row: Int, column: Int): Boolean {
-                return cells[row][column]
-            }
-
-            fun countAlive(): Int {
-                var count = 0
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            fun countNeighbors(row: Int, column: Int): Int {
-                var count = 0
-                for (r in row - 1..row + 1) {
-                    for (c in column - 1..column + 1) {
-                        if (r == row && c == column) {
-                            continue
-                        }
-                        if (r >= 0 && r < getRows() && c >= 0 && c < getColumns() && cells[r][c]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            fun willLive(row: Int, column: Int): Boolean {
-                val neighbors = countNeighbors(row, column)
-                if (cells[row][column]) {
-                    return neighbors == 2 || neighbors == 3
-                }
-                return neighbors == 3
-            }
-
-            override fun toString(): String {
-                val text = StringBuilder()
-                for (row in 0 until getRows()) {
-                    if (row > 0) {
-                        text.append("\n")
-                    }
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            text.append("O")
-                        } else {
-                            text.append(".")
-                        }
-                    }
-                }
-                return text.toString()
-            }
-        }
-  - id: generation
-    title: One generation
-    task: |
-      Now the whole board takes a step. Every cell changes **at the same time**: the next generation is worked out from the current one alone. So the program can't change the cells one by one in `cells`, because a cell it has already changed would give its neighbors the wrong count. Build the next generation in a new array instead, and put it in place when it's complete.
-
-      1. Add a property `generation`, an `Int` that is 0 for a new board.
-      2. Write `step()`, which creates a new `Array<BooleanArray>` of the same size, fills it with `willLive` for every cell, and then makes it the board's `cells`. It also adds one to `generation`.
-      3. Write `getGeneration()`, which returns how many steps the board has taken.
-
-      To watch it in your own program, add `board.step()` and another `println(board)` at the end of `main`. The check runs:
-
-      ```java fragment
-      val board = Board(5, 5)
-      board.setAlive(2, 1)
-      board.setAlive(2, 2)
-      board.setAlive(2, 3)
-      board.step()
-      println(board)
-      println(board.getGeneration())
-      board.step()
-      println(board)
-      println(board.getGeneration())
-      ```
-
-      and expects a **blinker**, a row of three that turns into a column and back:
-
-      ```
-      .....
-      ..O..
-      ..O..
-      ..O..
-      .....
-      1
-      .....
-      .....
-      .OOO.
-      .....
-      .....
-      2
-      ```
-    hints:
-      - "The new array has the same size as the board, `getRows()` by `getColumns()`, and `willLive` already does all the work for each cell. It reads only `cells`, which doesn't change until the loops are done."
-      - "`val next = Array(getRows()) { BooleanArray(getColumns()) }`, then two loops with `next[row][column] = willLive(row, column)`. After the loops, `cells = next` puts the new generation in place, and `generation++` counts the step. (Make `cells` a `var`.)"
-    tests:
-      - name: A blinker
-        call: |
-          val board = Board(5, 5)
-          board.setAlive(2, 1)
-          board.setAlive(2, 2)
-          board.setAlive(2, 3)
-          board.step()
-          println(board)
-          println(board.getGeneration())
-          board.step()
-          println(board)
-          println(board.getGeneration())
-      - name: A glider moves
-        hidden: true
-        call: |
-          val board = Board(6, 6)
-          board.setAlive(0, 1)
-          board.setAlive(1, 2)
-          board.setAlive(2, 0)
-          board.setAlive(2, 1)
-          board.setAlive(2, 2)
-          repeat(4) {
-              board.step()
-          }
-          println(board)
-          println("${board.getGeneration()} ${board.countAlive()}")
-      - name: A block stays
-        hidden: true
-        call: |
-          val board = Board(4, 5)
-          board.setAlive(1, 1)
-          board.setAlive(1, 2)
-          board.setAlive(2, 1)
-          board.setAlive(2, 2)
-          board.step()
-          board.step()
-          board.step()
-          println(board)
-          println(board.getGeneration())
-      - name: A lonely cell dies
-        hidden: true
-        call: |
-          val board = Board(3, 3)
-          board.setAlive(1, 1)
-          println(board.getGeneration())
-          board.step()
-          println(board)
-          println("${board.getGeneration()} ${board.countAlive()}")
-    require:
-      - pattern: Array\s*\(\s*getRows\s*\(\s*\)\s*\)
-        min: 1
-        message: "Build the next generation in a new array, `Array(getRows()) { BooleanArray(getColumns()) }`, in `step()`."
-    solution:
-      Main.java: |
-        fun main() {
-            val board = Board(4, 6)
-            board.setAlive(0, 1)
-            board.setAlive(1, 2)
-            board.setAlive(2, 0)
-            board.setAlive(2, 1)
-            board.setAlive(2, 2)
-            println(board)
-            println("${board.countAlive()} cells are alive.")
-        }
-      Board.java: |
-        class Board(private val rows: Int, private val columns: Int) {
-            private var cells = Array(rows) { BooleanArray(columns) }
-            private var generation = 0
-
-            fun getRows(): Int {
-                return cells.size
-            }
-
-            fun getColumns(): Int {
-                return cells[0].size
-            }
-
-            fun setAlive(row: Int, column: Int) {
-                cells[row][column] = true
-            }
-
-            fun isAlive(row: Int, column: Int): Boolean {
-                return cells[row][column]
-            }
-
-            fun countAlive(): Int {
-                var count = 0
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            fun countNeighbors(row: Int, column: Int): Int {
-                var count = 0
-                for (r in row - 1..row + 1) {
-                    for (c in column - 1..column + 1) {
-                        if (r == row && c == column) {
-                            continue
-                        }
-                        if (r >= 0 && r < getRows() && c >= 0 && c < getColumns() && cells[r][c]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            fun willLive(row: Int, column: Int): Boolean {
-                val neighbors = countNeighbors(row, column)
-                if (cells[row][column]) {
-                    return neighbors == 2 || neighbors == 3
-                }
-                return neighbors == 3
-            }
-
-            fun step() {
-                val next = Array(getRows()) { BooleanArray(getColumns()) }
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        next[row][column] = willLive(row, column)
-                    }
-                }
-                cells = next
-                generation++
-            }
-
-            fun getGeneration(): Int {
-                return generation
-            }
-
-            override fun toString(): String {
-                val text = StringBuilder()
-                for (row in 0 until getRows()) {
-                    if (row > 0) {
-                        text.append("\n")
-                    }
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            text.append("O")
-                        } else {
-                            text.append(".")
-                        }
-                    }
-                }
-                return text.toString()
-            }
-        }
-  - id: wrapping
-    title: Wrapping around
-    task: |
-      A glider on the board you have now soon reaches an edge, turns into a block and stops. Many Life programs let the edges **wrap around** instead: the row above the top row is the bottom row, and the column to the left of the first column is the last column. The board becomes like the surface of a doughnut, with no edges at all, and a glider that leaves on one side comes back on the other.
-
-      1. Add a property `wrapping`, a `Boolean` that is `false` for a new board, and a method `setWrapping(wrapping: Boolean)` that sets it.
-      2. When `wrapping` is `true`, `countNeighbors` wraps around: on a board of 5 rows, row -1 is row 4 and row 5 is row 0, and the same for the columns. When it's `false`, the method counts as before.
-
-      `willLive` and `step` use `countNeighbors`, so they wrap too, with no change. The check runs:
-
-      ```java fragment
-      val board = Board(5, 5)
-      board.setAlive(1, 0)
-      board.setAlive(2, 0)
-      board.setAlive(3, 0)
-      board.setWrapping(true)
-      println(board.countNeighbors(2, 4))
-      println(board.countNeighbors(0, 0))
-      board.step()
-      println(board)
-      ```
-
-      and expects a blinker on the left edge to turn across it:
-
-      ```
-      3
-      1
-      .....
-      .....
-      OO..O
-      .....
-      .....
-      ```
-    hints:
-      - "The remainder `%` wraps a number around: `(r + getRows()) % getRows()` turns -1 into the last row and `getRows()` into 0, and leaves every row in between as it is. Adding `getRows()` first matters, because in Kotlin `-1 % 5` is -1, not 4."
-      - "Work out the row and column to read before the check: when `wrapping` is on, replace `r` and `c` with their wrapped values. A wrapped index is always inside the board, so the check that keeps out the places outside can stay as it is."
-    tests:
-      - name: A blinker on the edge
-        call: |
-          val board = Board(5, 5)
-          board.setAlive(1, 0)
-          board.setAlive(2, 0)
-          board.setAlive(3, 0)
-          board.setWrapping(true)
-          println(board.countNeighbors(2, 4))
-          println(board.countNeighbors(0, 0))
-          board.step()
-          println(board)
-      - name: The same blinker without wrapping
-        hidden: true
-        call: |
-          val board = Board(5, 5)
-          board.setAlive(1, 0)
-          board.setAlive(2, 0)
-          board.setAlive(3, 0)
-          println(board.countNeighbors(2, 4))
-          board.step()
-          println(board)
-      - name: A glider goes all the way around
-        hidden: true
-        call: |
-          val board = Board(5, 5)
-          board.setAlive(0, 1)
-          board.setAlive(1, 2)
-          board.setAlive(2, 0)
-          board.setAlive(2, 1)
-          board.setAlive(2, 2)
-          board.setWrapping(true)
-          repeat(10) {
-              board.step()
-          }
-          println(board)
-          repeat(10) {
-              board.step()
-          }
-          println(board)
-          println("${board.getGeneration()} ${board.countAlive()}")
-      - name: Four corners
-        hidden: true
-        call: |
-          val board = Board(4, 6)
-          board.setAlive(0, 0)
-          board.setAlive(0, 5)
-          board.setAlive(3, 0)
-          board.setAlive(3, 5)
-          println(board.countNeighbors(0, 0))
-          board.setWrapping(true)
-          println(board.countNeighbors(0, 0))
-          println(board.countNeighbors(3, 5))
-          println(board.countNeighbors(2, 3))
-          board.setWrapping(false)
-          println(board.countNeighbors(3, 5))
-    forbid:
-      - pattern: \bcatch\b
-        message: "Work out the wrapped row and column before reading a cell, instead of catching the exception."
-    solution:
-      Main.java: |
-        fun main() {
-            val board = Board(4, 6)
-            board.setAlive(0, 1)
-            board.setAlive(1, 2)
-            board.setAlive(2, 0)
-            board.setAlive(2, 1)
-            board.setAlive(2, 2)
-            println(board)
-            println("${board.countAlive()} cells are alive.")
-        }
-      Board.java: |
-        class Board(private val rows: Int, private val columns: Int) {
-            private var cells = Array(rows) { BooleanArray(columns) }
-            private var generation = 0
-            private var wrapping = false
-
-            fun getRows(): Int {
-                return cells.size
-            }
-
-            fun getColumns(): Int {
-                return cells[0].size
-            }
-
-            fun setAlive(row: Int, column: Int) {
-                cells[row][column] = true
-            }
-
-            fun isAlive(row: Int, column: Int): Boolean {
-                return cells[row][column]
-            }
-
-            fun countAlive(): Int {
-                var count = 0
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            fun countNeighbors(row: Int, column: Int): Int {
-                var count = 0
-                for (r in row - 1..row + 1) {
-                    for (c in column - 1..column + 1) {
-                        if (r == row && c == column) {
-                            continue
-                        }
-                        var checkRow = r
-                        var checkColumn = c
-                        if (wrapping) {
-                            checkRow = (r + getRows()) % getRows()
-                            checkColumn = (c + getColumns()) % getColumns()
-                        }
-                        if (checkRow >= 0 && checkRow < getRows() && checkColumn >= 0 && checkColumn < getColumns() && cells[checkRow][checkColumn]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
-
-            fun willLive(row: Int, column: Int): Boolean {
-                val neighbors = countNeighbors(row, column)
-                if (cells[row][column]) {
-                    return neighbors == 2 || neighbors == 3
-                }
-                return neighbors == 3
-            }
-
-            fun step() {
-                val next = Array(getRows()) { BooleanArray(getColumns()) }
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        next[row][column] = willLive(row, column)
-                    }
-                }
-                cells = next
-                generation++
-            }
-
-            fun getGeneration(): Int {
-                return generation
-            }
-
-            fun setWrapping(wrapping: Boolean) {
-                this.wrapping = wrapping
-            }
-
-            override fun toString(): String {
-                val text = StringBuilder()
-                for (row in 0 until getRows()) {
-                    if (row > 0) {
-                        text.append("\n")
-                    }
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            text.append("O")
-                        } else {
-                            text.append(".")
-                        }
-                    }
-                }
-                return text.toString()
-            }
-        }
-  - id: pattern-file
-    title: Patterns from a file
-    task: |
-      Setting cells one by one is slow. Life patterns are often kept in text files that look like a printed board, and many Life programs read files like this one:
-
-      ```text
-      !Name: Glider
-      !It moves one cell down and one to the right every four generations.
-      .O
-      ..O
-      OOO
-      ......
-      ```
-
-      A line that starts with `!` is a comment. Every other line is a row of the board, from the top: `O` is a live cell, and any other character a dead one. The rows can have different lengths. The board is as wide as the longest row, and a shorter row continues with dead cells. An empty line is a row of dead cells.
-
-      Write a function `fun readPattern(fileName: String): Board` in `Main` that reads the file and returns its board. The files in the checks have at least one row that isn't empty. When the file can't be read, the function doesn't catch the exception: it leaves it to the caller, and `File(fileName).readLines()` throws one on its own when the file is missing (Kotlin has no `throws` clauses). The check gives the program the file above as `glider.txt` and runs:
-
-      ```java fragment
-      val board = readPattern("glider.txt")
+    hidden: true
+  - name: An empty board
+    stdin: ''
+    call: |-
+      val board = Board(2, 7)
       println("${board.getRows()} by ${board.getColumns()}")
       println(board)
       println(board.countAlive())
-      ```
-
-      and expects:
-
-      ```
-      4 by 6
-      .O....
-      ..O...
-      OOO...
-      ......
-      5
-      ```
-    hints:
-      - "`File(fileName).readLines()` returns the file's lines (module 43; it needs `import java.io.File` at the top of `Main`). Go through them once to keep the lines that don't start with `!` in a `MutableList<String>`, and to find the length of the longest one."
-      - "Then create `Board(rows.size, longest)`, and for each row go through the characters of its line: `setAlive(row, column)` where `line[column] == 'O'`. Loop to `line.length`, not to the width of the board, and a short line leaves the rest of its row dead."
-    tests:
-      - name: A glider from a file
-        files:
-          glider.txt: |
-            !Name: Glider
-            !It moves one cell down and one to the right every four generations.
-            .O
-            ..O
-            OOO
-            ......
-        call: |
-          val board = readPattern("glider.txt")
-          println("${board.getRows()} by ${board.getColumns()}")
+      println(board.isAlive(1, 6))
+    hidden: true
+  - name: The same cell twice, and the corners
+    stdin: ''
+    call: |-
+      val board = Board(4, 4)
+      board.setAlive(3, 3)
+      board.setAlive(3, 3)
+      board.setAlive(0, 0)
+      board.setAlive(0, 3)
+      println(board)
+      println(board.countAlive())
+      println(board.isAlive(0, 3))
+      println(board.isAlive(3, 0))
+    hidden: true
+  - name: One column
+    stdin: ''
+    call: |-
+      val board = Board(5, 1)
+      board.setAlive(1, 0)
+      board.setAlive(4, 0)
+      println("${board.getRows()} by ${board.getColumns()}")
+      println(board)
+      println(board.countAlive())
+    hidden: true
+  solution:
+    Main.java: |-
+      fun main() {
+          val board = Board(4, 6)
+          board.setAlive(0, 1)
+          board.setAlive(1, 2)
+          board.setAlive(2, 0)
+          board.setAlive(2, 1)
+          board.setAlive(2, 2)
           println(board)
+          println("${board.countAlive()} cells are alive.")
+      }
+    Board.java: |-
+      class Board(private val rows: Int, private val columns: Int) {
+          val cells: MutableList<BooleanArray> = mutableListOf()
+          init {
+              var r = 0
+              while (r < rows) {
+                  cells.add(BooleanArray(columns))
+                  r = r + 1
+              }
+          }
+
+          fun getRows(): Int {
+              return cells.size
+          }
+
+          fun getColumns(): Int {
+              return cells[0].size
+          }
+
+          fun setAlive(row: Int, column: Int) {
+              cells[row][column] = true
+          }
+
+          fun isAlive(row: Int, column: Int): Boolean {
+              return cells[row][column]
+          }
+
+          fun countAlive(): Int {
+              var count = 0
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          count = count + 1
+                      }
+                  }
+              }
+              return count
+          }
+
+          override fun toString(): String {
+              var text = ""
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          text += "O"
+                      } else {
+                          text += "."
+                      }
+                  }
+                  text += "\n"
+              }
+              return text.trim()
+          }
+      }
+- id: neighbors
+  title: Neighbors
+  replaces:
+  - The program prints the board
+  task: |-
+    A cell's neighbors are the eight cells around it. The engine in the browser compiles one file best, so the counting lives in a top-level function that the board's methods call.
+
+    Write a top-level function in `Board.java`:
+
+    ```java fragment
+    fun neighborCount(cells: MutableList<BooleanArray>, row: Int, column: Int): Int
+    ```
+
+    It looks at the rows from `row - 1` to `row + 1` and the columns from `column - 1` to `column + 1` with two `while` loops, skips the places outside the board (`r >= 0`, `r < cells.size`, `c >= 0`, `c < line.size`), and adds `1` for every neighbor that is `true`. At the end it takes `1` off if the cell itself is alive, because a cell is not its own neighbor.
+
+    Then add two methods to `Board`, each one a thin wrapper that hands `cells` to the top-level function:
+
+    1. `countNeighbors(row: Int, column: Int): Int`, which returns `neighborCount(cells, row, column)`.
+    2. `willLive(row: Int, column: Int): Boolean`: with 3 neighbors the cell lives; with 2 it keeps its own value (`cells[row][column]`); any other count and it's dead.
+
+    `main` grows two lines, so the program prints its board and asks the new methods about two of its cells. The program prints:
+
+    ```text
+    .O....
+    ..O...
+    OOO...
+    ......
+    5 cells are alive.
+    5
+    true
+    ```
+  hints:
+  - 'The two loops go `while (r <= row + 1)` and `while (c <= column + 1)`. Read a place only when it is inside: `if (r >= 0) { if (r < cells.size) { ... } }`.'
+  - 'A cell is not its own neighbor: `val mid = cells[row]` and `if (mid[column]) { count = count - 1 }` at the end.'
+  - '`willLive` asks `neighborCount` once and keeps the answer: 3 is alive, 2 is its own `cells[row][column]`, anything else is `false`.'
+  tests:
+  - name: Neighbors in the program
+  solution:
+    Main.java: |-
+      fun main() {
+          val board = Board(4, 6)
+          board.setAlive(0, 1)
+          board.setAlive(1, 2)
+          board.setAlive(2, 0)
+          board.setAlive(2, 1)
+          board.setAlive(2, 2)
+          println(board)
+          println("${board.countAlive()} cells are alive.")
+          println(board.countNeighbors(1, 1))
+          println(board.willLive(2, 2))
+      }
+    Board.java: |
+      fun neighborCount(cells: MutableList<BooleanArray>, row: Int, column: Int): Int {
+          var count = 0
+          val last = column + 2
+          var r = row - 1
+          while (r <= row + 1) {
+              if (r >= 0) {
+                  if (r < cells.size) {
+                      val line = cells[r]
+                      var c = column - 1
+                      while (c < last) {
+                          if (c >= 0) {
+                              if (c < line.size) {
+                                  if (line[c]) {
+                                      count = count + 1
+                                  }
+                              }
+                          }
+                          c = c + 1
+                      }
+                  }
+              }
+              r = r + 1
+          }
+          val mid = cells[row]
+          if (mid[column]) {
+              count = count - 1
+          }
+          return count
+      }
+      class Board(private val rows: Int, private val columns: Int) {
+          val cells: MutableList<BooleanArray> = mutableListOf()
+          init {
+              var r = 0
+              while (r < rows) {
+                  cells.add(BooleanArray(columns))
+                  r = r + 1
+              }
+          }
+
+          fun getRows(): Int {
+              return cells.size
+          }
+
+          fun getColumns(): Int {
+              return cells[0].size
+          }
+
+          fun setAlive(row: Int, column: Int) {
+              cells[row][column] = true
+          }
+
+          fun isAlive(row: Int, column: Int): Boolean {
+              val line = cells[row]
+              return line[column]
+          }
+
+          override fun toString(): String {
+              var text = ""
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          text += "O"
+                      } else {
+                          text += "."
+                      }
+                  }
+                  text += "\n"
+              }
+              return text.trim()
+          }
+          fun countNeighbors(row: Int, column: Int): Int {
+              return neighborCount(cells, row, column)
+          }
+          fun countAlive(): Int {
+              var count = 0
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          count = count + 1
+                      }
+                  }
+              }
+              return count
+          }    fun willLive(row: Int, column: Int): Boolean {
+              val neighbors = neighborCount(cells, row, column)
+              if (neighbors == 3) {
+                  return true
+              }
+              if (neighbors == 2) {
+                  val line = cells[row]
+                  return line[column]
+              }
+              return false
+          }
+      }
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+- id: generation
+  title: A generation
+  replaces:
+  - Neighbors in the program
+  task: |-
+    The whole board takes one step at the same time: every cell of the next board is worked out from the old one, and only then does the old one go. Because the engine in the browser compiles one file best, the stepping lives in a top-level function.
+
+    Write a top-level function in `Board.java`:
+
+    ```java fragment
+    fun nextCells(cells: MutableList<BooleanArray>): MutableList<BooleanArray>
+    ```
+
+    It builds a fresh `MutableList<BooleanArray>`: for every row it makes a `BooleanArray` of the same width, and for every cell it asks `neighborCount` (the one from the last milestone) and applies the rules - 3 neighbors means alive, 2 means keep `cells[r][c]`, anything else means dead.
+
+    Then add one method to `Board`:
+
+    ```java fragment
+    fun nextGeneration() {
+        cells = nextCells(cells)
+    }
+    ```
+
+    `main` changes: it builds a blinker (three cells in a row), calls `board.nextGeneration()`, and prints how many cells are alive. The blinker turns on its side, so the program prints:
+
+    ```text
+    3
+    ```
+  hints:
+  - '`nextCells` needs `var cells = ...` in `Board` from now on, because `nextGeneration` replaces the whole list. Change the property to `var`.'
+  - The fresh row is `BooleanArray(row.size)`; fill it with `fresh[c] = true` or `fresh[c] = row[c]` by the neighbor count, then `out.add(fresh)`.
+  - '`nextGeneration` is one line: `cells = nextCells(cells)`. The old board is only read while the new one is built, so nothing is lost.'
+  tests:
+  - name: A generation in the program
+  solution:
+    Main.java: |
+      fun main() {
+          val board = Board(4, 6)
+          board.setAlive(2, 0)
+          board.setAlive(2, 1)
+          board.setAlive(2, 2)
+          board.nextGeneration()
           println(board.countAlive())
-      - name: Two blocks and an empty line
-        hidden: true
-        files:
-          blocks.txt: |
-            !Two blocks
-            OO.
-            OO
+      }
+    Board.java: |+
+      fun neighborCount(cells: MutableList<BooleanArray>, row: Int, column: Int): Int {
+          var count = 0
+          val last = column + 2
+          var r = row - 1
+          while (r <= row + 1) {
+              if (r >= 0) {
+                  if (r < cells.size) {
+                      val line = cells[r]
+                      var c = column - 1
+                      while (c < last) {
+                          if (c >= 0) {
+                              if (c < line.size) {
+                                  if (line[c]) {
+                                      count = count + 1
+                                  }
+                              }
+                          }
+                          c = c + 1
+                      }
+                  }
+              }
+              r = r + 1
+          }
+          val mid = cells[row]
+          if (mid[column]) {
+              count = count - 1
+          }
+          return count
+      }
+      fun nextCells(cells: MutableList<BooleanArray>): MutableList<BooleanArray> {
+          val out = mutableListOf<BooleanArray>()
+          var r = 0
+          while (r < cells.size) {
+              val row = cells[r]
+              val fresh = BooleanArray(row.size)
+              var c = 0
+              while (c < row.size) {
+                  val neighbors = neighborCount(cells, r, c)
+                  if (neighbors == 3) {
+                      fresh[c] = true
+                  } else if (neighbors == 2) {
+                      fresh[c] = row[c]
+                  }
+                  c = c + 1
+              }
+              out.add(fresh)
+              r = r + 1
+          }
+          return out
+      }
 
-            ...OO
-            !They never change.
-            ...OO
-        call: |
-          val board = readPattern("blocks.txt")
-          println("${board.getRows()} by ${board.getColumns()}")
-          println(board)
-          println(board.countAlive())
-      - name: Other characters are dead
-        hidden: true
-        files:
-          shapes/beacon.txt: |
-            OO..
-            O-..
-            ..xO
-            ..OO
-        call: |
-          val board = readPattern("shapes/beacon.txt")
-          println("${board.getRows()} by ${board.getColumns()}")
-          println(board)
+      class Board(private val rows: Int, private val columns: Int) {
+          var cells: MutableList<BooleanArray> = mutableListOf()
+          init {
+              var r = 0
+              while (r < rows) {
+                  cells.add(BooleanArray(columns))
+                  r = r + 1
+              }
+          }
+
+          fun getRows(): Int {
+              return cells.size
+          }
+
+          fun getColumns(): Int {
+              return cells[0].size
+          }
+
+          fun setAlive(row: Int, column: Int) {
+              cells[row][column] = true
+          }
+
+          fun isAlive(row: Int, column: Int): Boolean {
+              val line = cells[row]
+              return line[column]
+          }
+
+          override fun toString(): String {
+              var text = ""
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          text += "O"
+                      } else {
+                          text += "."
+                      }
+                  }
+                  text += "\n"
+              }
+              return text.trim()
+          }
+          fun countNeighbors(row: Int, column: Int): Int {
+              return neighborCount(cells, row, column)
+          }
+          fun countAlive(): Int {
+              var count = 0
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          count = count + 1
+                      }
+                  }
+              }
+              return count
+          }    fun willLive(row: Int, column: Int): Boolean {
+              val neighbors = neighborCount(cells, row, column)
+              if (neighbors == 3) {
+                  return true
+              }
+              if (neighbors == 2) {
+                  val line = cells[row]
+                  return line[column]
+              }
+              return false
+          }
+          fun nextGeneration() {
+              cells = nextCells(cells)
+          }
+      }
+      // layout
+      // layout
+
+- id: wrapping
+  title: Wrapping
+  replaces:
+  - A generation in the program
+  task: |-
+    A blinker on the board you have now soon reaches an edge and stops. Many Life programs let the edges **wrap around** instead: the row above the top row is the bottom row, and the column to the left of the first column is the last column. The board becomes like the surface of a doughnut, with no edges at all.
+
+    The engine in the browser runs one program at a time, so this milestone starts fresh: **replace everything in `Board.java` with the program below and add to it**. The file keeps its name, and the checks of the earlier milestones are retired. `Main.java` already holds a `main` that shows the new board.
+
+    `Board.java` starts as:
+
+    ```java fragment
+    fun wrapAt(wrapping: Boolean, i: Int, size: Int): Int {
+        if (!wrapping) {
+            return i
+        }
+        if (i < 0) {
+            return i + size
+        }
+        if (i >= size) {
+            return i - size
+        }
+        return i
+    }
+
+    fun countAt(wrapping: Boolean, cells: MutableList<BooleanArray>, row: Int, column: Int): Int {
+        // Counts the live neighbors of one cell, wrapping when asked to.
+    }
+    ```
+
+    Write:
+
+    1. `countAt`, the body: like `neighborCount` from before, two `while` loops over the eight places around the cell, but before reading a place it asks `wrapAt(wrapping, r, rows)` and `wrapAt(wrapping, c, columns)` - with wrapping on, row -1 becomes the last row and row `rows` becomes row 0, and the same for columns. A wrapped index is always inside, so the checks that keep the places outside stay too. At the end take `1` off if the cell itself is alive.
+    2. `nextAt(wrapping, cells)`, which builds the next board like `nextCells` did, but every count goes through `countAt`.
+    3. `class Board` with `cells`, a `wrap` flag that starts `false`, `setAlive`, `setWrapping(wrapping: Boolean)`, `countNeighbors(row, column)` that hands `wrap` and `cells` to `countAt`, `step()` that sets `cells = nextAt(wrap, cells)`, and the same `toString()` as before.
+
+    `main` stands a blinker on the left edge, turns wrapping on, counts the neighbors across the fold, and steps the board. The program prints:
+
+    ```text
+    3
+    1
+    .....
+    .....
+    OO..O
+    .....
+    .....
+    ```
+  hints:
+  - '`wrapAt` is given: without wrapping the index stays as it is; with wrapping a `-1` becomes `size - 1` and a `size` becomes `0`, one `if` each.'
+  - In `countAt`, wrap first (`val rr = wrapAt(wrapping, r, rows)`) and read `cells[rr][cc]` only when the wrapped place is inside - with wrapping on it always is.
+  - 'The flag is a property, `var wrap = false`, and `setWrapping` writes it: `wrap = wrapping`. Name it `wrap` so it doesn''t collide with the method, as a `var wrapping` next to `fun setWrapping` is a clash on the JVM.'
+  tests:
+  - name: Wrapping in the program
+  solution:
+    Main.java: |+
+      fun main() {
+          val board = Board(5, 5)
+          board.setAlive(1, 0)
+          board.setAlive(2, 0)
+          board.setAlive(3, 0)
+          board.setWrapping(true)
+          println(board.countNeighbors(2, 4))
+          println(board.countNeighbors(0, 0))
           board.step()
           println(board)
-      - name: One live cell
-        hidden: true
-        files:
-          one.txt: |
-            O
-        call: |
-          val board = readPattern("one.txt")
-          println("${board.getRows()} by ${board.getColumns()}")
-          println(board)
-      - name: A file that isn't there
-        hidden: true
-        call: |
-          try {
-              readPattern("missing.txt")
-              println("The method returned.")
-          } catch (e: Exception) {
-              println("The method threw an exception.")
+      }
+
+    Board.java: |+
+      // Life on a board that can wrap around its edges.
+
+      fun wrapAt(wrapping: Boolean, i: Int, size: Int): Int {
+          if (!wrapping) {
+              return i
           }
-    forbid:
-      - pattern: \bcatch\b
-        message: "Let `readPattern` throw the exception (leave `File(fileName).readLines()` uncaught), instead of catching it."
-    solution:
-      Main.java: |
-        import java.io.File
+          if (i < 0) {
+              return i + size
+          }
+          if (i >= size) {
+              return i - size
+          }
+          return i
+      }
 
-        fun main() {
-            val board = Board(4, 6)
-            board.setAlive(0, 1)
-            board.setAlive(1, 2)
-            board.setAlive(2, 0)
-            board.setAlive(2, 1)
-            board.setAlive(2, 2)
-            println(board)
-            println("${board.countAlive()} cells are alive.")
-        }
+      fun countAt(wrapping: Boolean, cells: MutableList<BooleanArray>, row: Int, column: Int): Int {
+          val rows = cells.size
+          val columns = cells[0].size
+          var count = 0
+          var r = row - 1
+          while (r <= row + 1) {
+              var c = column - 1
+              while (c <= column + 1) {
+                  val rr = wrapAt(wrapping, r, rows)
+                  val cc = wrapAt(wrapping, c, columns)
+                  if (rr >= 0 && rr < rows && cc >= 0 && cc < columns) {
+                      if (cells[rr][cc]) {
+                          count = count + 1
+                      }
+                  }
+                  c = c + 1
+              }
+              r = r + 1
+          }
+          if (cells[row][column]) {
+              count = count - 1
+          }
+          return count
+      }
 
-        fun readPattern(fileName: String): Board {
-            val rows = mutableListOf<String>()
-            var columns = 0
-            for (line in File(fileName).readLines()) {
-                if (line.startsWith("!")) {
-                    continue
-                }
-                rows.add(line)
-                if (line.length > columns) {
-                    columns = line.length
-                }
-            }
+      fun nextAt(wrapping: Boolean, cells: MutableList<BooleanArray>): MutableList<BooleanArray> {
+          val fresh = mutableListOf<BooleanArray>()
+          var r = 0
+          while (r < cells.size) {
+              val line = BooleanArray(cells[0].size)
+              var c = 0
+              while (c < line.size) {
+                  val neighbors = countAt(wrapping, cells, r, c)
+                  if (neighbors == 3) {
+                      line[c] = true
+                  } else if (neighbors == 2) {
+                      line[c] = cells[r][c]
+                  }
+                  c = c + 1
+              }
+              fresh.add(line)
+              r = r + 1
+          }
+          return fresh
+      }
 
-            val board = Board(rows.size, columns)
-            for (row in 0 until rows.size) {
-                val line = rows[row]
-                for (column in 0 until line.length) {
-                    if (line[column] == 'O') {
-                        board.setAlive(row, column)
-                    }
-                }
-            }
-            return board
-        }
-      Board.java: |
-        class Board(private val rows: Int, private val columns: Int) {
-            private var cells = Array(rows) { BooleanArray(columns) }
-            private var generation = 0
-            private var wrapping = false
 
-            fun getRows(): Int {
-                return cells.size
-            }
 
-            fun getColumns(): Int {
-                return cells[0].size
-            }
 
-            fun setAlive(row: Int, column: Int) {
-                cells[row][column] = true
-            }
+      class Board(private val rows: Int, private val columns: Int) {
+          var cells = mutableListOf<BooleanArray>()
+          var wrap = false
+          init {
+              var r = 0
+              while (r < rows) {
+                  cells.add(BooleanArray(columns))
+                  r = r + 1
+              }
+          }
 
-            fun isAlive(row: Int, column: Int): Boolean {
-                return cells[row][column]
-            }
+          fun setAlive(row: Int, column: Int) {
+              cells[row][column] = true
+          }
 
-            fun countAlive(): Int {
-                var count = 0
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
+          fun setWrapping(wrapping: Boolean) {
+              this.wrap = wrapping
+          }
 
-            fun countNeighbors(row: Int, column: Int): Int {
-                var count = 0
-                for (r in row - 1..row + 1) {
-                    for (c in column - 1..column + 1) {
-                        if (r == row && c == column) {
-                            continue
-                        }
-                        var checkRow = r
-                        var checkColumn = c
-                        if (wrapping) {
-                            checkRow = (r + getRows()) % getRows()
-                            checkColumn = (c + getColumns()) % getColumns()
-                        }
-                        if (checkRow >= 0 && checkRow < getRows() && checkColumn >= 0 && checkColumn < getColumns() && cells[checkRow][checkColumn]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
+          fun countNeighbors(row: Int, column: Int): Int {
+              return countAt(wrap, cells, row, column)
+          }
 
-            fun willLive(row: Int, column: Int): Boolean {
-                val neighbors = countNeighbors(row, column)
-                if (cells[row][column]) {
-                    return neighbors == 2 || neighbors == 3
-                }
-                return neighbors == 3
-            }
+          fun step() {
+              cells = nextAt(wrap, cells)
+          }
 
-            fun step() {
-                val next = Array(getRows()) { BooleanArray(getColumns()) }
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        next[row][column] = willLive(row, column)
-                    }
-                }
-                cells = next
-                generation++
-            }
+          override fun toString(): String {
+              var text = ""
+              for (row in cells) {
+                  for (v in row) {
+                      if (v) {
+                          text += "O"
+                      } else {
+                          text += "."
+                      }
+                  }
+                  text += "\n"
+              }
+              return text.trim()
+          }
+      }
 
-            fun getGeneration(): Int {
-                return generation
-            }
 
-            fun setWrapping(wrapping: Boolean) {
-                this.wrapping = wrapping
-            }
 
-            override fun toString(): String {
-                val text = StringBuilder()
-                for (row in 0 until getRows()) {
-                    if (row > 0) {
-                        text.append("\n")
-                    }
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            text.append("O")
-                        } else {
-                            text.append(".")
-                        }
-                    }
-                }
-                return text.toString()
-            }
-        }
-  - id: generations
-    title: Generations as text
-    task: |
-      Time to put it all together in `main`. Replace the example board in `main` with a program that reads three lines of input:
 
-      1. the name of a pattern file,
-      2. how many generations to show after the first one,
-      3. `wrap` for a board that wraps around at its edges, or `edges` for one that doesn't.
 
-      The program reads the board with `readPattern` and prints generation 0, then takes a step and prints the next generation, until it has shown the number of generations that was asked for. Each generation starts with a line such as `Generation 2: 5 alive` (its number and how many cells are alive), followed by the board. An empty line comes before every generation except the first.
 
-      Two more things:
 
-      - Some patterns stop changing, such as a block, or a board where everything has died. Change `step()` in `Board` to return a `Boolean`: `true` when at least one cell changed, and `false` when the new generation is exactly the old one. When a step changes nothing, the program prints the empty line and `Nothing changes after generation 3.` (with the number of the last generation it printed), and stops.
-      - When the file can't be read, the program prints `Could not read nothing.txt.` (with the name that was given) and nothing else.
 
-      With this `blinker.txt`
+- id: pattern-file
+  title: Patterns from a file
+  replaces:
+  - Wrapping in the program
+  task: |-
+    Setting cells one by one is slow. Life patterns are often kept in text files that look like a printed board:
 
-      ```text
-      !Blinker
-      .....
-      .OOO.
-      .....
-      ```
+    ```text
+    !Name: Blinker
+    !Three cells in a row.
+    OO
+    ```
 
-      and the input `blinker.txt`, `2` and `edges`, the program prints:
+    A line that starts with `!` is a comment. Every other line is a row of the board, from the top: `O` is a live cell, and any other character a dead one. Empty lines are skipped.
 
-      ```
-      Generation 0: 3 alive
-      .....
-      .OOO.
-      .....
+    The engine in the browser runs one program at a time, so this milestone starts fresh too: **replace everything in `Board.java` with the helper functions below and finish them, and keep the `main` in `Main.java`**, which prints the pattern it reads. The checks of the earlier milestones are retired again.
 
-      Generation 1: 3 alive
-      ..O..
-      ..O..
-      ..O..
+    `Board.java` starts as:
 
-      Generation 2: 3 alive
-      .....
-      .OOO.
-      .....
-      ```
-    hints:
-      - "Read the three lines with `readln()`, and turn the second into a number with `toInt()`. `board.setWrapping(edges == \"wrap\")` sets the edges."
-      - "`readPattern` throws an exception when the file can't be read: call it inside `try`, and in the `catch` print the message and `return` from `main`."
-      - "A loop `while (board.getGeneration() < generations)` takes the steps. In `step()`, compare each new cell with the old one, `next[row][column] != cells[row][column]`, and remember in a `Boolean` whether any of them differed. After a step that changed nothing, `getGeneration()` is already one more than the generation that was printed last."
-    tests:
-      - name: A blinker for two generations
-        files:
-          blinker.txt: |
-            !Blinker
-            .....
-            .OOO.
-            .....
-        stdin: |
-          blinker.txt
-          2
-          edges
-      - name: A block never changes
-        files:
-          block.txt: |
-            !Block
-            ....
-            .OO.
-            .OO.
-            ....
-        stdin: |
-          block.txt
-          5
-          edges
-      - name: A glider that wraps
-        hidden: true
-        files:
-          glider.txt: |
-            !Name: Glider
-            .O...
-            ..O..
-            OOO..
-            .....
-            .....
-        stdin: |
-          glider.txt
-          6
-          wrap
-      - name: The glider meets the edge
-        hidden: true
-        files:
-          glider.txt: |
-            .O..
-            ..O.
-            OOO.
-            ....
-        stdin: |
-          glider.txt
-          8
-          edges
-      - name: Everything dies
-        hidden: true
-        files:
-          pair.txt: |
-            !Two cells are not enough.
-            ...
-            .OO
-            ...
-        stdin: |
-          pair.txt
-          4
-          wrap
-      - name: Only the first generation
-        hidden: true
-        files:
-          toad.txt: |
-            ......
-            ..OOO.
-            .OOO..
-            ......
-        stdin: |
-          toad.txt
-          0
-          edges
-      - name: A file that can't be read
-        hidden: true
-        stdin: |
-          nothing.txt
-          3
-          wrap
-    require:
-      - pattern: fun\s+step\s*\(\s*\)\s*:\s*Boolean
-        message: "Change `step()` to return a `Boolean`: `fun step(): Boolean`."
-      - pattern: readPattern\s*\(
-        min: 2
-        message: "Read the board in `main` with your function `readPattern`."
-    solution:
-      Main.java: |
-        import java.io.File
+    ```java fragment
+    import java.io.File
 
-        fun main() {
-            val fileName = readln()
-            val generations = readln().toInt()
-            val edges = readln()
+    fun readLines(fileName: String): MutableList<String> {
+        // The lines of the file, in order.
+    }
 
-            val board = try {
-                readPattern(fileName)
-            } catch (e: Exception) {
-                println("Could not read $fileName.")
-                return
-            }
-            board.setWrapping(edges == "wrap")
+    fun isComment(line: String): Boolean {
+        // Whether the line starts with '!'.
+    }
 
-            printGeneration(board)
-            while (board.getGeneration() < generations) {
-                println()
-                if (!board.step()) {
-                    println("Nothing changes after generation ${board.getGeneration() - 1}.")
-                    return
-                }
-                printGeneration(board)
-            }
-        }
+    fun patternLines(fileName: String): MutableList<String> {
+        // The lines that are rows of the board: no comments, no empty lines.
+    }
 
-        fun printGeneration(board: Board) {
-            println("Generation ${board.getGeneration()}: ${board.countAlive()} alive")
-            println(board)
-        }
+    fun widest(rows: MutableList<String>): Int {
+        // The length of the longest row.
+    }
 
-        fun readPattern(fileName: String): Board {
-            val rows = mutableListOf<String>()
-            var columns = 0
-            for (line in File(fileName).readLines()) {
-                if (line.startsWith("!")) {
-                    continue
-                }
-                rows.add(line)
-                if (line.length > columns) {
-                    columns = line.length
-                }
-            }
+    fun aliveIn(line: String): Int {
+        // How many cells are alive in one row.
+    }
+    ```
 
-            val board = Board(rows.size, columns)
-            for (row in 0 until rows.size) {
-                val line = rows[row]
-                for (column in 0 until line.length) {
-                    if (line[column] == 'O') {
-                        board.setAlive(row, column)
-                    }
-                }
-            }
-            return board
-        }
-      Board.java: |
-        class Board(private val rows: Int, private val columns: Int) {
-            private var cells = Array(rows) { BooleanArray(columns) }
-            private var generation = 0
-            private var wrapping = false
+    Write the five functions with `File(fileName).readText().split("\n")` for reading, `while` loops and `for` loops over lists, and string checks like `line[0] == '!'` and `line[c] == 'O'`. `main` in `Main.java` reads `glider.txt` and prints its rows and how many cells are alive. The glider has four rows, the widest six characters, and five live cells, so the program prints:
 
-            fun getRows(): Int {
-                return cells.size
-            }
+    ```text
+    4 by 6
+    .O
+    ..O
+    OOO
+    ......
+    5
+    ```
+  hints:
+  - '`readLines` walks the split of the whole text and adds every line, even the empty ones - `patternLines` is the one that leaves comments and empty lines out.'
+  - '`isComment` answers `false` for an empty line before it looks at `line[0]`, and `line.length == 0` is the empty check.'
+  - '`aliveIn` walks with `var c = 0; while (c < line.length)` and adds `1` for every `''O''`; any other character is a dead cell.'
+  tests:
+  - name: A pattern from the file
+    files:
+      glider.txt: |
+        !Name: Glider
+        !It moves down and right.
+        .O
+        ..O
+        OOO
+        ......
+  - name: A glider from a file
+    call: |-
+      val rows = patternLines("glider.txt")
+      println(rows.size.toString() + " by " + widest(rows))
+      var alive = 0
+      for (line in rows) {
+          alive = alive + aliveIn(line)
+      }
+      println(alive)
+    files:
+      glider.txt: |
+        !Name: Glider
+        !It moves down and right.
+        .O
+        ..O
+        OOO
+        ......
+    hidden: true
+  - name: Comments are skipped
+    call: |-
+      val rows = patternLines("glider.txt")
+      println(rows.size)
+      println(rows[0])
+    files:
+      glider.txt: |
+        !A comment only file
+        !Nothing else
+        OO
+    hidden: true
+  solution:
+    Main.java: |-
+      fun main() {
+          val rows = patternLines("glider.txt")
+          val width = widest(rows)
+          println(rows.size.toString() + " by " + width)
+          for (line in rows) {
+              println(line)
+          }
+          var alive = 0
+          for (line in rows) {
+              alive = alive + aliveIn(line)
+          }
+          println(alive)
+      }
 
-            fun getColumns(): Int {
-                return cells[0].size
-            }
 
-            fun setAlive(row: Int, column: Int) {
-                cells[row][column] = true
-            }
+      // layout
+    Board.java: |
+      // Life patterns read from a text file.
+      import java.io.File
 
-            fun isAlive(row: Int, column: Int): Boolean {
-                return cells[row][column]
-            }
+      fun readLines(fileName: String): MutableList<String> {
+          val lines = mutableListOf<String>()
+          for (line in File(fileName).readText().split("\n")) {
+              lines.add(line)
+          }
+          return lines
+      }
 
-            fun countAlive(): Int {
-                var count = 0
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
+      fun isComment(line: String): Boolean {
+          if (line.length == 0) {
+              return false
+          }
+          val first = line[0]
+          return first == '!'
+      }
 
-            fun countNeighbors(row: Int, column: Int): Int {
-                var count = 0
-                for (r in row - 1..row + 1) {
-                    for (c in column - 1..column + 1) {
-                        if (r == row && c == column) {
-                            continue
-                        }
-                        var checkRow = r
-                        var checkColumn = c
-                        if (wrapping) {
-                            checkRow = (r + getRows()) % getRows()
-                            checkColumn = (c + getColumns()) % getColumns()
-                        }
-                        if (checkRow >= 0 && checkRow < getRows() && checkColumn >= 0 && checkColumn < getColumns() && cells[checkRow][checkColumn]) {
-                            count++
-                        }
-                    }
-                }
-                return count
-            }
+      fun patternLines(fileName: String): MutableList<String> {
+          val rows = mutableListOf<String>()
+          for (line in readLines(fileName)) {
+              if (line.length > 0) {
+                  if (!isComment(line)) {
+                      rows.add(line)
+                  }
+              }
+          }
+          return rows
+      }
 
-            fun willLive(row: Int, column: Int): Boolean {
-                val neighbors = countNeighbors(row, column)
-                if (cells[row][column]) {
-                    return neighbors == 2 || neighbors == 3
-                }
-                return neighbors == 3
-            }
+      fun widest(rows: MutableList<String>): Int {
+          var best = 0
+          for (line in rows) {
+              if (line.length > best) {
+                  best = line.length
+              }
+          }
+          return best
+      }
 
-            fun step(): Boolean {
-                val next = Array(getRows()) { BooleanArray(getColumns()) }
-                var changed = false
-                for (row in 0 until getRows()) {
-                    for (column in 0 until getColumns()) {
-                        next[row][column] = willLive(row, column)
-                        if (next[row][column] != cells[row][column]) {
-                            changed = true
-                        }
-                    }
-                }
-                cells = next
-                generation++
-                return changed
-            }
+      fun aliveIn(line: String): Int {
+          var count = 0
+          var c = 0
+          while (c < line.length) {
+              val cell = line[c]
+              if (cell == 'O') {
+                  count = count + 1
+              }
+              c = c + 1
+          }
+          return count
+      }
+- id: generations
+  title: Generations
+  replaces:
+  - A pattern from the file
+  task: |-
+    The last milestone puts a pattern and its generations together as printed text. The engine in the browser runs one program at a time, so this one starts fresh as well: **replace everything in both files with the program below and finish it**. The checks of the earlier milestones are retired once more.
 
-            fun getGeneration(): Int {
-                return generation
-            }
+    `Board.java` comes back to the board of milestone 3 - the top-level `neighborCount` and `nextCells` and the `class Board` with `setAlive`, `isAlive`, `countNeighbors`, `countAlive`, `willLive` and `nextGeneration` - with a `Board.java` that is complete this time, and `Main.java` holds:
 
-            fun setWrapping(wrapping: Boolean) {
-                this.wrapping = wrapping
-            }
+    ```java fragment
+    fun main() {
+        val board = Board(3, 5)
+        board.setAlive(1, 1)
+        board.setAlive(1, 2)
+        board.setAlive(1, 3)
+        println("Generation 0")
+        println(board)
+        board.nextGeneration()
+        println("Generation 1")
+        println(board)
+    }
+    ```
 
-            override fun toString(): String {
-                val text = StringBuilder()
-                for (row in 0 until getRows()) {
-                    if (row > 0) {
-                        text.append("\n")
-                    }
-                    for (column in 0 until getColumns()) {
-                        if (cells[row][column]) {
-                            text.append("O")
-                        } else {
-                            text.append(".")
-                        }
-                    }
-                }
-                return text.toString()
-            }
-        }
+    The program prints the blinker's first two generations:
+
+    ```text
+    Generation 0
+    .....
+    .OOO.
+    .....
+    Generation 1
+    ..O..
+    ..O..
+    ..O..
+    ```
+  hints:
+  - '`neighborCount` and `nextCells` are the ones from milestone 3, word for word; `Board` collects them: `countNeighbors` hands over `cells`, `nextGeneration` sets `cells = nextCells(cells)`.'
+  - '`willLive` needs `neighborCount` again, and `countAlive` walks the rows with two `for` loops as in milestone 1.'
+  - '`main` prints a header, the board, steps it, and prints the next one. The blinker turns: three cells in a row become three in a column.'
+  tests:
+  - name: A blinker's two generations
+    call: main()
+  - name: A block never changes
+    call: |-
+      val b = Board(4, 4)
+      b.setAlive(1, 1)
+      b.setAlive(1, 2)
+      b.setAlive(2, 1)
+      b.setAlive(2, 2)
+      b.nextGeneration()
+      println(b)
+      println(b.countAlive())
+    hidden: true
+  solution:
+    Main.java: |
+      fun main() {
+          val board = Board(3, 5)
+          board.setAlive(1, 1)
+          board.setAlive(1, 2)
+          board.setAlive(1, 3)
+          println("Generation 0")
+          println(board)
+          board.nextGeneration()
+          println("Generation 1")
+          println(board)
+      }
+    Board.java: |+
+      fun neighborCount(cells: MutableList<BooleanArray>, row: Int, column: Int): Int {
+          var count = 0
+          val last = column + 2
+          var r = row - 1
+          while (r <= row + 1) {
+              if (r >= 0) {
+                  if (r < cells.size) {
+                      val line = cells[r]
+                      var c = column - 1
+                      while (c < last) {
+                          if (c >= 0) {
+                              if (c < line.size) {
+                                  if (line[c]) {
+                                      count = count + 1
+                                  }
+                              }
+                          }
+                          c = c + 1
+                      }
+                  }
+              }
+              r = r + 1
+          }
+          val mid = cells[row]
+          if (mid[column]) {
+              count = count - 1
+          }
+          return count
+      }
+      fun nextCells(cells: MutableList<BooleanArray>): MutableList<BooleanArray> {
+          val out = mutableListOf<BooleanArray>()
+          var r = 0
+          while (r < cells.size) {
+              val row = cells[r]
+              val fresh = BooleanArray(row.size)
+              var c = 0
+              while (c < row.size) {
+                  val neighbors = neighborCount(cells, r, c)
+                  if (neighbors == 3) {
+                      fresh[c] = true
+                  } else if (neighbors == 2) {
+                      fresh[c] = row[c]
+                  }
+                  c = c + 1
+              }
+              out.add(fresh)
+              r = r + 1
+          }
+          return out
+      }
+
+      class Board(private val rows: Int, private val columns: Int) {
+          var cells: MutableList<BooleanArray> = mutableListOf()
+          init {
+              var r = 0
+              while (r < rows) {
+                  cells.add(BooleanArray(columns))
+                  r = r + 1
+              }
+          }
+
+          fun getRows(): Int {
+              return cells.size
+          }
+
+          fun getColumns(): Int {
+              return cells[0].size
+          }
+
+          fun setAlive(row: Int, column: Int) {
+              cells[row][column] = true
+          }
+
+          fun isAlive(row: Int, column: Int): Boolean {
+              val line = cells[row]
+              return line[column]
+          }
+
+          override fun toString(): String {
+              var text = ""
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          text += "O"
+                      } else {
+                          text += "."
+                      }
+                  }
+                  text += "\n"
+              }
+              return text.trim()
+          }
+          fun countNeighbors(row: Int, column: Int): Int {
+              return neighborCount(cells, row, column)
+          }
+          fun countAlive(): Int {
+              var count = 0
+              for (r in cells) {
+                  for (v in r) {
+                      if (v) {
+                          count = count + 1
+                      }
+                  }
+              }
+              return count
+          }    fun willLive(row: Int, column: Int): Boolean {
+              val neighbors = neighborCount(cells, row, column)
+              if (neighbors == 3) {
+                  return true
+              }
+              if (neighbors == 2) {
+                  val line = cells[row]
+                  return line[column]
+              }
+              return false
+          }
+          fun nextGeneration() {
+              cells = nextCells(cells)
+          }
+      }
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+
+...

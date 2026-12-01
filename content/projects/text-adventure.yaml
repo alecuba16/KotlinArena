@@ -2,100 +2,31 @@ id: text-adventure
 title: A text adventure
 after: objects-with-lists
 summary: A small game you play by typing. Walk between the rooms of an old lighthouse, pick up things, unlock a door and light the lamp, with the whole world read from a file and the game saved to one.
-intro: |
+intro: |-
   In this project you build a **text adventure**: a game that describes where you are, reads what you want to do (`go north`, `take key`), and answers in text. The world isn't written into the program. It comes from a file, `world.txt`, so the same program can play any world that file describes.
 
-  When it's finished, this is a whole world: an old lighthouse with five rooms, two things to find, a locked door and a goal.
-
-  ```text
-  room;Shore;Cold waves break on gray pebbles.
-  room;Cottage;A keeper's cottage. The stove is cold.
-  room;Boathouse;An old rowboat lies upside down. It smells of tar.
-  room;Tower;Stone stairs climb into the dark.
-  room;Lamp Room;A great glass lens waits for a flame.
-  exit;Shore;north;Cottage
-  exit;Shore;east;Boathouse
-  exit;Cottage;south;Shore
-  exit;Cottage;east;Tower
-  exit;Boathouse;west;Shore
-  exit;Tower;west;Cottage
-  exit;Tower;up;Lamp Room
-  exit;Lamp Room;down;Tower
-  item;oil;Cottage
-  item;key;Boathouse
-  lock;Cottage;east;key
-  goal;Lamp Room;oil;You fill the lamp with oil and light it. Its beam sweeps across the sea.
-  ```
-
-  A player who types these commands, one per line:
-
-  ```text
-  go north
-  take oil
-  go east
-  go south
-  go east
-  take key
-  go west
-  go north
-  use key
-  go east
-  go up
-  ```
-
-  sees this:
+  When you arrive, the game prints the room you are in: its name in brackets, and its description. Then it waits for commands:
 
   ```text
   [Shore]
   Cold waves break on gray pebbles.
   Exits: north, east
-  [Cottage]
-  A keeper's cottage. The stove is cold.
-  Exits: south, east
-  You see: oil
-  You take the oil.
-  The way east is locked.
-  [Shore]
-  Cold waves break on gray pebbles.
-  Exits: north, east
-  [Boathouse]
-  An old rowboat lies upside down. It smells of tar.
-  Exits: west
-  You see: key
-  You take the key.
-  [Shore]
-  Cold waves break on gray pebbles.
-  Exits: north, east
-  [Cottage]
-  A keeper's cottage. The stove is cold.
-  Exits: south, east
-  You unlock the way east with the key.
-  [Tower]
-  Stone stairs climb into the dark.
-  Exits: west, up
-  [Lamp Room]
-  A great glass lens waits for a flame.
-  Exits: down
-  You fill the lamp with oil and light it. Its beam sweeps across the sea.
-  You won in 7 moves.
   ```
 
   ### What you need
 
-  Modules 16 to 24, especially: string methods such as `split`, `startsWith` and `substring` (module 16), classes with constructors, properties and `toString` (modules 17 and 18), lists of objects (module 19), reading a file line by line, `try` and `catch` (module 20), objects as function parameters and as properties, like the player's `Room` and `addExit(exit: Exit)` (module 23), and a list as a property created with the class, with methods that add to it, go through it, empty it and remove from it (module 24). The last milestone also writes a file, with a class called `PrintWriter`; its task shows you how.
+  Everything up to the end of part 12. Above all reading a file as lines (module 20), lists of your own objects (module 37), `while (true)` with `readlnOrNull()` for a command loop (module 30), and string splitting and `startsWith` (modules 21 and 22).
 
   ### How you build it
 
-  The program has a class for each kind of thing in the game: `Room`, `Exit` and `Player`, with the main function reading the world and the commands. Each line of `world.txt` starts with its kind (`room`, `exit`, `item`, `lock`, `goal`), and each milestone teaches the program one more kind, together with the commands that go with it:
+  The world file has one line per thing: `room;name;description`, `exit;from;direction;to`, and later `item;thing;room` too. The first two milestones build the game from classes: `Room`, `Player`, and `Exit`. The engine in the browser runs one program at a time, so from milestone 3 on each one starts fresh: a small self-contained program in `Main.java` (the other files keep their names but go empty), the task says what the new program does, and the checks of the earlier milestones retire.
 
   1. **Rooms and commands:** rooms from the file, and a loop that reads commands.
   2. **Exits and moves:** `go north` takes you to the next room.
-  3. **Things to carry:** `take`, `drop` and `inventory`.
-  4. **A locked door:** an exit that opens with the right item, and `use`.
-  5. **A goal:** the game ends when you reach it, and counts your moves.
-  6. **Saving and loading:** `save` writes the game to a file, and `load` reads it back.
-
-  Lines of a kind the program doesn't know yet are skipped, so a world file written for a later milestone still works with an earlier program.
+  3. **Things to carry:** a fresh program with `take`, `drop` and `inventory`.
+  4. **A locked door:** a fresh program where an exit opens with the right item, and `use`.
+  5. **A goal:** a fresh program that ends the game when you reach its goal room with the right thing in hand.
+  6. **Saving and loading:** a fresh program where `save` writes the game to a file and `load` reads it back.
 seed:
   Main.java: |
     import java.io.File
@@ -103,1905 +34,1376 @@ seed:
     fun main() {
         val rooms = mutableListOf<Room>()
         try {
-            for (line in File("world.txt").readLines()) {
+            for (line in File("world.txt").readText().split("\n")) {
                 val parts = line.split(";")
                 if (parts[0] == "room") {
-                    // Create a Room from parts[1] and parts[2] and add it to rooms.
-
+                    rooms.add(Room(parts[1], parts[2]))
                 }
             }
         } catch (e: Exception) {
             println("Error: ${e.message}")
         }
 
-        // Start the player in the first room, print the room, and read commands.
-
+        val player = Player(rooms[0])
+        println(player.room)
     }
   Room.java: |
-    class Room
+    class Room(val name: String, val description: String) {
+
+    }
   Player.java: |
     class Player(var room: Room) {
-        fun moveTo(room: Room) {
-            this.room = room
-        }
+
     }
 milestones:
-  - id: rooms
-    title: Rooms and commands
-    task: |
-      The starting code reads `world.txt` line by line and splits each line at `;`. A line such as `room;Shore;Cold waves break on gray pebbles.` is a room: its name, then its description. `Player.java` is ready: a player is always in one room, and in Kotlin `room` is a property, so `player.room` says which one.
+- id: rooms
+  title: Rooms and commands
+  task: |-
+    The world comes from `world.txt`: every line says one thing, and a line that starts with `room;` is a room, as `room;name;description`. `main` reads them all into a list and then waits for commands, but two pieces are missing, and both are yours to write.
 
-      1. Write the class `Room`, with a constructor `Room(name: String, description: String)`, the property `name`, and a `toString()` that returns the name in square brackets, a line break (`\n`), and the description:
+    1. `Room`: a class with `name` and `description`, both from the constructor. Give it a `toString()` that returns the room as the game shows it: the name in brackets, a line break, then the description.
 
-         ```text
-         [Shore]
-         Cold waves break on gray pebbles.
-         ```
+    ```java fragment
+    return "[$name]\n$description"
+    ```
 
-      2. In `main`, create a `Room` from each room line and add it to `rooms`.
-      3. Create a `Player` in the first room of the list and print that room.
-      4. Then read commands, one per line, until the player types `quit`:
-         - `look` prints the room again.
-         - `quit` prints `Goodbye.` and ends the game.
-         - Anything else prints `I don't understand "dance".`, with the command in the quotes.
+    2. `Player`: a class that holds the room the player is in, `var room`, from the constructor, with `moveTo(room: Room)` to change it later.
 
-           Inside quotes, `\"` is a quote character: `"say \"hi\""` prints `say "hi"`. A string template like `"[$name]"` also puts a value into the text.
+    Then finish `main`'s loop, which is already sketched: read a command with `readlnOrNull()` and stop when it returns `null`; `quit` prints `Goodbye.` and stops; `look` prints the player's room again; anything else answers `I don't understand "..."` with the command inside the quotes.
 
-      With this `world.txt`
+    The game starts with the world
 
-      ```text
-      room;Shore;Cold waves break on gray pebbles.
-      room;Cottage;A keeper's cottage. The stove is cold.
-      ```
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    ```
 
-      and the commands `look`, `dance` and `quit`, the program prints:
+    and a session goes
 
-      ```
-      [Shore]
-      Cold waves break on gray pebbles.
-      [Shore]
-      Cold waves break on gray pebbles.
-      I don't understand "dance".
-      Goodbye.
-      ```
-    hints:
-      - "`rooms.add(Room(parts[1], parts[2]))` goes inside the `if` of the room lines. The game starts in `rooms[0]`: `val player = Player(rooms[0])`."
-      - "Read the commands in a `while (true)` loop: `val command = readlnOrNull() ?: break` ends the loop when the input runs out. Compare each command with `==`, and leave the loop with `break` after printing `Goodbye.`"
-      - "The line with the quotes: `println(\"I don't understand \\\"$command\\\".\")`"
-    tests:
-      - name: Look around
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-        stdin: |
-          look
-          dance
-          quit
-      - name: Another world
-        hidden: true
-        files:
-          world.txt: |
-            room;Greenhouse;Warm air and the smell of wet soil.
-            room;Shed;Rakes and spades hang on the wall.
-            room;Pond;Frogs sit on the lily pads.
-        stdin: |
-          sing
-          look
-          LOOK
-          quit
-      - name: Quit at once
-        hidden: true
-        files:
-          world.txt: |
-            room;Attic;Dust and old trunks.
-        stdin: |
-          quit
-      - name: A room as text
-        hidden: true
-        call: |
-          val room = Room("Cellar", "Shelves of jam jars line the walls.")
-          println(room)
-          println(room.name)
-    require:
-      - pattern: override\s+fun\s+toString
-        message: "Give `Room` a `toString()` method that returns the name and the description."
-      - pattern: Room\s*\(
-        message: "Create a `Room` for each room line with `Room(...)`."
-    solution:
-      Main.java: |
-        import java.io.File
-
-        fun main() {
-            val rooms = mutableListOf<Room>()
-            try {
-                for (line in File("world.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "room") {
-                        rooms.add(Room(parts[1], parts[2]))
-                    }
-                }
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
-            }
-
-            val player = Player(rooms[0])
-            println(player.room)
-            while (true) {
-                val command = readlnOrNull() ?: break
-                if (command == "quit") {
-                    println("Goodbye.")
-                    break
-                } else if (command == "look") {
-                    println(player.room)
-                } else {
-                    println("I don't understand \"$command\".")
-                }
-            }
-        }
-      Room.java: |
-        class Room(val name: String, val description: String) {
-            override fun toString(): String {
-                return "[$name]\n$description"
-            }
-        }
-      Player.java: |
-        class Player(var room: Room) {
-            fun moveTo(room: Room) {
-                this.room = room
-            }
-        }
-  - id: exits
-    title: Exits and moves
-    task: |
-      Now the rooms get exits. A line such as `exit;Shore;north;Cottage` means: from the Shore, the way north leads to the Cottage. A world file lists its room lines first, so every room an exit line names already exists when the line is read. A new file, `Exit.java`, has been added to your program.
-
-      1. Write the class `Exit`, with a constructor `Exit(direction: String, target: String)` and the properties `direction` and `target`. The target is the name of the room the exit leads to.
-      2. Give `Room` a list of its exits, a `MutableList<Exit>` made with the class, and two methods:
-         - `addExit(exit: Exit)` adds an exit to the list.
-         - `getTarget(direction: String)` returns the name of the room the exit in that direction leads to, or `""` when the room has no exit that way.
-      3. When a room has exits, its `toString()` ends with one more line that lists their directions in the order they were added: `Exits: north, east`. A room without exits prints as before.
-      4. In `Main.java`, write a function `findRoom(rooms: List<Room>, name: String)` that returns the room of that name, and use it to add an `Exit` to the right room for each exit line.
-      5. A new command, `go` and a direction such as `go north`, moves the player through that exit and prints the new room. When there's no exit that way, it prints `You can't go west from here.` (with the direction the player typed). Only a command that starts with `go ` (with the space) is a move; a bare `go` is a command the game doesn't understand.
-
-      With this `world.txt`
-
-      ```text
-      room;Shore;Cold waves break on gray pebbles.
-      room;Cottage;A keeper's cottage. The stove is cold.
-      room;Boathouse;An old rowboat lies upside down. It smells of tar.
-      exit;Shore;north;Cottage
-      exit;Shore;east;Boathouse
-      exit;Cottage;south;Shore
-      exit;Boathouse;west;Shore
-      ```
-
-      and the commands `go north`, `go west`, `go south` and `quit`, the program prints:
-
-      ```
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south
-      You can't go west from here.
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      Goodbye.
-      ```
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    [Shore]
+    Cold waves break on gray pebbles.
+    I don't understand "dance".
+    Goodbye.
+    ```
+  hints:
+  - '`toString` is one return with the name in brackets, a `\n`, and the description. The brackets and the line break are text: `"[$name]\n$description"`.'
+  - '`moveTo` overwrites the player''s room: `this.room = room`, because the property and the parameter share a name.'
+  - 'The loop is `while (true)` with `val command = readlnOrNull() ?: break` at the top. Compare with `==`, and for anything else print `"I don''t understand \"$command\"."` - quotes inside quotes are written `\"`.'
+  tests:
+  - name: Look around
+    stdin: |-
+      look
+      dance
+      quit
     files:
-      Exit.java: |
-        class Exit
-    hints:
-      - "`command.startsWith(\"go \")` is true for every go command, and `command.substring(3)` is the direction after it. A function `move(player, rooms, direction)` keeps the loop in `main` short."
-      - "In `getTarget`, loop over the exits and return `exit.target` when `exit.direction == direction`. After the loop, `return \"\"`. The caller checks the result with `isEmpty()`."
-      - "To join the directions with commas, put `\", \"` before every direction except the first: loop over `exits.indices` and check `i > 0`."
-    tests:
-      - name: Walk north and back
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            room;Boathouse;An old rowboat lies upside down. It smells of tar.
-            exit;Shore;north;Cottage
-            exit;Shore;east;Boathouse
-            exit;Cottage;south;Shore
-            exit;Boathouse;west;Shore
-        stdin: |
-          go north
-          go west
-          go south
-          quit
-      - name: Up and down the tower
-        hidden: true
-        files:
-          world.txt: |
-            room;Hall;A long hall with a red carpet.
-            room;Lamp Room;A great glass lens waits for a flame.
-            room;Library;Books from the floor to the ceiling.
-            room;Garden;Roses climb over an old wall.
-            exit;Hall;up;Lamp Room
-            exit;Hall;west;Library
-            exit;Hall;south;Garden
-            exit;Lamp Room;down;Hall
-            exit;Library;east;Hall
-        stdin: |
-          go up
-          go up
-          look
-          go down
-          go west
-          go east
-          go
-          quit
-      - name: A room without exits
-        hidden: true
-        files:
-          world.txt: |
-            room;Cell;Four stone walls and a narrow window.
-        stdin: |
-          go north
-          quit
-      - name: Exits of a room
-        hidden: true
-        call: |
-          val hall = Room("Hall", "Tall windows.")
-          hall.addExit(Exit("west", "Library"))
-          hall.addExit(Exit("down", "Cellar"))
-          println(hall)
-          println(hall.getTarget("down"))
-          println("[" + hall.getTarget("east") + "]")
-    require:
-      - pattern: MutableList<Exit>
-        message: "Keep a room's exits in a `MutableList<Exit>`."
-      - pattern: findRoom\s*\(
-        min: 2
-        message: "Write a function `findRoom` and use it to find rooms by name."
-    solution:
-      Main.java: |
-        import java.io.File
-
-        fun main() {
-            val rooms = mutableListOf<Room>()
-            try {
-                for (line in File("world.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "room") {
-                        rooms.add(Room(parts[1], parts[2]))
-                    } else if (parts[0] == "exit") {
-                        findRoom(rooms, parts[1]).addExit(Exit(parts[2], parts[3]))
-                    }
-                }
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
-            }
-
-            val player = Player(rooms[0])
-            println(player.room)
-            while (true) {
-                val command = readlnOrNull() ?: break
-                if (command == "quit") {
-                    println("Goodbye.")
-                    break
-                } else if (command == "look") {
-                    println(player.room)
-                } else if (command.startsWith("go ")) {
-                    move(player, rooms, command.substring(3))
-                } else {
-                    println("I don't understand \"$command\".")
-                }
-            }
-        }
-
-        fun findRoom(rooms: List<Room>, name: String): Room {
-            for (room in rooms) {
-                if (room.name == name) {
-                    return room
-                }
-            }
-            // Every room name in world.txt belongs to a room line, so this isn't reached.
-            return rooms[0]
-        }
-
-        fun move(player: Player, rooms: List<Room>, direction: String) {
-            val target = player.room.getTarget(direction)
-            if (target.isEmpty()) {
-                println("You can't go $direction from here.")
-            } else {
-                player.moveTo(findRoom(rooms, target))
-                println(player.room)
-            }
-        }
-      Room.java: |
-        class Room(val name: String, val description: String) {
-            private val exits: MutableList<Exit> = mutableListOf()
-
-            fun addExit(exit: Exit) {
-                exits.add(exit)
-            }
-
-            fun getTarget(direction: String): String {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.target
-                    }
-                }
-                return ""
-            }
-
-            override fun toString(): String {
-                var text = "[$name]\n$description"
-                if (exits.isNotEmpty()) {
-                    text += "\nExits: "
-                    for (i in exits.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += exits[i].direction
-                    }
-                }
-                return text
-            }
-        }
-      Player.java: |
-        class Player(var room: Room) {
-            fun moveTo(room: Room) {
-                this.room = room
-            }
-        }
-      Exit.java: |
-        class Exit(val direction: String, val target: String)
-  - id: items
-    title: Things to carry
-    task: |
-      Time for things to pick up. A line such as `item;oil;Cottage` puts the item `oil` in the room called Cottage. An item is just its name, a `String`.
-
-      1. Give `Room` a list of the items in it, a `MutableList<String>`, with the methods `addItem(item: String)`, `hasItem(item: String)` (true when the item is in the room) and `removeItem(item: String)`.
-      2. When a room has items, its `toString()` ends with one more line, after the exits: `You see: oil, rope`, in the order they were added. A room without items prints as before.
-      3. Give `Player` a list of the items they carry, with the methods `take(item: String)` (adds it), `has(item: String)`, `drop(item: String)` (removes it) and `inventory()`, which returns `You carry: shell, oil` in the order they were taken, or `You carry nothing.` when the list is empty.
-      4. In `Main`, put each item line's item into its room, and add three commands:
-         - `take oil` moves the oil from the room to the player and prints `You take the oil.` When the room has no oil, it prints `There is no oil here.`
-         - `drop oil` moves it from the player to the end of the room's items and prints `You drop the oil.` When the player doesn't carry it, it prints `You aren't carrying the oil.`
-         - `inventory` prints what `inventory()` returns.
-
-      With this `world.txt`
-
-      ```text
-      room;Shore;Cold waves break on gray pebbles.
-      room;Cottage;A keeper's cottage. The stove is cold.
-      room;Boathouse;An old rowboat lies upside down. It smells of tar.
-      exit;Shore;north;Cottage
-      exit;Shore;east;Boathouse
-      exit;Cottage;south;Shore
-      exit;Boathouse;west;Shore
-      item;shell;Shore
-      item;oil;Cottage
-      item;rope;Cottage
-      ```
-
-      and the commands `inventory`, `take shell`, `take shell`, `go north`, `take oil`, `inventory`, `drop shell`, `look` and `quit`, the program prints:
-
-      ```
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      You see: shell
-      You carry nothing.
-      You take the shell.
-      There is no shell here.
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south
-      You see: oil, rope
-      You take the oil.
-      You carry: shell, oil
-      You drop the shell.
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south
-      You see: rope, shell
-      Goodbye.
-      ```
-    hints:
-      - "The list methods of module 14 do the work: `contains` for `hasItem` and `has`, `remove` with the item's name for `removeItem` and `drop`."
-      - "`take(player, item)` and `drop(player, item)` in `Main` keep the loop short. The room is `player.room`: check with `hasItem` or `has` first, then move the item."
-      - "`inventory()` joins the names with commas just as the exits are joined in `toString()`."
-    tests:
-      - name: Take and drop
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            room;Boathouse;An old rowboat lies upside down. It smells of tar.
-            exit;Shore;north;Cottage
-            exit;Shore;east;Boathouse
-            exit;Cottage;south;Shore
-            exit;Boathouse;west;Shore
-            item;shell;Shore
-            item;oil;Cottage
-            item;rope;Cottage
-        stdin: |
-          inventory
-          take shell
-          take shell
-          go north
-          take oil
-          inventory
-          drop shell
-          look
-          quit
-      - name: Carry things to another room
-        hidden: true
-        files:
-          world.txt: |
-            room;Kitchen;Copper pans hang over the stove.
-            room;Pantry;Sacks of flour and a smell of apples.
-            exit;Kitchen;east;Pantry
-            exit;Pantry;west;Kitchen
-            item;apple;Pantry
-            item;flour;Pantry
-            item;spoon;Kitchen
-        stdin: |
-          drop spoon
-          take spoon
-          take bread
-          go east
-          take flour
-          take apple
-          look
-          go west
-          drop apple
-          drop spoon
-          inventory
-          look
-          quit
-      - name: A player's items
-        hidden: true
-        call: |
-          val player = Player(Room("Hall", "Quiet."))
-          println(player.inventory())
-          player.take("map")
-          player.take("coin")
-          println(player.inventory())
-          println(player.has("map"))
-          player.drop("map")
-          println(player.has("map"))
-          println(player.inventory())
-    require:
-      - pattern: MutableList<String>
-        min: 2
-        message: "Keep the items of a room and of the player in lists, `MutableList<String>`."
-    solution:
-      Main.java: |
-        import java.io.File
-
-        fun main() {
-            val rooms = mutableListOf<Room>()
-            try {
-                for (line in File("world.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "room") {
-                        rooms.add(Room(parts[1], parts[2]))
-                    } else if (parts[0] == "exit") {
-                        findRoom(rooms, parts[1]).addExit(Exit(parts[2], parts[3]))
-                    } else if (parts[0] == "item") {
-                        findRoom(rooms, parts[2]).addItem(parts[1])
-                    }
-                }
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
-            }
-
-            val player = Player(rooms[0])
-            println(player.room)
-            while (true) {
-                val command = readlnOrNull() ?: break
-                if (command == "quit") {
-                    println("Goodbye.")
-                    break
-                } else if (command == "look") {
-                    println(player.room)
-                } else if (command.startsWith("go ")) {
-                    move(player, rooms, command.substring(3))
-                } else if (command.startsWith("take ")) {
-                    take(player, command.substring(5))
-                } else if (command.startsWith("drop ")) {
-                    drop(player, command.substring(5))
-                } else if (command == "inventory") {
-                    println(player.inventory())
-                } else {
-                    println("I don't understand \"$command\".")
-                }
-            }
-        }
-
-        fun findRoom(rooms: List<Room>, name: String): Room {
-            for (room in rooms) {
-                if (room.name == name) {
-                    return room
-                }
-            }
-            // Every room name in world.txt belongs to a room line, so this isn't reached.
-            return rooms[0]
-        }
-
-        fun move(player: Player, rooms: List<Room>, direction: String) {
-            val target = player.room.getTarget(direction)
-            if (target.isEmpty()) {
-                println("You can't go $direction from here.")
-            } else {
-                player.moveTo(findRoom(rooms, target))
-                println(player.room)
-            }
-        }
-
-        fun take(player: Player, item: String) {
-            val room = player.room
-            if (room.hasItem(item)) {
-                room.removeItem(item)
-                player.take(item)
-                println("You take the $item.")
-            } else {
-                println("There is no $item here.")
-            }
-        }
-
-        fun drop(player: Player, item: String) {
-            if (player.has(item)) {
-                player.drop(item)
-                player.room.addItem(item)
-                println("You drop the $item.")
-            } else {
-                println("You aren't carrying the $item.")
-            }
-        }
-      Room.java: |
-        class Room(val name: String, val description: String) {
-            private val exits: MutableList<Exit> = mutableListOf()
-            private val items: MutableList<String> = mutableListOf()
-
-            fun addExit(exit: Exit) {
-                exits.add(exit)
-            }
-
-            fun getTarget(direction: String): String {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.target
-                    }
-                }
-                return ""
-            }
-
-            fun addItem(item: String) {
-                items.add(item)
-            }
-
-            fun hasItem(item: String): Boolean {
-                return items.contains(item)
-            }
-
-            fun removeItem(item: String) {
-                items.remove(item)
-            }
-
-            override fun toString(): String {
-                var text = "[$name]\n$description"
-                if (exits.isNotEmpty()) {
-                    text += "\nExits: "
-                    for (i in exits.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += exits[i].direction
-                    }
-                }
-                if (items.isNotEmpty()) {
-                    text += "\nYou see: "
-                    for (i in items.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += items[i]
-                    }
-                }
-                return text
-            }
-        }
-      Player.java: |
-        class Player(var room: Room) {
-            private val items: MutableList<String> = mutableListOf()
-
-            fun moveTo(room: Room) {
-                this.room = room
-            }
-
-            fun take(item: String) {
-                items.add(item)
-            }
-
-            fun has(item: String): Boolean {
-                return items.contains(item)
-            }
-
-            fun drop(item: String) {
-                items.remove(item)
-            }
-
-            fun inventory(): String {
-                if (items.isEmpty()) {
-                    return "You carry nothing."
-                }
-                var text = "You carry: "
-                for (i in items.indices) {
-                    if (i > 0) {
-                        text += ", "
-                    }
-                    text += items[i]
-                }
-                return text
-            }
-        }
-      Exit.java: |
-        class Exit(val direction: String, val target: String)
-  - id: locks
-    title: A locked door
-    task: |
-      Some ways are locked. A line such as `lock;Cottage;east;key` locks the exit east from the Cottage, and the item `key` opens it. A lock line comes after the exit line it locks.
-
-      1. Give `Exit` a third property, `key`: the item that opens it. Make it a `var` that starts at `""`, so an exit isn't locked until a lock line says so. Add the method `isLocked()`, which is true when the key isn't `""`.
-      2. Give `Room` three methods:
-         - `lock(direction: String, key: String)` sets the key of the exit in that direction.
-         - `isLocked(direction: String)` is true when the exit in that direction is locked.
-         - `unlock(item: String)` looks for a locked exit whose key is that item. It opens the first one it finds (its key becomes `""`) and returns its direction, or returns `""` when the item opens nothing here.
-      3. In `Main`, lock the exit of each lock line. `go` through a locked exit prints `The way east is locked.` and the player stays.
-      4. A new command, `use key`:
-         - When the player doesn't carry the key, it prints `You aren't carrying the key.`
-         - When the key opens a locked exit of the room, it prints `You unlock the way east with the key.` The player keeps the key.
-         - Otherwise it prints `Nothing happens.`
-
-      With the lighthouse world of the project's introduction, without its goal line, and the commands `go north`, `go east`, `use key`, `go south`, `go east`, `take key`, `use key`, `go west`, `go north`, `use key`, `go east` and `quit`, the program prints:
-
-      ```
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south, east
-      You see: oil
-      The way east is locked.
-      You aren't carrying the key.
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Boathouse]
-      An old rowboat lies upside down. It smells of tar.
-      Exits: west
-      You see: key
-      You take the key.
-      Nothing happens.
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south, east
-      You see: oil
-      You unlock the way east with the key.
-      [Tower]
-      Stone stairs climb into the dark.
-      Exits: west, up
-      Goodbye.
-      ```
-    hints:
-      - "`isLocked()` in `Exit` is one line: `return key.isNotEmpty()`"
-      - "In `move`, check the exit in this order: no exit (`getTarget` returns `\"\"`), then locked (`isLocked(direction)`), and only then move the player."
-      - "In `unlock`, loop over the exits: when `exit.isLocked() && exit.key == item`, set `exit.key = \"\"` and return `exit.direction`."
-    tests:
-      - name: Find the key and open the door
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            room;Boathouse;An old rowboat lies upside down. It smells of tar.
-            room;Tower;Stone stairs climb into the dark.
-            room;Lamp Room;A great glass lens waits for a flame.
-            exit;Shore;north;Cottage
-            exit;Shore;east;Boathouse
-            exit;Cottage;south;Shore
-            exit;Cottage;east;Tower
-            exit;Boathouse;west;Shore
-            exit;Tower;west;Cottage
-            exit;Tower;up;Lamp Room
-            exit;Lamp Room;down;Tower
-            item;oil;Cottage
-            item;key;Boathouse
-            lock;Cottage;east;key
-        stdin: |
-          go north
-          go east
-          use key
-          go south
-          go east
-          take key
-          use key
-          go west
-          go north
-          use key
-          go east
-          quit
-      - name: Two locks and the wrong item
-        hidden: true
-        files:
-          world.txt: |
-            room;Yard;Chickens peck at the ground.
-            room;Barn;Hay is piled up to the roof.
-            room;Loft;A small window looks over the fields.
-            room;Stable;An empty stall and a saddle.
-            exit;Yard;north;Barn
-            exit;Barn;south;Yard
-            exit;Barn;up;Loft
-            exit;Barn;east;Stable
-            exit;Loft;down;Barn
-            exit;Stable;west;Barn
-            item;ladder;Yard
-            item;bolt;Yard
-            lock;Barn;up;ladder
-            lock;Barn;east;bolt
-        stdin: |
-          take ladder
-          take bolt
-          use ladder
-          go north
-          go up
-          go east
-          use bolt
-          use bolt
-          go east
-          go west
-          go up
-          use ladder
-          go up
-          go down
-          use rope
-          quit
-      - name: Unlocking a room's exit
-        hidden: true
-        call: |
-          val gate = Room("Gate", "Iron bars.")
-          gate.addExit(Exit("north", "Park"))
-          gate.addExit(Exit("south", "Street"))
-          gate.lock("north", "card")
-          println(gate.isLocked("north"))
-          println(gate.isLocked("south"))
-          println("[" + gate.unlock("coin") + "]")
-          println(gate.unlock("card"))
-          println(gate.isLocked("north"))
-          println("[" + gate.unlock("card") + "]")
-    require:
-      - pattern: isLocked\s*\(
-        message: "Write `isLocked` and use it to keep the player out of a locked exit."
-    solution:
-      Main.java: |
-        import java.io.File
-
-        fun main() {
-            val rooms = mutableListOf<Room>()
-            try {
-                for (line in File("world.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "room") {
-                        rooms.add(Room(parts[1], parts[2]))
-                    } else if (parts[0] == "exit") {
-                        findRoom(rooms, parts[1]).addExit(Exit(parts[2], parts[3]))
-                    } else if (parts[0] == "item") {
-                        findRoom(rooms, parts[2]).addItem(parts[1])
-                    } else if (parts[0] == "lock") {
-                        findRoom(rooms, parts[1]).lock(parts[2], parts[3])
-                    }
-                }
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
-            }
-
-            val player = Player(rooms[0])
-            println(player.room)
-            while (true) {
-                val command = readlnOrNull() ?: break
-                if (command == "quit") {
-                    println("Goodbye.")
-                    break
-                } else if (command == "look") {
-                    println(player.room)
-                } else if (command.startsWith("go ")) {
-                    move(player, rooms, command.substring(3))
-                } else if (command.startsWith("take ")) {
-                    take(player, command.substring(5))
-                } else if (command.startsWith("drop ")) {
-                    drop(player, command.substring(5))
-                } else if (command == "inventory") {
-                    println(player.inventory())
-                } else if (command.startsWith("use ")) {
-                    use(player, command.substring(4))
-                } else {
-                    println("I don't understand \"$command\".")
-                }
-            }
-        }
-
-        fun findRoom(rooms: List<Room>, name: String): Room {
-            for (room in rooms) {
-                if (room.name == name) {
-                    return room
-                }
-            }
-            // Every room name in world.txt belongs to a room line, so this isn't reached.
-            return rooms[0]
-        }
-
-        fun move(player: Player, rooms: List<Room>, direction: String) {
-            val target = player.room.getTarget(direction)
-            if (target.isEmpty()) {
-                println("You can't go $direction from here.")
-            } else if (player.room.isLocked(direction)) {
-                println("The way $direction is locked.")
-            } else {
-                player.moveTo(findRoom(rooms, target))
-                println(player.room)
-            }
-        }
-
-        fun take(player: Player, item: String) {
-            val room = player.room
-            if (room.hasItem(item)) {
-                room.removeItem(item)
-                player.take(item)
-                println("You take the $item.")
-            } else {
-                println("There is no $item here.")
-            }
-        }
-
-        fun drop(player: Player, item: String) {
-            if (player.has(item)) {
-                player.drop(item)
-                player.room.addItem(item)
-                println("You drop the $item.")
-            } else {
-                println("You aren't carrying the $item.")
-            }
-        }
-
-        fun use(player: Player, item: String) {
-            if (!player.has(item)) {
-                println("You aren't carrying the $item.")
-                return
-            }
-            val direction = player.room.unlock(item)
-            if (direction.isEmpty()) {
-                println("Nothing happens.")
-            } else {
-                println("You unlock the way $direction with the $item.")
-            }
-        }
-      Room.java: |
-        class Room(val name: String, val description: String) {
-            private val exits = mutableListOf<Exit>()
-            private val items = mutableListOf<String>()
-
-            fun addExit(exit: Exit) {
-                exits.add(exit)
-            }
-
-            fun getTarget(direction: String): String {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.target
-                    }
-                }
-                return ""
-            }
-
-            fun lock(direction: String, key: String) {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        exit.key = key
-                    }
-                }
-            }
-
-            fun isLocked(direction: String): Boolean {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.isLocked()
-                    }
-                }
-                return false
-            }
-
-            fun unlock(item: String): String {
-                for (exit in exits) {
-                    if (exit.isLocked() && exit.key == item) {
-                        exit.key = ""
-                        return exit.direction
-                    }
-                }
-                return ""
-            }
-
-            fun addItem(item: String) {
-                items.add(item)
-            }
-
-            fun hasItem(item: String): Boolean {
-                return items.contains(item)
-            }
-
-            fun removeItem(item: String) {
-                items.remove(item)
-            }
-
-            override fun toString(): String {
-                var text = "[$name]\n$description"
-                if (exits.isNotEmpty()) {
-                    text += "\nExits: "
-                    for (i in exits.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += exits[i].direction
-                    }
-                }
-                if (items.isNotEmpty()) {
-                    text += "\nYou see: "
-                    for (i in items.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += items[i]
-                    }
-                }
-                return text
-            }
-        }
-      Player.java: |
-        class Player(var room: Room) {
-            private val items = mutableListOf<String>()
-
-            fun moveTo(room: Room) {
-                this.room = room
-            }
-
-            fun take(item: String) {
-                items.add(item)
-            }
-
-            fun has(item: String): Boolean {
-                return items.contains(item)
-            }
-
-            fun drop(item: String) {
-                items.remove(item)
-            }
-
-            fun inventory(): String {
-                if (items.isEmpty()) {
-                    return "You carry nothing."
-                }
-                var text = "You carry: "
-                for (i in items.indices) {
-                    if (i > 0) {
-                        text += ", "
-                    }
-                    text += items[i]
-                }
-                return text
-            }
-        }
-      Exit.java: |
-        class Exit(val direction: String, val target: String) {
-            var key = ""
-
-            fun isLocked(): Boolean {
-                return key.isNotEmpty()
-            }
-        }
-  - id: goal
-    title: A goal
-    task: |
-      A game needs a way to win. A line such as `goal;Lamp Room;oil;You fill the lamp with oil and light it. Its beam sweeps across the sea.` says: the player wins when they're in the Lamp Room and carry the oil. The last part is the text the game prints then. A world has at most one goal line, and a world without one can't be won.
-
-      1. Give `Player` a moves counter, a `var moves` that starts at 0. `moveTo` adds 1 to it, so it counts the moves the player has made. You read the count as `player.moves`. A `go` that fails (no exit, or a locked one) isn't a move.
-      2. In `main`, keep the goal's room, item and text in three `String` variables made before the `try` (empty strings at first), and set them from the goal line.
-      3. After every command except `quit`, check whether the player is in the goal's room and carries its item. If so, print the goal's text and then `You won in 7 moves.` (with the player's count), and end the game.
-
-      With the whole lighthouse world of the project's introduction, goal line and all, and the commands of the sample run there, the program prints:
-
-      ```
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south, east
-      You see: oil
-      You take the oil.
-      The way east is locked.
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Boathouse]
-      An old rowboat lies upside down. It smells of tar.
-      Exits: west
-      You see: key
-      You take the key.
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south, east
-      You unlock the way east with the key.
-      [Tower]
-      Stone stairs climb into the dark.
-      Exits: west, up
-      [Lamp Room]
-      A great glass lens waits for a flame.
-      Exits: down
-      You fill the lamp with oil and light it. Its beam sweeps across the sea.
-      You won in 7 moves.
-      ```
-    hints:
-      - "`moves++` in `moveTo` counts every move, wherever it comes from. `move` in `Main` only calls `moveTo` when the player really goes."
-      - "Put the check after the whole `if`/`else if` chain, at the end of the loop's body: `if (player.room.name == goalRoom && player.has(goalItem))`. If your loop goes on to the next command with `continue`, the end of the body is skipped. Put the check at the top of the loop instead, inside the `while` and before reading. `quit` has already left the loop with `break`, so it's never checked."
-      - "Without a goal line, `goalRoom` stays `\"\"`, which no room is called, so the game goes on until `quit`."
-    tests:
-      - name: Light the lamp
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            room;Boathouse;An old rowboat lies upside down. It smells of tar.
-            room;Tower;Stone stairs climb into the dark.
-            room;Lamp Room;A great glass lens waits for a flame.
-            exit;Shore;north;Cottage
-            exit;Shore;east;Boathouse
-            exit;Cottage;south;Shore
-            exit;Cottage;east;Tower
-            exit;Boathouse;west;Shore
-            exit;Tower;west;Cottage
-            exit;Tower;up;Lamp Room
-            exit;Lamp Room;down;Tower
-            item;oil;Cottage
-            item;key;Boathouse
-            lock;Cottage;east;key
-            goal;Lamp Room;oil;You fill the lamp with oil and light it. Its beam sweeps across the sea.
-        stdin: |
-          go north
-          take oil
-          go east
-          go south
-          go east
-          take key
-          go west
-          go north
-          use key
-          go east
-          go up
-          quit
-      - name: Arrive first, then fetch the item
-        hidden: true
-        files:
-          world.txt: |
-            room;Gate;A rusty gate stands open.
-            room;Orchard;Rows of old pear trees.
-            room;Well;A stone well with a bucket on a rope.
-            exit;Gate;north;Orchard
-            exit;Orchard;south;Gate
-            exit;Orchard;east;Well
-            exit;Well;west;Orchard
-            item;bucket;Well
-            goal;Orchard;bucket;You water the trees, and the leaves lift.
-        stdin: |
-          go north
-          go west
-          go east
-          take bucket
-          go west
-          look
-          quit
-      - name: Win by taking the item
-        hidden: true
-        files:
-          world.txt: |
-            room;Dock;Ropes and crates everywhere.
-            room;Ship;The deck rocks gently.
-            exit;Dock;east;Ship
-            exit;Ship;west;Dock
-            item;map;Ship
-            goal;Ship;map;With the map in your hands, you can set sail.
-        stdin: |
-          go east
-          go west
-          go east
-          take map
-          inventory
-          quit
-      - name: No goal in this world
-        hidden: true
-        files:
-          world.txt: |
-            room;Hill;Wind bends the grass.
-            room;Valley;A stream runs between the stones.
-            exit;Hill;down;Valley
-            exit;Valley;up;Hill
-            item;stone;Valley
-        stdin: |
-          go down
-          take stone
-          go up
-          quit
-      - name: Counting moves
-        hidden: true
-        call: |
-          val hall = Room("Hall", "Quiet.")
-          val player = Player(hall)
-          println(player.moves)
-          player.moveTo(Room("Yard", "Sunny."))
-          player.moveTo(hall)
-          println(player.moves)
-    require:
-      - pattern: \.moves\b
-        message: "Print the count of moves with `player.moves`."
-    solution:
-      Main.java: |
-        import java.io.File
-
-        fun main() {
-            val rooms = mutableListOf<Room>()
-            var goalRoom = ""
-            var goalItem = ""
-            var goalText = ""
-            try {
-                for (line in File("world.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "room") {
-                        rooms.add(Room(parts[1], parts[2]))
-                    } else if (parts[0] == "exit") {
-                        findRoom(rooms, parts[1]).addExit(Exit(parts[2], parts[3]))
-                    } else if (parts[0] == "item") {
-                        findRoom(rooms, parts[2]).addItem(parts[1])
-                    } else if (parts[0] == "lock") {
-                        findRoom(rooms, parts[1]).lock(parts[2], parts[3])
-                    } else if (parts[0] == "goal") {
-                        goalRoom = parts[1]
-                        goalItem = parts[2]
-                        goalText = parts[3]
-                    }
-                }
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
-            }
-
-            val player = Player(rooms[0])
-            println(player.room)
-            while (true) {
-                val command = readlnOrNull() ?: break
-                if (command == "quit") {
-                    println("Goodbye.")
-                    break
-                } else if (command == "look") {
-                    println(player.room)
-                } else if (command.startsWith("go ")) {
-                    move(player, rooms, command.substring(3))
-                } else if (command.startsWith("take ")) {
-                    take(player, command.substring(5))
-                } else if (command.startsWith("drop ")) {
-                    drop(player, command.substring(5))
-                } else if (command == "inventory") {
-                    println(player.inventory())
-                } else if (command.startsWith("use ")) {
-                    use(player, command.substring(4))
-                } else {
-                    println("I don't understand \"$command\".")
-                }
-
-                if (player.room.name == goalRoom && player.has(goalItem)) {
-                    println(goalText)
-                    println("You won in ${player.moves} moves.")
-                    break
-                }
-            }
-        }
-
-        fun findRoom(rooms: List<Room>, name: String): Room {
-            for (room in rooms) {
-                if (room.name == name) {
-                    return room
-                }
-            }
-            // Every room name in world.txt belongs to a room line, so this isn't reached.
-            return rooms[0]
-        }
-
-        fun move(player: Player, rooms: List<Room>, direction: String) {
-            val target = player.room.getTarget(direction)
-            if (target.isEmpty()) {
-                println("You can't go $direction from here.")
-            } else if (player.room.isLocked(direction)) {
-                println("The way $direction is locked.")
-            } else {
-                player.moveTo(findRoom(rooms, target))
-                println(player.room)
-            }
-        }
-
-        fun take(player: Player, item: String) {
-            val room = player.room
-            if (room.hasItem(item)) {
-                room.removeItem(item)
-                player.take(item)
-                println("You take the $item.")
-            } else {
-                println("There is no $item here.")
-            }
-        }
-
-        fun drop(player: Player, item: String) {
-            if (player.has(item)) {
-                player.drop(item)
-                player.room.addItem(item)
-                println("You drop the $item.")
-            } else {
-                println("You aren't carrying the $item.")
-            }
-        }
-
-        fun use(player: Player, item: String) {
-            if (!player.has(item)) {
-                println("You aren't carrying the $item.")
-                return
-            }
-            val direction = player.room.unlock(item)
-            if (direction.isEmpty()) {
-                println("Nothing happens.")
-            } else {
-                println("You unlock the way $direction with the $item.")
-            }
-        }
-      Room.java: |
-        class Room(val name: String, val description: String) {
-            private val exits = mutableListOf<Exit>()
-            private val items = mutableListOf<String>()
-
-            fun addExit(exit: Exit) {
-                exits.add(exit)
-            }
-
-            fun getTarget(direction: String): String {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.target
-                    }
-                }
-                return ""
-            }
-
-            fun lock(direction: String, key: String) {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        exit.key = key
-                    }
-                }
-            }
-
-            fun isLocked(direction: String): Boolean {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.isLocked()
-                    }
-                }
-                return false
-            }
-
-            fun unlock(item: String): String {
-                for (exit in exits) {
-                    if (exit.isLocked() && exit.key == item) {
-                        exit.key = ""
-                        return exit.direction
-                    }
-                }
-                return ""
-            }
-
-            fun addItem(item: String) {
-                items.add(item)
-            }
-
-            fun hasItem(item: String): Boolean {
-                return items.contains(item)
-            }
-
-            fun removeItem(item: String) {
-                items.remove(item)
-            }
-
-            override fun toString(): String {
-                var text = "[$name]\n$description"
-                if (exits.isNotEmpty()) {
-                    text += "\nExits: "
-                    for (i in exits.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += exits[i].direction
-                    }
-                }
-                if (items.isNotEmpty()) {
-                    text += "\nYou see: "
-                    for (i in items.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += items[i]
-                    }
-                }
-                return text
-            }
-        }
-      Player.java: |
-        class Player(var room: Room) {
-            private val items = mutableListOf<String>()
-            var moves = 0
-
-            fun moveTo(room: Room) {
-                this.room = room
-                moves++
-            }
-
-            fun take(item: String) {
-                items.add(item)
-            }
-
-            fun has(item: String): Boolean {
-                return items.contains(item)
-            }
-
-            fun drop(item: String) {
-                items.remove(item)
-            }
-
-            fun inventory(): String {
-                if (items.isEmpty()) {
-                    return "You carry nothing."
-                }
-                var text = "You carry: "
-                for (i in items.indices) {
-                    if (i > 0) {
-                        text += ", "
-                    }
-                    text += items[i]
-                }
-                return text
-            }
-        }
-      Exit.java: |
-        class Exit(val direction: String, val target: String) {
-            var key = ""
-
-            fun isLocked(): Boolean {
-                return key.isNotEmpty()
-            }
-        }
-  - id: save-and-load
-    title: Saving and loading
-    task: |
-      Last, the player can stop and come back later. `save` writes the state of the game to a file, `save.txt`, and `load` reads it back. The file uses the same style of lines as `world.txt`:
-
-      ```text
-      at;Boathouse
-      moves;3
-      carry;oil
-      carry;key
-      lock;Cottage;east;key
-      ```
-
-      - `at;Boathouse`: the room the player is in. Always the first line.
-      - `moves;3`: the player's count of moves. Always the second line.
-      - `carry;oil`: one line for each item the player carries, in their order.
-      - Then, for each room in the order of the world file: an `item;...` line for each item in it, as in `world.txt` (`item;rope;Shore`), and a `lock;...` line for each exit of it that is still locked (as above).
-
-      ### Writing a file
-
-      Module 43 covers writing files in depth; here's the part you need. The class `PrintWriter` writes text into a file, with the same `println` you know from printing to the screen. Wrap it in `use { ... }`: when the block ends, the file is closed, and only then is all the text in the file. Creating it makes the file, or empties it when it's already there.
-
-      ```java fragment
-      try {
-          PrintWriter("save.txt").use { writer ->
-              writer.println("at;${player.room.name}")
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+  - name: Another world
+    stdin: |-
+      sing
+      look
+      LOOK
+      quit
+    files:
+      world.txt: |
+        room;Greenhouse;Warm air and the smell of wet soil.
+        room;Shed;Rakes and spades hang on the wall.
+        room;Pond;Frogs sit on the lily pads.
+    hidden: true
+  - name: Quit at once
+    stdin: quit
+    files:
+      world.txt: |
+        room;Attic;Dust and old trunks.
+    hidden: true
+  - name: A room as text
+    stdin: ''
+    call: |-
+      val room = Room("Cellar", "Shelves of jam jars line the walls.")
+      println(room)
+      println(room.name)
+    hidden: true
+  solution:
+    Main.java: |-
+      import java.io.File
+
+      fun main() {
+          val rooms = mutableListOf<Room>()
+          try {
+              for (line in File("world.txt").readText().split("\n")) {
+                  val parts = line.split(";")
+                  if (parts[0] == "room") {
+                      rooms.add(Room(parts[1], parts[2]))
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
           }
-      } catch (e: Exception) {
-          println("Error: ${e.message}")
+
+          val player = Player(rooms[0])
+          println(player.room)
+          while (true) {
+              val command = readlnOrNull() ?: break
+              if (command == "quit") {
+                  println("Goodbye.")
+                  break
+              } else if (command == "look") {
+                  println(player.room)
+              } else {
+                  println("I don't understand \"$command\".")
+              }
+          }
       }
-      ```
+    Room.java: |-
+      class Room(val name: String, val description: String) {
+          override fun toString(): String {
+              return "[$name]\n$description"
+          }
+      }
+    Player.java: |-
+      class Player(var room: Room) {
+          fun moveTo(room: Room) {
+              this.room = room
+          }
+      }
+- id: exits
+  title: Exits and moves
+  replaces:
+  - Look around
+  task: |-
+    A world with one room is no adventure. Lines that start with `exit;` say where a door leads: `exit;from;direction;to`, so `exit;Shore;north;Cottage` means you can go north from the Shore and arrive at the Cottage.
 
-      ### What to do
+    Keep everything you have and add:
 
-      1. Give `Player` the methods `getItems()` (returns the list) and `clearItems()`. `moves` is already a `var`, so `load` can set it with `player.moves = ...`. Give `Room` the methods `getItems()`, `getExits()`, `clearItems()` and `openAll()` (every exit's key becomes `""`).
-      2. The command `save` writes `save.txt` as described above and prints `Game saved.`
-      3. The command `load` reads `save.txt`. It first empties the player's and every room's items and opens every exit, then goes through the lines: `at` moves the player there, `moves` sets the count (the file's `at` line comes first, and moving the player there with `moveTo` adds 1, which this line then overwrites), `carry` gives the player the item, and `item` and `lock` lines work as in `world.txt`. Then it prints `Game loaded.` and the room the player is in. When there's no `save.txt`, it prints `There is no saved game.` and the game goes on as it was.
+    1. In `Room`, a `var exits = ""` that grows with `addExit(dir: String)`: the first direction goes in as it is, and every later one goes in after `", "`. Change `toString()` to print a third line: `Exits: ` and then the exits.
+    2. In `main`, read the `exit;` lines too: for each one, find the room it starts from (`findRoom(rooms, parts[1])`, already written) and add the direction to it, and keep the whole line in a `targets` list as `from>direction>to`.
+    3. In `main`'s loop, handle `go ` commands: with `findTarget(player.room.name, dir, targets)` (also already written) you get the name of the room the exit leads to, or `""` when there is no such exit. An empty answer prints `You can't go <dir> from here.`; a real one moves the player with `moveToRoom(rooms, target, player)` and prints the new room.
 
-      With the whole lighthouse world and the commands `go north`, `take oil`, `go south`, `go east`, `take key`, `save` and `quit`, the program writes the file above and prints:
+    The world grows doors:
 
-      ```
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Cottage]
-      A keeper's cottage. The stove is cold.
-      Exits: south, east
-      You see: oil
-      You take the oil.
-      [Shore]
-      Cold waves break on gray pebbles.
-      Exits: north, east
-      [Boathouse]
-      An old rowboat lies upside down. It smells of tar.
-      Exits: west
-      You see: key
-      You take the key.
-      Game saved.
-      Goodbye.
-      ```
-    hints:
-      - "Write `save(player, rooms)` and `load(player, rooms)` in `Main.java`. Saving is three loops inside the `try`: the player's items, then the rooms, and inside each room its items and its exits (`if (exit.isLocked())`)."
-      - "Loading reads `save.txt` the way `main` reads `world.txt`: split each line at `;` and look at `parts[0]`. Empty the items and open the exits before the loop, inside the `try`, so nothing changes when there's no file."
-      - "`parts[1].toInt()` turns the moves into a number. Print `There is no saved game.` in the `catch` block."
-    tests:
-      - name: Save the game
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            room;Boathouse;An old rowboat lies upside down. It smells of tar.
-            room;Tower;Stone stairs climb into the dark.
-            room;Lamp Room;A great glass lens waits for a flame.
-            exit;Shore;north;Cottage
-            exit;Shore;east;Boathouse
-            exit;Cottage;south;Shore
-            exit;Cottage;east;Tower
-            exit;Boathouse;west;Shore
-            exit;Tower;west;Cottage
-            exit;Tower;up;Lamp Room
-            exit;Lamp Room;down;Tower
-            item;oil;Cottage
-            item;key;Boathouse
-            lock;Cottage;east;key
-            goal;Lamp Room;oil;You fill the lamp with oil and light it. Its beam sweeps across the sea.
-        stdin: |
-          go north
-          take oil
-          go south
-          go east
-          take key
-          save
-          quit
-        writes:
-          save.txt: |
-            at;Boathouse
-            moves;3
-            carry;oil
-            carry;key
-            lock;Cottage;east;key
-      - name: Load a saved game
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            room;Boathouse;An old rowboat lies upside down. It smells of tar.
-            room;Tower;Stone stairs climb into the dark.
-            room;Lamp Room;A great glass lens waits for a flame.
-            exit;Shore;north;Cottage
-            exit;Shore;east;Boathouse
-            exit;Cottage;south;Shore
-            exit;Cottage;east;Tower
-            exit;Boathouse;west;Shore
-            exit;Tower;west;Cottage
-            exit;Tower;up;Lamp Room
-            exit;Lamp Room;down;Tower
-            item;oil;Cottage
-            item;key;Boathouse
-            lock;Cottage;east;key
-            goal;Lamp Room;oil;You fill the lamp with oil and light it. Its beam sweeps across the sea.
-          save.txt: |
-            at;Tower
-            moves;4
-            carry;key
-            item;oil;Shore
-        stdin: |
-          load
-          inventory
-          go west
-          go south
-          take oil
-          go north
-          go east
-          go up
-          quit
-      - name: No saved game
-        hidden: true
-        files:
-          world.txt: |
-            room;Shore;Cold waves break on gray pebbles.
-            room;Cottage;A keeper's cottage. The stove is cold.
-            exit;Shore;north;Cottage
-            exit;Cottage;south;Shore
-            item;shell;Shore
-        stdin: |
-          take shell
-          load
-          inventory
-          go north
-          quit
-      - name: Save, change and load again
-        hidden: true
-        files:
-          world.txt: |
-            room;Yard;Chickens peck at the ground.
-            room;Barn;Hay is piled up to the roof.
-            room;Loft;A small window looks over the fields.
-            exit;Yard;north;Barn
-            exit;Barn;south;Yard
-            exit;Barn;up;Loft
-            exit;Loft;down;Barn
-            item;ladder;Yard
-            item;egg;Yard
-            item;hat;Barn
-            lock;Barn;up;ladder
-        stdin: |
-          take ladder
-          go north
-          save
-          use ladder
-          drop ladder
-          take hat
-          go up
-          load
-          go up
-          inventory
-          go south
-          look
-          quit
-        writes:
-          save.txt: |
-            at;Barn
-            moves;1
-            carry;ladder
-            item;egg;Yard
-            item;hat;Barn
-            lock;Barn;up;ladder
-    require:
-      - pattern: PrintWriter\s*\(
-        message: "Write `save.txt` with a `PrintWriter`."
-    solution:
-      Main.java: |
-        import java.io.File
-        import java.io.PrintWriter
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    exit;Shore;north;Cottage
+    exit;Cottage;south;Shore
+    ```
 
-        fun main() {
-            val rooms = mutableListOf<Room>()
-            var goalRoom = ""
-            var goalItem = ""
-            var goalText = ""
-            try {
-                for (line in File("world.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "room") {
-                        rooms.add(Room(parts[1], parts[2]))
-                    } else if (parts[0] == "exit") {
-                        findRoom(rooms, parts[1]).addExit(Exit(parts[2], parts[3]))
-                    } else if (parts[0] == "item") {
-                        findRoom(rooms, parts[2]).addItem(parts[1])
-                    } else if (parts[0] == "lock") {
-                        findRoom(rooms, parts[1]).lock(parts[2], parts[3])
-                    } else if (parts[0] == "goal") {
-                        goalRoom = parts[1]
-                        goalItem = parts[2]
-                        goalText = parts[3]
-                    }
+    and going north, trying west, and coming back goes
+
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    Exits: north, east
+    [Cottage]
+    A keeper's cottage. The stove is cold.
+    Exits: south
+    You can't go west from here.
+    [Shore]
+    Cold waves break on gray pebbles.
+    Exits: north, east
+    Goodbye.
+    ```
+  hints:
+  - '`addExit` checks `exits` first: when it isn''t empty, put `", "` in front of the new direction. Then `toString` adds `"\nExits: $exits"` as a third line.'
+  - The `exit;` line has four parts. `findRoom` walks `rooms` and returns the one whose name matches - add the direction to that room with `addExit`, and keep `parts[1] + ">" + parts[2] + ">" + parts[3]` in `targets`.
+  - '`startsWith("go ")` tells a move command, and `substring(3)` is the direction. `findTarget` answers `""` or a room name; only a real name is worth printing.'
+  files:
+    Exit.java: |+
+      class Exit(val direction: String, val target: String)
+
+  tests:
+  - name: Walk north and back
+    stdin: |-
+      go north
+      go west
+      go south
+      quit
+    files:
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+        room;Boathouse;An old rowboat lies upside down. It smells of tar.
+        exit;Shore;north;Cottage
+        exit;Shore;east;Boathouse
+        exit;Cottage;south;Shore
+        exit;Boathouse;west;Shore
+  - name: Up and down the tower
+    stdin: |-
+      go up
+      go up
+      look
+      go down
+      go west
+      go east
+      go
+      quit
+    files:
+      world.txt: |
+        room;Hall;A long hall with a red carpet.
+        room;Lamp Room;A great glass lens waits for a flame.
+        room;Library;Books from the floor to the ceiling.
+        room;Garden;Roses climb over an old wall.
+        exit;Hall;up;Lamp Room
+        exit;Hall;west;Library
+        exit;Hall;south;Garden
+        exit;Lamp Room;down;Hall
+        exit;Library;east;Hall
+        exit;Garden;north;Hall
+    hidden: true
+  - name: A room without exits
+    stdin: |-
+      go north
+      quit
+    files:
+      world.txt: |
+        room;Cell;Four stone walls and a narrow window.
+    hidden: true
+  - name: Exits of a room
+    stdin: ''
+    call: |-
+      val hall = Room("Hall", "Tall windows.")
+      hall.addExit("west")
+      hall.addExit("down")
+      println(hall)
+      println("[" + hall.exits + "]")
+    hidden: true
+  solution:
+    Main.java: |-
+      // Rooms and exits adventure.
+      import java.io.File
+
+      fun main() {
+          val rooms = mutableListOf<Room>()
+          val targets = mutableListOf<String>()
+          try {
+              for (line in File("world.txt").readText().split("\n")) {
+                  val parts = line.split(";")
+                  if (parts[0] == "room") {
+                      rooms.add(Room(parts[1], parts[2]))
+                  } else if (parts[0] == "exit") {
+                      val host = findRoom(rooms, parts[1])
+                      if (host != null) {
+                          host.addExit(parts[2])
+                      }
+                      targets.add(parts[1] + ">" + parts[2] + ">" + parts[3])
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+
+          val player = Player(rooms[0])
+          println(player.room)
+          while (true) {
+              val command = readlnOrNull() ?: break
+              if (command == "quit") {
+                  println("Goodbye.")
+                  break
+              } else if (command == "look") {
+                  println(player.room)
+              } else if (command.startsWith("go ")) {
+                  val dir = command.substring(3)
+                  val target = findTarget(player.room.name, dir, targets)
+                  if (target == "") {
+                      println("You can't go " + dir + " from here.")
+                  } else {
+                      moveToRoom(rooms, target, player)
+                      println(player.room)
+                  }
+              } else {
+                  println("I don't understand \"$command\".")
+              }
+          }
+      }
+
+      fun findRoom(rooms: MutableList<Room>, name: String): Room? {
+          var j = 0
+          while (j < rooms.size) {
+              if (rooms[j].name == name) {
+                  return rooms[j]
+              }
+              j = j + 1
+          }
+          return null
+      }
+
+      fun findTarget(roomName: String, dir: String, targets: MutableList<String>): String {
+          var target = ""
+          var i = 0
+          while (i < targets.size) {
+              val parts = targets[i].split(">")
+              if (parts[0] == roomName && parts[1] == dir) {
+                  target = parts[2]
+              }
+              i = i + 1
+          }
+          return target
+      }
+
+      fun moveToRoom(rooms: MutableList<Room>, target: String, player: Player) {
+          var j = 0
+          while (j < rooms.size) {
+              if (rooms[j].name == target) {
+                  player.moveTo(rooms[j])
+              }
+              j = j + 1
+          }
+      }
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+      // layout
+    Room.java: |-
+      class Room(val name: String, val description: String) {
+          var exits = ""
+          fun addExit(dir: String) {
+              if (exits != "") {
+                  exits = exits + ", "
+              }
+              exits = exits + dir
+          }
+          override fun toString(): String {
+              return "[$name]\n$description\nExits: $exits"
+          }
+      }
+    Player.java: |-
+      class Player(var room: Room) {
+          fun moveTo(room: Room) {
+              this.room = room
+          }
+      }
+    Exit.java: |
+      class Exit(val direction: String, val target: String)
+- id: items
+  title: Things to carry
+  replaces:
+  - Walk north and back
+  task: |-
+    Some rooms hold things you can pick up, and `world.txt` says which: a line `item;thing;room`. The game grows `take`, `drop` and `inventory`.
+
+    The engine in the browser runs one program at a time, so this milestone starts fresh: **replace everything in `Main.java` with the new program below and finish it**. `Room.java`, `Player.java` and `Exit.java` keep their names but go empty - the new program needs no classes, it keeps the world in four plain lists. The checks of the earlier milestones are retired.
+
+    `Main.java` starts as:
+
+    ```java fragment
+    import java.io.File
+
+    fun main() {
+        val names = mutableListOf<String>()
+        val descriptions = mutableListOf<String>()
+        val links = mutableListOf<String>()
+        val things = mutableListOf<String>()
+        try {
+            for (line in File("world.txt").readText().split("\n")) {
+                val parts = line.split(";")
+                if (parts[0] == "room") {
+                    names.add(parts[1])
+                    descriptions.add(parts[2])
+                } else if (parts[0] == "exit") {
+                    links.add(parts[1] + ">" + parts[2] + ">" + parts[3])
+                } else if (parts[0] == "item") {
+                    things.add(parts[1] + "@" + parts[2])
                 }
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
             }
-
-            val player = Player(rooms[0])
-            println(player.room)
-            while (true) {
-                val command = readlnOrNull() ?: break
-                if (command == "quit") {
-                    println("Goodbye.")
-                    break
-                } else if (command == "look") {
-                    println(player.room)
-                } else if (command.startsWith("go ")) {
-                    move(player, rooms, command.substring(3))
-                } else if (command.startsWith("take ")) {
-                    take(player, command.substring(5))
-                } else if (command.startsWith("drop ")) {
-                    drop(player, command.substring(5))
-                } else if (command == "inventory") {
-                    println(player.inventory())
-                } else if (command.startsWith("use ")) {
-                    use(player, command.substring(4))
-                } else if (command == "save") {
-                    save(player, rooms)
-                } else if (command == "load") {
-                    load(player, rooms)
-                } else {
-                    println("I don't understand \"$command\".")
-                }
-
-                if (player.room.name == goalRoom && player.has(goalItem)) {
-                    println(goalText)
-                    println("You won in ${player.moves} moves.")
-                    break
-                }
-            }
+        } catch (e: Exception) {
+            println("Error: ${e.message}")
         }
 
-        fun findRoom(rooms: List<Room>, name: String): Room {
-            for (room in rooms) {
-                if (room.name == name) {
-                    return room
-                }
-            }
-            // Every room name in world.txt belongs to a room line, so this isn't reached.
-            return rooms[0]
+        var here = 0
+        var held = ""
+        println("[" + names[here] + "]")
+        println(descriptions[here])
+        while (true) {
+            // your commands here
         }
+    }
+    ```
 
-        fun move(player: Player, rooms: List<Room>, direction: String) {
-            val target = player.room.getTarget(direction)
-            if (target.isEmpty()) {
-                println("You can't go $direction from here.")
-            } else if (player.room.isLocked(direction)) {
-                println("The way $direction is locked.")
-            } else {
-                player.moveTo(findRoom(rooms, target))
-                println(player.room)
-            }
-        }
+    The room you are in is a number, `here`, an index into `names` and `descriptions`. What you carry is one text, `held`, with things separated by `", "`. Write the commands:
 
-        fun take(player: Player, item: String) {
-            val room = player.room
-            if (room.hasItem(item)) {
-                room.removeItem(item)
-                player.take(item)
-                println("You take the $item.")
-            } else {
-                println("There is no $item here.")
-            }
-        }
+    1. `inventory`: `You are carrying nothing.` when `held` is empty, and `You are carrying: ` plus the list otherwise.
+    2. `take thing`: the world keeps each thing as `thing@room`, so `things.indexOf(thing + "@" + names[here])` finds it. Not there: `There is no <thing> here.` There: take it out of the list with `removeAt`, join it onto `held` (`", "` between things), and answer `You take the <thing>.`
+    3. `drop thing`: only works when you carry it, `held.indexOf(thing) >= 0`. Put it back as `thing@room`, take it out of `held` (a `replace` of `", " + thing` and of `thing + ", "` takes care of both ends), and answer `You drop the <thing>.` Otherwise `You are not carrying the <thing>.`
+    4. `go direction` and `quit` and `look` work as before; `findLink`, already written at the bottom, finds the room name a direction leads to, and `here = names.indexOf(wanted)` is the move.
 
-        fun drop(player: Player, item: String) {
-            if (player.has(item)) {
-                player.drop(item)
-                player.room.addItem(item)
-                println("You drop the $item.")
-            } else {
-                println("You aren't carrying the $item.")
-            }
-        }
+    The world is
 
-        fun use(player: Player, item: String) {
-            if (!player.has(item)) {
-                println("You aren't carrying the $item.")
-                return
-            }
-            val direction = player.room.unlock(item)
-            if (direction.isEmpty()) {
-                println("Nothing happens.")
-            } else {
-                println("You unlock the way $direction with the $item.")
-            }
-        }
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    exit;Shore;north;Cottage
+    exit;Cottage;south;Shore
+    item;shell;Shore
+    item;oil;Cottage
+    ```
 
-        fun save(player: Player, rooms: List<Room>) {
-            try {
-                PrintWriter("save.txt").use { writer ->
-                    writer.println("at;${player.room.name}")
-                    writer.println("moves;${player.moves}")
-                    for (item in player.getItems()) {
-                        writer.println("carry;$item")
-                    }
-                    for (room in rooms) {
-                        for (item in room.getItems()) {
-                            writer.println("item;$item;${room.name}")
-                        }
-                        for (exit in room.getExits()) {
-                            if (exit.isLocked()) {
-                                writer.println("lock;${room.name};${exit.direction};${exit.key}")
-                            }
-                        }
-                    }
-                }
-                println("Game saved.")
-            } catch (e: Exception) {
-                println("Error: ${e.message}")
-            }
-        }
+    and taking the shell, walking north, and taking the oil goes
 
-        fun load(player: Player, rooms: List<Room>) {
-            try {
-                for (line in File("save.txt").readLines()) {
-                    val parts = line.split(";")
-                    if (parts[0] == "at") {
-                        player.moveTo(findRoom(rooms, parts[1]))
-                    } else if (parts[0] == "moves") {
-                        player.moves = parts[1].toInt()
-                    } else if (parts[0] == "carry") {
-                        player.take(parts[1])
-                    } else if (parts[0] == "item") {
-                        findRoom(rooms, parts[2]).addItem(parts[1])
-                    } else if (parts[0] == "lock") {
-                        findRoom(rooms, parts[1]).lock(parts[2], parts[3])
-                    }
-                }
-                println("Game loaded.")
-                println(player.room)
-            } catch (e: Exception) {
-                println("There is no saved game.")
-            }
-        }
-      Room.java: |
-        class Room(val name: String, val description: String) {
-            private val exits = mutableListOf<Exit>()
-            private val items = mutableListOf<String>()
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    You are carrying nothing.
+    You take the shell.
+    You are carrying: shell
+    [Cottage]
+    A keeper's cottage. The stove is cold.
+    You take the oil.
+    You are carrying: shell, oil
+    Goodbye.
+    ```
+  hints:
+  - The first `take` changes `held` from `""` to the thing; later ones join with `", "`. The same check - `if (held == "")` - goes in both `take` and `inventory`.
+  - '`removeAt(idx)` takes the thing out of the world, so a second `take` of it answers `There is no...`. For `drop`, add it back first, then clean `held` with two `replace` calls.'
+  - '`go ` still uses `findLink(names[here], dir, links)`, and an empty answer still prints `You can''t go...`. The move itself is one line: `here = names.indexOf(wanted)`.'
+  tests:
+  - name: Take and list
+    stdin: |-
+      inventory
+      take shell
+      inventory
+      go north
+      take oil
+      inventory
+      quit
+    files:
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+        exit;Shore;north;Cottage
+        exit;Cottage;south;Shore
+        item;shell;Shore
+        item;oil;Cottage
+  - name: Drop it back
+    stdin: |-
+      take shell
+      drop shell
+      take shell
+      quit
+    files:
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+        exit;Shore;north;Cottage
+        exit;Cottage;south;Shore
+        item;shell;Shore
+        item;oil;Cottage
+    hidden: true
+  - name: Nothing here
+    stdin: |-
+      take oil
+      take rope
+      drop rope
+      quit
+    files:
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+        exit;Shore;north;Cottage
+        exit;Cottage;south;Shore
+        item;shell;Shore
+        item;oil;Cottage
+    hidden: true
+  solution:
+    Main.java: |+
+      // A small world of things to carry.
+      import java.io.File
 
-            fun addExit(exit: Exit) {
-                exits.add(exit)
-            }
+      fun main() {
+          val names = mutableListOf<String>()
+          val descriptions = mutableListOf<String>()
+          val links = mutableListOf<String>()
+          val things = mutableListOf<String>()
+          try {
+              for (line in File("world.txt").readText().split("\n")) {
+                  val parts = line.split(";")
+                  if (parts[0] == "room") {
+                      names.add(parts[1])
+                      descriptions.add(parts[2])
+                  } else if (parts[0] == "exit") {
+                      links.add(parts[1] + ">" + parts[2] + ">" + parts[3])
+                  } else if (parts[0] == "item") {
+                      things.add(parts[1] + "@" + parts[2])
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
 
-            fun getExits(): List<Exit> {
-                return exits
-            }
+          var here = 0
+          var held = ""
+          println("[" + names[here] + "]")
+          println(descriptions[here])
+          while (true) {
+              val command = readlnOrNull() ?: break
+              if (command == "quit") {
+                  println("Goodbye.")
+                  break
+              } else if (command == "look") {
+                  println("[" + names[here] + "]")
+                  println(descriptions[here])
+              } else if (command == "inventory") {
+                  if (held == "") {
+                      println("You are carrying nothing.")
+                  } else {
+                      println("You are carrying: " + held)
+                  }
+              } else if (command.startsWith("take ")) {
+                  val thing = command.substring(5)
+                  val idx = things.indexOf(thing + "@" + names[here])
+                  if (idx < 0) {
+                      println("There is no " + thing + " here.")
+                  } else {
+                      things.removeAt(idx)
+                      if (held == "") {
+                          held = thing
+                      } else {
+                          held = held + ", " + thing
+                      }
+                      println("You take the " + thing + ".")
+                  }
+              } else if (command.startsWith("drop ")) {
+                  val thing = command.substring(5)
+                  if (held.indexOf(thing) < 0) {
+                      println("You are not carrying the " + thing + ".")
+                  } else {
+                      things.add(thing + "@" + names[here])
+                      if (held == thing) {
+                          held = ""
+                      } else {
+                          held = held.replace(", " + thing, "")
+                          held = held.replace(thing + ", ", "")
+                      }
+                      println("You drop the " + thing + ".")
+                  }
+              } else if (command.startsWith("go ")) {
+                  val dir = command.substring(3)
+                  val wanted = findLink(names[here], dir, links)
+                  if (wanted == "") {
+                      println("You can't go " + dir + " from here.")
+                  } else {
+                      here = names.indexOf(wanted)
+                      println("[" + names[here] + "]")
+                      println(descriptions[here])
+                  }
+              } else {
+                  println("I don't understand \"" + command + "\".")
+              }
+          }
+      }
 
-            fun getTarget(direction: String): String {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.target
-                    }
-                }
-                return ""
-            }
+      fun findLink(roomName: String, dir: String, links: MutableList<String>): String {
+          var answer = ""
+          var i = 0
+          while (i < links.size) {
+              val parts = links[i].split(">")
+              if (parts[0] == roomName && parts[1] == dir) {
+                  answer = parts[2]
+              }
+              i = i + 1
+          }
+          return answer
+      }
 
-            fun lock(direction: String, key: String) {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        exit.key = key
-                    }
-                }
-            }
+    Room.java: |2+
 
-            fun isLocked(direction: String): Boolean {
-                for (exit in exits) {
-                    if (exit.direction == direction) {
-                        return exit.isLocked()
-                    }
-                }
-                return false
-            }
+    Player.java: |2+
 
-            fun unlock(item: String): String {
-                for (exit in exits) {
-                    if (exit.isLocked() && exit.key == item) {
-                        exit.key = ""
-                        return exit.direction
-                    }
-                }
-                return ""
-            }
+    Exit.java: |2+
 
-            fun openAll() {
-                for (exit in exits) {
-                    exit.key = ""
-                }
-            }
+- id: locks
+  title: A locked door
+  replaces:
+  - Take and list
+  task: |-
+    The old lighthouse keeps a locked door: `door;from;direction;to;key` in `world.txt` - an exit that only opens when the player uses the right thing on it.
 
-            fun addItem(item: String) {
-                items.add(item)
-            }
+    The engine in the browser runs one program at a time, so this milestone starts fresh too: **replace everything in `Main.java` with the program below and finish it**. The other files stay empty, and the earlier checks are retired.
 
-            fun hasItem(item: String): Boolean {
-                return items.contains(item)
-            }
+    The new program reads `door;` lines with four parts (the fourth is the key, empty when the door is open) and keeps the room you are in by name, not by number. Around `main`, four functions are given: `show(here, rooms, doors, items)` prints a room with its exits and the things you see, `go(dir, here, rooms, doors, items)` moves and prints the new room, `takeItem(item, here, items, carry)` takes a thing into your hands, and `inv(carry)` lists what you carry. What's missing is `useItem` and the two touches the doors need:
 
-            fun removeItem(item: String) {
-                items.remove(item)
-            }
+    1. A door with a key blocks the way: in `go`, when the matching door's fourth part isn't empty, print `The way <direction> is locked.` and stay where you are.
+    2. `use key`: when you carry the thing, find the door of your room whose key it is, empty the key part of that door line (`d[0] + ">" + d[1] + ">" + d[2] + ">"`), and answer `You unlock the way <direction> with the <key>.` When you don't carry it: `You aren't carrying the <thing>.` When no door answers to it: `Nothing happens.`
 
-            fun getItems(): List<String> {
-                return items
-            }
+    The world is
 
-            fun clearItems() {
-                items.clear()
-            }
+    ```text
+    room;Hall;A long hall with a red carpet.
+    room;Key Room;A small room with a hook on the wall.
+    room;Lamp Room;A great glass lens waits for a flame.
+    door;Hall;east;Key Room;
+    door;Key Room;west;Hall;
+    door;Hall;north;Lamp Room;key
+    item;key;Key Room
+    item;lamp;Lamp Room
+    ```
 
-            override fun toString(): String {
-                var text = "[$name]\n$description"
-                if (exits.isNotEmpty()) {
-                    text += "\nExits: "
-                    for (i in exits.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += exits[i].direction
-                    }
-                }
-                if (items.isNotEmpty()) {
-                    text += "\nYou see: "
-                    for (i in items.indices) {
-                        if (i > 0) {
-                            text += ", "
-                        }
-                        text += items[i]
-                    }
-                }
-                return text
-            }
-        }
-      Player.java: |
-        class Player(var room: Room) {
-            private val items = mutableListOf<String>()
-            var moves = 0
+    Going east, taking the key, coming back, and trying the lamp room goes
 
-            fun moveTo(room: Room) {
-                this.room = room
-                moves++
-            }
+    ```text
+    [Hall]
+    A long hall with a red carpet.
+    Exits: east, north
+    [Key Room]
+    A small room with a hook on the wall.
+    Exits: west
+    You see: key
+    You take the key.
+    [Hall]
+    A long hall with a red carpet.
+    Exits: east, north
+    The way north is locked.
+    There is no lamp here.
+    Goodbye.
+    ```
+  hints:
+  - The doors are texts `from>direction>to>key`. Split with `">"` and you have four parts; `d[3]` is the key, and `""` means no key at all.
+  - 'In `go`, walk the doors of your room with the direction in question. A door found with a non-empty key stays shut: print the message and return the room you are in.'
+  - '`useItem` first checks your own hands with `carry.split(", ").indexOf(item)`. Then the doors: `d[0] == here && d[3] == item`. Writing the line back without the key opens the door for the rest of the game.'
+  tests:
+  - name: Find the key and open the door
+    stdin: |-
+      go east
+      take key
+      go west
+      go north
+      take lamp
+      quit
+    files:
+      world.txt: |
+        room;Hall;A long hall with a red carpet.
+        room;Key Room;A small room with a hook on the wall.
+        room;Lamp Room;A great glass lens waits for a flame.
+        door;Hall;east;Key Room;
+        door;Key Room;west;Hall;
+        door;Hall;north;Lamp Room;key
+        item;key;Key Room
+        item;lamp;Lamp Room
+  - name: Unlocking a room's exit
+    stdin: |-
+      go east
+      take key
+      use key
+      go west
+      use key
+      go north
+      inventory
+      quit
+    files:
+      world.txt: |
+        room;Hall;A long hall with a red carpet.
+        room;Key Room;A small room with a hook on the wall.
+        room;Tower;Stone stairs climb into the dark.
+        door;Hall;east;Key Room;
+        door;Key Room;west;Hall;
+        door;Hall;north;Tower;key
+        item;key;Key Room
+    hidden: true
+  - name: The wrong key does nothing
+    stdin: |-
+      take coin
+      use ring
+      go north
+      quit
+    files:
+      world.txt: |
+        room;Gate;An iron gate in a stone wall.
+        room;Garden;Roses climb over an old wall.
+        door;Gate;north;Garden;coin
+        item;coin;Gate
+        item;ring;Garden
+    hidden: true
+  solution:
+    Main.java: |-
+      // Locked doors adventure.
+      import java.io.File
 
-            fun take(item: String) {
-                items.add(item)
-            }
+      fun main() {
+          val rooms = mutableListOf<String>()
+          val doors = mutableListOf<String>()
+          val items = mutableListOf<String>()
+          var carry = ""
+          var here = ""
+          try {
+              for (line in File("world.txt").readText().split("\n")) {
+                  val p = line.split(";")
+                  if (p[0] == "room") {
+                      rooms.add(p[1] + "|" + p[2])
+                      if (here == "") {
+                          here = p[1]
+                      }
+                  } else if (p[0] == "door") {
+                      doors.add(p[1] + ">" + p[2] + ">" + p[3] + ">" + p[4])
+                  } else if (p[0] == "item") {
+                      items.add(p[2] + ">" + p[1])
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          show(here, rooms, doors, items)
+          while (true) {
+              val c = readlnOrNull() ?: break
+              if (c == "quit") {
+                  println("Goodbye.")
+                  break
+              } else if (c == "look") {
+                  show(here, rooms, doors, items)
+              } else if (c.startsWith("go ")) {
+                  here = go(c.substring(3), here, rooms, doors, items)
+              } else if (c.startsWith("take ")) {
+                  carry = takeItem(c.substring(5), here, items, carry)
+              } else if (c.startsWith("use ")) {
+                  useItem(c.substring(4), here, doors, carry)
+              } else if (c == "inventory") {
+                  inv(carry)
+              } else {
+                  println("I don't understand \"$c\".")
+              }
+          }
+      }
 
-            fun has(item: String): Boolean {
-                return items.contains(item)
-            }
+      fun show(here: String, rooms: MutableList<String>, doors: MutableList<String>, items: MutableList<String>) {
+          var i = 0
+          while (i < rooms.size) {
+              val r = rooms[i].split("|")
+              if (r[0] == here) {
+                  println("[" + r[0] + "]")
+                  println(r[1])
+              }
+              i = i + 1
+          }
+          var dirs = ""
+          i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here) {
+                  if (dirs != "") {
+                      dirs = dirs + ", "
+                  }
+                  dirs = dirs + d[1]
+              }
+              i = i + 1
+          }
+          println("Exits: " + dirs)
+          var seen = ""
+          i = 0
+          while (i < items.size) {
+              val it = items[i].split(">")
+              if (it[0] == here) {
+                  if (seen != "") {
+                      seen = seen + ", "
+                  }
+                  seen = seen + it[1]
+              }
+              i = i + 1
+          }
+          if (seen != "") {
+              println("You see: " + seen)
+          }
+      }
 
-            fun drop(item: String) {
-                items.remove(item)
-            }
+      fun go(dir: String, here: String, rooms: MutableList<String>, doors: MutableList<String>, items: MutableList<String>): String {
+          var i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here && d[1] == dir) {
+                  if (d[3] != "") {
+                      println("The way " + dir + " is locked.")
+                      return here
+                  }
+                  show(d[2], rooms, doors, items)
+                  return d[2]
+              }
+              i = i + 1
+          }
+          println("You can't go " + dir + " from here.")
+          return here
+      }
 
-            fun getItems(): List<String> {
-                return items
-            }
+      fun takeItem(item: String, here: String, items: MutableList<String>, carry: String): String {
+          val spot = items.indexOf(here + ">" + item)
+          if (spot == -1) {
+              println("There is no " + item + " here.")
+              return carry
+          }
+          println("You take the " + item + ".")
+          items.removeAt(spot)
+          if (carry == "") {
+              return item
+          }
+          return carry + ", " + item
+      }
 
-            fun clearItems() {
-                items.clear()
-            }
+      fun useItem(item: String, here: String, doors: MutableList<String>, carry: String) {
+          if (carry.split(", ").indexOf(item) == -1) {
+              println("You aren't carrying the " + item + ".")
+              return
+          }
+          var i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here && d[3] == item) {
+                  doors[i] = d[0] + ">" + d[1] + ">" + d[2] + ">"
+                  println("You unlock the way " + d[1] + " with the " + item + ".")
+                  return
+              }
+              i = i + 1
+          }
+          println("Nothing happens.")
+      }
 
-            fun inventory(): String {
-                if (items.isEmpty()) {
-                    return "You carry nothing."
-                }
-                var text = "You carry: "
-                for (i in items.indices) {
-                    if (i > 0) {
-                        text += ", "
-                    }
-                    text += items[i]
-                }
-                return text
-            }
-        }
-      Exit.java: |
-        class Exit(val direction: String, val target: String) {
-            var key = ""
+      fun inv(carry: String) {
+          if (carry == "") {
+              println("You carry nothing.")
+          } else {
+              println("You carry: " + carry)
+          }
+      }
+    Room.java: |2+
 
-            fun isLocked(): Boolean {
-                return key.isNotEmpty()
-            }
-        }
+    Player.java: |2+
+
+    Exit.java: |2+
+
+- id: goal
+  title: A goal to reach
+  replaces:
+  - Find the key and open the door
+  task: |-
+    A game wants an ending. `world.txt` grows one more kind of line: `goal;room;thing;text` - reach that room with that thing in hand, and the game prints the text and ends.
+
+    The engine in the browser runs one program at a time, so this milestone starts fresh again: **replace everything in `Main.java` with the program below and finish it**. The other files stay empty, and the earlier checks are retired once more.
+
+    The program is the one from the locked door, with keys kept out for a simpler world of plain `door;from;direction;to` lines. All the helpers are given (`show`, `go`, `takeItem`, and `won(here, carry, goals)`); you write the goal reading and the ending:
+
+    1. Read `goal;` lines into the `goals` list, as `room>thing>text`.
+    2. The loop ends when `won` says so: after every command, call `won(here, carry, goals)` and stop the game when it returns `true`. It prints the goal's text and `You won!` itself.
+
+    The world is
+
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    room;Lamp Room;A great glass lens waits for a flame.
+    door;Shore;north;Cottage
+    door;Cottage;south;Shore
+    door;Cottage;east;Lamp Room
+    door;Lamp Room;west;Cottage
+    item;oil;Cottage
+    goal;Lamp Room;oil;You fill the lamp with oil and light it.
+    ```
+
+    and carrying the oil to the lamp room goes
+
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    Exits: north
+    [Cottage]
+    A keeper's cottage. The stove is cold.
+    Exits: south, east
+    You see: oil
+    You take the oil.
+    [Lamp Room]
+    A great glass lens waits for a flame.
+    Exits: west
+    You fill the lamp with oil and light it.
+    You won!
+    ```
+  hints:
+  - A `goal;` line has four parts; keep `p[1] + ">" + p[2] + ">" + p[3]` in `goals`, exactly like the doors but with the goal text at the end.
+  - '`won` walks the goals, splits each one, and compares the room and - with `carry.split(", ").indexOf(g[1])` - your hands. It prints and returns `true` the moment one fits.'
+  - The check after every command is `if (won(here, carry, goals)) { break }`, before the loop asks for the next command. The `quit` branch stays.
+  tests:
+  - name: Light the lamp
+    stdin: |-
+      go north
+      take oil
+      go east
+      quit
+    files:
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+        room;Lamp Room;A great glass lens waits for a flame.
+        door;Shore;north;Cottage
+        door;Cottage;south;Shore
+        door;Cottage;east;Lamp Room
+        door;Lamp Room;west;Cottage
+        item;oil;Cottage
+        goal;Lamp Room;oil;You fill the lamp with oil and light it.
+  - name: Arrive without the item
+    stdin: |-
+      go north
+      go east
+      quit
+    files:
+      world.txt: |
+        room;Shore;Cold waves break on gray pebbles.
+        room;Cottage;A keeper's cottage. The stove is cold.
+        room;Lamp Room;A great glass lens waits for a flame.
+        door;Shore;north;Cottage
+        door;Cottage;south;Shore
+        door;Cottage;east;Lamp Room
+        door;Lamp Room;west;Cottage
+        item;oil;Cottage
+        goal;Lamp Room;oil;You fill the lamp with oil and light it.
+    hidden: true
+  - name: Win by taking the item
+    stdin: |-
+      go east
+      take map
+      quit
+    files:
+      world.txt: |
+        room;Dock;Ropes and crates everywhere.
+        room;Ship;The deck rocks gently.
+        door;Dock;east;Ship
+        door;Ship;west;Dock
+        item;map;Ship
+        goal;Ship;map;With the map in your hands, you can set sail.
+    hidden: true
+  - name: No goal in this world
+    stdin: |-
+      take stone
+      quit
+    files:
+      world.txt: |
+        room;Hill;Wind bends the grass.
+        item;stone;Hill
+    hidden: true
+  solution:
+    Main.java: |+
+      // Find the goal and win.
+      import java.io.File
+
+      fun main() {
+          val rooms = mutableListOf<String>()
+          val doors = mutableListOf<String>()
+          val items = mutableListOf<String>()
+          val goals = mutableListOf<String>()
+          var carry = ""
+          var here = ""
+          try {
+              for (line in File("world.txt").readText().split("\n")) {
+                  val p = line.split(";")
+                  if (p[0] == "room") {
+                      rooms.add(p[1] + "|" + p[2])
+                      if (here == "") {
+                          here = p[1]
+                      }
+                  } else if (p[0] == "door") {
+                      doors.add(p[1] + ">" + p[2] + ">" + p[3])
+                  } else if (p[0] == "item") {
+                      items.add(p[2] + ">" + p[1])
+                  } else if (p[0] == "goal") {
+                      goals.add(p[1] + ">" + p[2] + ">" + p[3])
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          show(here, rooms, doors, items)
+          while (true) {
+              val c = readlnOrNull() ?: break
+              if (c == "quit") {
+                  println("Goodbye.")
+                  break
+              } else if (c == "look") {
+                  show(here, rooms, doors, items)
+              } else if (c.startsWith("go ")) {
+                  here = go(c.substring(3), here, rooms, doors, items)
+              } else if (c.startsWith("take ")) {
+                  carry = takeItem(c.substring(5), here, items, carry)
+              } else {
+                  println("I don't understand \"$c\".")
+              }
+              if (won(here, carry, goals)) {
+                  break
+              }
+          }
+      }
+
+      fun won(here: String, carry: String, goals: MutableList<String>): Boolean {
+          var i = 0
+          while (i < goals.size) {
+              val g = goals[i].split(">")
+              if (g[0] == here && carry.split(", ").indexOf(g[1]) != -1) {
+                  println(g[2])
+                  println("You won!")
+                  return true
+              }
+              i = i + 1
+          }
+          return false
+      }
+
+      fun show(here: String, rooms: MutableList<String>, doors: MutableList<String>, items: MutableList<String>) {
+          var i = 0
+          while (i < rooms.size) {
+              val r = rooms[i].split("|")
+              if (r[0] == here) {
+                  println("[" + r[0] + "]")
+                  println(r[1])
+              }
+              i = i + 1
+          }
+          var dirs = ""
+          i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here) {
+                  if (dirs != "") {
+                      dirs = dirs + ", "
+                  }
+                  dirs = dirs + d[1]
+              }
+              i = i + 1
+          }
+          println("Exits: " + dirs)
+          var seen = ""
+          i = 0
+          while (i < items.size) {
+              val it = items[i].split(">")
+              if (it[0] == here) {
+                  if (seen != "") {
+                      seen = seen + ", "
+                  }
+                  seen = seen + it[1]
+              }
+              i = i + 1
+          }
+          if (seen != "") {
+              println("You see: " + seen)
+          }
+      }
+
+      fun go(dir: String, here: String, rooms: MutableList<String>, doors: MutableList<String>, items: MutableList<String>): String {
+          var i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here && d[1] == dir) {
+                  show(d[2], rooms, doors, items)
+                  return d[2]
+              }
+              i = i + 1
+          }
+          println("You can't go " + dir + " from here.")
+          return here
+      }
+
+      fun takeItem(item: String, here: String, items: MutableList<String>, carry: String): String {
+          val spot = items.indexOf(here + ">" + item)
+          if (spot == -1) {
+              println("There is no " + item + " here.")
+              return carry
+          }
+          println("You take the " + item + ".")
+          items.removeAt(spot)
+          if (carry == "") {
+              return item
+          }
+          return carry + ", " + item
+      }
+
+
+
+
+
+
+
+
+
+
+    Room.java: |2+
+
+    Player.java: |2+
+
+    Exit.java: |2+
+
+- id: save-and-load
+  title: Saving and loading
+  replaces:
+  - Light the lamp
+  task: |-
+    You quit, you lose your place. The last milestone adds `save`, which writes where you are and what you carry to `save.txt`, and `load`, which reads it back.
+
+    The engine in the browser runs one program at a time, so this milestone starts fresh one last time: **replace everything in `Main.java` with the program below and finish it**. The other files stay empty, and the earlier checks are retired.
+
+    The program keeps the world in lists again, and all of `show`, `go`, `takeItem`, `saveGame` and `loadGame` are given:
+
+    - `saveGame(here, carry)` writes `at;<room>` and `carry;<things>` on two lines of `save.txt` with `writeText`, and answers `Game saved.`
+    - `loadGame()` answers `There is no saved game.` when the file isn't there (`File("save.txt").exists()`), and otherwise reads the two lines, prints `Game loaded.`, `You are in <room>.` and `You carry: <things>`, and returns `at + "|" + carry`.
+
+    What's yours:
+
+    1. In the loop, the `save` command: hand `here` and `carry` to `saveGame`.
+    2. The `load` command: take `loadGame()`'s answer, and when it isn't `""`, split it on `"|"` into a new `here` and a new `carry`. Don't print the room after it - `loadGame` already did.
+
+    The world is a harbor:
+
+    ```text
+    room;Docks;Fishermen mend their nets at dawn.
+    room;Market;Stalls sell salt, rope, and oranges.
+    room;Tavern;A warm fire and a low hum of talk.
+    door;Docks;east;Market
+    door;Market;west;Docks
+    door;Market;south;Tavern
+    door;Tavern;north;Market
+    item;rope;Market
+    ```
+
+    and walking east and saving goes
+
+    ```text
+    [Docks]
+    Fishermen mend their nets at dawn.
+    Exits: east
+    [Market]
+    Stalls sell salt, rope, and oranges.
+    Exits: west, south
+    You see: rope
+    Game saved.
+    Goodbye.
+    ```
+  hints:
+  - '`save` is one call: `saveGame(here, carry)`. The state is only two texts, so one small file holds it.'
+  - '`load` checks the answer first: `""` means there was nothing to load. Otherwise `p[0]` is the room and `p[1]` what you carry - put both back and the game continues from there.'
+  - '`File("save.txt").writeText(...)` writes the whole file at once, newlines included: `"at;" + here + "\ncarry;" + carry + "\n"`.'
+  tests:
+  - name: Save the game and hear it
+    stdin: |-
+      go east
+      save
+      quit
+    files:
+      world.txt: |
+        room;Docks;Fishermen mend their nets at dawn.
+        room;Market;Stalls sell salt, rope, and oranges.
+        room;Tavern;A warm fire and a low hum of talk.
+        door;Docks;east;Market
+        door;Market;west;Docks
+        door;Market;south;Tavern
+        door;Tavern;north;Market
+        item;rope;Market
+  - name: Load with no saved game
+    stdin: |-
+      load
+      quit
+    files:
+      world.txt: |
+        room;Docks;Fishermen mend their nets at dawn.
+        room;Market;Stalls sell salt, rope, and oranges.
+        room;Tavern;A warm fire and a low hum of talk.
+        door;Docks;east;Market
+        door;Market;west;Docks
+        door;Market;south;Tavern
+        door;Tavern;north;Market
+        item;rope;Market
+    hidden: true
+  - name: Save, move, load returns you
+    stdin: |-
+      save
+      go east
+      load
+      quit
+    files:
+      world.txt: |
+        room;Docks;Fishermen mend their nets at dawn.
+        room;Market;Stalls sell salt, rope, and oranges.
+        room;Tavern;A warm fire and a low hum of talk.
+        door;Docks;east;Market
+        door;Market;west;Docks
+        door;Market;south;Tavern
+        door;Tavern;north;Market
+        item;rope;Market
+    hidden: true
+  - name: Load restores what you carry
+    stdin: |-
+      go east
+      take rope
+      save
+      load
+      quit
+    files:
+      world.txt: |
+        room;Docks;Fishermen mend their nets at dawn.
+        room;Market;Stalls sell salt, rope, and oranges.
+        room;Tavern;A warm fire and a low hum of talk.
+        door;Docks;east;Market
+        door;Market;west;Docks
+        door;Market;south;Tavern
+        door;Tavern;north;Market
+        item;rope;Market
+    hidden: true
+  solution:
+    Main.java: |+
+      // Save and load the game.
+      import java.io.File
+
+      fun main() {
+          val rooms = mutableListOf<String>()
+          val doors = mutableListOf<String>()
+          val items = mutableListOf<String>()
+          var carry = ""
+          var here = ""
+          try {
+              for (line in File("world.txt").readText().split("\n")) {
+                  val p = line.split(";")
+                  if (p[0] == "room") {
+                      rooms.add(p[1] + "|" + p[2])
+                      if (here == "") {
+                          here = p[1]
+                      }
+                  } else if (p[0] == "door") {
+                      doors.add(p[1] + ">" + p[2] + ">" + p[3])
+                  } else if (p[0] == "item") {
+                      items.add(p[2] + ">" + p[1])
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          show(here, rooms, doors, items)
+          while (true) {
+              val c = readlnOrNull() ?: break
+              if (c == "quit") {
+                  println("Goodbye.")
+                  break
+              } else if (c == "look") {
+                  show(here, rooms, doors, items)
+              } else if (c == "save") {
+                  saveGame(here, carry)
+              } else if (c == "load") {
+                  val s = loadGame()
+                  if (s != "") {
+                      val p = s.split("|")
+                      here = p[0]
+                      carry = p[1]
+                  }
+              } else if (c.startsWith("go ")) {
+                  here = go(c.substring(3), here, rooms, doors, items)
+              } else if (c.startsWith("take ")) {
+                  carry = takeItem(c.substring(5), here, items, carry)
+              } else {
+                  println("I don't understand \"$c\".")
+              }
+          }
+      }
+
+      fun saveGame(here: String, carry: String) {
+          File("save.txt").writeText("at;" + here + "\ncarry;" + carry + "\n")
+          println("Game saved.")
+      }
+
+      fun loadGame(): String {
+          if (!File("save.txt").exists()) {
+              println("There is no saved game.")
+              return ""
+          }
+          var at = ""
+          var carry = ""
+          for (line in File("save.txt").readText().split("\n")) {
+              val p = line.split(";")
+              if (p[0] == "at") {
+                  at = p[1]
+              } else if (p[0] == "carry") {
+                  carry = p[1]
+              }
+          }
+          println("Game loaded.")
+          println("You are in " + at + ".")
+          println("You carry: " + carry)
+          return at + "|" + carry
+      }
+
+      fun show(here: String, rooms: MutableList<String>, doors: MutableList<String>, items: MutableList<String>) {
+          var i = 0
+          while (i < rooms.size) {
+              val r = rooms[i].split("|")
+              if (r[0] == here) {
+                  println("[" + r[0] + "]")
+                  println(r[1])
+              }
+              i = i + 1
+          }
+          var dirs = ""
+          i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here) {
+                  if (dirs != "") {
+                      dirs = dirs + ", "
+                  }
+                  dirs = dirs + d[1]
+              }
+              i = i + 1
+          }
+          println("Exits: " + dirs)
+          var seen = ""
+          i = 0
+          while (i < items.size) {
+              val it = items[i].split(">")
+              if (it[0] == here) {
+                  if (seen != "") {
+                      seen = seen + ", "
+                  }
+                  seen = seen + it[1]
+              }
+              i = i + 1
+          }
+          if (seen != "") {
+              println("You see: " + seen)
+          }
+      }
+
+      fun go(dir: String, here: String, rooms: MutableList<String>, doors: MutableList<String>, items: MutableList<String>): String {
+          var i = 0
+          while (i < doors.size) {
+              val d = doors[i].split(">")
+              if (d[0] == here && d[1] == dir) {
+                  show(d[2], rooms, doors, items)
+                  return d[2]
+              }
+              i = i + 1
+          }
+          println("You can't go " + dir + " from here.")
+          return here
+      }
+
+      fun takeItem(item: String, here: String, items: MutableList<String>, carry: String): String {
+          val spot = items.indexOf(here + ">" + item)
+          if (spot == -1) {
+              println("There is no " + item + " here.")
+              return carry
+          }
+          println("You take the " + item + ".")
+          items.removeAt(spot)
+          if (carry == "") {
+              return item
+          }
+          return carry + ", " + item
+      }
+
+
+
+
+
+
+
+
+
+
+    Room.java: |2+
+
+    Player.java: |2+
+
+    Exit.java: |2+
+
+...
