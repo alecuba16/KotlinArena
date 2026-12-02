@@ -33,7 +33,7 @@ let jdkZip: Uint8Array | null = null;
 /** Library archives (such as junit4) the compile worker downloaded, handed to every run worker. */
 const libraryArchives = new Map<string, Uint8Array>();
 
-type RunWorker = { worker: Worker; failed: string | null };
+type RunWorker = { worker: Worker; failed: string | null; ready: Promise<void> };
 /** A run worker started in advance, so a Run click doesn't wait for the JVM's WebAssembly to start. */
 let spare: RunWorker | null = null;
 
@@ -151,8 +151,10 @@ export function setEngineModule(moduleId: string | null) {
   if (moduleId === currentModuleId) return;
   const was = kotlinRoutingOn();
   currentModuleId = moduleId;
-  // The engine already started in the other mode can't compile this module's language: restart it.
-  if (was !== kotlinRoutingOn()) {
+  // The engine already started in the other mode can't compile this module's language: restart
+  // it. An engine that never started stays idle: the page's download card (or its autoload) still
+  // decides when the download may begin, which a restart here would bypass on mobile data.
+  if (was !== kotlinRoutingOn() && compileWorker) {
     compileWorker?.terminate();
     compileWorker = null;
     spare?.worker.terminate();
@@ -258,7 +260,17 @@ export async function compile(files: SourceFile[], options: { libraries?: string
 }
 
 function startRunWorker(): RunWorker {
-  const rw: RunWorker = { worker: new Worker(new URL("./run.worker.ts", import.meta.url), { type: "module" }), failed: null };
+  const rw: RunWorker = { worker: new Worker(new URL("./run.worker.ts", import.meta.url), { type: "module" }), failed: null, ready: Promise.resolve() };
+  // The first message of any kind means the worker finished starting (its "ready", or a "fatal"
+  // that runBatch reports through rw.failed): until then a run posted to it would answer
+  // "wasn't started" on the Kotlin path, whose runtime loads after the page is ready. The
+  // promise is armed after rw exists (an executor touching rw would run before the initializer
+  // finishes, a TDZ crash: "Cannot access 'rw' before initialization").
+  rw.ready = new Promise((resolveReady) => {
+    const done = () => { resolveReady(); };
+    rw.worker.addEventListener("message", done, { once: true });
+    rw.worker.addEventListener("error", done, { once: true });
+  });
   // Until a run takes this worker over, remember a failure so the run doesn't wait for it.
   rw.worker.onmessage = (e) => {
     if (e.data?.type === "fatal") rw.failed = e.data.message;
@@ -294,6 +306,13 @@ function runBatch(classes: ClassFile[], mainClass: string, cases: RunInput[], fi
   return new Promise((resolve) => {
     const rw = takeRunWorker();
     const runner = rw.worker;
+    // The worker may still be starting (a spare taken right after the engine became ready): its
+    // runs are posted only once it says it started, so an early run can't be answered with
+    // "wasn't started" while its runtime loads.
+    rw.ready.then(() => {
+      if (done) return;
+      post();
+    });
     let timer: ReturnType<typeof setTimeout> | null = null;
     let current = -1;
     let started = 0;
@@ -356,7 +375,7 @@ function runBatch(classes: ClassFile[], mainClass: string, cases: RunInput[], fi
     });
     // The run worker gets the library archives from here, so it needn't fetch them again.
     const archives = Object.fromEntries(libraries.filter((n) => libraryArchives.has(n)).map((n) => [n, libraryArchives.get(n)]));
-    runner.postMessage({ type: "run", classes, mainClass, inputs: cases, first, libraries, archives });
+    const post = () => runner.postMessage({ type: "run", classes, mainClass, inputs: cases, first, libraries, archives });
   });
 }
 
