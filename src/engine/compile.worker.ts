@@ -123,19 +123,27 @@ const KT_FILES = ["minikotlin.wasm", "kotlin_math_rt.wasm", "kotlin_char_rt.wasm
  * instantiates it, and warms it up. */
 async function initKotlin(base: string) {
   miniKotlinBase = base;
-  await startMini(base);
+  await startMini();
 }
 
 let miniKotlinBase = "";
+/** The engine's bytes, kept after the first fetch so a recycle needs no Cache Storage round trip. */
+let miniBytes: Record<string, Uint8Array> | null = null;
+/** A second instance, created while the current one compiles or runs, so a swap costs no wait. */
+let spareMini: Promise<void> | null = null;
 
-async function startMini(base: string) {
+/** Creates a fresh minikotlin instance (fetches once, then instantiates from the cached bytes) and
+ * wires the cwrap'd calls to it. No warmup: the compile that swaps it in is its warmup. */
+async function makeMini(): Promise<void> {
+  const base = miniKotlinBase;
   const m = await fetchManifest(new URL("manifest.json", base).href);
   if (!m) throw new Error("couldn't download the Kotlin engine (check your connection)");
-  const bytes = Object.fromEntries(
-    await Promise.all(KT_FILES.map(async (f) => [f, await fetchCached(base, m, f, () => {})] as const)),
-  ) as Record<string, Uint8Array>;
+  if (!miniBytes)
+    miniBytes = Object.fromEntries(
+      await Promise.all(KT_FILES.map(async (f) => [f, await fetchCached(base, m, f, () => {})] as const)),
+    ) as Record<string, Uint8Array>;
   mini = (await (createMinikotlin as unknown as (arg: { wasmBinary: Uint8Array }) => Promise<Minikotlin>)({
-    wasmBinary: bytes["minikotlin.wasm"],
+    wasmBinary: miniBytes["minikotlin.wasm"],
   })) as Minikotlin;
   miniCompile = mini.cwrap("mkc_compile_buffer", "number", ["string", "string", "number", "number", "number"]) as (...a: unknown[]) => number;
   miniResultFree = mini.cwrap("mkc_result_free", undefined as unknown as string, ["number"]) as (r: number) => void;
@@ -143,7 +151,11 @@ async function startMini(base: string) {
   miniErrorMessage = mini.cwrap("mkc_error_message", "string", ["number", "number"]) as (r: number, i: number) => string;
   miniErrorLine = mini.cwrap("mkc_error_line", "number", ["number", "number"]) as (r: number, i: number) => number;
   miniErrorCol = mini.cwrap("mkc_error_col", "number", ["number", "number"]) as (r: number, i: number) => number;
-  // Warm up, so the learner's first compile is as fast as the later ones.
+}
+
+async function startMini() {
+  await makeMini();
+  // Warm up the first instance only: a swapped-in spare's first compile is its warmup.
   compileKotlin([{ path: "Main.kt", text: 'fun main() { println("ok") }' }], "Main.kt");
 }
 
@@ -153,11 +165,39 @@ async function startMini(base: string) {
 async function recoverMini(): Promise<void> {
   mini = null;
   miniCompile = null;
-  readyKt = startMini(miniKotlinBase).catch((err: any) => {
+  // A trap makes any in-flight spare moot (both would be fresh; one suffices): drop it so
+  // its late assignment can't clobber the instance recoverMini installs.
+  spareMini = null;
+  readyKt = startMini().catch((err: any) => {
     readyKt = null;
     throw err;
   });
   await readyKt;
+}
+
+/** Recycles the compiler instance after a compile: minikotlin's internal arena never resets
+ * between mkc_compile_buffer calls on one instance, so a second compile on it dies with a wasm
+ * trap ("memory access out of bounds") on programs a fresh instance compiles fine - probed in
+ * the real dist worker: warmup + rooms then exits OOBs, exits first compiles green, HEAPU8
+ * never grows, so it is stale internal state, not capacity. A fresh instance per compile makes
+ * every compile like a first one. The next instance is created in advance (spareMini), so the
+ * swap at the next compile needs no wait; if the worker is busy and the spare isn't ready yet,
+ * the compile's own await joins it. */
+function recycleMini(): void {
+  if (!mini && spareMini) return;
+  mini = null;
+  miniCompile = null;
+  spareMini = makeMini().then(
+    () => {
+      spareMini = null;
+    },
+    (err: any) => {
+      spareMini = null;
+      readyKt = null;
+      throw err;
+    },
+  );
+  readyKt = spareMini;
 }
 
 /** Compiles .kt files with minikotlin: one concatenated source in, one main.wasm out. */
@@ -228,7 +268,12 @@ self.onmessage = async (e: MessageEvent) => {
       // The Kotlin path. There are no libraries yet, so a program that wants JUnit or JavaFX
       // fails with a message that says so, rather than an unresolved-identifier cascade.
       try {
-        if (!readyKt) throw new Error("the Kotlin engine hasn't started");
+        if (!readyKt) {
+          // A recycled spare died (its rejection clears readyKt): try once more before
+          // telling the page the engine is down; a persistent failure then surfaces honestly.
+          if (!mini) throw new Error("the Kotlin engine hasn't started");
+          readyKt = Promise.resolve();
+        }
         await readyKt;
         if (msg.libraries?.length)
           throw new Error(`the Kotlin engine doesn't have the ${msg.libraries.join(" and ")} library yet`);
@@ -241,6 +286,10 @@ self.onmessage = async (e: MessageEvent) => {
           output: "",
           lineMap: r.lineMap,
         };
+        // The instance has now compiled once: recycle it (see recycleMini) so the next check
+        // starts from a fresh instance instead of the poisoned arena. Not awaited: the next
+        // compile's `await readyKt` joins it, and its own failure paths handle a broken engine.
+        recycleMini();
       } catch (err: any) {
         const message = String(err?.message ?? err);
         result = { ok: false, diagnostics: [], classes: [], ms: performance.now() - t, internalError: message };
