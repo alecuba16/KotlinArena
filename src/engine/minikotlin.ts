@@ -86,12 +86,47 @@ const OOB_PRELUDE = [
   "}",
 ];
 
+// roundToInt on the JVM rounds ties toward positive infinity (2.5 -> 3, -2.5 -> -2); this
+// compiler lowers it to the wasm nearest-even instruction instead (2.5 -> 2, so the lesson's
+// `2.5.roundToInt() == 3` prints false). One content program uses it (an interview-basics
+// predict drill), so the fix takes the stdin prelude's shape: call sites rename to
+// arenaRoundToInt, and floor(this + 0.5) - the Math.round formula - gives the half-up answer.
+// The learner's `import kotlin.math.roundToInt` line stays: the drill compiles today (wrong
+// numbers, not errors), so the import already passes the compiler untouched.
+const ROUNDING_PRELUDE = [
+  "fun Double.arenaRoundToInt(): Int {",
+  "    return floor(this + 0.5).toInt()",
+  "}",
+];
+
 // Rewrites the input-reading calls on one line (a space may sit between name and paren, matching
 // the detection regex above), leaving string literals alone (a learner
 // printing "call readln()" must not have their words edited; Kotlin has no char literals that
 // would collide here, and content carries no such strings, but the guard is cheap).
 function renameReadlns(line: string): string {
   const mask = (s: string) => s.replace(/\breadlnOrNull\s*\(/g, "arenaStdinOrNull(").replace(/\breadln\s*\(/g, "arenaStdin(");
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + mask(line.slice(i));
+    out += mask(line.slice(i, q)) + '"';
+    i = q + 1;
+    // skip the literal (escape pairs included) and carry it over untouched
+    while (i < line.length) {
+      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
+      const c = line[i++];
+      out += c;
+      if (c === '"') break;
+    }
+  }
+  return out;
+}
+
+// Rewrites roundToInt call sites to the prelude's arenaRoundToInt, the same string-literal
+// guard as the readln rename (a learner printing "roundToInt()" keeps their words).
+function renameRoundings(line: string): string {
+  const mask = (s: string) => s.replace(/\broundToInt\s*\(/g, "arenaRoundToInt(");
   let out = "";
   let i = 0;
   while (i < line.length) {
@@ -218,6 +253,13 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   if (usesStdin) for (const b of bodies) {
     for (const l of b.body) l.text = renameReadlns(l.text);
   }
+  // roundToInt sites rename to the prelude's extension (nameRounding below). Content data: the
+  // only use is interview-basics drill 7's predict, a learner-visible lesson program, so the
+  // detection cannot lean on the check file's generated body (which never calls it).
+  const usesRounding = bodies.some((b) => b.body.some((l) => /\broundToInt\s*\(/.test(l.text)));
+  if (usesRounding) for (const b of bodies) {
+    for (const l of b.body) l.text = renameRoundings(l.text);
+  }
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
@@ -267,6 +309,12 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesStdin) for (const l of STDIN_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  // The rounding prelude carries no import and no marker: it is pure arithmetic, and floor is
+  // this compiler's own builtin (a bare name, no kotlin.math prefix).
+  if (usesRounding) for (const l of ROUNDING_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
