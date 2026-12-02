@@ -115,8 +115,9 @@ async function init(base: string) {
 
 // minikotlin's own artifacts (engine/dist/minikotlin) sit in the manifest's libraries list, so
 // they are fetched only while the kotlin-engine flag is on: a learner who never sets the flag
-// downloads nothing of it.
-const KT_FILES = ["minikotlin.wasm"];
+// downloads nothing of it. The two runtime wasm modules (run.worker.ts) come along too: without
+// them a first offline visit would start the compiler but be unable to run anything.
+const KT_FILES = ["minikotlin.wasm", "kotlin_math_rt.wasm", "kotlin_char_rt.wasm"];
 
 /** Starts minikotlin: fetches the compiler's wasm (its glue is bundled with this worker),
  * instantiates it, and warms it up. */

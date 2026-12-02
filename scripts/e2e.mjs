@@ -4978,6 +4978,9 @@ await test('after a failed download, Try again starts the engine', async () => {
 
 await test('offline: after one visit, pages and the engine work without a connection', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  // The suite runs with the kotlin-engine flag on (newPage): this context is made by hand, so the
+  // flag has to be set here too, or the lesson part below compiles Kotlin with javac.
+  await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
   const page = await ctx.newPage();
   await page.goto(BASE + 'bench/');
   await waitReady(page);
