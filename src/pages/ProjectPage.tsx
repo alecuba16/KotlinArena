@@ -16,9 +16,10 @@ import { isoDay, recordDate } from "../lib/record";
 
 export default function ProjectPage() {
   const { projectId = "" } = useParams();
-  // A project is a larger Java program (multi-file, beyond the flipped modules): javac.
-  useEffect(() => setEngineModule(null), [projectId]);
+  // A project is a larger Kotlin program (multi-file) for its after-module's band: route it with
+  // the Kotlin engine, like the module it follows.
   const summary = projectById.get(projectId);
+  useEffect(() => setEngineModule(summary?.after ?? null), [projectId]);
   const { project, waited } = useProject(projectId);
   useTitle(summary ? `${summary.title} · Projects` : "Project not found");
   if (!summary || project === null) return <NotFound />;
