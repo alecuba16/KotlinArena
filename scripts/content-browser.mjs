@@ -15,7 +15,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { launchChromium } from "./browser.mjs";
 import { serve } from "./serve.mjs";
-import { normalizeOutput } from "../src/grader/assemble.js";
+import { normalizeOutput, kotlinCheckSource, CHECK_FILE } from "../src/grader/assemble.js";
 import { WINDOW_FILE, withoutArenaFiles } from "../src/grader/javafx.js";
 import { librariesFor } from "../src/grader/libraries.js";
 import { TEST_FRAMES_WARN, framesInEvents, withEventsFile } from "../src/grader/window.ts";
@@ -35,20 +35,109 @@ const checks = shardOf(only ? all.checks.filter((c) => only.test(c.where)) : all
 const ofShard = shard ? ` (shard ${shard.index} of ${shard.count}, out of ${all.checks.length})` : "";
 
 const { server, url } = await serve();
+// The engine these lessons run under: the site's Kotlin engine (CONTENT_JAVA=1 keeps the old
+// javac replay, for the modules javac can still parse).
+const KOTLIN_ENGINE = process.env.CONTENT_JAVA !== "1";
 const browser = await launchChromium();
 const page = await browser.newPage();
 page.on("console", (m) => m.type() === "error" && console.error("[page]", m.text()));
 await page.goto(url + "harness/?nosw");
+// The flag the site runs these lessons under (a flipped module's replay needs minikotlin). Set
+// on the harness's own origin before any engine starts, exactly as a learner's page would read it.
+if (KOTLIN_ENGINE) await page.evaluate(() => localStorage.setItem("kotlin-engine", "1"));
 await page.evaluate(() => window.javaArena.engineReady());
 
 let failures = 0;
 let runs = 0;
 /** Programs whose runs with frames took longer than a game's test should here (see "slow" below). */
 const slow = [];
-/** A file's contents for a message: its text, or how many bytes a binary one has. */
+// A file's contents for a message: its text, or how many bytes a binary one has.
 const shown = (v) => (typeof v === "string" ? v : `(${Buffer.from(v?.binary ?? "", "base64").length} bytes that aren't text)\n`);
+
+// Every lesson, drill and project program is Kotlin, and the lessons replay through the same
+// engine the site picks for them: the flag on and the check's module routed with setEngineModule
+// (a flipped module compiles with minikotlin, like the page the learner works on). The module a
+// check belongs to is its place's file: a module is content/modules/<id>.yaml, a drill family
+// content/drills/<id>.yaml (its topic, like the Reps page routes it), a placement question
+// content/placement.yaml (its module is its question's topic in drills.json, the same
+// module the quiz page routes), a project content/projects/<id>.yaml (routed like the project's
+// after module, as ProjectPage routes it). The interview topics aren't in routing.json, so the
+// site routes them to javac, but the replay still plays them through minikotlin: their programs
+// are Kotlin like every other lesson's, and javac cannot parse a single one of them, so a javac
+// replay would fail all 30 replayable interview checks on syntax alone and say nothing. The
+// replay is the regression net for the content, not a mirror of the page's routing.
+const projectIdOf = (place) => /^content\/projects\/([\w-]+)\.yaml(?![\w-])/.exec(place)?.[1] ?? null;
+const AFTER = new Map(JSON.parse(readFileSync(new URL("../src/generated/course.json", import.meta.url), "utf8")).projects?.map((p) => [p.id, p.after]) ?? []);
+const FLIPPED = new Set(JSON.parse(readFileSync(new URL("../src/engine/routing.json", import.meta.url), "utf8")).map((id) => id));
+const PLACEMENT = JSON.parse(readFileSync(new URL("../src/generated/drills.json", import.meta.url), "utf8")).placement ?? [];
+const moduleIdOf = (c) => {
+  const project = projectIdOf(c.where);
+  if (project) return AFTER.get(project) ?? null;
+  const question = /^content\/placement\.yaml question (\d+)$/.exec(c.where);
+  if (question) return PLACEMENT[Number(question[1]) - 1]?.topic ?? null;
+  // A module's file is content/modules/NN-<id>.yaml (NN is its course number); a drill family's
+  // file keeps its topic. The id is the flipped module's own (content.ts moduleById), and an
+  // interview topic routes to itself here: it is a drill family whose programs minikotlin plays.
+  const topic = /^content\/(?:modules\/\d+-|drills\/)([\w-]+)\.yaml/.exec(c.where)?.[1] ?? null;
+  return topic && (FLIPPED.has(topic) || topic.startsWith("interview-")) ? topic : null;
+};
+// The engine picks minikotlin by routing.json membership alone (kotlinEngineFor), which the
+// interview topics are out of on the site; the replay passes a flipped module's id as their
+// stand-in, so their checks still play through minikotlin (the comment at moduleIdOf). The id
+// decides only which engine compiles; the module attribution stays moduleIdOf's answer.
+const STANDIN = [...FLIPPED][0];
+const engineModuleOf = (c) => {
+  const id = moduleIdOf(c);
+  return id !== null && id.startsWith("interview-") ? STANDIN : id;
+};
+// The checks minikotlin cannot replay: JavaFX programs (no GUI engine: the site says so, grade.ts
+// fails them early), JUnit programs (the junit4 library is a jar javac loads; the Kotlin path has
+// no libraries) and programs that must not compile (the build records kotlinc's exact message,
+// which the Kotlin engine never prints: it returns diagnostics, not text). These keep their
+// reference-JVM checks in the content build and fx-check runs them on real OpenJFX; the replay
+// lists them as skipped, like a lesson whose engine the site doesn't have.
+const unreplayable = (c) => c.kind === "error" || librariesFor(c.files).length > 0;
+// The Kotlin replay of a check that calls the learner's code: the build stored the JUnit-era
+// check program (a class with a main taking argv), which minikotlin can neither take arguments from
+// nor a @JvmStatic companion of. The grader rebuilds it for this engine (kotlinCheckSource: a
+// top-level arenaCheckRun that reads .arena/args.txt), and the replay compiles the same shape.
+// The test bodies come from the stored check's when branches, one per test, in test order.
+const callsOf = (c) => {
+  const check = c.files.find((f) => f.path === CHECK_FILE);
+  if (!check) return null;
+  const branches = [...String(check.text).matchAll(/^ {8}"(\d+)" -> \{\n([\s\S]*?)\n {8}\}/gm)].sort((a, b) => Number(a[1]) - Number(b[1]));
+  if (branches.length !== c.tests.length) return null;
+  return branches.map((b) => b[2].replace(/^ {12}/gm, "").replace(/\s+$/, ""));
+};
+const kotlinFilesOf = (c) => {
+  const own = c.files.filter((f) => f.path !== CHECK_FILE);
+  const calls = callsOf(c);
+  // No hidden check program (a plain example or challenge): the learner's own program runs, with
+  // its stored tests. A null return says "not rebuilt" (an object here would truthy its way into
+  // the replay branch with null inputs, and every test would report "engine error undefined").
+  if (!calls) return null;
+  const check = kotlinCheckSource(calls.map((call) => ({ call })), own);
+  return {
+    files: [...own, { path: CHECK_FILE, text: check.text }],
+    mainClass: "arenaCheckRun",
+    inputs: c.tests.map((t, i) => ({ stdin: t.stdin, args: [String(i)], ...(t.events ? { files: withEventsFile(t.files, t.events) } : t.files ? { files: t.files } : {}) })),
+  };
+};
 const t0 = Date.now();
+let skipped = 0;
 for (const c of checks) {
+  if (KOTLIN_ENGINE && unreplayable(c)) { skipped++; continue; }
+  // The engine the site gives this check: its module's routing with the flag on. All the checks
+  // of one module come and go together, so the worker is restarted only on a change of module
+  // (setEngineModule's no-op when the module stays; interview topics share one stand-in, so they
+  // restart once at the family switch and not per check).
+  if (KOTLIN_ENGINE) await page.evaluate((id) => window.javaArena.setEngineModule(id), engineModuleOf(c));
+  // The Kotlin path rebuilds the hidden check program for this engine (above); the Java path
+  // replays the stored one as before.
+  const replay = KOTLIN_ENGINE && c.kind === "run" ? kotlinFilesOf(c) : null;
+  const files = replay ? replay.files : c.files;
+  const mainClass = replay ? replay.mainClass : c.mainClass ?? "Main";
+  const inputs = replay ? replay.inputs : c.kind === "run" ? c.tests.map((t) => ({ stdin: t.stdin, ...(t.args ? { args: t.args } : {}), ...(t.events ? { files: withEventsFile(t.files, t.events) } : t.files ? { files: t.files } : {}) })) : null;
   const got = await page.evaluate(async ({ files, mainClass, inputs, libraries, base }) => {
     const r = await window.javaArena.compile(files, { libraries });
     if (!r.ok || !inputs) return { compile: { ok: r.ok, output: r.output, internalError: r.internalError }, runs: [] };
@@ -71,7 +160,7 @@ for (const c of checks) {
     };
     const left = (fs) => fs && Object.fromEntries(Object.entries(fs).map(([n, v]) => [n, typeof v === "string" ? v : { binary: b64(v) }]));
     return { compile: { ok: r.ok, output: r.output }, runMs, runs: runs.map((x) => ({ stdout: x.stdout, stderr: x.stderr, exitCode: x.exitCode, timedOut: x.timedOut, internalError: x.internalError, files: left(x.files) })) };
-  }, { files: c.files, mainClass: c.mainClass ?? "Main", inputs: c.kind === "run" ? c.tests.map((t) => ({ stdin: t.stdin, ...(t.args ? { args: t.args } : {}), ...(t.events ? { files: withEventsFile(t.files, t.events) } : t.files ? { files: t.files } : {}) })) : null, libraries: librariesFor(c.files), base: url });
+  }, { files, mainClass, inputs, libraries: librariesFor(files), base: url });
   // A game's test runs in the learner's browser every time it's checked: its frames should take
   // seconds, not more (TEST_FRAMES_WARN frames of a small game take about 3 seconds here). Timed in
   // the page around the runs alone, so the compile (once per check) doesn't count.
@@ -126,5 +215,6 @@ await browser.close();
 server.close();
 // Not a failure (a busy machine is slower), but worth a look.
 for (const s of slow) console.log(`SLOW ${s}`);
-console.log(`${checks.length - failures} of ${checks.length} lesson programs${ofShard} (${runs} runs) behave the same in the browser engine as on ${jdk}, in ${((Date.now() - t0) / 1000).toFixed(1)}s.`);
+if (skipped) console.log(`SKIP ${skipped} of ${checks.length} checks: JavaFX, JUnit or must-not-compile programs the Kotlin engine can't replay (checked on the JDK and OpenJFX instead)`);
+console.log(`${checks.length - failures - skipped} of ${checks.length - skipped} replayable lesson programs${ofShard} (${runs} runs) behave the same in the browser engine as on ${jdk}, in ${((Date.now() - t0) / 1000).toFixed(1)}s; ${skipped} skipped as unreplayable.`);
 process.exit(failures ? 1 : 0);
