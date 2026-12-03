@@ -556,7 +556,7 @@ function renameRandomCalls(bodies: { name: string; body: { text: string }[] }[])
         const chunk = q < 0 ? l.text.slice(i) : l.text.slice(i, q);
         let masked = chunk
           .replace(/\bkotlin\.random\.Random\b/g, "Random")
-          .replace(/(?<![.\w])Random\.(?!Default\b)(next(Int|Double|Boolean|Long|Float)\s*\()/g, "Random.Default.arena$2(")
+          .replace(/(?<![.\w])Random\.(?!Default\b)next(Int|Double|Boolean|Long|Float)\s*\(/g, "Random.Default.arenaNext$1(")
           .replace(/\.nextInt\s*\(/g, ".arenaNextInt(")
           .replace(/\.nextDouble\s*\(/g, ".arenaNextDouble(")
           .replace(/\.nextBoolean\s*\(/g, ".arenaNextBoolean(");
