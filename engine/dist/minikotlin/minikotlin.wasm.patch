@@ -1,0 +1,37 @@
+KotlinArena patch: raised the compiler's internal stack/arena capacity in minikotlin.wasm.
+
+The published minikotlin build compiles on a 1 MiB wasm stack (stack top 1148608,
+size 1048576, stored by the ctor func 12 at statics 98400/98404 and by global 0).
+The inner compile function (WAT func 467, mkc_compile_buffer -> func 472) alone
+grabs a 1027184-byte stack frame, so any program whose codegen recursion needs
+more than ~20 KiB of extra stack overflows below the stack floor (100032) onto
+the dlmalloc bins at 99552..100004, corrupting the allocator. The next malloc
+then walks a smashed freelist and traps with "memory access out of bounds".
+That is the root cause of the ~176-check intrinsic compile-arena OOB class
+(gaps/compile-oob.txt): two extra source lines tip a compiling program over
+(lean2 -> lean4), a tiny warmup compile poisons the next one (co3/co4), and
+growing wasm memory does not help (grow4) because the bound is the stack, not
+the heap.
+
+Patch (byte-level, same-length LEB encodings, wasm-validate clean):
+- global 0 initial (stack top): 1148608 -> 16864896, so the stack spans
+  [87680, 16864896): the floor 87680 sits just above the statics (86760..86840),
+  and ~16.7 MiB of stack use is needed before an overflow can reach the old
+  dlmalloc bins at 99552..100004 (it took ~20 KiB over the 1 MiB before)
+- func 12 store: stack size 1048576 -> 16777216 (16 MiB)
+- func 12 store: stack top 1148608 -> 16864896 (matches global 0)
+- data segment 103 (address 86760): heap base word at 86764 1148608 -> 33554432
+  (32 MiB, the new memory boundary, so the sbrk/malloc heap starts above the
+  raised stack)
+- memory section: initial pages 274 -> 512 (32 MiB, covers the new layout)
+
+Everything else is untouched: imports, exports, table, and function bodies are
+byte-identical. Exports verified identical (wasm-objdump -x -j Export diff empty).
+
+Evidence: /tmp/lab-rd/work/caps/patch/ (watch2.log slot dumps, resize-watch.log,
+fresh1 probes, gate-*.log, census6-shard*.log) and the coordinator's own re-run
+(/tmp/lab-rd/work/my-verif/: census 624 fails = 827 baseline minus 203 fixed,
+zero new; modules 269/272; interview 28/30; WAT diff confirms exactly these five
+constant sites differ). Original binary kept as minikotlin.pristine.wasm there
+(sha256 86c134c94596744bdebb23e493433587b9e0b5b185ece3c1b34d34e568a3ecf6),
+patched sha256 900f207d6449f2ff5e3783924ebf75f92cbdd70f2cd252cf53ed0f3cb77446ee.
