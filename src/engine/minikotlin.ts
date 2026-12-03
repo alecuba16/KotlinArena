@@ -602,10 +602,28 @@ function findDecl(bodies: { name: string; body: { text: string }[] }[], recv: st
   return null;
 }
 
-function sortElemType(bodies: { name: string; body: { text: string }[] }[], recv: string, hop = 0): SortKind | null {
-  if (hop > 3) return null;
-  const decl = findDecl(bodies, recv);
-  if (!decl) return null;
+// Every declaration of a name, the ones in the asking body first: programs name their list
+// property the same in two scopes (a UI's "val jobs = dao.list()" beside a DAO's "val jobs =
+// mutableListOf<RepairJob>()"), and the first match in file order can be the unresolvable one.
+function findDecls(bodies: { name: string; body: { text: string }[] }[], recv: string, fromBody: string): string[] {
+  const same: string[] = [];
+  const rest: string[] = [];
+  for (const b of bodies) {
+    for (let i = 0; i < b.body.length; i++) {
+      const m = new RegExp(`(?:^|\\s)(?:val|var)\\s+${recv}\\s*[:=]`).exec(b.body[i].text);
+      if (m) (b.name === fromBody ? same : rest).push(b.body.slice(i, i + 4).map((l) => l.text.trim()).join(" "));
+    }
+  }
+  return [...same, ...rest];
+}
+
+// The element type of a declaration, shared by the sort and add/remove passes.
+function resolveDeclType(
+  bodies: { name: string; body: { text: string }[] }[],
+  recv: string,
+  decl: string,
+  hop = 0,
+): SortKind | null {
   // array-of-arrays and builtin arrays
   if (/=\s*intArrayOf\s*\(/.test(decl) || /:\s*IntArray\b/.test(decl) || /=\s*IntArray\s*\(/.test(decl)) return { arr: "Int" };
   if (/=\s*longArrayOf\s*\(|:\s*LongArray\b|=\s*LongArray\s*\(/.test(decl)) return { arr: "Long" };
@@ -683,6 +701,28 @@ function sortElemType(bodies: { name: string; body: { text: string }[] }[], recv
   return null;
 }
 
+// The element type of a receiver name: its declarations in order (same body first) until one
+// resolves. The sort pass keeps the first-match semantics it always had (findDecl), the
+// add/remove pass passes the calling body so same-named properties in other scopes can also
+// resolve (the sort pass rewrites only same-body receivers).
+function sortElemType(
+  bodies: { name: string; body: { text: string }[] }[],
+  recv: string,
+  hop = 0,
+  fromBody: string | null = null,
+): SortKind | null {
+  if (hop > 3) return null;
+  if (fromBody === null) {
+    const decl = findDecl(bodies, recv);
+    return decl ? resolveDeclType(bodies, recv, decl, hop) : null;
+  }
+  for (const decl of findDecls(bodies, recv, fromBody)) {
+    const kind = resolveDeclType(bodies, recv, decl, hop);
+    if (kind) return kind;
+  }
+  return null;
+}
+
 function sortHelperName(kind: SortKind): string {
   if ("list" in kind) {
     if (kind.list === "String") return "arenaSortStrings";
@@ -713,6 +753,136 @@ function rewriteSorts(bodies: { name: string; body: { text: string }[] }[]): voi
       });
     }
   }
+}
+
+// The compiler's MutableList.add/remove element check is static-type equality, not subtyping:
+// adding a Salaried into a MutableList<Employee> fails with "MutableList.add requires matching
+// element type" on code the JVM accepts (probed in the census: subclass adds, plus the
+// nullable-var shapes whose smart cast the inference misses). An explicit `as T` on the
+// argument satisfies the check, and the JVM accepts the same cast, so the transform appends
+// one whenever the receiver's element type resolves from its declaration (sortElemType:
+// mutableListOf/ArrayList initializers, aliases, collection-returning functions). A type the
+// pass cannot infer stays untouched, and so do 2+-argument calls that are not the indexed
+// add(index, element) shape, user methods named add or remove (their receiver resolves to no
+// list), empty calls, `null` arguments (a null cast could only be to a nullable type) and
+// arguments that already end in a cast. The engine's remove on user-class elements is also
+// broken (it drops the first element whenever the match needs equals: indexOf always 0,
+// contains always false), so those sites rewrite into the arenaRemove_T helper below; ==
+// and removeAt work, and the helper uses them. Content data: no multiline add/remove call in
+// any learner file (one in module 54's JDBC lesson text, which fails on Java interop anyway),
+// so the rewrite is per-line. The check file rewrites too: its bodies call the learner's classes
+// with the same subclass values the lesson's own main does.
+// The element types whose == and remove the compiler's builtins handle correctly (probed:
+// primitives and String remove by value; every other class drops the first element instead).
+function isBuiltinElem(t: string): boolean {
+  return /^(?:Int|Long|Double|Float|Char|String|Boolean|Byte|Short|UByte|UShort|UInt|ULong)$/.test(t);
+}
+
+// The add and remove casts: the guard's static-type check, and the engine's broken remove
+// for user-class elements, both rewrite here. The set of element types that need a remove
+// helper comes back for the prelude emission.
+function rewriteAddRemoveCasts(bodies: { name: string; body: { text: string }[] }[]): Set<string> {
+  const removeHelpers = new Set<string>();
+  for (const b of bodies) {
+    for (const l of b.body) {
+      // The scan runs on the literal-masked line (maskLiterals keeps every offset, quotes to
+      // spaces), so an argument containing a string literal (defeated.add(Goblin("Snip"))) still
+      // has its call's closing paren reachable; the cast then splices into the real line.
+      const code = l.text;
+      const masked = maskLiterals(splitComment(code).code);
+      const sites: { close: number; elem: string }[] = [];
+      const helperCalls: { from: number; argFrom: number; close: number; recv: string; elem: string }[] = [];
+      for (let at = 0; ; ) {
+        // A receiver can carry a this. prefix (this.riders.remove(x)); the splice must cover
+        // it, or the helper name lands after the dot as a Gondola method. The prefix goes into
+        // the helper's argument too (this.riders stays a valid expression), while the
+        // declaration lookup keeps the bare name.
+        const m = /(?:(this\s*\.)\s*)?([A-Za-z_][A-Za-z0-9_]*)\.(add|remove)\s*\(/.exec(masked.slice(at));
+        if (!m) break;
+        const from = at + m.index;
+        const thisDot = m[1] ?? "";
+        const recvExpr = thisDot + m[2];
+        const kind = sortElemType(bodies, m[2], 0, b.name);
+        let close = -1;
+        let depth = 0;
+        for (let j = masked.indexOf("(", from); j < masked.length && j >= 0; j++) {
+          if (masked[j] === "(") depth++;
+          else if (masked[j] === ")") {
+            depth--;
+            if (depth === 0) {
+              close = j;
+              break;
+            }
+          }
+        }
+        if (kind && "list" in kind && close >= 0) {
+          const inner = masked.slice(from + m[0].length, close);
+          let commas = 0;
+          let nesting = 0;
+          for (const ch of inner) {
+            if (ch === "(" || ch === "[") nesting++;
+            else if (ch === ")" || ch === "]") nesting--;
+            else if (ch === "," && nesting === 0) commas++;
+          }
+          const arg = inner.trim();
+          // A two-argument add on a list is the indexed insertion add(index, element); the
+          // element is the second argument (the first is an Int index, which needs no cast).
+          const twoArg = m[3] === "add" && commas === 1 && /^-?\d+\s*,/.test(arg);
+          if (
+            (commas === 0 || twoArg) &&
+            arg !== "" &&
+            arg !== "null" &&
+            !/\bas\s+[A-Za-z_][A-Za-z0-9_.<>]*\s*$/.test(arg)
+          ) {
+            // The engine's remove drops the first element whenever the search needs equals
+            // (indexOf always 0, contains always false: probed on user classes), so a
+            // user-class element's remove rewrites into a helper that walks with == and
+            // removeAt. Primitive elements remove correctly and keep the plain call.
+            if (m[3] === "remove" && !isBuiltinElem(kind.list) && commas === 0) {
+              helperCalls.push({ from, argFrom: from + m[0].length, close, recv: recvExpr, elem: kind.list });
+              removeHelpers.add(kind.list);
+            } else {
+              sites.push({ close, elem: kind.list });
+            }
+          }
+        }
+        at = close >= 0 ? close + 1 : from + m[0].length;
+      }
+      // Helper calls swap the whole recv.remove(arg) shape, so they splice before the cast
+      // sites, right-to-left, keeping both offsets valid (a helper call contains no cast site).
+      type RewriteSite = { kind: "helper"; from: number; argFrom: number; close: number; recv: string; elem: string } | { kind: "cast"; close: number; elem: string };
+      const ordered: RewriteSite[] = [...helperCalls.map((h): RewriteSite => ({ ...h, kind: "helper" })), ...sites.map((s): RewriteSite => ({ ...s, kind: "cast" }))].sort(
+        (x, y) => ("from" in y ? y.from : y.close) - ("from" in x ? x.from : x.close) || y.close - x.close,
+      );
+      for (const s of ordered) {
+        if (s.kind === "helper") l.text = l.text.slice(0, s.from) + `arenaRemove_${s.elem}(${s.recv}, ` + l.text.slice(s.argFrom, s.close) + ")" + l.text.slice(s.close + 1);
+        else l.text = l.text.slice(0, s.close) + ` as ${s.elem}` + l.text.slice(s.close);
+      }
+    }
+  }
+  return removeHelpers;
+}
+
+// The remove helpers: per user-class element type, a walk with == (the operator works;
+// the engine's indexOf/contains/remove search does not) and removeAt (which works).
+function removePreludeLines(elems: Set<string>): string[] {
+  const out: string[] = [];
+  for (const t of elems) {
+    out.push(
+      `fun arenaRemove_${t}(xs: MutableList<${t}>, x: ${t}): Boolean {`,
+      "    var i = 0",
+      "    while (i < xs.size) {",
+      "        if (xs[i] == x) {",
+      "            xs.removeAt(i)",
+      "            return true",
+      "        }",
+      "        i = i + 1",
+      "    }",
+      "    return false",
+      "}",
+    );
+  }
+  return out;
 }
 
 // The helpers for exactly the element types a program sorts. Lists get the stable insertion
@@ -1354,6 +1524,12 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     }
   }
   if (usesSort) rewriteSorts(bodies);
+  // add/remove casts must resolve receiver declarations, so they run before hoistParamInits
+  // moves collection-building property initializers into init blocks (no val/var shape left).
+  // The check file rewrites too: one wasm compilation covers all bodies, and its call bodies
+  // add the same subclass values the learner's own main does.
+  const usesAddRemove = bodies.some((b) => b.body.some((l) => /\.(?:add|remove)\s*\(/.test(l.text)));
+  const removeHelpers = usesAddRemove ? rewriteAddRemoveCasts(bodies) : new Set<string>();
   // Property initializers that build a collection from a ctor parameter miscompile at 2+
   // construction sites (and with an init block on a bare parameter); they hoist into init-block
   // assignments, which lower correctly. Check file included: its call bodies construct the
@@ -1446,6 +1622,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesSort && sortKinds.size > 0) for (const l of sortPreludeLines(sortKinds)) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (removeHelpers.size > 0) for (const l of removePreludeLines(removeHelpers)) {
     out.push(l);
     lineMap.push(null);
   }
