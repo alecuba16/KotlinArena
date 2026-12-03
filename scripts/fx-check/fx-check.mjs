@@ -130,7 +130,7 @@ function givenFiles(files) {
 }
 
 /** The class to run a lesson program: MainKt for a top-level fun main (as build-content picks it), Main for a Java-style one (the probes and fidelity programs). */
-const mainClassOf = (files) => (files.some((f) => f.path === "Main.java" && /^fun main\s*\(/m.test(String(f.text))) ? "MainKt" : "Main");
+const mainClassOf = (files) => (files.some((f) => /^fun main\s*\(/m.test(String(f.text ?? ""))) ? "MainKt" : "Main");
 
 function contentPrograms() {
   const file = process.env.FX_CHECK_CHECKS || join(ROOT, "fidelity", "out", "content-checks.json");
