@@ -432,44 +432,14 @@ const MATH_RENAMES: Record<string, string> = {
 // would collide here, and content carries no such strings, but the guard is cheap).
 function renameReadlns(line: string): string {
   const mask = (s: string) => s.replace(/\breadlnOrNull\s*\(/g, "arenaStdinOrNull(").replace(/\breadln\s*\(/g, "arenaStdin(");
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const q = line.indexOf('"', i);
-    if (q < 0) return out + mask(line.slice(i));
-    out += mask(line.slice(i, q)) + '"';
-    i = q + 1;
-    // skip the literal (escape pairs included) and carry it over untouched
-    while (i < line.length) {
-      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
-      const c = line[i++];
-      out += c;
-      if (c === '"') break;
-    }
-  }
-  return out;
+  return rewriteCodeChunks(line, mask);
 }
 
 // Rewrites roundToInt call sites to the prelude's arenaRoundToInt, the same string-literal
 // guard as the readln rename (a learner printing "roundToInt()" keeps their words).
 function renameRoundings(line: string): string {
   const mask = (s: string) => s.replace(/\broundToInt\s*\(/g, "arenaRoundToInt(");
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const q = line.indexOf('"', i);
-    if (q < 0) return out + mask(line.slice(i));
-    out += mask(line.slice(i, q)) + '"';
-    i = q + 1;
-    // skip the literal (escape pairs included) and carry it over untouched
-    while (i < line.length) {
-      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
-      const c = line[i++];
-      out += c;
-      if (c === '"') break;
-    }
-  }
-  return out;
+  return rewriteCodeChunks(line, mask);
 }
 
 // Rewrites `xs.get(i)` call sites to the checked form
@@ -485,15 +455,26 @@ function renameRoundings(line: string): string {
 function rewriteListGets(line: string): string {
   let out = "";
   let i = 0;
-  while (i < line.length) {
+  for (;;) {
     const q = line.indexOf('"', i);
-    if (q < 0) return out + rewritePlainGets(line.slice(i));
-    out += rewritePlainGets(line.slice(i, q)) + '"';
-    i = q + 1;
-    // carry the literal untouched, except template interiors, which are code
+    const c = line.indexOf("'", i);
+    let next = -1;
+    let quote = '"';
+    if (q >= 0 && (c < 0 || q < c)) {
+      next = q;
+    } else if (c >= 0) {
+      next = c;
+      quote = "'";
+    } else {
+      return out + rewritePlainGets(line.slice(i));
+    }
+    out += rewritePlainGets(line.slice(i, next)) + quote;
+    i = next + 1;
+    // carry the literal untouched, except template interiors, which are code; only strings
+    // have templates, and a `"` inside a char literal is content, not an opener
     while (i < line.length) {
       if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
-      if (line[i] === "$" && line[i + 1] === "{") {
+      if (quote === '"' && line[i] === "$" && line[i + 1] === "{") {
         let depth = 1;
         let j = i + 2;
         while (j < line.length && depth > 0) {
@@ -505,12 +486,11 @@ function rewriteListGets(line: string): string {
         i = j;
         continue;
       }
-      const c = line[i++];
-      out += c;
-      if (c === '"') break;
+      const ch = line[i++];
+      out += ch;
+      if (ch === quote) break;
     }
   }
-  return out;
 }
 
 // Random call sites rename to the prelude's arena* members (a member named nextInt on a class
@@ -549,11 +529,7 @@ function renameRandomCalls(bodies: { name: string; body: { text: string }[] }[])
   // Random, whose members silently do the wrong thing. Renaming gives both sides the prelude.
   for (const b of bodies) {
     for (const l of b.body) {
-      let out = "";
-      let i = 0;
-      while (i < l.text.length) {
-        const q = l.text.indexOf('"', i);
-        const chunk = q < 0 ? l.text.slice(i) : l.text.slice(i, q);
+      l.text = rewriteCodeChunks(l.text, (chunk) => {
         let masked = chunk
           .replace(/\bkotlin\.random\.Random\b/g, "Random")
           .replace(/(?<![.\w])Random\.(?!Default\b)next(Int|Double|Boolean|Long|Float)\s*\(/g, "Random.Default.arenaNext$1(")
@@ -588,17 +564,8 @@ function renameRandomCalls(bodies: { name: string; body: { text: string }[] }[])
           }
           masked = sOut;
         }
-        if (q < 0) { out += masked; break; }
-        out += masked + '"';
-        i = q + 1;
-        while (i < l.text.length) {
-          if (l.text[i] === "\\") { out += l.text.slice(i, i + 2); i += 2; continue; }
-          const c = l.text[i++];
-          out += c;
-          if (c === '"') break;
-        }
-      }
-      l.text = out;
+        return masked;
+      });
     }
   }
 }
@@ -733,11 +700,7 @@ function sortHelperName(kind: SortKind): string {
 function rewriteSorts(bodies: { name: string; body: { text: string }[] }[]): void {
   for (const b of bodies) {
     for (const l of b.body) {
-      let out = "";
-      let i = 0;
-      while (i < l.text.length) {
-        const q = l.text.indexOf('"', i);
-        const chunk = q < 0 ? l.text.slice(i) : l.text.slice(i, q);
+      l.text = rewriteCodeChunks(l.text, (chunk) => {
         let masked = chunk;
         for (;;) {
           const m = /([A-Za-z_][A-Za-z0-9_]*)\.sort\s*\(\s*\)/.exec(masked);
@@ -746,17 +709,8 @@ function rewriteSorts(bodies: { name: string; body: { text: string }[] }[]): voi
           if (!kind) break;
           masked = masked.slice(0, m.index) + `${sortHelperName(kind)}(${m[1]})` + masked.slice(m.index + m[0].length);
         }
-        if (q < 0) { out += masked; break; }
-        out += masked + '"';
-        i = q + 1;
-        while (i < l.text.length) {
-          if (l.text[i] === "\\") { out += l.text.slice(i, i + 2); i += 2; continue; }
-          const c = l.text[i++];
-          out += c;
-          if (c === '"') break;
-        }
-      }
-      l.text = out;
+        return masked;
+      });
     }
   }
 }
@@ -913,7 +867,7 @@ function hoistType(decl: string, expr: string, params: CtorParams): string | nul
 
 // String/char literals can hold unbalanced braces ("a } b { c", '}'), so every brace
 // count and site scan runs on a mask: quotes become spaces, content between erased.
-// renameRandomCalls masks the same way.
+// Length-exact, closing quotes included, so indices found on a mask slice the raw text.
 function maskLiterals(s: string): string {
   let out = "";
   let i = 0;
@@ -941,9 +895,56 @@ function maskLiterals(s: string): string {
       if (s[j] === quote) break;
       j++;
     }
-    const end = Math.min(j, s.length);
-    out += " ".repeat(end - next);
-    i = end + 1;
+    if (j < s.length) {
+      out += " ".repeat(j - next + 1); // closing quote masked too
+      i = j + 1;
+    } else {
+      out += " ".repeat(j - next); // unterminated: mask to end of line
+      i = j;
+    }
+  }
+}
+
+// Splits a `// comment` off a line. The scan runs on the mask, so a `//` inside a string
+// literal ("url // not comment") is not a comment.
+function splitComment(text: string): { code: string; comment: string } {
+  const idx = maskLiterals(text).indexOf("//");
+  if (idx < 0) return { code: text, comment: "" };
+  return { code: text.slice(0, idx), comment: text.slice(idx).replace(/\s+$/, "") };
+}
+
+// Runs fn over the code chunks of a line, carrying string and char literals untouched;
+// the `"'` shape flips parity in a quotes-only scan, so the simple rename passes go here
+// (rewriteListGets keeps its own walker: it must also recurse into string templates).
+function rewriteCodeChunks(line: string, fn: (chunk: string) => string): string {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const q = line.indexOf('"', i);
+    const c = line.indexOf("'", i);
+    let next = -1;
+    let quote = '"';
+    if (q >= 0 && (c < 0 || q < c)) {
+      next = q;
+      quote = '"';
+    } else if (c >= 0) {
+      next = c;
+      quote = "'";
+    } else {
+      return out + fn(line.slice(i));
+    }
+    out += fn(line.slice(i, next)) + quote;
+    i = next + 1;
+    while (i < line.length) {
+      if (line[i] === "\\") {
+        out += line.slice(i, i + 2);
+        i += 2;
+        continue;
+      }
+      const ch = line[i++];
+      out += ch;
+      if (ch === quote) break;
+    }
   }
 }
 
@@ -962,7 +963,9 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
     // A `class Inner(` inside an outer class starts its own parameter scope and site count;
     // frames stack, and only a depth-1 frame's property lines hoist.
     const stack: { cls: { name: string; params: CtorParams }; depth: number; initPresent: boolean }[] = [];
-    let pending: { decl: string; line: string; lineNo: number } | null = null;
+    // Pending decl waits for its next-line expression, and only inside the frame it was declared
+    // in: a nested class or the file end must not complete a wait the outer frame started.
+    let pending: { frame: number; decl: string; line: string; lineNo: number } | null = null;
     let changed = false;
     const out: typeof b.body = [];
     // True when the class opened at `startIdx` has an init anywhere in its body, found by
@@ -1005,27 +1008,28 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
         // lowering it to an init there would not compile.
         // `val copy =\n  expr` waits one line for its initializer (SimpleMap's buckets shape),
         // same miscompile as one-line forms.
-        const propM = /^\s*((?:private\s+|public\s+|internal\s+)?(?:val|var)\s+\w+\s*(?::\s*[^=]+?)?\s*=)\s*(.*?)\s*$/.exec(l.text);
+        const sc = splitComment(l.text);
+        const propM = /^\s*((?:private\s+|public\s+|internal\s+)?(?:val|var)\s+\w+\s*(?::\s*[^=]+?)?\s*=)\s*(.*?)\s*$/.exec(sc.code);
         const exprFull = propM ? propM[2] : "";
-        // A trailing `// comment` belongs to the declaration, not the moved expression; the mask
-        // shares length with the real text, so the index transfers.
         let expr = exprFull;
-        let comment = "";
+        let comment = sc.comment;
         if (propM && exprFull) {
-          const exprStart = l.text.length - exprFull.length;
-          const cmtIdx = masked.indexOf("//", Math.max(0, exprStart));
-          if (cmtIdx >= 0) {
-            expr = l.text.slice(exprStart, cmtIdx).trim();
-            comment = l.text.slice(cmtIdx).replace(/\s+$/, "");
-          }
+          expr = exprFull.replace(/\s+$/, "");
         }
         let rewritten: { text: string; line: number }[] | null = null;
-        if (frame.depth === 1 && pending) {
-          // Expression line of a pending two-line declaration; any other line cancels the pending
+        const scPending = pending ? splitComment(l.text) : null;
+        // A class-body line never starts with a continuation token, so one there means the
+        // expression spans further lines (`/` stays out: at line start it opens a comment).
+        const nextMask = li + 1 < b.body.length ? maskLiterals(b.body[li + 1].text) : "";
+        const nextCont = /^\s*[.?:)\\\],+\-*%&|<>=]/.test(nextMask);
+        if (frame.depth === 1 && pending && pending.frame === stack.length) {
+          // Expression line of a pending two-line declaration; anything else cancels the pending
           // state and the declaration stays as it was.
-          const exprLine = l.text.trim();
-          if (exprLine && !/^\s*(?:fun|class|init\s*\{)/.test(masked) && !propM) {
-            rewritten = hoistRewrite(pending.decl, exprLine, frame.cls, frame.initPresent, sites, pending.line, pending.lineNo);
+          const code = (scPending?.code ?? "").trim();
+          const bracesBalanced = (masked.match(/\{/g) ?? []).length === (masked.match(/\}/g) ?? []).length;
+          const parensBalanced = (code.match(/\(/g) ?? []).length === (code.match(/\)/g) ?? []).length;
+          if (code && !nextCont && !/^\s*(?:fun|class|init\s*\{)/.test(masked) && !propM && bracesBalanced && parensBalanced && !/^\s*[.?:]/.test(code)) {
+            rewritten = hoistRewrite(pending.decl, code, frame.cls, frame.initPresent, sites, pending.line, pending.lineNo, scPending?.comment ?? "");
           }
           if (rewritten) {
             // The pending declaration line was pushed as it stood; replace it with the hoisted
@@ -1037,11 +1041,12 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
             continue;
           }
           pending = null;
-        } else if (frame.depth === 1 && propM && expr) {
+        }
+        if (frame.depth === 1 && propM && expr && !nextCont) {
           rewritten = hoistRewrite(propM[1], expr, frame.cls, frame.initPresent, sites, l.text, l.line, comment);
         } else if (frame.depth === 1 && propM && !expr) {
           // Declaration only: hold it for the expression on the next line.
-          pending = { decl: propM[1], line: l.text, lineNo: l.line };
+          pending = { frame: stack.length, decl: propM[1], line: l.text, lineNo: l.line };
           out.push(l);
           continue;
         }
@@ -1050,7 +1055,12 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
           out.push(rewritten[1]);
           changed = true;
         } else out.push(l);
-      } else out.push(l);
+      } else {
+        // A closing line can arrive while a declaration waits for its expression: the class
+        // ends first, so the wait is over before any later frame could reuse it.
+        if (pending) pending = null;
+        out.push(l);
+      }
       frame.depth += braces;
       if (frame.depth <= 0) {
         stack.pop();
@@ -1063,9 +1073,16 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
 // The two hoisted lines for one property, or null when the shape is immune or the type cannot
 // be inferred. `multi` and `bare-with-init` mirror the probed triggers. A trailing // comment on
 // the original line rides along on the declaration, so nothing the learner wrote is lost.
+// The initializer must be one complete line: a multi-line call or `;` statement would move piecemeal.
 function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; params: CtorParams }, initPresent: boolean, sites: Map<string, number>, line: string, lineNo: number, comment = ""): { text: string; line: number }[] | null {
   const decl = declRaw.replace(/\s*$/, "");
   const expr = exprRaw.trim();
+  if (/;/.test(expr)) return null;
+  const parenDelta = (expr.match(/\(/g) ?? []).length - (expr.match(/\)/g) ?? []).length;
+  if (parenDelta !== 0 || /\b(?:val|var)\b/.test(expr)) return null;
+  // A trailing operator or comma means the real initializer continues on the next line and only
+  // its first piece would move into the init.
+  if (/[+\-*/%&|<>=:?,]$/.test(expr)) return null;
   const paramUsed = collectionCallOnParams(expr, cls.params);
   if (!paramUsed) return null;
   const multi = (sites.get(cls.name) ?? 0) >= 2;
@@ -1127,21 +1144,7 @@ function renameMathCalls(line: string): string {
       const to = MATH_RENAMES[name];
       return to ? to + "(" : whole;
     });
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const q = line.indexOf('"', i);
-    if (q < 0) return out + mask(line.slice(i));
-    out += mask(line.slice(i, q)) + '"';
-    i = q + 1;
-    while (i < line.length) {
-      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
-      const c = line[i++];
-      out += c;
-      if (c === '"') break;
-    }
-  }
-  return out;
+  return rewriteCodeChunks(line, mask);
 }
 
 // Scanner(System.`in`) / Scanner(System.in) -> Scanner(arenaStdinAll()) and Paths.get(x) -> x.
@@ -1153,21 +1156,7 @@ function renameScannerCtors(line: string): string {
   const mask = (s: string) =>
     s.replace(/\bScanner\s*\(\s*System\.(?:`in`|in)\s*\)/g, "Scanner(arenaStdinAll())")
      .replace(/\bPaths\.get\s*\(/g, "(");
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const q = line.indexOf('"', i);
-    if (q < 0) return out + mask(line.slice(i));
-    out += mask(line.slice(i, q)) + '"';
-    i = q + 1;
-    while (i < line.length) {
-      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
-      const c = line[i++];
-      out += c;
-      if (c === '"') break;
-    }
-  }
-  return out;
+  return rewriteCodeChunks(line, mask);
 }
 
 // File(x).readLines() -> arenaReadLines(x). The JVM's readLines drops the trailing-newline empty
@@ -1176,21 +1165,7 @@ function renameScannerCtors(line: string): string {
 // line-level pass cannot see; content's 65 uses are all the File(x).readLines() shape.
 function renameReadLines(line: string): string {
   const mask = (s: string) => s.replace(/\bFile\(([^()]*)\)\.readLines\(\)/g, "arenaReadLines($1)");
-  let out = "";
-  let i = 0;
-  while (i < line.length) {
-    const q = line.indexOf('"', i);
-    if (q < 0) return out + mask(line.slice(i));
-    out += mask(line.slice(i, q)) + '"';
-    i = q + 1;
-    while (i < line.length) {
-      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
-      const c = line[i++];
-      out += c;
-      if (c === '"') break;
-    }
-  }
-  return out;
+  return rewriteCodeChunks(line, mask);
 }
 
 // PrintWriter(FileWriter(x, m)) -> PrintWriter(x, m): the shim's PrintWriter takes a String
@@ -1200,34 +1175,27 @@ function renameReadLines(line: string): string {
 // PrintWriter(FileWriter( shape only, with a balanced-paren scan for the inner args. A
 // PrintWriter(FileWriter(x)) with no mode keeps its single argument.
 function renamePrintWriterCtors(line: string): string {
-  // Whole-line, string-aware: the balanced-paren scan must see past string literals
-  // (a path like "a(b.txt" would otherwise unbalance it), and a match inside a string
-  // literal is text, not code. One pass: track in-string state, rewrite code only.
+  // Match and depth-scan on the length-exact mask, splice raw text at the same indices: a
+  // shape inside a literal never matches, and no literal char can flip the paren balance.
+  const mask = maskLiterals(line);
   let out = "";
   let i = 0;
   for (;;) {
-    const rest = line.slice(i);
+    const rest = mask.slice(i);
     const m = /\bPrintWriter\s*\(\s*FileWriter\s*\(/.exec(rest);
-    if (!m) return out + rest;
+    if (!m) return out + line.slice(i);
     const openInner = i + m.index + m[0].length;
     let depth = 1;
     let j = openInner;
-    let inString = false;
-    while (j < line.length && depth > 0) {
-      const c = line[j++];
-      if (inString) {
-        if (c === "\\") j++;
-        else if (c === '"') inString = false;
-        continue;
-      }
-      if (c === '"') inString = true;
-      else if (c === "(") depth++;
-      else if (c === ")") depth--;
+    while (j < mask.length && depth > 0) {
+      if (mask[j] === "(") depth++;
+      else if (mask[j] === ")") depth--;
+      j++;
     }
-    if (depth > 0) return out + rest; // unbalanced line: leave it untouched
+    if (depth > 0) return out + line.slice(i); // unbalanced line: leave it untouched
     const inner = line.slice(openInner, j - 1); // FileWriter's args, balanced
-    out += rest.slice(0, m.index + m[0].length - "FileWriter(".length) + inner + ")";
-    i = j + 1; // past PrintWriter's own ')' (the char at j), which the rewrite re-emits
+    out += line.slice(i, i + m.index + m[0].length - "FileWriter(".length) + inner + ")";
+    i = j + 1; // past PrintWriter's own ')', which the rewrite re-emits
   }
 }
 

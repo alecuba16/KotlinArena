@@ -158,3 +158,141 @@ fun main() {
   assert.ok(has(r, "val copy = seed"), "direct copy untouched");
   assert.ok(has(r, "val upper = name.uppercase()"), "scalar call untouched");
 });
+
+test("multi-line call chain after a pending decl is never hoisted", () => {
+  const r = out(`class Chain(val items: List<String>) {
+    val g =
+        items.toMutableList()
+            .reversed()
+}
+fun main() {
+    val a = Chain(listOf("a"))
+    val b = Chain(listOf("b"))
+    println(a.g)
+    println(b.g)
+}`);
+  assert.ok(has(r, "val g ="), "pending decl stays");
+  assert.ok(has(r, "items.toMutableList()"), "first chain piece stays");
+  assert.ok(!has(r, "init { g ="), "no partial-expression hoist");
+});
+
+test("one-line decl whose expression continues on the next line stays untouched", () => {
+  const r = out(`class Chain2(val items: List<String>) {
+    val joined = items.toMutableList()
+        .reversed()
+}
+fun main() {
+    val a = Chain2(listOf("a"))
+    val b = Chain2(listOf("b"))
+    println(a.joined)
+    println(b.joined)
+}`);
+  assert.ok(has(r, "val joined = items.toMutableList()"), "decl line intact");
+  assert.ok(!has(r, "init { joined ="), "continuation blocks the hoist");
+});
+
+test("trailing comment on the pending expression line rides along", () => {
+  const r = out(`class Note(val src: List<String>) {
+    val data =
+        src.toMutableList() // note
+}
+fun main() {
+    val a = Note(listOf("a"))
+    val b = Note(listOf("b"))
+    println(a.data)
+    println(b.data)
+}`);
+  assert.ok(has(r, "val data: MutableList<String>"), "two-line decl with comment hoists");
+  assert.ok(has(r, "init { data = src.toMutableList() }"), "init assignment emitted");
+  assert.ok(has(r, "// note"), "comment preserved");
+});
+
+test("multiline Array(rows) lambda after a pending decl stays untouched", () => {
+  const r = out(`class Grid(val rows: Int) {
+    val cells =
+        Array(rows) { r -> Array(3) { c -> 0 } }
+}
+fun main() {
+    val a = Grid(2)
+    val b = Grid(3)
+    println(a.cells.size)
+    println(b.cells.size)
+}`);
+  assert.ok(has(r, "val cells ="), "pending decl stays");
+  assert.ok(!has(r, "init { cells ="), "brace-bearing line cancels the pending");
+});
+
+test("pending never leaks across a nested class frame", () => {
+  const r = out(`class Outer2(val src: List<String>) {
+    val held =
+    class Inner2(val other: List<String>) {
+        val mapped = other.toMutableList()
+    }
+}
+fun main() {
+    val o = Outer2(listOf("a"))
+    println(o)
+}`);
+  assert.ok(has(r, "val held ="), "outer pending not completed by the inner frame");
+});
+
+test("char literal quote does not flip rename-pass string parity", () => {
+  const r = out(`fun main() {
+    val s = '"' + "Random.nextInt(9)"
+    val n = Random.nextInt(9)
+    println(s)
+    println(n)
+}`);
+  assert.ok(has(r, '"Random.nextInt(9)"'), "string inside quotes stays learner-visible");
+  assert.ok(has(r, "Random.Default.arenaNextInt(9)"), "real call site renamed");
+});
+
+test("closing line while pending clears the wait, next frame hoists normally", () => {
+  const r = out(`class Wait(val src: List<String>) {
+    val pending =
+}
+class After(val src: List<String>) {
+    val data = src.toMutableList()
+}
+fun main() {
+    val a = Wait(listOf("a"))
+    val b = After(listOf("x"))
+    val c = After(listOf("y"))
+    println(b.data)
+    println(c.data)
+}`);
+  assert.ok(has(r, "val pending ="), "unmatched wait stays as written");
+  assert.ok(has(r, "init { data = src.toMutableList() }"), "next class unaffected");
+});
+
+test("comment marker inside a string literal is not a comment", () => {
+  const r = out(`class Url(val src: List<String>) {
+    val data = src.toMutableList() // real note
+    val text = "a // b"
+}
+fun main() {
+    val a = Url(listOf("a"))
+    val b = Url(listOf("b"))
+    println(a.data)
+    println(b.text)
+}`);
+  assert.ok(has(r, "val text = \"a // b\""), "string content untouched");
+  assert.ok(has(r, "// real note"), "real comment still a comment");
+});
+
+test("escaped quotes keep the scanner inside the string", () => {
+  const r = out(`class Esc(val src: List<String>) {
+    val data = src.toMutableList() // keep
+    val text = "esc \\" // quote"
+    val ch = '\\''
+}
+fun main() {
+    val a = Esc(listOf("a"))
+    val b = Esc(listOf("b"))
+    println(a.data)
+    println(a.text)
+}`);
+  assert.ok(has(r, 'val text = "esc \\" // quote"'), "escaped quote not a close");
+  assert.ok(has(r, "val ch = '\\\''"), "escaped char literal kept");
+  assert.ok(has(r, "// keep"), "real comment preserved");
+});
