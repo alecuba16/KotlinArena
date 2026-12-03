@@ -175,7 +175,11 @@ const READLINES_PRELUDE = [
 // its own buffer (the program may print many lines) and flushes on close, plus flush(). One
 // println/print pair taking Any covers the String/Int/Double/Boolean/Char call shapes content
 // uses (pw1 probe: Any-typed parameters compile and toString fine; eleven typed overloads hung
-// the compiler - pl_PRINTWRITER probe).
+// the compiler - pl_PRINTWRITER probe). Writes stay buffered until close, as on the JVM (an
+// unclosed writer must leave the file empty: module 43's step 1 teaches exactly that). Because
+// minikotlin has no `use` builtin (a `.use {}` block runs its body but never calls close,
+// probed in rootcause/use-probe5), concatKt's use-block rewrite closes the writer at the
+// block's end instead.
 const PRINTWRITER_PRELUDE = [
   "class PrintWriter(private val path: String, private val appendMode: Boolean = false) {",
   "    private val sb = StringBuilder()",
@@ -193,8 +197,8 @@ const PRINTWRITER_PRELUDE = [
   "}",
   "class FileWriter(path: String, appendMode: Boolean = false) {",
   "    private val pw = PrintWriter(path, appendMode)",
-  "    fun write(text: String) = pw.write(text)",
-  "    fun append(text: String) = pw.write(text)",
+  "    fun write(text: String) { pw.write(text) }",
+  "    fun append(text: String) { pw.write(text) }",
   "    fun flush() = pw.flush()",
   "    fun close() = pw.close()",
   "}",
@@ -514,6 +518,105 @@ function renameReadLines(line: string): string {
   return out;
 }
 
+// PrintWriter(FileWriter(x, m)) -> PrintWriter(x, m): the shim's PrintWriter takes a String
+// path, so a FileWriter object in its place binds to `path: String` (the compiler does not
+// flag the mismatch) and the write lands on a garbage path (".", probed in rootcause/fw-a).
+// The rewrite keeps the learner's spelling visible: a line-level pass over the
+// PrintWriter(FileWriter( shape only, with a balanced-paren scan for the inner args. A
+// PrintWriter(FileWriter(x)) with no mode keeps its single argument.
+function renamePrintWriterCtors(line: string): string {
+  // Whole-line, string-aware: the balanced-paren scan must see past string literals
+  // (a path like "a(b.txt" would otherwise unbalance it), and a match inside a string
+  // literal is text, not code. One pass: track in-string state, rewrite code only.
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = line.slice(i);
+    const m = /\bPrintWriter\s*\(\s*FileWriter\s*\(/.exec(rest);
+    if (!m) return out + rest;
+    const openInner = i + m.index + m[0].length;
+    let depth = 1;
+    let j = openInner;
+    let inString = false;
+    while (j < line.length && depth > 0) {
+      const c = line[j++];
+      if (inString) {
+        if (c === "\\") j++;
+        else if (c === '"') inString = false;
+        continue;
+      }
+      if (c === '"') inString = true;
+      else if (c === "(") depth++;
+      else if (c === ")") depth--;
+    }
+    if (depth > 0) return out + rest; // unbalanced line: leave it untouched
+    const inner = line.slice(openInner, j - 1); // FileWriter's args, balanced
+    out += rest.slice(0, m.index + m[0].length - "FileWriter(".length) + inner + ")";
+    i = j + 1; // past PrintWriter's own ')' (the char at j), which the rewrite re-emits
+  }
+}
+
+// Braces outside string literals and comments: the use-block rewrite below tracks block depth
+// across a body's lines, so a brace inside a string ("a{b") must not count.
+function braceDelta(line: string): number {
+  let delta = 0;
+  let inString = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+      continue;
+    }
+    if (c === '"') inString = true;
+    else if (c === "{") delta++;
+    else if (c === "}") delta--;
+  }
+  return delta;
+}
+
+// A `.use { x -> ... }` block on the shimmed closeable classes never closes: minikotlin has no
+// `use` builtin (probed in rootcause/use-probe5: the lambda runs, close is never called), so a
+// PrintWriter written inside a use block stays in its buffer and the file ends up empty. The
+// rewrite inserts `x.close()` just before the block's closing brace, which is what the JVM's
+// use does. Only a use block whose opener line constructs the shim (PrintWriter(, FileWriter(,
+// or Files.newBufferedReader() gets the close: a learner's own class (Faucet, say) is left as
+// the compiler compiled it. Line-level: the receiver and `use {` sit on one line (all content
+// sites do); the block's end is the line whose brace depth drops back past the opener. A bare
+// `use {` with no named variable (Kotlin's `it`) needs no close insertion to be wrong: content
+// always names it.
+const USE_OPENER = /\b(?:PrintWriter|FileWriter|Files\.newBufferedReader)\s*\(/;
+const USE_LAMBDA = /\.use\s*\{\s*([A-Za-z_]\w*)\s*->\s*$/;
+
+/** Rewrites one body's lines, inserting close() at use-block ends. Returns new line array. */
+function closeUseBlocks(lines: { text: string; line: number }[]): { text: string; line: number }[] {
+  const out: { text: string; line: number }[] = [];
+  let depth = 0;
+  const open: { varName: string; depth: number; indent: string }[] = [];
+  for (const l of lines) {
+    const before = depth;
+    const m = USE_LAMBDA.exec(l.text);
+    if (m && USE_OPENER.test(l.text)) {
+      // the block's own opening brace counts in this line's delta
+      depth += braceDelta(l.text);
+      out.push(l);
+      open.push({ varName: m[1], depth, indent: (l.text.match(/^\s*/) ?? [""])[0] + "    " });
+      continue;
+    }
+    const delta = braceDelta(l.text);
+    // innermost first: a line like "} }" can close two blocks
+    for (let i = open.length - 1; i >= 0; i--) {
+      if (before >= open[i].depth && before + delta < open[i].depth) {
+        out.push({ text: `${open[i].indent}${open[i].varName}.close()`, line: l.line });
+        open.splice(i, 1);
+      }
+    }
+    depth += delta;
+    out.push(l);
+  }
+  return out;
+}
+
 // A catch opener line: `} catch (e: X) {` with the try block's brace, or `catch (e: X) {` when
 // the brace closed the previous line. The inserted ack shares the catch's own indentation.
 const CATCH_LINE = /^(\s*)(?:\}\s*)?catch\s*\([^)]*\)\s*\{/;
@@ -572,6 +675,11 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   const usesDeque = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bArrayDeque\s*[<(]/.test(l.text)));
   const usesPaths = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /(?:^|[^.])\bPaths\.get\s*\(/.test(l.text)));
   const usesReadLines = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFile\([^()]*\)\.readLines\(\)/.test(l.text)));
+  const usesNestedPrintWriter = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bPrintWriter\s*\(\s*FileWriter\s*\(/.test(l.text)));
+  if (usesNestedPrintWriter) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = renamePrintWriterCtors(l.text);
+  }
   if (usesReadLines) for (const b of bodies) {
     if (b.name === CHECK_FILE) continue;
     for (const l of b.body) l.text = renameReadLines(l.text);
@@ -603,6 +711,15 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
       if (m) withAck.push({ text: m[1] + "    arenaAck()", line: l.line });
     }
     b.body = withAck;
+  }
+  // A `.use {}` block on the shimmed closeables needs its close (minikotlin never calls it);
+  // only a shim-using body can have such a block, and only when its opener constructs one.
+  if (usesPrintWriter || usesFiles) {
+    const usesUse = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => USE_OPENER.test(l.text)));
+    if (usesUse) for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      b.body = closeUseBlocks(b.body);
+    }
   }
   // Both preludes read and write files, so the import they need goes through the same dedup set
   // as the learner's own imports: once, at the top, before any declaration. The JVM shims read
