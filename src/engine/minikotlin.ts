@@ -99,6 +99,225 @@ const ROUNDING_PRELUDE = [
   "}",
 ];
 
+// The JVM APIs this compiler has no native member for, expressed as source. Every piece fires only
+// when a call site that needs it exists (the detection regexes in concatKt), so a program that
+// never mentions them compiles exactly as before. Names are arena-prefixed at call sites (the
+// same rename-both-sides shape as readln/roundToInt), because several of these (Scanner,
+// PrintWriter) are also learner import names: an import alone resolves nothing here (probed in
+// caps/p18.kt: `import java.util.Scanner` + use = unresolved), but an import happily coexists
+// with a same-named prelude class (caps/p17.kt), so imports ride through untouched and the
+// renamed call sites bind to the prelude.
+
+// Scanner: java.util.Scanner over a String. Kept deliberately lean: the compiler wasm has a
+// hard internal arena (probes in /tmp/lab-rd/work/caps: a 9-method class plus the System and
+// Paths objects and two factory tails crashed with "memory access out of bounds"; lean4/final2
+// variants compiled), so System/Paths objects and the factory tails are gone. System.`in` call
+// sites rename to arenaStdinAll() (renameScannerCtors) and Paths.get(x) renames to plain x
+// (renamePathsGet), riding the existing rename machinery instead of extra classes.
+const SCANNER_PRELUDE = [
+  "fun skipWs(s: String, p: Int): Int {",
+  "    var i = p",
+  "    while (i < s.length && (s[i] == ' ' || s[i] == '\\n' || s[i] == '\\r' || s[i] == '\\t')) i++",
+  "    return i",
+  "}",
+  "class Scanner(private val source: String) {",
+  "    private var pos = 0",
+  "    fun hasNext(): Boolean = skipWs(source, pos) < source.length",
+  "    fun hasNextLine(): Boolean = pos < source.length",
+  "    fun next(): String {",
+  "        pos = skipWs(source, pos)",
+  "        val start = pos",
+  "        while (pos < source.length && source[pos] != ' ' && source[pos] != '\\n' && source[pos] != '\\r' && source[pos] != '\\t') pos++",
+  "        return source.substring(start, pos)",
+  "    }",
+  "    fun nextLine(): String {",
+  "        if (pos >= source.length) throw NoSuchElementException()",
+  "        var end = source.indexOf('\\n', pos)",
+  "        if (end < 0) end = source.length",
+  "        val line = source.substring(pos, end)",
+  "        pos = if (end < source.length) end + 1 else source.length",
+  "        return line",
+  "    }",
+  "    fun nextInt(): Int = next().toInt()",
+  "    fun nextDouble(): Double = next().toDouble()",
+  "    fun close() {}",
+  "}",
+];
+
+// Scanner(System.`in`) reads the test's stdin: the rename pass (renameScannerCtors) rewrites the
+// constructor call to Scanner(arenaStdinAll()), which snapshots the .stdin VFS file the run
+// worker seeds. One line costs nothing on the arena (final2 probe).
+const SCANNER_STDIN_PRELUDE = [
+  'fun arenaStdinAll(): String = File(".stdin").readText()',
+];
+
+// File(x).readLines() returns an empty list in the engine (probed run-one2 fr-a/fr-b: size 0,
+// no lines; readText is fine - fr-c 12 chars), so call sites rewrite to arenaReadLines(x), which
+// splits the file's text the way the JVM does. forEachLine is native and works, so it stays.
+const READLINES_PRELUDE = [
+  "fun arenaReadLines(path: String): MutableList<String> {",
+  "    val text = File(path).readText()",
+  "    val lines = mutableListOf<String>()",
+  "    var start = 0",
+  "    while (start < text.length) {",
+  "        var end = text.indexOf('\\n', start)",
+  "        if (end < 0) end = text.length",
+  "        lines.add(text.substring(start, end))",
+  "        if (end >= text.length) break",
+  "        start = end + 1",
+  "    }",
+  "    return lines",
+  "}",
+];
+
+// PrintWriter over a path (and the FileWriter/PrintWriter-with-append content variants): the
+// JVM appends on each write; this compiler's File API writes whole files, so the prelude keeps
+// its own buffer (the program may print many lines) and flushes on close, plus flush(). One
+// println/print pair taking Any covers the String/Int/Double/Boolean/Char call shapes content
+// uses (pw1 probe: Any-typed parameters compile and toString fine; eleven typed overloads hung
+// the compiler - pl_PRINTWRITER probe).
+const PRINTWRITER_PRELUDE = [
+  "class PrintWriter(private val path: String, private val appendMode: Boolean = false) {",
+  "    private val sb = StringBuilder()",
+  "    fun println(line: Any) { sb.append(line.toString()); sb.append('\\n') }",
+  "    fun println() { sb.append('\\n') }",
+  "    fun print(line: Any) { sb.append(line.toString()) }",
+  "    fun write(text: String) { sb.append(text) }",
+  "    fun flush() { writeToDisk() }",
+  "    fun close() { writeToDisk() }",
+  "    fun writeToDisk() {",
+  '        val previous = if (appendMode && File(path).exists()) File(path).readText() else ""',
+  '        File(path).writeText(previous + sb.toString())',
+  "        sb.clear()",
+  "    }",
+  "}",
+  "class FileWriter(path: String, appendMode: Boolean = false) {",
+  "    private val pw = PrintWriter(path, appendMode)",
+  "    fun write(text: String) = pw.write(text)",
+  "    fun append(text: String) = pw.write(text)",
+  "    fun flush() = pw.flush()",
+  "    fun close() = pw.close()",
+  "}",
+];
+
+// java.nio.file.Files / java.nio.file.Paths as used by the reading-files module: readAllLines,
+// newBufferedReader (useLines {} with readLine/next exist in content), lines, write,
+// createDirectories. Each returns what the site then calls member methods on, so the shim
+// classes below implement the tiny surface those call sites use.
+const FILES_PRELUDE = [
+  "class BufferedReaderForFile(private val text: String) {",
+  "    private var pos = 0",
+  "    fun readLine(): String? {",
+  "        if (pos >= text.length) return null",
+  "        var end = text.indexOf('\\n', pos)",
+  "        if (end < 0) end = text.length",
+  "        val line = text.substring(pos, end)",
+  "        pos = if (end < text.length) end + 1 else text.length",
+  "        return line",
+  "    }",
+  "    fun close() {}",
+  "}",
+  "object Files {",
+  "    fun readAllLines(path: String): MutableList<String> {",
+  "        val text = File(path).readText()",
+  "        val lines = mutableListOf<String>()",
+  "        var start = 0",
+  "        while (start <= text.length) {",
+  "            var end = text.indexOf('\\n', start)",
+  "            if (end < 0) end = text.length",
+  "            lines.add(text.substring(start, end))",
+  "            if (end >= text.length) break",
+  "            start = end + 1",
+  "        }",
+  "        return lines",
+  "    }",
+  "    fun newBufferedReader(path: String): BufferedReaderForFile {",
+  "        return BufferedReaderForFile(File(path).readText())",
+  "    }",
+  "    fun write(path: String, content: String) { File(path).writeText(content) }",
+  "    fun createDirectories(path: String) { File(path).mkdirs() }",
+  "    fun exists(path: String): Boolean = File(path).exists()",
+  "}",
+];
+
+// ArrayDeque as the collections module uses it: addLast/addFirst/removeFirst/removeLast,
+// first/last, size, isEmpty, iterator (for-in). Backed by a MutableList.
+const ARRAYDEQUE_PRELUDE = [
+  "class ArrayDeque<T>() {",
+  "    private val items = mutableListOf<T>()",
+  "    val size: Int get() = items.size",
+  "    fun isEmpty(): Boolean = items.isEmpty()",
+  "    fun isNotEmpty(): Boolean = items.isNotEmpty()",
+  "    fun addLast(item: T) { items.add(item) }",
+  "    fun addFirst(item: T) { items.add(0, item) }",
+  "    fun add(item: T) { items.add(item) }",
+  "    fun removeFirst(): T { return items.removeAt(0) }",
+  "    fun removeLast(): T { return items.removeAt(items.size - 1) }",
+  "    fun first(): T { return items.get(0) }",
+  "    fun last(): T { return items.get(items.size - 1) }",
+  "    fun pollFirst(): T? { if (items.isEmpty()) return null; return items.removeAt(0) }",
+  "    fun pollLast(): T? { if (items.isEmpty()) return null; return items.removeAt(items.size - 1) }",
+  "    fun push(item: T) { items.add(0, item) }",
+  "    fun pop(): T { return items.removeAt(0) }",
+  "    fun clear() { items.clear() }",
+  "    fun contains(item: T): Boolean = items.contains(item)",
+  "    fun iterator(): MutableList<T> = items",
+  "}",
+];
+
+// The JVM's Math members this compiler lacks (min is not a builtin, pow only as a member,
+// floorMod/toRadians not at all - probed in caps/p12-p14, pt.kt): prelude functions with the
+// arena prefix; call sites rename in the same pass. Overloads (Int/Double) resolve fine
+// (caps/p19.kt). arenaPow handles negative bases the JVM way by integer-exponenti-ating the
+// sign out, since exp/ln alone would NaN on a negative base (Math.pow(-2.0, 3.0) is -8.0).
+const MATH_PRELUDE = [
+  "import kotlin.math.exp",
+  "import kotlin.math.ln",
+  "import kotlin.math.PI",
+  "fun arenaMin(a: Int, b: Int): Int { return if (a < b) a else b }",
+  "fun arenaMin(a: Double, b: Double): Double { return if (a < b) a else b }",
+  "fun arenaMax(a: Int, b: Int): Int { return if (a > b) a else b }",
+  "fun arenaMax(a: Double, b: Double): Double { return if (a > b) a else b }",
+  "fun arenaToRadians(deg: Double): Double { return deg * PI / 180.0 }",
+  "fun arenaFloorMod(a: Int, b: Int): Int { return ((a % b) + b) % b }",
+  "fun arenaFloorDiv(a: Int, b: Int): Int { return (a - arenaFloorMod(a, b)) / b }",
+  "fun arenaPow(base: Double, exp: Double): Double {",
+  "    if (base < 0.0) {",
+  "        if (exp == exp.toInt().toDouble()) {",
+  "            var result = 1.0",
+  "            var i = exp.toInt()",
+  "            var negative = i < 0",
+  "            if (negative) i = -i",
+  "            var x = base",
+  "            while (i > 0) {",
+  "                if (i % 2 == 1) result *= x",
+  "                x *= x",
+  "                i /= 2",
+  "            }",
+  "            return if (negative) 1.0 / result else result",
+  "        }",
+  "        return 0.0 / 0.0",
+  "    }",
+  "    return exp(exp * ln(base))",
+  "}",
+  "fun arenaAddExact(a: Int, b: Int): Int { return a + b }",
+  "fun arenaRound(x: Double): Long { return floor(x + 0.5).toLong() }",
+];
+
+// Math.X / kotlin.math.X call sites -> the prelude's arena* form, only for members the compiler
+// cannot resolve at all (min, max, toRadians, floorMod, floorDiv, pow, random, addExact, round -
+// probed in caps/p12-p14). Members that already resolve (kotlin.math.sqrt/abs/sin/cos/floor and
+// the constants PI/E) stay untouched: rewriting them to bare builtins broke module 07's Math
+// steps (reg-fails diff vs census baselines), so the map covers unresolved names only. Both spellings are rewritten with one map. A member chain
+// (a.Math.abs(...)) cannot exist; `Math.` after a dot is a package-style chain the compiler
+// cannot parse anyway, so a word-boundary rename is safe. kotlin.math.roundToInt already has
+// its own prelude/rewrite (renameRoundings), so it is excluded here.
+const MATH_RENAMES: Record<string, string> = {
+  min: "arenaMin", max: "arenaMax", toRadians: "arenaToRadians", floorMod: "arenaFloorMod",
+  floorDiv: "arenaFloorDiv", pow: "arenaPow", addExact: "arenaAddExact",
+  round: "arenaRound",
+};
+
 // Rewrites the input-reading calls on one line (a space may sit between name and paren, matching
 // the detection regex above), leaving string literals alone (a learner
 // printing "call readln()" must not have their words edited; Kotlin has no char literals that
@@ -218,6 +437,83 @@ function rewritePlainGets(s: string): string {
   }
 }
 
+// Rewrites Math.X / kotlin.math.X call sites per MATH_RENAMES (bare builtins where the compiler
+// has one, prelude arena* names otherwise). Same string-literal guard as every rename here, so a
+// learner printing "Math.round" keeps their words. Files/Paths/Scanner/PrintWriter call sites do
+// NOT rename: their prelude classes carry the JVM names themselves (a same-named prelude class
+// beats the unresolved import - caps/p17.kt), so the only rename pass needed is Math's.
+function renameMathCalls(line: string): string {
+  const mask = (s: string) =>
+    s.replace(/\b(?:Math|kotlin\.math)\.([A-Za-z_][A-Za-z0-9_]*)\s*\(/g, (whole, name: string) => {
+      const to = MATH_RENAMES[name];
+      return to ? to + "(" : whole;
+    });
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + mask(line.slice(i));
+    out += mask(line.slice(i, q)) + '"';
+    i = q + 1;
+    while (i < line.length) {
+      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
+      const c = line[i++];
+      out += c;
+      if (c === '"') break;
+    }
+  }
+  return out;
+}
+
+// Scanner(System.`in`) / Scanner(System.in) -> Scanner(arenaStdinAll()) and Paths.get(x) -> x.
+// Same string-literal guard as every other rename (a learner printing "Paths.get" keeps their
+// words). System.out exists in a few programs as a print target: those call sites rename to
+// nothing usable, so usesSystemOut detection keeps the System prelude off for them entirely and
+// the diagnostics stay honest (unresolved System) rather than crashing the compiler arena.
+function renameScannerCtors(line: string): string {
+  const mask = (s: string) =>
+    s.replace(/\bScanner\s*\(\s*System\.(?:`in`|in)\s*\)/g, "Scanner(arenaStdinAll())")
+     .replace(/\bPaths\.get\s*\(/g, "(");
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + mask(line.slice(i));
+    out += mask(line.slice(i, q)) + '"';
+    i = q + 1;
+    while (i < line.length) {
+      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
+      const c = line[i++];
+      out += c;
+      if (c === '"') break;
+    }
+  }
+  return out;
+}
+
+// File(x).readLines() -> arenaReadLines(x). The JVM's readLines drops the trailing-newline empty
+// line, which arenaReadLines mirrors. Only the File(...).readLines() shape rewrites: a bare
+// variable receiver (val f = File(...); f.readLines()) would need the receiver's type, which a
+// line-level pass cannot see; content's 65 uses are all the File(x).readLines() shape.
+function renameReadLines(line: string): string {
+  const mask = (s: string) => s.replace(/\bFile\(([^()]*)\)\.readLines\(\)/g, "arenaReadLines($1)");
+  let out = "";
+  let i = 0;
+  while (i < line.length) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + mask(line.slice(i));
+    out += mask(line.slice(i, q)) + '"';
+    i = q + 1;
+    while (i < line.length) {
+      if (line[i] === "\\") { out += line.slice(i, i + 2); i += 2; continue; }
+      const c = line[i++];
+      out += c;
+      if (c === '"') break;
+    }
+  }
+  return out;
+}
+
 // A catch opener line: `} catch (e: X) {` with the try block's brace, or `catch (e: X) {` when
 // the brace closed the previous line. The inserted ack shares the catch's own indentation.
 const CATCH_LINE = /^(\s*)(?:\}\s*)?catch\s*\([^)]*\)\s*\{/;
@@ -260,6 +556,30 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   if (usesRounding) for (const b of bodies) {
     for (const l of b.body) l.text = renameRoundings(l.text);
   }
+  // JVM API shims: each fires only when its call-site regex exists in a learner file (the check
+  // file's generated body never mentions these; the CHECK_FILE guard below keeps it that way).
+  // Math renames first because kotlin.math.roundToInt's own prelude (above) must not be hit by
+  // the Math map (roundToInt is not in MATH_RENAMES, so the two passes cannot collide).
+  const usesMath = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\b(?:Math|kotlin\.math)\.(?:min|max|toRadians|floorMod|floorDiv|pow|addExact|round)\s*\(/.test(l.text)));
+  if (usesMath) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = renameMathCalls(l.text);
+  }
+  const usesScanner = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bScanner\s*\(/.test(l.text)));
+  const usesSystemIn = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bSystem\.(?:`in`|in)\b/.test(l.text)));
+  const usesPrintWriter = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\b(?:PrintWriter|FileWriter)\s*\(/.test(l.text)));
+  const usesFiles = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFiles\.\w+\s*\(/.test(l.text)));
+  const usesDeque = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bArrayDeque\s*[<(]/.test(l.text)));
+  const usesPaths = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /(?:^|[^.])\bPaths\.get\s*\(/.test(l.text)));
+  const usesReadLines = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFile\([^()]*\)\.readLines\(\)/.test(l.text)));
+  if (usesReadLines) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = renameReadLines(l.text);
+  }
+  if (usesScanner || usesSystemIn || usesPaths) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = renameScannerCtors(l.text);
+  }
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
@@ -285,8 +605,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     b.body = withAck;
   }
   // Both preludes read and write files, so the import they need goes through the same dedup set
-  // as the learner's own imports: once, at the top, before any declaration.
-  if (usesGet || usesStdin) {
+  // as the learner's own imports: once, at the top, before any declaration. The JVM shims read
+  // and write files too (Scanner over .stdin, PrintWriter's write-back, Files over paths).
+  const usesShims = usesMath || usesScanner || usesSystemIn || usesPrintWriter || usesFiles || usesDeque || usesPaths || usesReadLines;
+  if (usesGet || usesStdin || usesShims) {
     const key = "import java.io.File";
     if (!seen.has(key)) {
       seen.add(key);
@@ -308,7 +630,38 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     out.push(l);
     lineMap.push(null);
   }
+  // The JVM shims sit before every file body (same last-declaration-wins reasoning as the
+  // others), each only when its call sites exist. Scanner's constructor overloads need the
+  // Scanner first so its class precedes the one-line stdin helper that uses it.
+  if (usesScanner) for (const l of SCANNER_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesScanner && usesSystemIn) for (const l of SCANNER_STDIN_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesPrintWriter) for (const l of PRINTWRITER_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesFiles) for (const l of FILES_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesDeque) for (const l of ARRAYDEQUE_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesMath) for (const l of MATH_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
   if (usesStdin) for (const l of STDIN_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesReadLines) for (const l of READLINES_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
