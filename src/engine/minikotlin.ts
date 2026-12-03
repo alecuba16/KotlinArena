@@ -811,6 +811,176 @@ function sortPreludeLines(kinds: Set<string>): string[] {
   return lines;
 }
 
+// A primary-ctor parameter read through a collection-returning call inside a property initializer
+// (guests.toMutableList(), arrayOfNulls(room), Array(rows) { ... }) miscompiles when the class has
+// two or more construction sites in the compiled unit, or the read sits in a class that also has
+// an init block and a bare parameter: every instance then gets an empty/null collection
+// (ctor-probe u3/u9/u13/u14, the SeatingPlan and ChoreHat checks). A dead textual site corrupts
+// as surely as a live one, so the count is over the whole unit, check file included (u7). The
+// lowering works for the same expression inside an init-block assignment, so each such property
+// hoists into a fresh `init` right where the declaration stood: same evaluation order, same
+// draw sequence. Direct copies (val x = seed), scalar calls (name.uppercase()) and custom-class
+// constructors (Route(from, to)) are immune and stay untouched; a type the pass cannot infer
+// leaves the property as it was.
+type CtorParams = { names: Set<string>; bare: Set<string>; types: Map<string, string> };
+
+function classCtorParams(line: string): { name: string; params: CtorParams } | null {
+  const m = /^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface)\s+(\w+)\s*\((.*)\)\s*(?::\s*[^{]*)?\{\s*$/.exec(line);
+  if (!m) return null;
+  const names = new Set<string>();
+  const bare = new Set<string>();
+  const types = new Map<string, string>();
+  for (const part of splitTopLevel(m[2])) {
+    const p = /^((?:private\s+|public\s+|internal\s+)*(?:val|var)\s+)?(\w+)\s*:\s*([^=]+?)(?:\s*=.*)?$/.exec(part.trim());
+    if (p) {
+      names.add(p[2]);
+      if (!p[1]) bare.add(p[2]);
+      types.set(p[2], p[3].trim());
+    }
+  }
+  return { name: m[1], params: { names, bare, types } };
+}
+
+// Split a comma-separated parameter list at commas that sit outside <...> and (...).
+function splitTopLevel(s: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let angle = 0;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "<") angle++;
+    else if (c === ">") angle = Math.max(0, angle - 1);
+    else if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if (c === "," && depth === 0 && angle === 0) {
+      out.push(s.slice(start, i));
+      start = i + 1;
+    }
+  }
+  out.push(s.slice(start));
+  return out;
+}
+
+// Whether an initializer expression reads a ctor param through a collection-returning call.
+// `.toMutableList()` and friends on a parameter, or a collection constructor whose size argument
+// reads one, are the miscompiled shapes (probed); scalar calls and class constructors are not.
+function collectionCallOnParams(expr: string, params: CtorParams): string | null {
+  for (const p of params.names) {
+    if (new RegExp(`\\b${p}\\s*\.\\s*(?:to(?:Mutable)?(?:List|Set|Map)|toTypedArray|toHashSet|toSortedSet)\\s*\\(`).test(expr)) return p;
+    if (new RegExp(`\\b(?:arrayOfNulls|Array|IntArray|BooleanArray|CharArray|ByteArray|ShortArray|LongArray|DoubleArray|FloatArray|mutableListOf|listOf|mutableMapOf|mapOf|mutableSetOf|setOf)\\s*\\(\\s*[^()]*\\b${p}\\b`).test(expr)) return p;
+  }
+  return null;
+}
+
+// The hoisted declaration needs an explicit type (its initializer moved away). A declaration
+// that already names one keeps it; otherwise the type comes from the moved expression, when the
+// shapes in content allow it: param.toMutableList() keeps the parameter's own list type,
+// Array(n) { ... } takes the lambda body's element type, arrayOfNulls<T>(n) is Array<T?>.
+function hoistType(decl: string, expr: string, params: CtorParams): string | null {
+  const m = /(?:val|var)\s+\w+\s*:\s*([^=]+?)(?:\s*=.*)?$/.exec(decl);
+  if (m) return m[1].trim();
+  for (const p of params.names) {
+    const t = params.types.get(p) ?? "";
+    const listM = new RegExp(`\\b${p}\\s*\.\\s*to(?:Mutable)?List\\s*\\(\\s*\\)$`).exec(expr);
+    if (listM) {
+      const lt = /(?:Mutable)?List<(.+)>/.exec(t);
+      if (lt) return `MutableList<${lt[1].trim()}>`;
+    }
+    const setM = new RegExp(`\\b${p}\\s*\.\\s*to(?:Mutable)?Set\\s*\\(\\s*\\)$`).exec(expr);
+    if (setM) {
+      const ct = /(?:Mutable)?(?:List|Set)<(.+)>/.exec(t);
+      if (ct) return `MutableSet<${ct[1].trim()}>`;
+    }
+    const mapM = new RegExp(`\\b${p}\\s*\.\\s*to(?:Mutable)?Map\\s*\\(\\s*\\)$`).exec(expr);
+    if (mapM) {
+      const mt = /(?:Mutable)?Map<(.+),\s*(.+)>/.exec(t);
+      if (mt) return `MutableMap<${mt[1].trim()}, ${mt[2].trim()}>`;
+    }
+  }
+  const arrM = /^\s*Array\s*\(\s*[^()]*\)\s*\{\s*(.+?)\s*\}\s*$/.exec(expr);
+  if (arrM) {
+    const body = arrM[1];
+    const nullsM = /arrayOfNulls<(.+?)>\s*\(/.exec(body);
+    if (nullsM) return `Array<${nullsM[1].trim()}?>`;
+    const primM = /^((?:Int|Boolean|Char|Byte|Short|Long|Double|Float))Array\s*\(/.exec(body);
+    if (primM) return `Array<${primM[1]}Array>`;
+  }
+  const nullsT = /^\s*arrayOfNulls<(.+?)>\s*\(/.exec(expr);
+  if (nullsT) return `Array<${nullsT[1].trim()}?>`;
+  return null;
+}
+
+function hoistParamInits(bodies: { name: string; body: { text: string; line: number }[] }[]): void {
+  // Construction sites per class over the whole unit (check file included), the class's own
+  // declaration excluded: `Name(` occurrences minus `class Name(` ones.
+  const sites = new Map<string, number>();
+  for (const b of bodies) {
+    for (const l of b.body) {
+      for (const m of l.text.matchAll(/\b([A-Za-z_]\w*)\s*\(/g)) sites.set(m[1], (sites.get(m[1]) ?? 0) + 1);
+      for (const m of l.text.matchAll(/\bclass\s+([A-Za-z_]\w*)\s*\(/g)) sites.set(m[1], (sites.get(m[1]) ?? 0) - 1);
+    }
+  }
+  for (const b of bodies) {
+    let cls: { name: string; params: CtorParams } | null = null;
+    let depth = 0;
+    let initPresent = false;
+    let changed = false;
+    const out: typeof b.body = [];
+    for (const l of b.body) {
+      if (cls == null) {
+        const c = classCtorParams(l.text);
+        if (c) {
+          cls = c;
+          depth = 1;
+          out.push(l);
+        } else out.push(l);
+        continue;
+      }
+      const braces = (l.text.match(/\{/g) ?? []).length - (l.text.match(/\}/g) ?? []).length;
+      const closing = /^\s*\}\s*$/.test(l.text) && depth + braces <= 0;
+      if (!closing) {
+        if (/^\s*init\s*\{/.test(l.text)) initPresent = true;
+        const propM = /^\s*((?:private\s+|public\s+|internal\s+)?(?:val|var)\s+\w+\s*(?::\s*[^=]+?)?\s*=)\s*(.+?)\s*$/.exec(l.text);
+        const rewritten = propM && hoistRewrite(propM[1], propM[2], cls, initPresent, sites, l.text, l.line);
+        if (rewritten) {
+          out.push(...rewritten);
+          changed = true;
+        } else out.push(l);
+      } else out.push(l);
+      depth += braces;
+      if (depth <= 0) {
+        cls = null;
+        initPresent = false;
+      }
+    }
+    if (changed) b.body = out;
+  }
+}
+
+// The two hoisted lines for one property, or null when the shape is immune or the type cannot
+// be inferred. `multi` and `bare-with-init` mirror the probed triggers.
+function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; params: CtorParams }, initPresent: boolean, sites: Map<string, number>, line: string, lineNo: number): { text: string; line: number }[] | null {
+  const decl = declRaw.replace(/\s*$/, "");
+  const expr = exprRaw.trim();
+  const paramUsed = collectionCallOnParams(expr, cls.params);
+  if (!paramUsed) return null;
+  const multi = (sites.get(cls.name) ?? 0) >= 2;
+  const bareInit = initPresent && cls.params.bare.has(paramUsed);
+  if (!multi && !bareInit) return null;
+  const t = hoistType(decl, expr, cls.params);
+  if (!t) return null;
+  const indent = /^\s*/.exec(line)?.[0] ?? "    ";
+  const named = /((?:private\s+|public\s+|internal\s+)?(?:val|var)\s+\w+)/.exec(decl)?.[1] ?? "";
+  if (!named) return null;
+  const propName = /(?:val|var)\s+(\w+)/.exec(named)?.[1] ?? "";
+  if (!propName) return null;
+  return [
+    { text: `${indent}${named}: ${t}`, line: lineNo },
+    { text: `${indent}init { ${propName} = ${expr} }`, line: lineNo },
+  ];
+}
+
 function rewritePlainGets(s: string): string {
   let out = "";
   let i = 0;
@@ -1112,6 +1282,11 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     }
   }
   if (usesSort) rewriteSorts(bodies);
+  // Property initializers that build a collection from a ctor parameter miscompile at 2+
+  // construction sites (and with an init block on a bare parameter); they hoist into init-block
+  // assignments, which lower correctly. Check file included: its call bodies construct the
+  // learner's classes, and a dead textual site corrupts the same way a live one does.
+  hoistParamInits(bodies);
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
