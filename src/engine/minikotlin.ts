@@ -244,6 +244,110 @@ const FILES_PRELUDE = [
   "}",
 ];
 
+// kotlin.random.Random, Xorwow-exact as the JVM's XorWowRandom (Random(seed) maps to
+// (seed, seed ushr 31); the state discards 64 draws on first use; a power-of-two bound takes
+// the nextBits(log2(n)) fast path, anything else the ushr-1 modulo-rejection loop - all verified
+// against kotlinc ground truth: Random(42).nextInt(10) = 3 0 1 2 1, the raw Ints, Doubles,
+// Booleans, and the three stdlib shuffles seed 3/42/1 over 5 and 3 items). shuffle(random) is
+// Fisher-Yates from the end, one bounded draw per index, which reproduces every JVM order.
+// The member names carry the arena prefix: a member named nextInt on a class named Random
+// resolves to the compiler's own builtin and returns 0 (random10-probe), so call sites rename
+// (renameRandomCalls) and the prelude keeps the JVM class name for types and constructors.
+const RANDOM_PRELUDE = [
+  "class Random(seed: Int) {",
+  "    private var x: Int = seed",
+  "    private var y: Int = seed shr 31",
+  "    private var z: Int = 0",
+  "    private var w: Int = 0",
+  "    private var v: Int = seed.inv()",
+  "    private var addend: Int = (seed shl 10) xor (y ushr 4)",
+  "    private var primed: Boolean = false",
+  "    private fun core(): Int {",
+  "        var t = x",
+  "        t = t xor (t ushr 2)",
+  "        x = y",
+  "        y = z",
+  "        z = w",
+  "        val v0 = v",
+  "        w = v0",
+  "        t = (t xor (t shl 1)) xor v0 xor (v0 shl 4)",
+  "        v = t",
+  "        addend = addend + 362437",
+  "        return t + addend",
+  "    }",
+  "    private fun prime() {",
+  "        if (!primed) {",
+  "            var d = 0",
+  "            while (d < 64) {",
+  "                core()",
+  "                d = d + 1",
+  "            }",
+  "            primed = true",
+  "        }",
+  "    }",
+  "    fun arenaNextInt(): Int {",
+  "        prime()",
+  "        return core()",
+  "    }",
+  "    fun arenaNextInt(until: Int): Int {",
+  "        prime()",
+  "        val n = until",
+  "        if (n > 0 && (n and -n) == n) {",
+  "            var bc = 0",
+  "            var probe = n",
+  "            while (probe > 1) {",
+  "                probe = probe ushr 1",
+  "                bc = bc + 1",
+  "            }",
+  "            if (bc == 32) return core()",
+  "            if (bc == 0) { core(); return 0 }",
+  "            return core() ushr (32 - bc)",
+  "        }",
+  "        var bits = core() ushr 1",
+  "        var r = bits % n",
+  "        while (bits - r + (n - 1) < 0) {",
+  "            bits = core() ushr 1",
+  "            r = bits % n",
+  "        }",
+  "        return r",
+  "    }",
+  "    fun arenaNextBoolean(): Boolean {",
+  "        prime()",
+  "        return (core() ushr 31) != 0",
+  "    }",
+  "    fun arenaNextDouble(): Double {",
+  "        prime()",
+  "        val hi = (core() ushr 6).toDouble()",
+  "        val lo = (core() ushr 5).toDouble()",
+  "        return (hi * 134217728.0 + lo) / 9007199254740992.0",
+  "    }",
+  "    constructor() : this(20260903)",
+  "    companion object {",
+  "        val Default = Random()",
+  "    }",
+  "}",
+  "fun arenaShuffleStrings(items: MutableList<String>, random: Random) {",
+  "    var i = items.size - 1",
+  "    while (i > 0) {",
+  "        val j = random.arenaNextInt(i + 1)",
+  "        val t = items[i]",
+  "        items[i] = items[j]",
+  "        items[j] = t",
+  "        i = i - 1",
+  "    }",
+  "}",
+  "fun arenaShuffleInts(items: MutableList<Int>, random: Random) {",
+  "    var i = items.size - 1",
+  "    while (i > 0) {",
+  "        val j = random.arenaNextInt(i + 1)",
+  "        val t = items[i]",
+  "        items[i] = items[j]",
+  "        items[j] = t",
+  "        i = i - 1",
+  "    }",
+  "}",
+];
+
 // ArrayDeque as the collections module uses it: addLast/addFirst/removeFirst/removeLast,
 // first/last, size, isEmpty, iterator (for-in). Backed by a MutableList.
 const ARRAYDEQUE_PRELUDE = [
@@ -409,7 +513,96 @@ function rewriteListGets(line: string): string {
   return out;
 }
 
-// The quote-free stretches: find identifier `.get(` sites and splice the checked form.
+// Random call sites rename to the prelude's arena* members (a member named nextInt on a class
+// named Random binds to the compiler's builtin, random10-probe). One pass over a whole body, so
+// `xs.shuffle(r)` can resolve the receiver's element type from its declaration: a String list
+// takes arenaShuffleStrings, an Int list arenaShuffleInts (generics can't carry the swap: a
+// generic indexed assignment silently no-ops, generic-probe). `Random.Default` stays: the
+// prelude's companion binds it (default-probe). The receiver's type comes from its initializer
+// (`mutableListOf("a")` -> String, `mutableListOf<Int>()` -> Int) or its `x.toMutableList()` chain,
+// chased up to two hops; anything unresolved defaults to String, the shape every content list
+// that shuffles has unless its initializer says Int.
+function randomElemType(bodies: { name: string; body: { text: string }[] }[], recv: string, hop = 0): "String" | "Int" {
+  if (hop > 2) return "String";
+  for (const b of bodies) {
+    for (const l of b.body) {
+      const m = new RegExp(`\\b(?:val|var)\\s+${recv}\\s*[:=]\\s*(.*?)(?:\\s*(?:=\\s*)?(?:mutableListOf|listOf)\\s*(?:<([^>]*)>)?\\s*\\(|\\.toMutableList\\s*\\(\\s*\\)|:\\s*MutableList<([^>]*)>)`).exec(l.text);
+      if (!m) continue;
+      if (m[2]) return m[2].trim() === "Int" ? "Int" : "String";
+      if (m[3]) return m[3].trim() === "Int" ? "Int" : "String";
+      const tail = m[1] ?? "";
+      if (/\.toMutableList\s*\(/.test(tail)) {
+        const src = /([A-Za-z_][A-Za-z0-9_]*)\.toMutableList/.exec(tail)?.[1];
+        if (src) return randomElemType(bodies, src, hop + 1);
+      }
+      if (/mutableListOf\s*\(\s*"/.test(tail) || /listOf\s*\(\s*"/.test(tail)) return "String";
+      if (/mutableListOf\s*\(\s*\d/.test(tail) || /listOf\s*\(\s*\d/.test(tail)) return "Int";
+      return "String";
+    }
+  }
+  return "String";
+}
+
+function renameRandomCalls(bodies: { name: string; body: { text: string }[] }[]): void {
+  // The check file rewrites too: its bodies pass kotlin.random.Random FQ into learner classes
+  // (SeatingPlan's check constructs Random(15)), and the FQ form resolves to the compiler's own
+  // Random, whose members silently do the wrong thing. Renaming gives both sides the prelude.
+  for (const b of bodies) {
+    for (const l of b.body) {
+      let out = "";
+      let i = 0;
+      while (i < l.text.length) {
+        const q = l.text.indexOf('"', i);
+        const chunk = q < 0 ? l.text.slice(i) : l.text.slice(i, q);
+        let masked = chunk
+          .replace(/\bkotlin\.random\.Random\b/g, "Random")
+          .replace(/(?<![.\w])Random\.(?!Default\b)(next(Int|Double|Boolean|Long|Float)\s*\()/g, "Random.Default.arena$2(")
+          .replace(/\.nextInt\s*\(/g, ".arenaNextInt(")
+          .replace(/\.nextDouble\s*\(/g, ".arenaNextDouble(")
+          .replace(/\.nextBoolean\s*\(/g, ".arenaNextBoolean(");
+        // shuffle: the receiver's element type picks the helper. The rng argument may itself be
+        // a constructor call (`questions.shuffle(Random(3))`, `...shuffle(kotlin.random.Random(3))`),
+        // so the site is scanned with balanced parens rather than one identifier regex.
+        {
+          let s = masked;
+          let sOut = "";
+          let si = 0;
+          for (;;) {
+            const sm = /([A-Za-z_][A-Za-z0-9_]*)\.shuffle\s*\(/.exec(s.slice(si));
+            if (!sm) { sOut += s.slice(si); break; }
+            const list = sm[1];
+            const argStart = si + sm.index + sm[0].length;
+            let depth = 1;
+            let sj = argStart;
+            while (sj < s.length && depth > 0) {
+              if (s[sj] === "(") depth++;
+              else if (s[sj] === ")") depth--;
+              sj++;
+            }
+            if (depth !== 0) { sOut += s.slice(si); break; }
+            const rngArg = s.slice(argStart, sj - 1).trim();
+            const rng = rngArg === "" ? "Random.Default" : rngArg;
+            const kind = randomElemType(bodies, list);
+            sOut += s.slice(si, si + sm.index) + `arenaShuffle${kind === "Int" ? "Ints" : "Strings"}(${list}, ${rng})`;
+            si = sj;
+          }
+          masked = sOut;
+        }
+        if (q < 0) { out += masked; break; }
+        out += masked + '"';
+        i = q + 1;
+        while (i < l.text.length) {
+          if (l.text[i] === "\\") { out += l.text.slice(i, i + 2); i += 2; continue; }
+          const c = l.text[i++];
+          out += c;
+          if (c === '"') break;
+        }
+      }
+      l.text = out;
+    }
+  }
+}
+
 function rewritePlainGets(s: string): string {
   let out = "";
   let i = 0;
@@ -678,6 +871,8 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   const usesFiles = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFiles\.\w+\s*\(/.test(l.text)));
   const usesDeque = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bArrayDeque\s*[<(]/.test(l.text)));
   const usesPaths = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /(?:^|[^.])\bPaths\.get\s*\(/.test(l.text)));
+  // Random: any of the spellings the lessons use (import + bare, or fully qualified), or a shuffle.
+  const usesRandom = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /(?:\bRandom\s*\(|\bRandom\.Default\b|\bRandom\.next|kotlin\.random\.Random|\.shuffle\s*\(|\.nextInt\s*\(|\.nextBoolean\s*\()/.test(l.text)));
   const usesReadLines = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFile\([^()]*\)\.readLines\(\)/.test(l.text)));
   const usesNestedPrintWriter = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bPrintWriter\s*\(\s*FileWriter\s*\(/.test(l.text)));
   if (usesNestedPrintWriter) for (const b of bodies) {
@@ -692,6 +887,7 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     if (b.name === CHECK_FILE) continue;
     for (const l of b.body) l.text = renameScannerCtors(l.text);
   }
+  if (usesRandom) renameRandomCalls(bodies);
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
@@ -728,7 +924,7 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // Both preludes read and write files, so the import they need goes through the same dedup set
   // as the learner's own imports: once, at the top, before any declaration. The JVM shims read
   // and write files too (Scanner over .stdin, PrintWriter's write-back, Files over paths).
-  const usesShims = usesMath || usesScanner || usesSystemIn || usesPrintWriter || usesFiles || usesDeque || usesPaths || usesReadLines;
+  const usesShims = usesMath || usesScanner || usesSystemIn || usesPrintWriter || usesFiles || usesDeque || usesPaths || usesReadLines || usesRandom;
   if (usesGet || usesStdin || usesShims) {
     const key = "import java.io.File";
     if (!seen.has(key)) {
@@ -771,6 +967,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesDeque) for (const l of ARRAYDEQUE_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesRandom) for (const l of RANDOM_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
