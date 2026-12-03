@@ -133,7 +133,7 @@ let miniBytes: Record<string, Uint8Array> | null = null;
 let spareMini: Promise<void> | null = null;
 
 /** Creates a fresh minikotlin instance (fetches once, then instantiates from the cached bytes) and
- * wires the cwrap'd calls to it. No warmup: the compile that swaps it in is its warmup. */
+ * wires the cwrap'd calls to it. No warmup: see startMini (any prior compile poisons the arena). */
 async function makeMini(): Promise<void> {
   const base = miniKotlinBase;
   const m = await fetchManifest(new URL("manifest.json", base).href);
@@ -155,8 +155,12 @@ async function makeMini(): Promise<void> {
 
 async function startMini() {
   await makeMini();
-  // Warm up the first instance only: a swapped-in spare's first compile is its warmup.
-  compileKotlin([{ path: "Main.kt", text: 'fun main() { println("ok") }' }], "Main.kt");
+  // No warmup compile: the internal arena minikotlin allocates from never resets between
+  // mkc_compile_buffer calls on one instance, so any prior compile (even this tiny one) leaves
+  // the next arena-hungry compile to die with a wasm OOB trap (probed in caps/co3.mjs: warmup
+  // + the streams drill 6 program OOBs, the same program on a never-compiled instance compiles
+  // fine, and fresh-instance-per-compile passes every time, caps/co4.mjs). A swapped-in spare
+  // was never compiled on either; the first compile pays the JIT warmup instead.
 }
 
 /** A Kotlin compile crashed inside the compiler's wasm (a trap such as "memory access out of
