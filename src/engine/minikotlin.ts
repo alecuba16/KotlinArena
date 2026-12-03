@@ -911,47 +911,149 @@ function hoistType(decl: string, expr: string, params: CtorParams): string | nul
   return null;
 }
 
+// String/char literals can hold unbalanced braces ("a } b { c", '}'), so every brace
+// count and site scan runs on a mask: quotes become spaces, content between erased.
+// renameRandomCalls masks the same way.
+function maskLiterals(s: string): string {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const q = s.indexOf('"', i);
+    const c = s.indexOf("'", i);
+    let next = -1;
+    let quote = '"';
+    if (q >= 0 && (c < 0 || q < c)) {
+      next = q;
+      quote = '"';
+    } else if (c >= 0) {
+      next = c;
+      quote = "'";
+    } else {
+      return out + s.slice(i);
+    }
+    out += s.slice(i, next);
+    let j = next + 1;
+    while (j < s.length) {
+      if (s[j] === "\\") {
+        j += 2;
+        continue;
+      }
+      if (s[j] === quote) break;
+      j++;
+    }
+    const end = Math.min(j, s.length);
+    out += " ".repeat(end - next);
+    i = end + 1;
+  }
+}
+
 function hoistParamInits(bodies: { name: string; body: { text: string; line: number }[] }[]): void {
   // Construction sites per class over the whole unit (check file included), the class's own
   // declaration excluded: `Name(` occurrences minus `class Name(` ones.
   const sites = new Map<string, number>();
   for (const b of bodies) {
     for (const l of b.body) {
-      for (const m of l.text.matchAll(/\b([A-Za-z_]\w*)\s*\(/g)) sites.set(m[1], (sites.get(m[1]) ?? 0) + 1);
-      for (const m of l.text.matchAll(/\bclass\s+([A-Za-z_]\w*)\s*\(/g)) sites.set(m[1], (sites.get(m[1]) ?? 0) - 1);
+      const masked = maskLiterals(l.text);
+      for (const m of masked.matchAll(/\b([A-Za-z_]\w*)\s*\(/g)) sites.set(m[1], (sites.get(m[1]) ?? 0) + 1);
+      for (const m of masked.matchAll(/\bclass\s+([A-Za-z_]\w*)\s*\(/g)) sites.set(m[1], (sites.get(m[1]) ?? 0) - 1);
     }
   }
   for (const b of bodies) {
-    let cls: { name: string; params: CtorParams } | null = null;
-    let depth = 0;
-    let initPresent = false;
+    // A `class Inner(` inside an outer class starts its own parameter scope and site count;
+    // frames stack, and only a depth-1 frame's property lines hoist.
+    const stack: { cls: { name: string; params: CtorParams }; depth: number; initPresent: boolean }[] = [];
+    let pending: { decl: string; line: string; lineNo: number } | null = null;
     let changed = false;
     const out: typeof b.body = [];
-    for (const l of b.body) {
-      if (cls == null) {
-        const c = classCtorParams(l.text);
-        if (c) {
-          cls = c;
-          depth = 1;
-          out.push(l);
-        } else out.push(l);
+    // True when the class opened at `startIdx` has an init anywhere in its body, found by
+    // scanning masked lines ahead to its closing brace (bare-param trigger; SeatingPlan's init
+    // sits after the property).
+    const classHasInit = (startIdx: number): boolean => {
+      let d = 0;
+      for (let k = startIdx; k < b.body.length; k++) {
+        const m = maskLiterals(b.body[k].text);
+        if (/\binit\s*\{/.test(m) && d >= 1) return true;
+        d += (m.match(/\{/g) ?? []).length - (m.match(/\}/g) ?? []).length;
+        if (k > startIdx && d <= 0) return false;
+      }
+      return false;
+    };
+    for (let li = 0; li < b.body.length; li++) {
+      const l = b.body[li];
+      const masked = maskLiterals(l.text);
+      let frame = stack[stack.length - 1] ?? null;
+      const inner = frame ? classCtorParams(l.text) : null;
+      if (frame && inner) {
+        stack.push({ cls: inner, depth: 1, initPresent: classHasInit(li) });
+        pending = null;
+        out.push(l);
         continue;
       }
-      const braces = (l.text.match(/\{/g) ?? []).length - (l.text.match(/\}/g) ?? []).length;
-      const closing = /^\s*\}\s*$/.test(l.text) && depth + braces <= 0;
+      if (!frame) {
+        const c = classCtorParams(l.text);
+        if (c) {
+          stack.push({ cls: c, depth: 1, initPresent: classHasInit(li) });
+        }
+        pending = null;
+        out.push(l);
+        continue;
+      }
+      const braces = (masked.match(/\{/g) ?? []).length - (masked.match(/\}/g) ?? []).length;
+      const closing = /^\s*\}\s*$/.test(masked) && frame.depth + braces <= 0;
       if (!closing) {
-        if (/^\s*init\s*\{/.test(l.text)) initPresent = true;
-        const propM = /^\s*((?:private\s+|public\s+|internal\s+)?(?:val|var)\s+\w+\s*(?::\s*[^=]+?)?\s*=)\s*(.+?)\s*$/.exec(l.text);
-        const rewritten = propM && hoistRewrite(propM[1], propM[2], cls, initPresent, sites, l.text, l.line);
+        // Only depth-1 property declarations hoist: a `val` inside a member fun is a local,
+        // lowering it to an init there would not compile.
+        // `val copy =\n  expr` waits one line for its initializer (SimpleMap's buckets shape),
+        // same miscompile as one-line forms.
+        const propM = /^\s*((?:private\s+|public\s+|internal\s+)?(?:val|var)\s+\w+\s*(?::\s*[^=]+?)?\s*=)\s*(.*?)\s*$/.exec(l.text);
+        const exprFull = propM ? propM[2] : "";
+        // A trailing `// comment` belongs to the declaration, not the moved expression; the mask
+        // shares length with the real text, so the index transfers.
+        let expr = exprFull;
+        let comment = "";
+        if (propM && exprFull) {
+          const exprStart = l.text.length - exprFull.length;
+          const cmtIdx = masked.indexOf("//", Math.max(0, exprStart));
+          if (cmtIdx >= 0) {
+            expr = l.text.slice(exprStart, cmtIdx).trim();
+            comment = l.text.slice(cmtIdx).replace(/\s+$/, "");
+          }
+        }
+        let rewritten: { text: string; line: number }[] | null = null;
+        if (frame.depth === 1 && pending) {
+          // Expression line of a pending two-line declaration; any other line cancels the pending
+          // state and the declaration stays as it was.
+          const exprLine = l.text.trim();
+          if (exprLine && !/^\s*(?:fun|class|init\s*\{)/.test(masked) && !propM) {
+            rewritten = hoistRewrite(pending.decl, exprLine, frame.cls, frame.initPresent, sites, pending.line, pending.lineNo);
+          }
+          if (rewritten) {
+            // The pending declaration line was pushed as it stood; replace it with the hoisted
+            // pair and drop the expression line (it moved into the init).
+            out.pop();
+            out.push(rewritten[0], rewritten[1]);
+            changed = true;
+            pending = null;
+            continue;
+          }
+          pending = null;
+        } else if (frame.depth === 1 && propM && expr) {
+          rewritten = hoistRewrite(propM[1], expr, frame.cls, frame.initPresent, sites, l.text, l.line, comment);
+        } else if (frame.depth === 1 && propM && !expr) {
+          // Declaration only: hold it for the expression on the next line.
+          pending = { decl: propM[1], line: l.text, lineNo: l.line };
+          out.push(l);
+          continue;
+        }
         if (rewritten) {
-          out.push(...rewritten);
+          out.push(rewritten[0]);
+          out.push(rewritten[1]);
           changed = true;
         } else out.push(l);
       } else out.push(l);
-      depth += braces;
-      if (depth <= 0) {
-        cls = null;
-        initPresent = false;
+      frame.depth += braces;
+      if (frame.depth <= 0) {
+        stack.pop();
       }
     }
     if (changed) b.body = out;
@@ -959,8 +1061,9 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
 }
 
 // The two hoisted lines for one property, or null when the shape is immune or the type cannot
-// be inferred. `multi` and `bare-with-init` mirror the probed triggers.
-function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; params: CtorParams }, initPresent: boolean, sites: Map<string, number>, line: string, lineNo: number): { text: string; line: number }[] | null {
+// be inferred. `multi` and `bare-with-init` mirror the probed triggers. A trailing // comment on
+// the original line rides along on the declaration, so nothing the learner wrote is lost.
+function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; params: CtorParams }, initPresent: boolean, sites: Map<string, number>, line: string, lineNo: number, comment = ""): { text: string; line: number }[] | null {
   const decl = declRaw.replace(/\s*$/, "");
   const expr = exprRaw.trim();
   const paramUsed = collectionCallOnParams(expr, cls.params);
@@ -975,8 +1078,9 @@ function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; par
   if (!named) return null;
   const propName = /(?:val|var)\s+(\w+)/.exec(named)?.[1] ?? "";
   if (!propName) return null;
+  const cmt = comment ? ` ${comment}` : "";
   return [
-    { text: `${indent}${named}: ${t}`, line: lineNo },
+    { text: `${indent}${named}: ${t}${cmt}`, line: lineNo },
     { text: `${indent}init { ${propName} = ${expr} }`, line: lineNo },
   ];
 }
