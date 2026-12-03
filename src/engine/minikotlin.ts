@@ -669,7 +669,11 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     for (const l of b.body) l.text = renameMathCalls(l.text);
   }
   const usesScanner = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bScanner\s*\(/.test(l.text)));
-  const usesSystemIn = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bSystem\.(?:`in`|in)\b/.test(l.text)));
+  // `System.`in`` ends in a backtick: a \b after it never matches (backtick and the following
+  // paren are both non-word), so the boundary belongs inside the alternation, on the bare `in`
+  // branch only. Without it every backticked Scanner(System.`in`) rewrote to arenaStdinAll()
+  // while its prelude stayed uninjected (the 152-fail census bucket).
+  const usesSystemIn = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bSystem\.(?:`in`|in\b)/.test(l.text)));
   const usesPrintWriter = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\b(?:PrintWriter|FileWriter)\s*\(/.test(l.text)));
   const usesFiles = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFiles\.\w+\s*\(/.test(l.text)));
   const usesDeque = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bArrayDeque\s*[<(]/.test(l.text)));
