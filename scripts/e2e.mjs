@@ -1032,7 +1032,7 @@ await test('Full window: the editor, its buttons and the results cover the page,
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
-await test("a check on the file a program writes: the task says what each file should hold, and the browser's engine answers this program with its honest internal-error banner (no file-writing yet, and this shape traps the compiler)", async () => {
+await test("a check on the file a program writes: the task says what each file should hold, and the browser's engine now runs the program and answers with the file comparison (the seed's bug shows in the file; the solution passes)", async () => {
   // A challenge of module 43 whose starter program writes a file with a bug.
   const found = challengesOf(moduleOf('writing-files')).find(({ ex }) => ex.kind === 'code' && /\bbug\b/i.test(ex.task) && ex.tests.some((t) => !t.hidden && t.writes));
   expect(found, 'no challenge in module 43 asks to fix a bug in a program that writes a file');
@@ -1042,21 +1042,23 @@ await test("a check on the file a program writes: the task says what each file s
   // The task says what each file should hold after the run.
   const card = await page.locator('.task-card').innerText();
   for (const [name, text] of Object.entries(shown.writes)) expect(new RegExp(`${name.replace(/\./g, '\\.')} after the run`, 'i').test(card) && card.includes(text), card);
-  // The browser's Kotlin engine has no file-writing library, and this program's shape breaks the
-  // compiler itself (a wasm trap, deterministic on a fresh engine), so the honest result is the
-  // internal-error banner with the trap's real message. No file comparison is shown: the check
-  // never got to run the program.
+  // The task card says what each file should hold after the run, and the engine now has the
+  // file-writing pieces (the PrintWriter/FileWriter shims): the seed compiles and runs, and the
+  // check honestly fails on the file comparison (the seed keeps the append bug, so the file
+  // holds the old wishes again). No file comparison was ever shown while the compiler trapped
+  // on this shape; now the program runs and the comparison is the honest answer.
   let out = await check(page);
-  expect(!out.includes('Not yet') && !/should contain/i.test(out) && out.includes("The engine couldn't check this") && out.includes('memory access out of bounds') && out.includes('reload the page'), out);
-  await axe(page, 'an internal-error check of a written-file challenge');
-  // Unit 7's recovery rebuilt the engine after the trap, so a second check answers again (the
-  // same honest banner for this same program), instead of a dead engine.
+  expect(out.includes('Not yet') && out.includes('wishes.txt SHOULD CONTAIN') && out.includes('YOUR PROGRAM WROTE'), out);
+  await axe(page, 'a file comparison of a written-file challenge');
+  // A second check answers again with the same honest comparison (the engine recovers by
+  // itself; there is no trap to recover from anymore).
   out = await check(page);
-  expect(out.includes("The engine couldn't check this") && out.includes('memory access out of bounds'), `after recovery: ${out}`);
-  // The model solution hits the same wall (same trap on the same shape), never a faked pass.
+  expect(out.includes('Not yet') && out.includes('wishes.txt SHOULD CONTAIN'), `after recovery: ${out}`);
+  // The model solution honestly passes: it writes each wish once (the use-block close now
+  // runs), so the file holds what the task says and the program prints "3 wishes saved".
   await setFiles(page, found.ex.solution);
   out = await check(page);
-  expect(out.includes("The engine couldn't check this") && out.includes('memory access out of bounds'), `the solution: ${out}`);
+  expect(out.includes('All tests passed') && !out.includes("The engine couldn't check this"), `the solution: ${out}`);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
@@ -3309,7 +3311,7 @@ async function lessonOnPhone54(page, label) {
   await page.emulateMedia({ colorScheme: 'light' });
 }
 
-await test("module 54 DAO challenge: the starter code in its file tabs fails the method calls honestly; the model solution hits the engine's limit (its compile traps the compiler)", async () => {
+await test("module 54 DAO challenge: the starter code in its file tabs fails the method calls honestly; the model solution passes now that the engine's stack is large enough for it", async () => {
   const found = challengesOf(moduleOf('libraries-and-tools')).find(({ ex }) => ex.kind === 'code' && /Dao\b/.test(ex.task) && splitFiles(ex.seed).length >= 2 && ex.tests.some((t) => t.call));
   expect(found, 'no module 54 code challenge of several files with a DAO and method calls');
   const { ex } = found;
@@ -3318,16 +3320,15 @@ await test("module 54 DAO challenge: the starter code in its file tabs fails the
   const paths = await tabPaths(page);
   expect(JSON.stringify(paths) === JSON.stringify(splitFiles(ex.seed).map((f) => f.path)), `the file tabs: ${paths}`);
   expect(paths.some((p) => /Dao\.kt$/.test(p)), `a DAO file: ${paths}`);
-  // The starter's stub methods trap at run time (the calls happen on empty answers), so the
-  // check fails each test with the fixed trap sentence, never a faked pass.
+  // The starter's stub methods answer emptily (an empty list, id 0, and null), so the check
+  // honestly fails the visible tests on the wrong output, never a faked pass.
   const out = await check(page);
-  expect(!out.includes('All tests passed') && out.includes('Not yet') && out.includes('exception escaped without being caught'), `the starter code: ${out}`);
-  // The model solution can't pass on this engine: its compile (with the check harness) traps
-  // the compiler's wasm, so the honest answer is the internal-error banner with the trap's real
-  // message. Unit 7's recovery rebuilt the engine, so the page keeps working (no page errors).
+  expect(!out.includes('All tests passed') && out.includes('Not yet') && out.includes('3 of 3 tests failed') && out.includes('EXPECTED'), `the starter code: ${out}`);
+  // The model solution compiles and runs on this engine now: the patched wasm stack holds its
+  // frames, so it passes all tests. No page errors.
   await setProgram(page, ex.solution);
   const passed = await check(page);
-  expect(passed.includes("The engine couldn't check this") && passed.includes('memory access out of bounds'), `the solution: ${passed}`);
+  expect(passed.includes('All tests passed') && !passed.includes("The engine couldn't check this"), `the solution: ${passed}`);
   await threeShots(page, 'm54-dao-honest', page.locator('.workbench .results').first());
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
@@ -5646,6 +5647,14 @@ await test('the phone pass: a project milestone, the Playground with a window, a
     await pass(page, 'the Deathmatch lobby', { focus: false });
     await page.locator('.mode:has(.mode-name:text-is("Casual"))').click();
     const types = new Set();
+    // A boss whose program uses JavaFX can't pass under the Kotlin engine (it has no GUI engine
+    // yet, so the check answers with the honest call-error and never advances the run): give it
+    // up instead, which is also the phone flow a learner hits, and go on through the review.
+    // Every other boss answer is its model solution, as the desktop test answers them.
+    const fxBoss = (id) => drillById.get(id)?.type === 'boss' && /\bjavafx\s*\./.test(drillById.get(id).exercise.solution);
+    // hud-n counts the streak, not the reps: a given-up boss resets it to 0, so the wait after
+    // each answer tracks what the streak should be, not the loop's rep number.
+    let streakNow = 0;
     for (let i = 0; i < 40 && types.size < 6; i++) {
       await page.locator('.rep').waitFor();
       const id = await page.locator('.rep').getAttribute('data-drill');
@@ -5656,8 +5665,17 @@ await test('the phone pass: a project milestone, the Playground with a window, a
         await pass(page, `a Deathmatch rep (${type})`, { focus: type !== 'boss' });
         await page.setViewportSize(PHONE.viewport);
       }
-      await answerRep(page, true);
-      await page.waitForFunction((n) => document.querySelector('.hud-n')?.textContent === String(n), i + 1, { timeout: 120_000 });
+      if (fxBoss(id)) {
+        await page.getByRole('button', { name: 'Give up' }).click();
+        await page.locator('.death').waitFor();
+        await page.getByRole('button', { name: 'Continue' }).click();
+        await page.locator('.rep').waitFor();
+        streakNow = 0;
+      } else {
+        await answerRep(page, true);
+        streakNow += 1;
+        await page.waitForFunction((n) => document.querySelector('.hud-n')?.textContent === String(n), streakNow, { timeout: 120_000 });
+      }
     }
     await page.locator('.rep').waitFor();
     await answerRep(page, false);
