@@ -4370,6 +4370,9 @@ await test('projects: the Learn and home pages link to them; the list says which
   const link = await makeLink(page, false);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
+  // The finished project travels to a fresh browser. The merge happens on the link's origin (the
+  // baked deploy address, which the intercept routes back here), so the pages after it open there
+  // too: BASE would be another origin with another localStorage, where nothing was merged.
   const b = await phoneWith(progress());
   await b.page.goto(link);
   await b.page.locator('.import-review').waitFor();
@@ -4377,10 +4380,11 @@ await test('projects: the Learn and home pages link to them; the list says which
   await b.page.click('button:has-text("Merge into my progress")');
   await b.page.locator('.transfer-done').waitFor();
   expect((await saved(b.page)).projects[p.id]?.done, 'the project arrives done');
-  await b.page.goto(BASE + 'projects/');
+  const at = new URL(link).origin + BASE_PATH;
+  await b.page.goto(at + 'projects/');
   await b.page.locator('.project-card.done', { hasText: p.title }).waitFor();
   // The record page lists the finished project.
-  await b.page.goto(BASE + 'record/');
+  await b.page.goto(at + 'record/');
   await b.page.locator('.record-projects li', { hasText: p.title }).waitFor();
   await b.ctx.close();
 });
@@ -4724,12 +4728,16 @@ await test('projects: one project passed milestone by milestone in order finishe
   const got = (await saved(b.page)).projects[p.id];
   expect(got?.done && got.doneAt === doneAt && ms.every((m) => got.milestones[m.id]?.done), `the project arrives done: ${JSON.stringify(got).slice(0, 300)}`);
   expect(got.milestones[ms[n - 1].id].code === st.projects[p.id].milestones[ms[n - 1].id].code, 'the last milestone\'s code arrives');
-  await b.page.goto(BASE + `projects/${p.id}/`);
+  // The pages after the merge open on the link's origin (the deploy address the intercept
+  // routes back here), where the merged progress lives: BASE is another origin with another
+  // localStorage, so the project would show as not finished there.
+  const at = new URL(link).origin + BASE_PATH;
+  await b.page.goto(at + `projects/${p.id}/`);
   await b.page.locator('#main h1', { hasText: p.title }).waitFor();
   await b.page.locator('.milestones > li.milestone-done').first().waitFor();
   expect((await milestoneStates(b.page)).every((s) => s === 'done'), `every milestone is done in the fresh browser: ${await milestoneStates(b.page)}`);
   expect((await b.page.locator('.step-count .done-chip').count()) === 1, 'the project page says done');
-  await b.page.goto(BASE + 'record/');
+  await b.page.goto(at + 'record/');
   await b.page.locator('.record-projects li', { hasText: p.title }).waitFor();
   await b.ctx.close();
 });
@@ -5065,6 +5073,11 @@ for (const colorScheme of ['light', 'dark']) {
 }
 await test('phone: a lesson asks before downloading, the symbol bar types into the editor', async () => {
   const { ctx, page } = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // isMobile/hasTouch should already report `pointer: coarse`, but the Workbench gates the
+  // tap-to-fill editor on that media query and Linux's Chromium does not imply it from the
+  // emulation, so it is set explicitly (as the phone (touch) test does).
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }] });
   await ctx.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', effectiveType: '4g', saveData: false }, configurable: true });
   });
