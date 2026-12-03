@@ -603,6 +603,214 @@ function renameRandomCalls(bodies: { name: string; body: { text: string }[] }[])
   }
 }
 
+// In-place sort() is a compiler builtin that silently does nothing (sort-probe: every size and
+// element type came back unchanged, while sorted/sortBy/sortedBy-descend all work). The JVM
+// semantics come back as typed prelude helpers plus this rename, the same shape as shuffle.
+// The element type decides the helper, because a mistyped helper is itself a silent no-op
+// (arenaSortStrings on a MutableList<Int> compiled and did nothing, sort-probe), so a receiver
+// the resolver can't type stays untouched rather than sorted wrongly.
+//
+// Receiver typing, from the declaration lines across every body (the check file sorts too):
+// - intArrayOf/IntArray(n)/an alias of one, or arrayOf("...") vs arrayOf(Cls(...)) and
+//   Cls.values(): arrays, sorted() plus an indexed copy-back for the builtin elements (that path
+//   is the compiler's own sorted, so the result is the JVM's), an insertion sort for a class or
+//   enum element (Array indexed reads and writes and compareTo all bind, sort-probe).
+// - mutableListOf(...)/ArrayList<C>()/mutableListOf<C>(): lists. String/Int/Double/Long/Char get
+//   the shared insertion sort; a class element gets a per-class copy of it (generics can't carry
+//   the indexed writes: a generic helper compiled and did nothing, gen-probe).
+// - X.keys.toMutableList(): the map's key type, read off X's mutableMapOf<K, V> declaration.
+// - X.toMutableList() and plain aliases chase X, up to three hops; a call names a function whose
+//   declared return type decides.
+// The insertion sort shifts only strictly-greater elements, the stable order the JVM's list.sort
+// and Array sort (TimSort) keep for equal keys.
+type SortKind = { list: "String" | "Int" | "Double" | "Long" | "Char" | string } | { arr: "Int" | "String" | string };
+
+function findDecl(bodies: { name: string; body: { text: string }[] }[], recv: string): string | null {
+  for (const b of bodies) {
+    for (let i = 0; i < b.body.length; i++) {
+      const m = new RegExp(`(?:^|\\s)(?:val|var)\\s+${recv}\\s*[:=]`).exec(b.body[i].text);
+      if (m) return b.body.slice(i, i + 4).map((l) => l.text.trim()).join(" ");
+    }
+  }
+  return null;
+}
+
+function sortElemType(bodies: { name: string; body: { text: string }[] }[], recv: string, hop = 0): SortKind | null {
+  if (hop > 3) return null;
+  const decl = findDecl(bodies, recv);
+  if (!decl) return null;
+  // array-of-arrays and builtin arrays
+  if (/=\s*intArrayOf\s*\(/.test(decl) || /:\s*IntArray\b/.test(decl) || /=\s*IntArray\s*\(/.test(decl)) return { arr: "Int" };
+  if (/=\s*longArrayOf\s*\(|:\s*LongArray\b|=\s*LongArray\s*\(/.test(decl)) return { arr: "Long" };
+  if (/=\s*doubleArrayOf\s*\(|:\s*DoubleArray\b/.test(decl)) return { arr: "Double" };
+  // map keys: X.keys.toMutableList()
+  const keyM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\.keys\\.toMutableList`).exec(decl);
+  if (keyM) {
+    const mapDecl = findDecl(bodies, keyM[1]);
+    if (mapDecl) {
+      const t = /(?:mutableMapOf|sortedMapOf|hashMapOf|MutableMap|SortedMap)\s*<\s*([A-Za-z_][A-Za-z0-9_]*)/.exec(mapDecl);
+      if (t) {
+        const k = t[1];
+        if (k === "Int" || k === "Double" || k === "Long" || k === "Char" || k === "String") return { list: k };
+        return { list: k };
+      }
+    }
+    return null;
+  }
+  // CupSize.values(): an array of the enum
+  const valM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\.values\\s*\\(`).exec(decl);
+  if (valM) return { arr: valM[1] };
+  // alias: val backup = scores
+  const aliasM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*(?:$|[^.A-Za-z0-9_(])`).exec(decl);
+  if (aliasM && aliasM[1] !== recv) {
+    const chased = sortElemType(bodies, aliasM[1], hop + 1);
+    if (chased) return chased;
+  }
+  // toMutableList of another var
+  const copyM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\.toMutableList`).exec(decl);
+  if (copyM) {
+    const srcDecl = findDecl(bodies, copyM[1]);
+    if (srcDecl) {
+      const t = sortElemType(bodies, copyM[1], hop + 1);
+      if (t) return t;
+    }
+  }
+  // function return: val x = f(...)
+  const callM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*\\(`).exec(decl);
+  if (callM && !/(?:mutableListOf|listOf|arrayOf|intArrayOf|ArrayList)/.test(callM[1])) {
+    for (const b of bodies) {
+      for (const l of b.body) {
+        const fm = new RegExp(`fun\\s+${callM[1]}\\s*\\([^)]*\\)\\s*:\\s*([A-Za-z_][A-Za-z0-9_<>, ]+)\\s*\\{?`).exec(l.text);
+        if (fm) {
+          const ret = fm[1].trim();
+          const lt = /MutableList\s*<\s*([A-Za-z_][A-Za-z0-9_]*)\s*>/.exec(ret);
+          if (lt) return { list: lt[1] };
+          if (/\bIntArray\b/.test(ret)) return { arr: "Int" };
+          if (/\bLongArray\b/.test(ret)) return { arr: "Long" };
+          return null;
+        }
+      }
+    }
+  }
+  // lists: explicit type param or first-arg class
+  const listM = /(?:mutableListOf|ArrayList)\s*<\s*([A-Za-z_][A-Za-z0-9_]*)\s*>/.exec(decl);
+  if (listM) return { list: listM[1] };
+  const argM = /(?:mutableListOf|ArrayList)\s*\(\s*(?:"[^"]*"|-?\d|[A-Z])/.exec(decl);
+  if (argM) {
+    if (argM[0].includes('"')) return { list: "String" };
+    if (/-?\d/.test(argM[0])) return { list: "Int" };
+    const clsM = /(?:mutableListOf|ArrayList)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/.exec(decl);
+    if (clsM) return { list: clsM[1] };
+  }
+  // arrayOf: builtin or class element
+  const arrM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*arrayOf\\s*\\(`).exec(decl);
+  if (arrM) {
+    const a2 = /arrayOf\s*\(\s*(?:"[^"]*"|-?\d|[A-Z])/.exec(decl);
+    if (a2) {
+      if (a2[0].includes('"')) return { arr: "String" };
+      if (/-?\d/.test(a2[0])) return { arr: "Int" };
+      const clsM2 = /arrayOf\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/.exec(decl);
+      if (clsM2) return { arr: clsM2[1] };
+    }
+  }
+  return null;
+}
+
+function sortHelperName(kind: SortKind): string {
+  if ("list" in kind) {
+    if (kind.list === "String") return "arenaSortStrings";
+    if (kind.list === "Int") return "arenaSortInts";
+    if (kind.list === "Double") return "arenaSortDoubles";
+    if (kind.list === "Long") return "arenaSortLongs";
+    if (kind.list === "Char") return "arenaSortChars";
+    return `arenaSort_${kind.list}`;
+  }
+  if (kind.arr === "Int") return "arenaSortIntArr";
+  if (kind.arr === "String") return "arenaSortStringArr";
+  return `arenaSort_${kind.arr}_Arr`;
+}
+
+function rewriteSorts(bodies: { name: string; body: { text: string }[] }[]): void {
+  for (const b of bodies) {
+    for (const l of b.body) {
+      let out = "";
+      let i = 0;
+      while (i < l.text.length) {
+        const q = l.text.indexOf('"', i);
+        const chunk = q < 0 ? l.text.slice(i) : l.text.slice(i, q);
+        let masked = chunk;
+        for (;;) {
+          const m = /([A-Za-z_][A-Za-z0-9_]*)\.sort\s*\(\s*\)/.exec(masked);
+          if (!m) break;
+          const kind = sortElemType(bodies, m[1]);
+          if (!kind) break;
+          masked = masked.slice(0, m.index) + `${sortHelperName(kind)}(${m[1]})` + masked.slice(m.index + m[0].length);
+        }
+        if (q < 0) { out += masked; break; }
+        out += masked + '"';
+        i = q + 1;
+        while (i < l.text.length) {
+          if (l.text[i] === "\\") { out += l.text.slice(i, i + 2); i += 2; continue; }
+          const c = l.text[i++];
+          out += c;
+          if (c === '"') break;
+        }
+      }
+      l.text = out;
+    }
+  }
+}
+
+// The helpers for exactly the element types a program sorts. Lists get the stable insertion
+// sort (JVM list.sort is TimSort, so equal keys keep their order), custom classes a per-class
+// copy because generics can't carry the indexed writes. Builtin arrays reuse the compiler's own
+// sorted() with an indexed copy-back; class/enum arrays the insertion sort on indexed ops.
+function sortPreludeLines(kinds: Set<string>): string[] {
+  const insertion = (fn: string, param: string) => [
+    `fun ${fn}(items: ${param}) {`,
+    "    var i = 1",
+    "    while (i < items.size) {",
+    "        val key = items[i]",
+    "        var j = i - 1",
+    "        while (j >= 0 && items[j] > key) {",
+    "            items[j + 1] = items[j]",
+    "            j = j - 1",
+    "        }",
+    "        items[j + 1] = key",
+    "        i = i + 1",
+    "    }",
+    "}",
+  ];
+  const copyBack = (fn: string, param: string) => [
+    `fun ${fn}(items: ${param}) {`,
+    "    val s = items.sorted()",
+    "    var i = 0",
+    "    while (i < s.size) {",
+    "        items[i] = s[i]",
+    "        i = i + 1",
+    "    }",
+    "}",
+  ];
+  const byName = new Map<string, string[]>();
+  for (const k of kinds) {
+    if (k.startsWith("list:")) {
+      const t = k.slice(5);
+      const fn = sortHelperName({ list: t });
+      if (!byName.has(fn)) byName.set(fn, insertion(fn, `MutableList<${t}>`));
+    } else if (k.startsWith("arr:")) {
+      const t = k.slice(4);
+      const fn = sortHelperName({ arr: t });
+      if (byName.has(fn)) continue;
+      if (t === "Int") byName.set(fn, copyBack(fn, "IntArray"));
+      else if (t === "String") byName.set(fn, copyBack(fn, "Array<String>"));
+      else byName.set(fn, insertion(fn, `Array<${t}>`));
+    }
+  }
+  const lines: string[] = [];
+  for (const body of byName.values()) lines.push(...body);
+  return lines;
+}
+
 function rewritePlainGets(s: string): string {
   let out = "";
   let i = 0;
@@ -888,6 +1096,22 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     for (const l of b.body) l.text = renameScannerCtors(l.text);
   }
   if (usesRandom) renameRandomCalls(bodies);
+  // In-place sort(): typed prelude helpers replace the silent no-op builtin. The check file
+  // rewrites too (its bodies sort the same lists the learner does), and the emission collects
+  // exactly the helper set the resolved sites need.
+  const sortKinds = new Set<string>();
+  let usesSort = false;
+  for (const b of bodies) {
+    for (const l of b.body) {
+      for (const m of l.text.matchAll(/[A-Za-z_]\w*\.sort\s*\(\s*\)/g)) {
+        usesSort = true;
+        const recv = m[0].slice(0, m[0].indexOf(".sort"));
+        const kind = sortElemType(bodies, recv);
+        if (kind) sortKinds.add("list" in kind ? `list:${kind.list}` : `arr:${kind.arr}`);
+      }
+    }
+  }
+  if (usesSort) rewriteSorts(bodies);
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
@@ -971,6 +1195,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesRandom) for (const l of RANDOM_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesSort && sortKinds.size > 0) for (const l of sortPreludeLines(sortKinds)) {
     out.push(l);
     lineMap.push(null);
   }
