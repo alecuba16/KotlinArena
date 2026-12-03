@@ -140,7 +140,10 @@ for (const c of checks) {
   const inputs = replay ? replay.inputs : c.kind === "run" ? c.tests.map((t) => ({ stdin: t.stdin, ...(t.args ? { args: t.args } : {}), ...(t.events ? { files: withEventsFile(t.files, t.events) } : t.files ? { files: t.files } : {}) })) : null;
   const got = await page.evaluate(async ({ files, mainClass, inputs, libraries, base }) => {
     const r = await window.javaArena.compile(files, { libraries });
-    if (!r.ok || !inputs) return { compile: { ok: r.ok, output: r.output, internalError: r.internalError }, runs: [] };
+    // The Kotlin engine reports its errors as diagnostics, not as printed text: fold them into
+    // the same output string the census compares, so a fail block names the missing symbol.
+    const compileOutput = r.output || (r.diagnostics ?? []).map((d) => `${d.file ?? ""}:${d.line ?? ""}:${d.col ?? ""} ${d.message ?? String(d)}`).join("\n");
+    if (!r.ok || !inputs) return { compile: { ok: r.ok, output: compileOutput, internalError: r.internalError }, runs: [] };
     // An image (an AssetFile: { asset, url, ... }) is fetched from the site; text stays as it is.
     const bytes = async (v) => {
       const res = await fetch(base + v.url);
@@ -159,7 +162,7 @@ for (const c of checks) {
       return btoa(s);
     };
     const left = (fs) => fs && Object.fromEntries(Object.entries(fs).map(([n, v]) => [n, typeof v === "string" ? v : { binary: b64(v) }]));
-    return { compile: { ok: r.ok, output: r.output }, runMs, runs: runs.map((x) => ({ stdout: x.stdout, stderr: x.stderr, exitCode: x.exitCode, timedOut: x.timedOut, internalError: x.internalError, files: left(x.files) })) };
+    return { compile: { ok: r.ok, output: compileOutput }, runMs, runs: runs.map((x) => ({ stdout: x.stdout, stderr: x.stderr, exitCode: x.exitCode, timedOut: x.timedOut, internalError: x.internalError, files: left(x.files) })) };
   }, { files, mainClass, inputs, libraries: librariesFor(files), base: url });
   // A game's test runs in the learner's browser every time it's checked: its frames should take
   // seconds, not more (TEST_FRAMES_WARN frames of a small game take about 3 seconds here). Timed in
