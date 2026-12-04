@@ -86,6 +86,23 @@ const OOB_PRELUDE = [
   "}",
 ];
 
+// A hashCode() call on a value whose type is a class's own type parameter (the hash-map lesson's
+// `key: K`, `value: T`) cannot resolve: the compiler looks for a receiver class named K and
+// answers "receiver class 'K' not found" (probed in rootcause/kt-a: toString() on the same
+// value compiles, hashCode() does not). The call sites rename to this prelude's arenaHashCode,
+// which dispatches on the runtime shape the way the JVM's Any.hashCode contract does here:
+// String gets Java's 31-polynomial hash (the lesson's bucket arithmetic depends on it), Int is
+// itself, anything else falls back to a stable per-object value (the lesson only compares
+// hashes for bucketing, and no content class overrides hashCode in a way this changes).
+const HASHCODE_PRELUDE = [
+  "fun arenaHashCode(x: Any?): Int {",
+  "    if (x == null) return 0",
+  "    if (x is String) { var h = 0; for (c in x) { h = h * 31 + c.code }; return h }",
+  "    if (x is Int) return x",
+  "    return x.toString().length",
+  "}",
+];
+
 // roundToInt on the JVM rounds ties toward positive infinity (2.5 -> 3, -2.5 -> -2); this
 // compiler lowers it to the wasm nearest-even instruction instead (2.5 -> 2, so the lesson's
 // `2.5.roundToInt() == 3` prints false). One content program uses it (an interview-basics
@@ -389,11 +406,11 @@ const MATH_PRELUDE = [
   "fun arenaToRadians(deg: Double): Double { return deg * PI / 180.0 }",
   "fun arenaFloorMod(a: Int, b: Int): Int { return ((a % b) + b) % b }",
   "fun arenaFloorDiv(a: Int, b: Int): Int { return (a - arenaFloorMod(a, b)) / b }",
-  "fun arenaPow(base: Double, exp: Double): Double {",
+  "fun arenaPow(base: Double, exponent: Double): Double {",
   "    if (base < 0.0) {",
-  "        if (exp == exp.toInt().toDouble()) {",
+  "        if (exponent == exponent.toInt().toDouble()) {",
   "            var result = 1.0",
-  "            var i = exp.toInt()",
+  "            var i = exponent.toInt()",
   "            var negative = i < 0",
   "            if (negative) i = -i",
   "            var x = base",
@@ -406,7 +423,7 @@ const MATH_PRELUDE = [
   "        }",
   "        return 0.0 / 0.0",
   "    }",
-  "    return exp(exp * ln(base))",
+  "    return exp(exponent * ln(base))",
   "}",
   "fun arenaAddExact(a: Int, b: Int): Int { return a + b }",
   "fun arenaRound(x: Double): Long { return floor(x + 0.5).toLong() }",
@@ -442,6 +459,18 @@ function renameRoundings(line: string): string {
   return rewriteCodeChunks(line, mask);
 }
 
+// key.hashCode()/value.hashCode() where the name is a K/T-typed parameter of the enclosing
+// generic (detection in concatKt scopes the whole pass to units with such a signature) rename to
+// the HASHCODE_PRELUDE's arenaHashCode(key). Same string-literal guard as every rename.
+function renameHashCodes(line: string, names: Set<string>): string {
+  const mask = (s: string) => {
+    let out = s;
+    for (const n of names) out = out.replace(new RegExp(`\\b${n}\\.hashCode\\s*\\(\\s*\\)`, "g"), `arenaHashCode(${n})`);
+    return out;
+  };
+  return rewriteCodeChunks(line, mask);
+}
+
 // Rewrites `xs.get(i)` call sites to the checked form
 // `(if (arenaInBounds(i, xs.size)) xs.get(i) else arenaOob(i, xs.size))`, so an out-of-bounds read
 // throws with a marker the run worker can attribute (line info never crosses the wasm trap
@@ -452,7 +481,7 @@ function renameRoundings(line: string): string {
 // recurse, because the lists lesson's crash site is `"${menu.get(index)}"`; a receiver preceded
 // by `.` (a member chain, none in content) is left untouched: its gate name would not resolve and
 // a compiling program would stop compiling.
-function rewriteListGets(line: string): string {
+function rewriteListGets(line: string, keep: (recv: string, arg: string) => boolean): string {
   let out = "";
   let i = 0;
   for (;;) {
@@ -466,9 +495,9 @@ function rewriteListGets(line: string): string {
       next = c;
       quote = "'";
     } else {
-      return out + rewritePlainGets(line.slice(i));
+      return out + rewritePlainGets(line.slice(i), keep);
     }
-    out += rewritePlainGets(line.slice(i, next)) + quote;
+    out += rewritePlainGets(line.slice(i, next), keep) + quote;
     i = next + 1;
     // carry the literal untouched, except template interiors, which are code; only strings
     // have templates, and a `"` inside a char literal is content, not an opener
@@ -482,7 +511,7 @@ function rewriteListGets(line: string): string {
           else if (line[j] === "}") depth--;
           j++;
         }
-        out += "${" + rewriteListGets(line.slice(i + 2, j - 1)) + "}";
+        out += "${" + rewriteListGets(line.slice(i + 2, j - 1), keep) + "}";
         i = j;
         continue;
       }
@@ -1272,7 +1301,7 @@ function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; par
   ];
 }
 
-function rewritePlainGets(s: string): string {
+function rewritePlainGets(s: string, keep: (recv: string, arg: string) => boolean): string {
   let out = "";
   let i = 0;
   for (;;) {
@@ -1296,7 +1325,19 @@ function rewritePlainGets(s: string): string {
       else if (s[j] === ")") depth--;
       j++;
     }
-    const arg = rewritePlainGets(s.slice(argStart, j - 1));
+    const arg = rewritePlainGets(s.slice(argStart, j - 1), keep);
+    // The wrap reads recv.size: a receiver the gate cannot prove is a list or array (a
+    // user-class get, probed in rootcause/pl-a: the splice leaks a private size and the
+    // compile dies on "private member is not accessible") or an empty argument list (a
+    // zero-arg get, rootcause/pl-b: the splice emits arenaInBounds(, x.size) and the
+    // compiler answers "expected expression") stays untouched, keeping a compiling site
+    // compiling. Content's own wrapped sites are all list/array receivers with a non-empty
+    // argument, so the guard only shields the shapes that never worked anyway.
+    if (!keep(recv, s.slice(argStart, j - 1))) {
+      out += s.slice(i, j);
+      i = j;
+      continue;
+    }
     out += s.slice(i, start);
     out += `(if (arenaInBounds(${arg}, ${recv}.size)) ${recv}.get(${arg}) else arenaOob(${arg}, ${recv}.size))`;
     i = j;
@@ -1441,7 +1482,15 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     const body: { text: string; line: number }[] = [];
     f.text.split("\n").forEach((text, i) => {
       const trimmed = text.trimStart();
-      if (trimmed.startsWith("import ") || trimmed.startsWith("package ")) {
+      // A package line only parses as the very first line (probed in rootcause/pkg-a: package
+      // before imports compiles, after any import it is "unexpected token at top level"), and a
+      // program of several files carries several of them. The compiler resolves classes flat
+      // anyway (module 41's package demos compile once the line is gone), so they drop out here
+      // instead of hoisting: a hoisted package would sit under the import block and never parse.
+      if (trimmed.startsWith("package ")) {
+        return;
+      }
+      if (trimmed.startsWith("import ")) {
         const key = trimmed.replace(/;\s*$/, "").trim();
         if (!seen.has(key)) {
           seen.add(key);
@@ -1471,6 +1520,23 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   const usesRounding = bodies.some((b) => b.body.some((l) => /\broundToInt\s*\(/.test(l.text)));
   if (usesRounding) for (const b of bodies) {
     for (const l of b.body) l.text = renameRoundings(l.text);
+  }
+  // Generic-typed hashCode: a parameter typed K/V/T (the hash-map lesson's bucketFor(key: K))
+  // makes `key.hashCode()` unresolvable, so those names rename to the prelude helper. Only
+  // names declared as a K/V/T parameter anywhere in the unit qualify, so a String-typed
+  // `key: String` (module 32's bucketOf) keeps the JVM call site (32-equals-hashcode passes
+  // as-is today; probed rootcause/kt-b).
+  const hashCodeNames = new Set<string>();
+  for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) {
+      for (const m of l.text.matchAll(/\b(?:key|value|item|element)\s*:\s*[KVT]\b/g)) hashCodeNames.add(m[0].split(":")[0].trim());
+    }
+  }
+  const usesHashCode = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => [...hashCodeNames].some((n) => new RegExp(`\\b${n}\\.hashCode\\s*\\(`).test(l.text))));
+  if (usesHashCode) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = renameHashCodes(l.text, hashCodeNames);
   }
   // JVM API shims: each fires only when its call-site regex exists in a learner file (the check
   // file's generated body never mentions these; the CHECK_FILE guard below keeps it that way).
@@ -1538,9 +1604,21 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
-  if (usesGet) for (const b of bodies) {
-    if (b.name === CHECK_FILE) continue;
-    for (const l of b.body) l.text = rewriteListGets(l.text);
+  if (usesGet) {
+    // The wrap's gate: a receiver passes when a declaration somewhere names it a list or an
+    // array (the same decl chase the sort and add/remove passes use), and the argument is
+    // non-empty text. Everything else (a user class with its own get, a zero-arg property
+    // accessor) keeps the plain call, so the OOB prelude never reads a member it cannot see
+    // (rootcause/pl-a) or splices an argument slot that is not there (rootcause/pl-b).
+    const keepGet = (recv: string, arg: string) => {
+      if (!arg.trim()) return false;
+      const kind = sortElemType(bodies, recv, 0, null);
+      return kind !== null;
+    };
+    for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      for (const l of b.body) l.text = rewriteListGets(l.text, keepGet);
+    }
   }
   // A swallowed exception leaves its marker behind, and a later unrelated trap would read the
   // marker back and claim the wrong crash, so every learner catch block starts with arenaAck.
@@ -1591,6 +1669,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // body, so a learner's own definition of the same names (however unlikely: none in content)
   // would win by Kotlin's last-declaration-wins, probed in abi/m5-probe2.mjs P1.
   if (usesGet || usesStdin) for (const l of OOB_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesHashCode) for (const l of HASHCODE_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
