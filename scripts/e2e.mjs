@@ -127,7 +127,10 @@ async function newPage({ foldExample = false, ...opts } = {}) {
     // BASE already ends with BASE_PATH (serve's base), and the github.io pathname carries it too.
     const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
     const location = response.headers()['location'];
-    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) });
+    // A test may close the page while a github.io request is mid-flight; its response is then
+    // disposed and fulfilling it throws. The request is dead either way, so the throw is ignored
+    // rather than failing the whole suite as an unhandled rejection.
+    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) }).catch(() => {});
   });
   // The tests read the task card's example, which wide screens fold until it's opened once; the fold has its own test.
   if (!foldExample) await ctx.addInitScript(() => localStorage.getItem('kotlin-arena-task-example') || localStorage.setItem('kotlin-arena-task-example', 'open'));
@@ -654,10 +657,25 @@ const lessonSession = await newPage();
     // the flipped-module steps here (printing) exercise minikotlin, so the flag goes on here too.
     await phCtx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
     const ph = await phCtx.newPage();
-    // isMobile/hasTouch already report `pointer: coarse`; the CDP order makes it explicit, in case
-    // a Playwright update changes what the emulation implies (the Workbench gates LineCode on it).
-    const cdp = await phCtx.newCDPSession(ph);
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }] });
+    // The Workbench gates the tap-to-fill editor on (pointer: coarse), which CI's Linux Chromium
+    // does not always report from the isMobile/hasTouch emulation (Emulation.setEmulatedMedia
+    // can't force it either, see the download-question phone test), so the media query is
+    // answered the way a real phone answers it.
+    await phCtx.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        value: (q) => {
+          const m = real(q);
+          return /pointer:\s*coarse/.test(q) ? {
+            media: q, matches: true, onchange: null,
+            addEventListener: () => {}, removeEventListener: () => {},
+            addListener: () => {}, removeListener: () => {},
+            dispatchEvent: () => false,
+          } : m;
+        },
+      });
+    });
 
     // Several lines: the seed has one println and the solution adds two, so the phone UI
     // shows insert chips that add the missing lines in one tap, without an option row.
@@ -5073,11 +5091,25 @@ for (const colorScheme of ['light', 'dark']) {
 }
 await test('phone: a lesson asks before downloading, the symbol bar types into the editor', async () => {
   const { ctx, page } = await newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  // isMobile/hasTouch should already report `pointer: coarse`, but the Workbench gates the
-  // tap-to-fill editor on that media query and Linux's Chromium does not imply it from the
-  // emulation, so it is set explicitly (as the phone (touch) test does).
-  const cdp = await ctx.newCDPSession(page);
-  await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'pointer', value: 'coarse' }] });
+  // The Workbench gates the tap-to-fill editor on (pointer: coarse). CI's Linux Chromium does not
+  // always report it from the isMobile/hasTouch emulation (Emulation.setEmulatedMedia can't force
+  // it either: Chromium's devtools overrides cover color scheme, contrast, motion and forced
+  // colors, not pointer), so the media query is answered the way a real phone answers it.
+  await ctx.addInitScript(() => {
+    const real = window.matchMedia.bind(window);
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (q) => {
+        const m = real(q);
+        return /pointer:\s*coarse/.test(q) ? {
+          media: q, matches: true, onchange: null,
+          addEventListener: () => {}, removeEventListener: () => {},
+          addListener: () => {}, removeListener: () => {},
+          dispatchEvent: () => false,
+        } : m;
+      },
+    });
+  });
   await ctx.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', { value: { type: 'cellular', effectiveType: '4g', saveData: false }, configurable: true });
   });
