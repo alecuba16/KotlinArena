@@ -103,6 +103,16 @@ const HASHCODE_PRELUDE = [
   "}",
 ];
 
+// equals(other, ignoreCase = true) has no two-argument form in this compiler ("String.equals
+// takes one argument"), so those call sites rename to a prelude helper. Content data: all 21
+// `ignoreCase = true` sites pass a String receiver and a String argument (the checks printing
+// `"yes".equals("YES", ignoreCase = true)` and friends), so a String-only helper loses nothing.
+const EQUALS_IGNORECASE_PRELUDE = [
+  "fun arenaEqualsIgnoreCase(a: String, b: String): Boolean {",
+  "    return a.lowercase() == b.lowercase()",
+  "}",
+];
+
 // roundToInt on the JVM rounds ties toward positive infinity (2.5 -> 3, -2.5 -> -2); this
 // compiler lowers it to the wasm nearest-even instruction instead (2.5 -> 2, so the lesson's
 // `2.5.roundToInt() == 3` prints false). One content program uses it (an interview-basics
@@ -1410,6 +1420,61 @@ function renamePrintWriterCtors(line: string): string {
   }
 }
 
+// X.equals(Y, ignoreCase = true) -> arenaEqualsIgnoreCase(X, Y). The receiver X is the text
+// back from .equals to the enclosing paren or statement start; balanced-paren scan finds the
+// argument list, and only the exact `ignoreCase = true` second argument triggers the rewrite
+// (a plain `true` argument is a different call this must not touch).
+function renameEqualsIgnoreCase(line: string): string {
+  const mask = maskLiterals(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = mask.slice(i);
+    const m = /\.equals\s*\(/.exec(rest);
+    if (!m) return out + line.slice(i);
+    const eqIdx = i + m.index;
+    const open = eqIdx + m[0].length;
+    let depth = 1;
+    let j = open;
+    while (j < mask.length && depth > 0) {
+      if (mask[j] === "(") depth++;
+      else if (mask[j] === ")") depth--;
+      j++;
+    }
+    if (depth > 0) { out += line.slice(i, eqIdx + 1); i = eqIdx + 1; continue; }
+    const argMask = mask.slice(open, j - 1);
+    let cDepth = 0;
+    let comma = -1;
+    for (let k = 0; k < argMask.length; k++) {
+      const c = argMask[k];
+      if (c === "(") cDepth++;
+      else if (c === ")") cDepth--;
+      else if (c === "," && cDepth === 0) { comma = k; break; }
+    }
+    if (comma < 0 || !/\bignoreCase\s*=\s*true\b/.test(argMask.slice(comma + 1))) {
+      out += line.slice(i, eqIdx + 1);
+      i = eqIdx + 1;
+      continue;
+    }
+    let rStart = 0;
+    let rDepth = 0;
+    for (let k = eqIdx - 1; k >= 0; k--) {
+      const c = mask[k];
+      if (c === ")") { rDepth++; continue; }
+      if (c === "(") {
+        if (rDepth > 0) { rDepth--; continue; }
+        rStart = k + 1;
+        break;
+      }
+      if (rDepth === 0 && /\s/.test(c)) { rStart = k + 1; break; }
+    }
+    const receiver = line.slice(rStart, eqIdx);
+    const other = line.slice(open, open + comma).trim();
+    out += line.slice(i, rStart) + `arenaEqualsIgnoreCase(${receiver}, ${other})`;
+    i = j;
+  }
+}
+
 // Braces outside string literals and comments: the use-block rewrite below tracks block depth
 // across a body's lines, so a brace inside a string ("a{b") must not count.
 function braceDelta(line: string): number {
@@ -1537,6 +1602,18 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   if (usesHashCode) for (const b of bodies) {
     if (b.name === CHECK_FILE) continue;
     for (const l of b.body) l.text = renameHashCodes(l.text, hashCodeNames);
+  }
+  // equals(other, ignoreCase = true): every content site is the exact `ignoreCase = true`
+  // literal (grep over content: no false/other spellings), and only String receivers use it,
+  // so those sites rename to the prelude helper. The gate is loose on purpose (the argument
+  // list can hold nested calls, `capitalOf(country)`); renameEqualsIgnoreCase does the exact
+  // balanced-paren check, a wrongly-gated unit only gains an unused prelude function.
+  // CHECK_FILE guard: the generated body's plain equals comparisons never carry the named
+  // argument.
+  const usesEqualsIgnoreCase = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.equals\s*\(.*\bignoreCase\s*=\s*true\b/.test(l.text)));
+  if (usesEqualsIgnoreCase) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) l.text = renameEqualsIgnoreCase(l.text);
   }
   // JVM API shims: each fires only when its call-site regex exists in a learner file (the check
   // file's generated body never mentions these; the CHECK_FILE guard below keeps it that way).
@@ -1673,6 +1750,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesHashCode) for (const l of HASHCODE_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesEqualsIgnoreCase) for (const l of EQUALS_IGNORECASE_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
