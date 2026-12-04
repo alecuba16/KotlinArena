@@ -1160,16 +1160,17 @@ function sortPreludeLines(kinds: Set<string>): string[] {
 // hoists into a fresh `init` right where the declaration stood: same evaluation order, same
 // draw sequence. Direct copies (val x = seed), scalar calls (name.uppercase()) and custom-class
 // constructors (Route(from, to)) are immune and stay untouched; a type the pass cannot infer
-// leaves the property as it was.
+// leaves the property as it was. A class without constructor parentheses opens a frame too: the
+// bare-array-of-nulls hoist (its own miscompile, see bareArrayNullsInit) needs those classes.
 type CtorParams = { names: Set<string>; bare: Set<string>; types: Map<string, string> };
 
 function classCtorParams(line: string): { name: string; params: CtorParams } | null {
-  const m = /^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface)\s+(\w+)\s*\((.*)\)\s*(?::\s*[^{]*)?\{\s*$/.exec(line);
+  const m = /^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface)\s+(\w+)\s*(?:\((.*)\))?\s*(?::\s*[^{]*)?\{\s*$/.exec(line);
   if (!m) return null;
   const names = new Set<string>();
   const bare = new Set<string>();
   const types = new Map<string, string>();
-  for (const part of splitTopLevel(m[2])) {
+  for (const part of splitTopLevel(m[2] ?? "")) {
     const p = /^((?:private\s+|public\s+|internal\s+)*(?:val|var)\s+)?(\w+)\s*:\s*([^=]+?)(?:\s*=.*)?$/.exec(part.trim());
     if (p) {
       names.add(p[2]);
@@ -1247,7 +1248,63 @@ function hoistType(decl: string, expr: string, params: CtorParams): string | nul
   }
   const nullsT = /^\s*arrayOfNulls<(.+?)>\s*\(/.exec(expr);
   if (nullsT) return `Array<${nullsT[1].trim()}?>`;
+  const primArrT = /^\s*((?:Int|Boolean|Char|Byte|Short|Long|Double|Float)Array)\s*\(/.exec(expr);
+  if (primArrT) return primArrT[1];
   return null;
+}
+
+// A throw inside a class member fun (or init block) loses its message by the catch site: the wasm
+// lowering of a member throw drops the exception object's String field, so `e.message` reads null
+// (probed: a constant message too, caught as Exception or as the specific class). The same throw
+// in a top-level fun keeps it, so every `throw SomeException(expr)` line inside a class body
+// renames to `arenaThrowSomeException(expr)`, a top-level helper that throws. The argument still
+// evaluates at the member's own line, so template reads of fields and parameters work. Only a
+// single-line throw with a non-empty argument renames; a no-message throw loses nothing (JVM
+// message is null too) and stays.
+function rewriteMemberThrows(bodies: { name: string; body: { text: string; line: number }[] }[]): Set<string> {
+  const classes = new Set<string>();
+  for (const b of bodies) {
+    let inClass = 0;
+    let changed = false;
+    const out: typeof b.body = [];
+    for (const l of b.body) {
+      const masked = maskLiterals(l.text);
+      if (inClass === 0) {
+        if (/^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface|object)\b/.test(masked) && !/\bfun\b/.test(masked)) inClass = 1;
+        out.push(l);
+        continue;
+      }
+      const sc = splitComment(l.text);
+      const m = /^(\s*)throw\s+([A-Za-z_]\w*)\s*\((.*)\)\s*$/.exec(sc.code);
+      if (m && m[3].trim() && !m[3].includes(";")) {
+        classes.add(m[2]);
+        out.push({ text: `${m[1]}arenaThrow${m[2]}(${m[3]})${sc.comment ? " " + sc.comment : ""}`, line: l.line });
+        changed = true;
+      } else {
+        out.push(l);
+      }
+      // Nested braces inside the class keep it open; the class ends at its own closing line.
+      const braces = (masked.match(/\{/g) ?? []).length - (masked.match(/\}/g) ?? []).length;
+      if (inClass > 0) {
+        inClass += braces;
+        if (inClass <= 0) inClass = 0;
+      }
+    }
+    if (changed) b.body = out;
+  }
+  return classes;
+}
+
+// The hoisted helpers for rewriteMemberThrows: one per exception class, each throwing the
+// learner's own class with the message. Top-level decls only, so the prelude block suits them.
+function memberThrowPreludeLines(classes: Set<string>): string[] {
+  const lines: string[] = [];
+  for (const c of classes) {
+    lines.push(`fun arenaThrow${c}(arenaMsg: String): Nothing {`);
+    lines.push(`    throw ${c}(arenaMsg)`);
+    lines.push("}");
+  }
+  return lines;
 }
 
 // String/char literals can hold unbalanced braces ("a } b { c", '}'), so every brace
@@ -1455,6 +1512,20 @@ function hoistParamInits(bodies: { name: string; body: { text: string; line: num
   }
 }
 
+// A bare array-constructor initializer (`= arrayOfNulls(2)`, `= arrayOfNulls<String>(n)`,
+// `= IntArray(2)`) hoists for its own reason: at two or more construction sites of the class, the
+// wasm lowering binds every instance's array writes to the first construction's storage, so the
+// first instance's writes are lost (probe rounds: two GuestList instances, one prints null;
+// TurnstileLog's IntArray in module 45 step 2). Inside an init-block assignment the same
+// expression lowers per-instance (probed), so the hoist is the fix, not a workaround.
+// A cast in the initializer (`as Array<T?>`) is the generic family and does NOT heal from the
+// hoist (probed), so those stay untouched here. Lists were probed fine at two sites and stay.
+function bareArrayNullsInit(expr: string): boolean {
+  if (/\s+as\s+/.test(expr)) return false;
+  if (/^arrayOfNulls\s*(?:<[^()]*>)?\s*\([^()]*\)\s*$/.test(expr)) return true;
+  return /^\s*(?:Int|Boolean|Char|Byte|Short|Long|Double|Float)Array\s*\([^()]*\)\s*$/.test(expr);
+}
+
 // The two hoisted lines for one property, or null when the shape is immune or the type cannot
 // be inferred. `multi` and `bare-with-init` mirror the probed triggers. A trailing // comment on
 // the original line rides along on the declaration, so nothing the learner wrote is lost.
@@ -1469,10 +1540,13 @@ function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; par
   // its first piece would move into the init.
   if (/[+\-*/%&|<>=:?,]$/.test(expr)) return null;
   const paramUsed = collectionCallOnParams(expr, cls.params);
-  if (!paramUsed) return null;
   const multi = (sites.get(cls.name) ?? 0) >= 2;
-  const bareInit = initPresent && cls.params.bare.has(paramUsed);
-  if (!multi && !bareInit) return null;
+  if (paramUsed) {
+    const bareInit = initPresent && cls.params.bare.has(paramUsed);
+    if (!multi && !bareInit) return null;
+  } else if (!multi || !bareArrayNullsInit(expr)) {
+    return null;
+  }
   const t = hoistType(decl, expr, cls.params);
   if (!t) return null;
   const indent = /^\s*/.exec(line)?.[0] ?? "    ";
@@ -2634,6 +2708,11 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // assignments, which lower correctly. Check file included: its call bodies construct the
   // learner's classes, and a dead textual site corrupts the same way a live one does.
   hoistParamInits(bodies);
+  // A throw inside a class member loses its message at the catch site (probed: memberConst,
+  // memberConcat all null; the same throw in a top-level fun keeps it). The member's throw
+  // renames to a top-level helper that throws, and the message rides along as its argument
+  // (evaluated at the member's own site, so field and parameter reads in the template work).
+  const memberThrowClasses = rewriteMemberThrows(bodies);
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
   const usesGet = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\.get\(/.test(l.text)));
@@ -2730,6 +2809,11 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesEqualsIgnoreCase) for (const l of EQUALS_IGNORECASE_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  // The member-throw helpers: before every body so a class's throw sites can reach them.
+  if (memberThrowClasses.size > 0) for (const l of memberThrowPreludeLines(memberThrowClasses)) {
     out.push(l);
     lineMap.push(null);
   }
