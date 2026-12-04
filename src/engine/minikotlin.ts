@@ -113,6 +113,164 @@ const EQUALS_IGNORECASE_PRELUDE = [
   "}",
 ];
 
+// Map members the wasm engine cannot lower: getOrElse on any Map receiver ("receiver class
+// 'MutableMap' not found") and member chains on the keys/values views ("receiver class 'Set'
+// not found" for keys, the values view has the same trap one member deeper). Both bridge to
+// shapes the engine does lower: a generic receiver-argument helper for getOrElse (probed
+// compile-OK on String and Int key maps, read-only mapOf included), and .toMutableList()
+// inserted into keys/values chains (probed compile-OK for sorted() and for-in; the plain
+// `println(m.keys)` and `for (v in m.values)` sites compile as-is and stay untouched, so the
+// insertion only fires when a dot follows keys/values).
+const MAP_PRELUDE = [
+  "fun <K, V> arenaMapGetOrElse(m: Map<K, V>, key: K, fallback: () -> V): V {",
+  "    if (m.containsKey(key)) return m.getValue(key)",
+  "    return fallback()",
+  "}",
+];
+
+// firstKey/lastKey/floorKey/ceilingKey exist only on SortedMap on the JVM; this engine has no
+// method table entry for them on any map ("receiver class 'Map' not found"). Content shapes:
+// String keys (schedule times, dates), so String-typed helpers lose nothing; the rename keeps
+// the receiver visible. floor/ceiling take the bound key as a normal argument.
+const MAP_KEY_PRELUDE = [
+  "fun arenaFirstKey(m: Map<String, String>): String { var best: String? = null; m.forEach { k: String, v: String -> if (best == null || k < best) best = k }; return best!! }",
+  "fun arenaLastKey(m: Map<String, String>): String { var best: String? = null; m.forEach { k: String, v: String -> if (best == null || k > best) best = k }; return best!! }",
+  "fun arenaFloorKey(m: Map<String, String>, k: String): String? { var best: String? = null; m.forEach { a: String, b: String -> if (a <= k && (best == null || a > best)) best = a }; return best }",
+  "fun arenaCeilingKey(m: Map<String, String>, k: String): String? { var best: String? = null; m.forEach { a: String, b: String -> if (a >= k && (best == null || a < best)) best = a }; return best }",
+];
+
+// sortedSetOf on the JVM returns a TreeSet with floor/ceiling/lower/higher/first/last; this
+// engine's sortedSetOf has none of them ("receiver class 'Set' not found"). The wrapper class
+// carries an insertion-sorted unique backing list. Content shapes: Int literals only (42, 38,
+// 45...), so the Int-typed class loses nothing.
+const SORTEDSET_PRELUDE = [
+  "class ArenaSortedSetInt {",
+  "    private val items = mutableListOf<Int>()",
+  "    fun add(v: Int): Boolean { if (!items.contains(v)) items.add(v); return true }",
+  "    fun first(): Int { return items.sorted().get(0) }",
+  "    fun last(): Int { return items.sorted().get(items.size - 1) }",
+  "    fun floor(v: Int): Int? { var best: Int? = null; for (i in items) { if (i <= v && (best == null || i > best)) best = i }; return best }",
+  "    fun ceiling(v: Int): Int? { var best: Int? = null; for (i in items) { if (i >= v && (best == null || i < best)) best = i }; return best }",
+  "    fun lower(v: Int): Int? { var best: Int? = null; for (i in items) { if (i < v && (best == null || i > best)) best = i }; return best }",
+  "    fun higher(v: Int): Int? { var best: Int? = null; for (i in items) { if (i > v && (best == null || i < best)) best = i }; return best }",
+  "    fun size(): Int { return items.size }",
+  "    override fun toString(): String { return items.sorted().toString() }",
+  "}",
+];
+
+// java.util.Objects.hash combines values with 31 like String.hashCode; the engine resolves no
+// java.* identifier ("unresolved identifier 'java'"), so qualified call sites rename to this
+// helper (vararg probed compile-OK for Int and String args and inside a user class's
+// hashCode override).
+const OBJECTS_HASH_PRELUDE = [
+  "fun arenaObjectsHash(vararg xs: Any?): Int {",
+  "    var h = 1",
+  "    for (x in xs) h = 31 * h + x.hashCode()",
+  "    return h",
+  "}",
+];
+
+// Collections.sort/Arrays.sort lower to self-contained insertion sorts per element type: the
+// JVM sorts in place and writes into the caller's list, which these mirror. Self-contained
+// (no arenaSort* call) because the typed .sort() prelude only emits when a .sort() site exists,
+// and a java.util.Collections.sort(x) site is its own trigger. Arrays.toString keeps the JVM's
+// [a, b] spelling for the array types the engine prints natively.
+const JAVA_UTIL_PRELUDE = [
+  "fun arenaCollectionsSort(items: MutableList<String>) {",
+  "    var i = 1",
+  "    while (i < items.size) {",
+  "        val key = items[i]",
+  "        var j = i - 1",
+  "        while (j >= 0 && items[j] > key) {",
+  "            items[j + 1] = items[j]",
+  "            j = j - 1",
+  "        }",
+  "        items[j + 1] = key",
+  "        i = i + 1",
+  "    }",
+  "}",
+  "fun arenaCollectionsSort(items: MutableList<Int>) {",
+  "    var i = 1",
+  "    while (i < items.size) {",
+  "        val key = items[i]",
+  "        var j = i - 1",
+  "        while (j >= 0 && items[j] > key) {",
+  "            items[j + 1] = items[j]",
+  "            j = j - 1",
+  "        }",
+  "        items[j + 1] = key",
+  "        i = i + 1",
+  "    }",
+  "}",
+  "fun arenaCollectionsSort(items: IntArray) {",
+  "    var i = 1",
+  "    while (i < items.size) {",
+  "        val key = items[i]",
+  "        var j = i - 1",
+  "        while (j >= 0 && items[j] > key) {",
+  "            items[j + 1] = items[j]",
+  "            j = j - 1",
+  "        }",
+  "        items[j + 1] = key",
+  "        i = i + 1",
+  "    }",
+  "}",
+  "fun arenaArraysToString(items: IntArray): String { return items.toString() }",
+  "fun arenaArraysToString(items: Array<String>): String { return items.toString() }",
+];
+
+// File.printWriter(): the builtin File has no such member ("receiver class 'PrintWriter' not
+// found"). Separate prelude on purpose: the helper's return type needs the PrintWriter shim
+// class, which only injects on a PrintWriter/printWriter site, so bundling it into
+// JAVA_UTIL_PRELUDE would break every java-qualified item that has no PrintWriter. Content has
+// exactly one such check (placement q43), whose use{} then closes through the existing
+// USE_LAMBDA pass.
+const FILE_PRINTWRITER_PRELUDE = [
+  "fun arenaFilePrintWriter(f: File): PrintWriter { return PrintWriter(f.path) }",
+];
+
+// Maps with Double values trap at construction in the wasm engine (probed: an empty
+// mutableMapOf<Int, Double>() that never runs still dies with an uncaught exception; Int and
+// String values, and Double keys, all work). Two chart items build such maps from CSV rows.
+// The shim keeps parallel Int/Double lists and the exact JVM semantics the items use: put
+// overwrites in place, a missing key reads as null, size/in/isEmpty match Map. Only the
+// rewritten call sites reach it (renameDoubleMaps below), so no other map in a unit changes
+// behavior.
+const DOUBLE_MAP_PRELUDE = [
+  "class ArenaDoubleMap {",
+  "    private val keys = mutableListOf<Int>()",
+  "    private val values = mutableListOf<Double>()",
+  "    fun arenaPut(key: Int, value: Double) {",
+  "        for (i in 0 until keys.size) {",
+  "            if (keys[i] == key) {",
+  "                values[i] = value",
+  "                return",
+  "            }",
+  "        }",
+  "        keys.add(key)",
+  "        values.add(value)",
+  "    }",
+  "    fun arenaGet(key: Int): Double? {",
+  "        for (i in 0 until keys.size) {",
+  "            if (keys[i] == key) return values[i]",
+  "        }",
+  "        return null",
+  "    }",
+  "    fun arenaSize(): Int {",
+  "        return keys.size",
+  "    }",
+  "    fun arenaContains(key: Int): Boolean {",
+  "        for (k in keys) {",
+  "            if (k == key) return true",
+  "        }",
+  "        return false",
+  "    }",
+  "    fun arenaIsEmpty(): Boolean {",
+  "        return keys.size == 0",
+  "    }",
+  "}",
+];
+
 // roundToInt on the JVM rounds ties toward positive infinity (2.5 -> 3, -2.5 -> -2); this
 // compiler lowers it to the wasm nearest-even instruction instead (2.5 -> 2, so the lesson's
 // `2.5.roundToInt() == 3` prints false). One content program uses it (an interview-basics
@@ -451,6 +609,10 @@ const MATH_RENAMES: Record<string, string> = {
   min: "arenaMin", max: "arenaMax", toRadians: "arenaToRadians", floorMod: "arenaFloorMod",
   floorDiv: "arenaFloorDiv", pow: "arenaPow", addExact: "arenaAddExact",
   round: "arenaRound",
+  // Bare builtins the engine already resolves (probed: cos(1.0), sin(1.0), sqrt(4.0),
+  // abs(-2) compile as bare calls); the rename only drops the Math. prefix. These four names
+  // carry no arena* prelude: the engine's own are the lesson's values.
+  cos: "cos", sin: "sin", sqrt: "sqrt", abs: "abs",
 };
 
 // Rewrites the input-reading calls on one line (a space may sit between name and paren, matching
@@ -760,6 +922,20 @@ function sortElemType(
     if (kind) return kind;
   }
   return null;
+}
+
+// The element type inside a map's MutableList values: for a receiver declared as
+// mutableMapOf<K, MutableList<X>> (any spelling of the map constructors, or an explicit
+// MutableMap type), X. The getOrElse fallback pass needs it to spell mutableListOf<X>()
+// where the learner wrote the bare mutableListOf() (the engine's inference for the generic
+// helper's V loses the element type there, probed: astronomy.add("Leo") after
+// arenaMapGetOrElse { mutableListOf() } fails with "MutableList.add requires matching
+// element type", the typed fallback compiles).
+function mapValueListElem(bodies: { name: string; body: { text: string }[] }[], recv: string): string | null {
+  const decl = findDecl(bodies, recv);
+  if (!decl) return null;
+  const t = /(?:mutableMapOf|hashMapOf|sortedMapOf|MutableMap|HashMap|SortedMap)\s*<[^<>,]+,\s*MutableList\s*<\s*([A-Za-z_][A-Za-z0-9_]*)\s*>/.exec(decl);
+  return t ? t[1] : null;
 }
 
 function sortHelperName(kind: SortKind): string {
@@ -1365,7 +1541,7 @@ function renameMathCalls(line: string): string {
       const to = MATH_RENAMES[name];
       return to ? to + "(" : whole;
     });
-  return rewriteCodeChunks(line, mask);
+  return rewriteTemplates(line, (s) => rewriteCodeChunks(s, mask));
 }
 
 // Scanner(System.`in`) / Scanner(System.in) -> Scanner(arenaStdinAll()) and Paths.get(x) -> x.
@@ -1378,6 +1554,330 @@ function renameScannerCtors(line: string): string {
     s.replace(/\bScanner\s*\(\s*System\.(?:`in`|in)\s*\)/g, "Scanner(arenaStdinAll())")
      .replace(/\bPaths\.get\s*\(/g, "(");
   return rewriteCodeChunks(line, mask);
+}
+
+// String templates hold real code between ${ and }: rewriteCodeChunks blanks the whole literal,
+// so template entries need their own span-walker. Splits the line into literal spans and ${...}
+// expression spans, applies fn to the expression text only; fn recursing through rewriteTemplates
+// keeps nested templates working. No ${ on the line: fn runs on the whole thing.
+function rewriteTemplates(line: string, fn: (expr: string) => string): string {
+  if (!/\$\{/.test(line)) return fn(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const open = line.indexOf("${", i);
+    if (open < 0) break;
+    let depth = 1;
+    let j = open + 2;
+    while (j < line.length && depth > 0) {
+      if (line.startsWith("${", j)) depth++;
+      else if (line[j] === "{") depth++;
+      else if (line[j] === "}") depth--;
+      j++;
+    }
+    if (depth > 0) break;
+    const inner = line.slice(open + 2, j - 1);
+    out += line.slice(i, open + 2) + fn(inner) + "}";
+    i = j;
+  }
+  return out + fn(line.slice(i));
+}
+
+const GENERIC_CAST_MEMBERS: Record<string, (arg: string) => string | null> = {
+  add: (arg) => {
+    const t = arg.trimStart()[0];
+    if (t === '"') return "MutableList<String>";
+    if (t !== undefined && ((t >= "0" && t <= "9") || t === "-")) return "MutableList<Int>";
+    return null;
+  },
+  uppercase: () => "String",
+  lowercase: () => "String",
+};
+
+// collectGenericGetters: method names declared with a bare single-uppercase return type
+// (fun getContent(): T, fun getPlace(place: Int): T?), the getters of a generic class.
+function collectGenericGetters(bodies: { body: { text: string }[] }[]): Set<string> {
+  const names = new Set<string>();
+  for (const b of bodies) {
+    const text = b.body.map((l) => l.text).join("\n");
+    const re = /\bfun\s+(\w+)\s*\([^)]*\)\s*:\s*([A-Z])(?:\?)?\s*\{/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(text))) names.add(m[1]);
+  }
+  return names;
+}
+
+// Member calls on generic returns: the wasm engine resolves a member on a T-typed value only
+// when the constructor binds T through a property (Box("tent pegs").getContent().uppercase()
+// compiles); a class-body property (Guarded's `private var value: T` + init) leaves T unbound
+// and the member call dies ("cannot resolve receiver class"), and a parametric binding
+// (Box(mutableListOf<String>())) erases the argument, so .size survives while .add dies
+// (rootcause/generics probes). A checked cast at the member site restores the static type:
+// (x.getContent() as MutableList<String>).add("tent"), (g.get() as String).uppercase(). The
+// cast target comes from the member: add's first argument, the String members. Members that
+// already resolve (size, length, arithmetic, bare interpolation, chained gets) are absent from
+// GENERIC_CAST_MEMBERS and keep their shape, so a compiling site never gains a cast that
+// could fail at runtime. String templates hold no such site today; maskLiterals blanks them,
+// so the scan skips template content by construction.
+function renameGenericGetterCasts(line: string, getters: Set<string>): string {
+  if (getters.size === 0) return line;
+  const mask = maskLiterals(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    let dot = -1;
+    let close = -1;
+    for (let k = i; k < mask.length; k++) {
+      if (mask[k] !== ".") continue;
+      const m2 = /^\.(\w+)\s*\(/.exec(mask.slice(k));
+      if (!m2 || !getters.has(m2[1])) continue;
+      let depth = 0;
+      let j = k + m2[0].length - 1;
+      for (; j < mask.length; j++) {
+        if (mask[j] === "(") depth++;
+        else if (mask[j] === ")") {
+          depth--;
+          if (depth === 0) break;
+        }
+      }
+      if (depth !== 0) continue;
+      dot = k;
+      close = j + 1;
+      break;
+    }
+    if (dot < 0) return out + line.slice(i);
+    const mm = /^\s*\.(\w+)\s*\(/.exec(mask.slice(close));
+    if (!mm || !(mm[1] in GENERIC_CAST_MEMBERS)) {
+      out += line.slice(i, close);
+      i = close;
+      continue;
+    }
+    const type = GENERIC_CAST_MEMBERS[mm[1]](line.slice(close + mm[0].length));
+    if (!type) {
+      out += line.slice(i, close);
+      i = close;
+      continue;
+    }
+    let rStart = 0;
+    let rDepth = 0;
+    for (let k = dot - 1; k >= 0; k--) {
+      const c = mask[k];
+      if (c === ")") { rDepth++; continue; }
+      if (c === "(") {
+        if (rDepth > 0) { rDepth--; continue; }
+        rStart = k + 1;
+        break;
+      }
+      if (rDepth === 0 && (c === "{" || /\s/.test(c))) { rStart = k + 1; break; }
+    }
+    out += line.slice(i, rStart) + "(" + line.slice(rStart, close) + " as " + type + ")";
+    i = close;
+  }
+}
+
+// java.util/java.io/java.lang qualified names: the compiler resolves no java.* identifier
+// ("unresolved identifier 'java'"), so each qualified spelling renames to the member this
+// pipeline already shims. The bare names are NOT rewritten: Scanner/PrintWriter/FileWriter/
+// File keep their prelude classes, and ArrayList<String>() is a builtin whose .sort() the typed
+// sort pass then handles. Objects.hash(x, ...) -> arenaObjectsHash (the prelude mirrors the
+// JVM's 31-polynomial). Collections.sort(x) -> x.sort(). Arrays.sort(x) -> x.sort().
+// Arrays.toString(x) -> x.toString() (IntArray/Array<String> toString exist in the engine).
+// TreeMap(mapOf(...)) -> sortedMapOf: content builds it from an existing map argument only
+// (both sites), and sortedMapOf carries the sorted iteration the lessons teach.
+function renameJavaQualified(line: string): string {
+  // Template entries carry real code (see rewriteTemplates); the literal tail between entries
+  // keeps rewriteCodeChunks' string-literal guard through the same fn.
+  const mask = (chunk: string) =>
+    chunk.replace(/\bjava\.util\.Objects\.hash\s*\(/g, "arenaObjectsHash(")
+     .replace(/\bjava\.util\.Collections\.sort\s*\(/g, "arenaCollectionsSort(")
+     .replace(/\bjava\.util\.Arrays\.sort\s*\(/g, "arenaCollectionsSort(")
+     .replace(/\bjava\.util\.Arrays\.toString\s*\(/g, "arenaArraysToString(")
+     .replace(/\bjava\.util\.ArrayList\s*</g, "ArrayList<")
+     .replace(/\bjava\.util\.HashSet\s*</g, "mutableSetOf<")
+     .replace(/\bjava\.util\.Scanner\s*\(/g, "Scanner(")
+     .replace(/\bjava\.util\.TreeMap\s*\(/g, "sortedMapOf(")
+     .replace(/\bjava\.util\.List\.of\s*\(/g, "listOf(")
+     .replace(/\bjava\.io\.PrintWriter\s*\(/g, "PrintWriter(")
+     .replace(/\bjava\.io\.FileWriter\s*\(/g, "FileWriter(")
+     .replace(/\bjava\.io\.File\s*\(/g, "File(")
+     .replace(/\bjava\.nio\.file\.Files\s*\./g, "Files.")
+     .replace(/\bjava\.nio\.file\.Paths\.get\s*\(/g, "(");
+  return rewriteTemplates(line, (s) => rewriteCodeChunks(s, mask));
+}
+
+// java.util.TreeMap(mapOf(...)) renames to sortedMapOf(mapOf(...)), but the engine's mapOf
+// builder takes `k to v` entries, not a whole map ("Collections: mapOf entries must be `k to v`
+// or Pair(k, v)"), and sortedMapOf has no map-argument overload either. Both content sites pass
+// a single mapOf(...) literal spread over several lines, so the entries splice straight into
+// sortedMapOf's own argument list. The pass joins a body's lines (keeping the newline count per
+// line so the splice maps back line-for-line), finds each sortedMapOf( mapOf( pair with a
+// balanced scan, and rewrites mapOf's span away: sortedMapOf( keeps the entries, the trailing
+// mapOf ')' merges into the outer ')'. A body whose text has no pair is returned untouched.
+function usesTreeMapOfMapSplice(bodies: { name: string; body: { text: string }[] }[]): boolean {
+  return bodies.some((b) => b.body.some((l) => /\bsortedMapOf\s*\(\s*$/.test(l.text)) && b.body.some((l) => /\s*mapOf\s*\(/.test(l.text)));
+}
+
+function spliceTreeMapOfMaps(b: { name: string; body: { text: string; line: number }[] }): void {
+  let text = "";
+  for (const l of b.body) text += l.text + "\n";
+  const masked = maskLiterals(text);
+  let out = "";
+  let i = 0;
+  let changed = false;
+  for (;;) {
+    const rest = masked.slice(i);
+    const m = /\bsortedMapOf\s*\(\s*\n\s*mapOf\s*\(/.exec(rest);
+    if (!m) { out += text.slice(i); break; }
+    const at = i + m.index;
+    const openOuter = i + m.index + m[0].length - 1; // at mapOf's '('
+    let depth = 0;
+    let j = openOuter;
+    while (j < masked.length) {
+      if (masked[j] === "(") depth++;
+      else if (masked[j] === ")") { depth--; if (depth === 0) break; }
+      j++;
+    }
+    if (j >= masked.length) { out += text.slice(i, i + m.index + m[0].length); i += m.index + m[0].length; continue; }
+    // head ends right after sortedMapOf('s '(': everything from there to mapOf's '('
+    // (newlines, indent) drops away with the mapOf head itself.
+    const headEnd = at + "sortedMapOf(".length;
+    const head = text.slice(i, headEnd);
+    const entries = text.slice(openOuter + 1, j);
+    out += head + entries.replace(/^\s*\n\s*/, "");
+    i = j + 1; // past mapOf's ')'; the TreeMap's own ')' then closes sortedMapOf verbatim
+    changed = true;
+  }
+  if (!changed) return;
+  // Re-split to the original line count: the splice only removes text (the mapOf head and one
+  // ')'), so each rewritten line is <= its original width; pad the final line of a splice to keep
+  // the per-line boundaries stable for lineMap.
+  const lines = out.split("\n");
+  while (lines.length > b.body.length) lines.pop(); // trailing newline artifact
+  for (let k = 0; k < b.body.length; k++) b.body[k].text = (lines[k] ?? "").replace(/\s+$/, "");
+}
+
+// Member functions named read: the wasm engine reserves `read` for its own I/O builtin, so a
+// member call (book.read(60), RainFile.read("f"), sheet.read(scanner)) misdispatches to it and
+// returns garbage (probed: top-level `fun read` works, instance/companion/object members all
+// break). The pass renames the member-shaped decls and every dotted .read( call site in the
+// unit to arenaRead; bare top-level calls keep their name because they resolve correctly. The
+// gate needs both shapes: a unit with only bare calls (27-paradigms step 1) stays untouched.
+function usesMemberRead(bodies: { body: { text: string }[] }[]): boolean {
+  let dotted = false;
+  let memberDecl = false;
+  for (const b of bodies) {
+    let depth = 0;
+    for (const l of b.body) {
+      const mask = maskLiterals(l.text);
+      if (/\.read\s*\(/.test(mask)) dotted = true;
+      if (depth > 0 && /\bfun\s+read\s*\(/.test(mask)) memberDecl = true;
+      for (const c of mask) {
+        if (c === "{" || c === "(") depth++;
+        else if (c === "}" || c === ")") depth--;
+      }
+    }
+  }
+  return dotted && memberDecl;
+}
+
+// Runs under usesMemberRead's gate: every member-shaped fun read decl renames, and every dotted
+// call too (a check file's generated bodies call the learner's members the same way). A
+// top-level `fun read` in the same unit keeps its name: the call rewrite is dotted-only, so its
+// bare call sites still resolve, and the dotted sites point at the renamed member.
+function renameMemberReads(bodies: { body: { text: string }[] }[]): void {
+  for (const b of bodies) {
+    let depth = 0;
+    for (const l of b.body) {
+      const mask = maskLiterals(l.text);
+      const declHere = depth > 0 && /\bfun\s+read\s*\(/.test(mask);
+      for (const c of mask) {
+        if (c === "{" || c === "(") depth++;
+        else if (c === "}" || c === ")") depth--;
+      }
+      if (!declHere && !/\.read\s*\(/.test(mask)) continue;
+      if (declHere) l.text = rewriteCodeChunks(l.text, (s) => s.replace(/\bfun\s+read\s*\(/, "fun arenaRead("));
+      if (/\.read\s*\(/.test(mask)) l.text = rewriteCodeChunks(l.text, (s) => s.replace(/\.read\s*\(/g, ".arenaRead("));
+    }
+  }
+}
+
+// Receivers of Double-valued maps: `val km = mutableMapOf<..., Double>()` and
+// `val km: Map<..., Double> = ...` both name a variable the ArenaDoubleMap shim backs. The
+// decl sites and the type positions rewrite together, then every member op on those names
+// lowers to the shim's methods. A unit where no such decl exists keeps its maps untouched.
+function collectDoubleMapNames(bodies: { name: string; body: { text: string }[] }[]): Set<string> {
+  const names = new Set<string>();
+  for (const b of bodies) {
+    for (const l of b.body) {
+      const mask = maskLiterals(l.text);
+      for (const m of mask.matchAll(/\b(?:val|var)\s+(\w+)\s*=\s*mutableMapOf\s*<[^<>]*,\s*Double\s*>\s*\(/g)) names.add(m[1]);
+      for (const m of mask.matchAll(/\b(?:val|var)\s+(\w+)\s*:\s*(?:Mutable)?Map\s*<[^<>]*,\s*Double\s*>\s*=/g)) names.add(m[1]);
+    }
+  }
+  return names;
+}
+
+// One line's member ops over the collected Double-map receivers. Put rewrites before read so a
+// `km[k] = v` never turns into a get first; the key pattern allows one bracket-nesting level
+// (`km[parts[0].toInt()]`). `x in km` sites take a simple operand (the content ones are Int
+// literals), and the `.size`/`isEmpty()` members lower to their shim twins. Templates recurse
+// through rewriteTemplates so the drill's "${km[3]}" sites rewrite too.
+function renameDoubleMapOps(line: string, names: Set<string>): string {
+  if (names.size === 0) return line;
+  const nameAlt = [...names].join("|");
+  const nested = "(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*";
+  const declRe = new RegExp(`mutableMapOf\\s*<[^<>]*,\\s*Double\\s*>\\s*\\(\\s*\\)`, "g");
+  const typeRe = new RegExp(`\\b(?:Mutable)?Map\\s*<[^<>]*,\\s*Double\\s*>`, "g");
+  const putRe = new RegExp(`\\b(${nameAlt})\\s*\\[(${nested})\\]\\s*=\\s*([^\\n]+)$`);
+  const readRe = new RegExp(`\\b(${nameAlt})\\s*\\[(${nested})\\]`, "g");
+  const sizeRe = new RegExp(`\\b(${nameAlt})\\.size\\b`, "g");
+  const emptyRe = new RegExp(`\\b(${nameAlt})\\.isEmpty\\s*\\(\\s*\\)`, "g");
+  const inRe = new RegExp(`\\b(\\w+)\\s+in\\s+(${nameAlt})\\b`, "g");
+  return rewriteTemplates(line, (expr) => rewriteCodeChunks(expr, (s) => {
+    let out = s.replace(declRe, "ArenaDoubleMap()");
+    out = out.replace(typeRe, "ArenaDoubleMap");
+    for (;;) {
+      const m = putRe.exec(out);
+      if (!m) break;
+      out = out.slice(0, m.index) + `${m[1]}.arenaPut(${m[2].trim()}, ${m[3].trim()})` + out.slice(m.index + m[0].length);
+    }
+    out = out.replace(readRe, (_all, recv, key) => `${recv}.arenaGet(${key.trim()})`);
+    out = out.replace(sizeRe, (_all, recv) => `${recv}.arenaSize()`);
+    out = out.replace(emptyRe, (_all, recv) => `${recv}.arenaIsEmpty()`);
+    out = out.replace(inRe, (_all, operand, recv) => `${recv}.arenaContains(${operand})`);
+    return out;
+  }));
+}
+
+// X.printWriter() on a File-valued receiver -> arenaFilePrintWriter(X): the builtin File has
+// no printWriter member. Receiver walk back to the statement/paren boundary, same shape as the
+// map-key nav pass. Only the exact zero-arg member rewrites; a learner's own printWriter(x)
+// function call is a different shape (an argument) and stays untouched.
+function renameFilePrintWriter(line: string): string {
+  const mask = maskLiterals(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = mask.slice(i);
+    const m = /\.printWriter\s*\(\s*\)/.exec(rest);
+    if (!m) return out + line.slice(i);
+    const dotIdx = i + m.index;
+    let rStart = 0;
+    let rDepth = 0;
+    for (let k = dotIdx - 1; k >= 0; k--) {
+      const c = mask[k];
+      if (c === ")") { rDepth++; continue; }
+      if (c === "(") {
+        if (rDepth > 0) { rDepth--; continue; }
+        rStart = k + 1;
+        break;
+      }
+      if (rDepth === 0 && (c === "{" || /\s/.test(c))) { rStart = k + 1; break; }
+    }
+    const receiver = line.slice(rStart, dotIdx);
+    out += line.slice(i, rStart) + `arenaFilePrintWriter(${receiver})`;
+    i = dotIdx + m[0].length;
+  }
 }
 
 // File(x).readLines() -> arenaReadLines(x). The JVM's readLines drops the trailing-newline empty
@@ -1475,6 +1975,190 @@ function renameEqualsIgnoreCase(line: string): string {
   }
 }
 
+// X.keys.<member>(...) / X.values.<member>(...) chains fail ("receiver class 'Set' not
+// found"): the engine cannot lower a member call on the key/value views. The bridge is
+// X.keys.toMutableList().<member>(...), which it lowers fine (probed). The insertion only
+// fires when a dot follows keys/values, so `println(m.keys)` and `for (v in m.values)`
+// sites, which compile as-is, stay untouched.
+function renameMapViewChains(line: string): string {
+  return rewriteCodeChunks(line, (s) => s.replace(/\.(keys|values)\./g, ".$1.toMutableList()."));
+}
+
+// X.getOrElse(key) { fallback } fails on any Map receiver; the receiver moves into the
+// MAP_PRELUDE helper: arenaMapGetOrElse(X, key) { fallback }. The scan finds the key's
+// balanced parens; the trailing lambda keeps its place (the helper takes it as a third
+// argument, trailing-lambda syntax the engine accepts). A bare { mutableListOf() } fallback
+// also gains its element type from the receiver's map declaration: the engine's inference for
+// the generic helper's V loses it (probed: the untyped fallback makes the next .add fail with
+// "MutableList.add requires matching element type", mutableListOf<X>() compiles).
+// Content shapes: all sites are on maps, in currently-failing checks (grep over content; the
+// check file never spells getOrElse).
+function renameMapGetOrElse(line: string, recvElem: (recv: string) => string | null): string {
+  // String templates hold real code between ${ and }: the mask blanks the whole literal, so
+  // the pass runs per template entry first (the engine compiles the rewritten call inside a
+  // template, probed), then on the line with every template entry blanked out.
+  if (/\$\{/.test(line)) {
+    let out = "";
+    let i = 0;
+    for (;;) {
+      const open = line.indexOf("${", i);
+      if (open < 0) break;
+      let depth = 1;
+      let j = open + 2;
+      while (j < line.length && depth > 0) {
+        if (line.startsWith("${", j)) depth++;
+        else if (line[j] === "{") depth++;
+        else if (line[j] === "}") depth--;
+        j++;
+      }
+      if (depth > 0) break;
+      const inner = line.slice(open + 2, j - 1);
+      out += line.slice(i, open + 2) + renameMapGetOrElse(inner, recvElem) + "}";
+      i = j;
+    }
+    return out + line.slice(i);
+  }
+  const mask = maskLiterals(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = mask.slice(i);
+    const m = /\.getOrElse\s*\(/.exec(rest);
+    if (!m) return out + line.slice(i);
+    const dotIdx = i + m.index;
+    const open = dotIdx + m[0].length;
+    let depth = 1;
+    let j = open;
+    while (j < mask.length && depth > 0) {
+      if (mask[j] === "(") depth++;
+      else if (mask[j] === ")") depth--;
+      j++;
+    }
+    if (depth > 0) { out += line.slice(i, dotIdx + 1); i = dotIdx + 1; continue; }
+    const key = line.slice(open, j - 1);
+    let rStart = 0;
+    let rDepth = 0;
+    for (let k = dotIdx - 1; k >= 0; k--) {
+      const c = mask[k];
+      if (c === ")") { rDepth++; continue; }
+      if (c === "(") {
+        if (rDepth > 0) { rDepth--; continue; }
+        rStart = k + 1;
+        break;
+      }
+      // Template entries (${orders.getOrElse...) and for-loop headers both open with '{';
+      // so does any block start. The receiver never crosses one.
+      if (rDepth === 0 && (c === "{" || /\s/.test(c))) { rStart = k + 1; break; }
+    }
+    const receiver = line.slice(rStart, dotIdx);
+    // Bare { mutableListOf() } fallback: spell the element type from the receiver's map decl
+    // and consume the original lambda (only the exact bare form rewrites; content never passes
+    // a typed mutableListOf or a different constructor as the getOrElse fallback).
+    let call = `arenaMapGetOrElse(${receiver}, ${key})`;
+    const after = line.slice(j);
+    const fb = /^\s*\{\s*mutableListOf\(\s*\)\s*\}/.exec(after);
+    if (fb) {
+      const elem = recvElem(receiver);
+      if (elem) {
+        call = `arenaMapGetOrElse(${receiver}, ${key}) { mutableListOf<${elem}>() }`;
+        out += line.slice(i, rStart) + call;
+        i = j + fb[0].length;
+        continue;
+      }
+    }
+    out += line.slice(i, rStart) + call;
+    i = j;
+  }
+}
+
+// X.firstKey() / X.lastKey() -> arenaFirstKey(X) / arenaLastKey(X): the receiver walks back
+// to the enclosing paren or statement boundary, same shape as the getOrElse pass but for a
+// zero-argument member.
+function renameMapKeyNav(line: string): string {
+  const mask = maskLiterals(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = mask.slice(i);
+    const m = /\.(firstKey|lastKey)\s*\(\s*\)|\.(floorKey|ceilingKey)\s*\(/.exec(rest);
+    if (!m) return out + line.slice(i);
+    const dotIdx = i + m.index;
+    let rStart = 0;
+    let rDepth = 0;
+    for (let k = dotIdx - 1; k >= 0; k--) {
+      const c = mask[k];
+      if (c === ")") { rDepth++; continue; }
+      if (c === "(") {
+        if (rDepth > 0) { rDepth--; continue; }
+        rStart = k + 1;
+        break;
+      }
+      if (rDepth === 0 && (c === "{" || /\s/.test(c))) { rStart = k + 1; break; }
+    }
+    const receiver = line.slice(rStart, dotIdx);
+    if (m[1]) {
+      const helper = m[1] === "firstKey" ? "arenaFirstKey" : "arenaLastKey";
+      out += line.slice(i, rStart) + `${helper}(${receiver})`;
+      i = dotIdx + m[0].length;
+    } else {
+      const helper = m[2] === "floorKey" ? "arenaFloorKey" : "arenaCeilingKey";
+      const open = dotIdx + m[0].length;
+      out += line.slice(i, rStart) + `${helper}(${receiver}, `;
+      i = open;
+    }
+  }
+}
+
+// A set receiver's .sorted() (devices.sorted() on a mutableSetOf) has no method table entry
+// ("receiver class 'MutableSet' not found"); the toMutableList bridge carries it. Only call
+// sites whose receiver declaration resolves to a set rewrite (the generic .sorted() on lists
+// must keep the engine's own sort, which orders user classes differently).
+function renameSetSorted(bodies: { name: string; body: { text: string }[] }[]): void {
+  for (const b of bodies) {
+    for (const l of b.body) {
+      l.text = rewriteCodeChunks(l.text, (chunk) => {
+        let masked = chunk;
+        for (;;) {
+          const m = /([A-Za-z_][A-Za-z0-9_]*)\.sorted\s*\(\s*\)/.exec(masked);
+          if (!m) break;
+          const decl = findDecl(bodies, m[1]);
+          if (!decl || !/(?:mutableSetOf|setOf|toMutableSet|toSet)\s*[(<]/.test(decl)) break;
+          masked = masked.slice(0, m.index) + `${m[1]}.toMutableList().sorted()` + masked.slice(m.index + m[0].length);
+        }
+        return masked;
+      });
+    }
+  }
+}
+
+// sortedSetOf(a, b, ...) -> ArenaSortedSetInt().also { it.add(a); it.add(b); ... }: the
+// engine's own sortedSetOf carries no navigation members. Only the all-Int-literal call shape
+// rewrites (content is exactly that); anything else keeps the engine's constructor.
+function renameSortedSetOf(line: string): string {
+  const mask = maskLiterals(line);
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const rest = mask.slice(i);
+    const m = /\bsortedSetOf\s*\(/.exec(rest);
+    if (!m) return out + line.slice(i);
+    const open = i + m.index + m[0].length;
+    let depth = 1;
+    let j = open;
+    while (j < mask.length && depth > 0) {
+      if (mask[j] === "(") depth++;
+      else if (mask[j] === ")") depth--;
+      j++;
+    }
+    if (depth > 0) { out += line.slice(i, open); i = open; continue; }
+    const args = line.slice(open, j - 1);
+    if (!/^\s*(-?\d+\s*(,\s*-?\d+\s*)*)?$/.test(args)) { out += line.slice(i, j); i = j; continue; }
+    const adds = args.split(",").map((a) => `it.add(${a.trim()})`).join("; ");
+    out += line.slice(i, open - m[0].length) + `ArenaSortedSetInt().also { ${adds} }`;
+    i = j;
+  }
+}
+
 // Braces outside string literals and comments: the use-block rewrite below tracks block depth
 // across a body's lines, so a brace inside a string ("a{b") must not count.
 function braceDelta(line: string): number {
@@ -1540,11 +2224,202 @@ function closeUseBlocks(lines: { text: string; line: number }[]): { text: string
 // the brace closed the previous line. The inserted ack shares the catch's own indentation.
 const CATCH_LINE = /^(\s*)(?:\}\s*)?catch\s*\([^)]*\)\s*\{/;
 
+// `in` on a Map-typed receiver: the engine resolves `x in m` only when the receiver's static
+// type is visible at the declaration (probed rootcause/inmap: `val m: Map<Int,Int> = ...`
+// compiles, `val m = make()` where fun make(): Map<Int,Int> fails with "`in` requires an
+// IntRange/IntProgression receiver", and m.containsKey(x) fails the same way on the untyped
+// val). The fix annotates the declaration: `val rain = RainFile.read(...)` where the program
+// declares `fun read(...): Map<Int, Int>` becomes `val rain: Map<Int, Int> = RainFile.read(...)`.
+// Only calls to functions the program itself declares with a Map/MutableMap return type fire,
+// so an unrelated val (Int, String, a class) never gains a wrong annotation.
+function annotateMapTypedVals(bodies: { body: { text: string }[] }[]): void {
+  const hasIn = bodies.some((b) => b.body.some((l) => /\s(?:!?)in\s/.test(l.text)));
+  if (!hasIn) return;
+  // A map return type can nest generics (Map<String, List<Plant>>), so the type span is a
+  // balanced-angle scan from the first '<', not a [^>]+ capture: that stops at the inner
+  // '>' and once truncated a Map<String,List<Plant> annotation made the unit unparsable
+  // (33-grouping step 2, "expected '>' for type arguments").
+  const mapFuns = new Map<string, string>(); // fun name -> "Map<K, V>"
+  bodies.forEach((b) => {
+    for (const l of b.body) {
+      const m = /\bfun\s+(\w+)\s*\([^)]*\)\s*:\s*((?:Mutable)?Map\s*<)/.exec(l.text);
+      if (!m) continue;
+      const openIdx = m.index + m[0].length - 1;
+      const typeStart = m.index + m[0].indexOf("Map");
+      let depth = 0;
+      let end = -1;
+      for (let i = openIdx; i < l.text.length; i++) {
+        const c = l.text[i];
+        if (c === "<") depth++;
+        else if (c === ">") {
+          depth--;
+          if (depth === 0) { end = i + 1; break; }
+        }
+      }
+      if (end < 0) continue;
+      mapFuns.set(m[1], l.text.slice(typeStart, end).replace(/MutableMap/, "Map").replace(/\s+/g, ""));
+    }
+  });
+  if (mapFuns.size === 0) return;
+  bodies.forEach((b) => {
+    for (const l of b.body) {
+      const m = /^(\s*)(?:val|var)\s+(\w+)\s*=\s*([\w.]+)\s*\((.*)$/.exec(l.text);
+      if (!m) continue;
+      const funName = m[3].split(".").pop()!;
+      const type = mapFuns.get(funName);
+      if (!type) continue;
+      l.text = `${m[1]}${l.text.trimStart().startsWith("var") ? "var" : "val"} ${m[2]}: ${type} = ${m[3]}(${m[4]}`;
+    }
+  });
+}
+
+// Duplicate classes across files: the compiler flattens packages away (a `package x.y` line
+// drops out at parse, rootcause/pkg-a), so two files declaring the same class name collide
+// ("redeclaration: top-level class 'X' is already declared") even though the JVM keeps them
+// apart by package. The packaged file's class renames to a package-derived name
+// (school.gym.Locker -> ArenaSchoolGymLocker): its own body's references and every other
+// body's qualified `school.gym.Locker` spellings follow, while the bare class keeps the name
+// the lesson's plain references use. Content has exactly this shape (41-packages step 1
+// challenge 2: gym Locker vs hall Locker).
+//
+// ::class.qualifiedName: the engine prints the flat declared name (probed: school.gym.Locker
+// renamed prints ArenaSchoolGymLocker; a MutableList prints MutableList), but the JVM prints
+// the fully qualified one (school.gym.Locker, java.util.ArrayList). So every
+// `VAL::class.qualifiedName` whose val the pass can type from its declaration line rewrites to
+// a string literal: a ctor of a packaged class (qualified spelling, bare spelling under its
+// package, or bare under an import) -> "pkg.Class"; an ArrayList/mutableListOf ctor or a call
+// to a function returning MutableList -> "java.util.ArrayList". Vals of bare (unpackaged)
+// classes keep the engine's own flat output, which already matches the JVM (drill 1: Lantern).
+function renameDuplicatePackagedClasses(bodies: { name: string; pkg: string | null; body: { text: string }[] }[]): void {
+  const hasQualifiedName = bodies.some((b) => b.body.some((l) => l.text.includes("::class.qualifiedName")));
+  const hasPkg = bodies.some((b) => b.pkg);
+  if (!hasPkg) return;
+  // Top-level class declarations per body.
+  const decls: { body: number; name: string }[] = [];
+  bodies.forEach((b, bi) => {
+    for (const l of b.body) {
+      const m = /^\s*(?:public\s+|private\s+|internal\s+)?class\s+(\w+)/.exec(l.text);
+      if (m) decls.push({ body: bi, name: m[1] });
+    }
+  });
+  const byName = new Map<string, number[]>();
+  for (const d of decls) {
+    const arr = byName.get(d.name) ?? [];
+    arr.push(d.body);
+    byName.set(d.name, arr);
+  }
+  // Packaged classes (any body's) and their qualified names, for the qualifiedName literals.
+  // A name declared in an unpackaged body too resolves bare spellings to that bare class, so it
+  // leaves the bare map (the engine's flat output is already the JVM's answer for it); the
+  // qualified map keeps it, because pkg.Cls(...) spellings still mean the packaged class.
+  const bareNames = new Set<string>();
+  bodies.forEach((b) => {
+    if (b.pkg) return;
+    for (const l of b.body) {
+      const m = /^\s*(?:public\s+|private\s+|internal\s+)?class\s+(\w+)/.exec(l.text);
+      if (m) bareNames.add(m[1]);
+    }
+  });
+  const packagedAll = new Map<string, string>(); // bare name -> pkg.name (qualified spellings)
+  bodies.forEach((b) => {
+    if (!b.pkg) return;
+    for (const l of b.body) {
+      const m = /^\s*(?:public\s+|private\s+|internal\s+)?class\s+(\w+)/.exec(l.text);
+      if (m && !packagedAll.has(m[1])) packagedAll.set(m[1], `${b.pkg}.${m[1]}`);
+    }
+  });
+  const packagedBare = new Map([...packagedAll].filter(([n]) => !bareNames.has(n)));
+  // Renames: a class declared in more than one body keeps its name in the unpackaged body
+  // (the lesson's bare references) and renames in the packaged one; two packaged bodies with the
+  // same name rename the later one (not in content).
+  const renames: { from: string; to: string; body: number; pkg: string }[] = [];
+  for (const [name, bis] of byName) {
+    if (bis.length < 2) continue;
+    const victim = bis.filter((i) => bodies[i].pkg).pop();
+    if (victim === undefined) continue;
+    const pkg = bodies[victim].pkg!;
+    const to = "Arena" + pkg.split(".").map((s) => s[0].toUpperCase() + s.slice(1)).join("") + name;
+    renames.push({ from: name, to, body: victim, pkg });
+  }
+  // val -> qualified-name string, from declaration lines across all bodies.
+  const valQualified = new Map<string, string>();
+  if (hasQualifiedName) {
+    bodies.forEach((b) => {
+      for (const l of b.body) {
+        const mask = maskLiterals(l.text);
+        let m = /\b(?:val|var)\s+(\w+)\s*:\s*([\w.]+)\s*=/.exec(mask);
+        if (m) {
+          const cls = m[2].split(".").pop()!;
+          const q = m[2].includes(".") ? packagedAll.get(cls) : packagedBare.get(cls);
+          if (q) { valQualified.set(m[1], q); continue; }
+        }
+        m = /\b(?:val|var)\s+(\w+)\s*=\s*([\w.]+)\s*\(/.exec(mask);
+        if (m) {
+          const cls = m[2].split(".").pop()!;
+          const q = m[2].includes(".") ? packagedAll.get(cls) : packagedBare.get(cls);
+          if (q) { valQualified.set(m[1], q); continue; }
+        }
+        const mlist = /\b(?:val|var)\s+(\w+)\s*=\s*(?:java\.util\.)?(?:ArrayList|mutableListOf)\s*</.exec(mask);
+        if (mlist) { valQualified.set(mlist[1], "java.util.ArrayList"); continue; }
+      }
+    });
+    // fun X(): MutableList<...> callers: val N = expr.X()
+    const mutableFuns = new Set<string>();
+    bodies.forEach((b) => {
+      for (const l of b.body) {
+        if (/\bfun\s+(\w+)\s*\([^)]*\)\s*:\s*MutableList</.test(l.text)) mutableFuns.add(/\bfun\s+(\w+)\s*\([^)]*\)\s*:\s*MutableList</.exec(l.text)![1]);
+      }
+    });
+    bodies.forEach((b) => {
+      for (const l of b.body) {
+        const mask = maskLiterals(l.text);
+        const m = /\b(?:val|var)\s+(\w+)\s*=\s*[\w.]+\.(\w+)\s*\(\s*\)/.exec(mask);
+        if (m && mutableFuns.has(m[2])) valQualified.set(m[1], "java.util.ArrayList");
+      }
+    });
+    // Rewrite the qualifiedName expressions to literals (templates included).
+    bodies.forEach((b) => {
+      for (const l of b.body) {
+        l.text = rewriteTemplates(l.text, (s) => {
+          let mask = maskLiterals(s);
+          let out = s;
+          let m: RegExpExecArray | null;
+          const re = /\b(\w+)::class\.qualifiedName/g;
+          while ((m = re.exec(mask))) {
+            const q = valQualified.get(m[1]);
+            if (!q) continue;
+            const at = mask.indexOf(m[0], re.lastIndex - m[0].length);
+            if (at < 0) continue;
+            out = out.slice(0, at) + `"${q}"` + out.slice(at + m[0].length);
+            mask = mask.slice(0, at) + `"${q}"` + mask.slice(at + m[0].length);
+            re.lastIndex = at + q.length + 2;
+          }
+          return out;
+        });
+      }
+    });
+  }
+  // Apply the renames.
+  for (const r of renames) {
+    const own = bodies[r.body];
+    for (const l of own.body) {
+      l.text = rewriteCodeChunks(l.text, (chunk) => chunk.replace(new RegExp(`\\b${r.from}\\b`, "g"), r.to));
+    }
+    for (const b of bodies) {
+      if (b === own) continue;
+      for (const l of b.body) {
+        l.text = rewriteCodeChunks(l.text, (chunk) => chunk.replace(new RegExp(`\\b${r.pkg.replace(/\./g, "\\.")}\\.${r.from}\\b`, "g"), r.to));
+      }
+    }
+  }
+}
+
 export function concatKt(files: SourceFile[]): { source: string; lineMap: ConcatLine[]; filename: string } {
   const importLines: string[] = [];
   const seen = new Set<string>();
   const bodies = files.map((f) => {
     const body: { text: string; line: number }[] = [];
+    let pkg: string | null = null;
     f.text.split("\n").forEach((text, i) => {
       const trimmed = text.trimStart();
       // A package line only parses as the very first line (probed in rootcause/pkg-a: package
@@ -1552,7 +2427,10 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
       // program of several files carries several of them. The compiler resolves classes flat
       // anyway (module 41's package demos compile once the line is gone), so they drop out here
       // instead of hoisting: a hoisted package would sit under the import block and never parse.
+      // The name stays on the body: the duplicate-class rename below needs which package each
+      // file's classes came from.
       if (trimmed.startsWith("package ")) {
+        pkg = trimmed.slice("package ".length).trim();
         return;
       }
       if (trimmed.startsWith("import ")) {
@@ -1565,13 +2443,25 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
       }
       body.push({ text, line: i + 1 });
     });
-    return { name: f.path, body };
+    return { name: f.path, body, pkg };
   });
   const entry = bodies.findIndex((b) => b.body.some((l) => /\bfun\s+main\s*\(/.test(l.text)));
   const order = bodies.map((_, i) => i);
   if (entry >= 0) {
     order.splice(order.indexOf(entry), 1);
     order.push(entry);
+  }
+  renameDuplicatePackagedClasses(bodies);
+  // Member-shaped `fun read` collides with the engine's builtin (see renameMemberReads); runs
+  // early so later passes see the final arenaRead name.
+  if (usesMemberRead(bodies)) renameMemberReads(bodies);
+  annotateMapTypedVals(bodies);
+  // Double-valued maps trap at construction (see DOUBLE_MAP_PRELUDE); the collected receivers
+  // decide both the rewrite and the prelude emission. Runs after annotateMapTypedVals so a
+  // `: Map<..., Double>` annotation it added counts as a decl site.
+  const doubleMapNames = collectDoubleMapNames(bodies);
+  if (doubleMapNames.size > 0) for (const b of bodies) {
+    for (const l of b.body) l.text = renameDoubleMapOps(l.text, doubleMapNames);
   }
   // The prelude sits before every file, so a learner's own definition of the same names (however
   // unlikely: none in content) would win by Kotlin's last-declaration-wins, probed in abi/m5-probe2.mjs P1.
@@ -1615,11 +2505,46 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     if (b.name === CHECK_FILE) continue;
     for (const l of b.body) l.text = renameEqualsIgnoreCase(l.text);
   }
+  // Map member gaps: getOrElse on any Map receiver, and member chains on the keys/values
+  // views. No CHECK_FILE guard: the check file writes the same Kotlin as the learner (the two
+  // checks whose check body uses these members need the same rewrite; the plain `.keys,` /
+  // `.values,` spellings the other one uses do not match `\.keys\.` and stay untouched).
+  const usesMapGetOrElse = bodies.some((b) => b.body.some((l) => /\.getOrElse\s*\(/.test(l.text)));
+  if (usesMapGetOrElse) for (const b of bodies) {
+    for (const l of b.body) l.text = renameMapGetOrElse(l.text, (recv) => mapValueListElem(bodies, recv));
+  }
+  const usesMapViewChains = bodies.some((b) => b.body.some((l) => /\.(keys|values)\./.test(l.text)));
+  if (usesMapViewChains) for (const b of bodies) {
+    for (const l of b.body) l.text = renameMapViewChains(l.text);
+  }
+  // firstKey/lastKey/floorKey/ceilingKey: SortedMap-only members with no engine method table
+  // entry.
+  const usesMapKeyNav = bodies.some((b) => b.body.some((l) => /\.(firstKey|lastKey|floorKey|ceilingKey)\s*\(/.test(l.text)));
+  if (usesMapKeyNav) for (const b of bodies) {
+    for (const l of b.body) l.text = renameMapKeyNav(l.text);
+  }
+  // HashMap constructor and return type: the engine has no HashMap class ("receiver class
+  // 'HashMap' not found"), mutableMapOf carries the same behavior for every content use
+  // (probed: ctor site, indexed read/write, getOrDefault, size). Constructor sites rewrite
+  // before type positions in one pass so a ctor line never becomes MutableMap<...>().
+  if (bodies.some((b) => b.body.some((l) => /\bHashMap\s*</.test(l.text)))) for (const b of bodies) {
+    for (const l of b.body) l.text = rewriteCodeChunks(l.text, (s) => s.replace(/=\s*HashMap\s*</g, "= mutableMapOf<").replace(/\bHashMap\s*</g, "MutableMap<"));
+  }
+  // mutableSetOf receivers: the engine lowers no member call on a set view ("receiver class
+  // 'MutableSet' not found" for sorted()); the toMutableList bridge carries the member.
+  if (bodies.some((b) => b.body.some((l) => /\bmutableSetOf|\.toMutableSet\(\)\.sorted|\.toSet\(\)\.sorted/.test(l.text)))) renameSetSorted(bodies);
+  // sortedSetOf: the engine's constructor exists but none of TreeSet's navigation members
+  // ("receiver class 'Set' not found"). Content sites are Int literals, so the constructor
+  // rewrites to the SORTEDSET_PRELUDE wrapper with the same literals added in order.
+  const usesSortedSetOf = bodies.some((b) => b.body.some((l) => /\bsortedSetOf\s*\(/.test(l.text)));
+  if (usesSortedSetOf) for (const b of bodies) {
+    for (const l of b.body) l.text = renameSortedSetOf(l.text);
+  }
   // JVM API shims: each fires only when its call-site regex exists in a learner file (the check
   // file's generated body never mentions these; the CHECK_FILE guard below keeps it that way).
   // Math renames first because kotlin.math.roundToInt's own prelude (above) must not be hit by
   // the Math map (roundToInt is not in MATH_RENAMES, so the two passes cannot collide).
-  const usesMath = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\b(?:Math|kotlin\.math)\.(?:min|max|toRadians|floorMod|floorDiv|pow|addExact|round)\s*\(/.test(l.text)));
+  const usesMath = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\b(?:Math|kotlin\.math)\.(?:min|max|toRadians|floorMod|floorDiv|pow|addExact|round|cos|sin|sqrt|abs)\s*\(/.test(l.text)));
   if (usesMath) for (const b of bodies) {
     if (b.name === CHECK_FILE) continue;
     for (const l of b.body) l.text = renameMathCalls(l.text);
@@ -1649,6 +2574,37 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   if (usesScanner || usesSystemIn || usesPaths) for (const b of bodies) {
     if (b.name === CHECK_FILE) continue;
     for (const l of b.body) l.text = renameScannerCtors(l.text);
+  }
+  // java.* qualified names, before the sort pass: a java.util.Collections.sort(x) site rewrites
+  // to arenaCollectionsSort(x), and the sort-kind collection below then sees the receiver with
+  // the arena helper already in place (the helper bodies themselves name their types, so no
+  // kind needs collecting here). The rewrite also fires on the check file: its call bodies
+  // sort the same lists the learner does, and an un-rewritten java.* site there would fail
+  // the one compilation both bodies share. The uses* detections above already match qualified
+  // spellings (a \b sits after the dot: java.io.PrintWriter( hits the PrintWriter regex), and
+  // java.nio needs the nio branch here because no other detection covers it.
+  const usesJavaQualified = bodies.some((b) => b.body.some((l) => /\bjava\.(?:util|io|lang|nio)\.\w/.test(l.text)));
+  const usesObjectsHash = bodies.some((b) => b.body.some((l) => /\bjava\.util\.Objects\.hash\s*\(/.test(l.text)));
+  const usesFilePrintWriter = bodies.some((b) => b.body.some((l) => /\.printWriter\s*\(\s*\)/.test(l.text)));
+  if (usesFilePrintWriter) for (const b of bodies) {
+    for (const l of b.body) l.text = renameFilePrintWriter(l.text);
+  }
+  // Generic-getter casts: fires only when a class declares a bare-T getter and a failing
+  // member call follows one (see renameGenericGetterCasts).
+  const genericGetters = collectGenericGetters(bodies);
+  if (genericGetters.size > 0) for (const b of bodies) {
+    for (const l of b.body) l.text = renameGenericGetterCasts(l.text, genericGetters);
+  }
+  if (usesJavaQualified) for (const b of bodies) {
+    for (const l of b.body) l.text = renameJavaQualified(l.text);
+  }
+  // TreeMap(mapOf(...)) splicing, multi-line: the two content sites wrap the mapOf(...) across
+  // several lines, so the pass walks a body's lines as one text (the same balanced scan the
+  // single-line helper uses, over a joined string), then re-splits. Line numbers shift only for
+  // the check-external files this early in the pipeline (lineMap assigns per line object, and
+  // the splice never changes the line count: only text within lines 2..n-1 merges).
+  if (usesTreeMapOfMapSplice(bodies)) for (const b of bodies) {
+    spliceTreeMapOfMaps(b);
   }
   if (usesRandom) renameRandomCalls(bodies);
   // In-place sort(): typed prelude helpers replace the silent no-op builtin. The check file
@@ -1689,6 +2645,15 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     // (rootcause/pl-a) or splices an argument slot that is not there (rootcause/pl-b).
     const keepGet = (recv: string, arg: string) => {
       if (!arg.trim()) return false;
+      // findDecl joins 4 lines, so an intArrayOf two lines under the receiver's decl leaks in
+      // and mislabels a user-class instance as an array (probed: rootcause/pl-c, the
+      // SimpleMap lesson). A receiver declared as a locally-declared class's constructor is
+      // never a list/array: reject before the decl chase.
+      const decl = findDecl(bodies, recv);
+      if (decl) {
+        const ctorM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*[(<]`).exec(decl);
+        if (ctorM && bodies.some((b) => b.body.some((l) => new RegExp(`\\bclass\\s+${ctorM[1]}\\b`).test(l.text)))) return false;
+      }
       const kind = sortElemType(bodies, recv, 0, null);
       return kind !== null;
     };
@@ -1734,6 +2699,17 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
       importLines.push(key);
     }
   }
+  // MATH_PRELUDE opens with its own kotlin.math imports; an import after the OOB/HASHCODE
+  // prelude declarations is "unexpected token at top level" (module 45 items need both
+  // preludes: arenaHashCode for `key.hashCode()` and abs for the hash lesson). The import
+  // lines hoist into the same dedup block above, so a unit that needs both compiles.
+  if (usesMath) for (const l of MATH_PRELUDE) {
+    if (!l.startsWith("import ")) break;
+    if (!seen.has(l)) {
+      seen.add(l);
+      importLines.push(l);
+    }
+  }
   const out: string[] = [];
   const lineMap: ConcatLine[] = [];
   // Imports must precede every declaration: the compiler rejects an import after one, so both
@@ -1757,6 +2733,34 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     out.push(l);
     lineMap.push(null);
   }
+  if (usesMapGetOrElse) for (const l of MAP_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesMapKeyNav) for (const l of MAP_KEY_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (doubleMapNames.size > 0) for (const l of DOUBLE_MAP_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  // The java.* shims (Collections.sort/Arrays.* lowering, Objects.hash) sit with the other
+  // arena* preludes; their bodies reference only engine builtins. The File.printWriter helper
+  // keeps its own prelude (see FILE_PRINTWRITER_PRELUDE) because its body needs the PrintWriter
+  // shim class, which only injects on a PrintWriter site.
+  if (usesJavaQualified) for (const l of JAVA_UTIL_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesObjectsHash) for (const l of OBJECTS_HASH_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesSortedSetOf) for (const l of SORTEDSET_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
   // The JVM shims sit before every file body (same last-declaration-wins reasoning as the
   // others), each only when its call sites exist. Scanner's constructor overloads need the
   // Scanner first so its class precedes the one-line stdin helper that uses it.
@@ -1768,7 +2772,14 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     out.push(l);
     lineMap.push(null);
   }
-  if (usesPrintWriter) for (const l of PRINTWRITER_PRELUDE) {
+  // usesFilePrintWriter needs the PrintWriter shim class too: arenaFilePrintWriter builds one,
+  // and the body itself never spells the bare ctor the plain detection keys on. The helper
+  // prelude goes right after the class so the whole item stays one unit for the compiler.
+  if (usesPrintWriter || usesFilePrintWriter) for (const l of PRINTWRITER_PRELUDE) {
+    out.push(l);
+    lineMap.push(null);
+  }
+  if (usesFilePrintWriter) for (const l of FILE_PRINTWRITER_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
@@ -1793,6 +2804,7 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     lineMap.push(null);
   }
   if (usesMath) for (const l of MATH_PRELUDE) {
+    if (l.startsWith("import ")) continue;
     out.push(l);
     lineMap.push(null);
   }
