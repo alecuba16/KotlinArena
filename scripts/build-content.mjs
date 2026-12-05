@@ -377,11 +377,8 @@ function runnerDir() {
 const compileFiles = (files) => files.filter((f) => f.path !== TEST_RUNNER_FILE);
 
 // A few JVMs at a time: each run is a separate `java` process, like the browser's fresh runner.
-// The runs are short (a lesson program is milliseconds of JVM work; the JVM's own startup
-// dominates), so oversubscribing past the core count still helps: the processes interleave
-// I/O waits. CI runners have 4 cores; 2x keeps them busy while staying far from the OOM
-// territory the 3x experiments on the 4-core runner hit (the workflow runs this next to the
-// other build steps in the same job).
+// The runs are short (JVM startup dominates), so 2x the cores interleaves their I/O waits and
+// stays clear of the memory a 3x run-up needs next to the other build steps on a 4-core CI runner.
 const MAX = Math.max(4, 2 * os.cpus().length);
 let active = 0;
 const queue = [];
