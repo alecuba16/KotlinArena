@@ -46,13 +46,17 @@ export type ConcatLine = { file: string; line: number } | null;
 const STDIN_PRELUDE = [
   "var arenaStdinPos = 0",
   "fun arenaStdinOrNull(): String? {",
-  "    arenaAck()",
   '    val text = File(".stdin").readText()',
   "    if (arenaStdinPos >= text.length) return null",
   "    return arenaStdin()",
   "}",
   "fun arenaStdin(): String {",
-  "    arenaAck()",
+  // No arenaAck here: a readln evaluated inside a throwing statement runs BEFORE the throw
+  // (Kotlin evaluates arguments first, s1e1's arenaParseInt(arenaStdin())), and the ack would
+  // wipe the frame the statement's arenaPush recorded, so stderr would lose its
+  // `at MainKt.main(Main.kt:3)` line. Stale-marker hygiene stays covered: every catch arm
+  // opens with arenaAck, so a swallowed exception clears its own markers; an uncaught one
+  // never returns to read again.
   '    val text = File(".stdin").readText()',
   "    if (arenaStdinPos >= text.length) {",
   '        File(".arena/eof.marker").writeText("eof")',
@@ -74,6 +78,12 @@ const OOB_PRELUDE = [
   "fun arenaAck(): Boolean {",
   '    File(".arena/oob.marker").writeText("")',
   '    File(".arena/eof.marker").writeText("")',
+  // The exc machinery's markers clear here too: a swallowed exception leaves its headline and
+  // frame stack behind, and a later unrelated trap would read them back and claim the wrong
+  // crash (the same reason oob/eof clear).
+  '    File(".arena/exc.marker").writeText("")',
+  '    File(".arena/frames.marker").writeText("")',
+  '    File(".arena/inflight.marker").writeText("")',
   "    return true",
   "}",
   "fun arenaInBounds(i: Int, n: Int): Boolean {",
@@ -394,6 +404,12 @@ const PRINTWRITER_PRELUDE = [
 // createDirectories. Each returns what the site then calls member methods on, so the shim
 // classes below implement the tiny surface those call sites use.
 const FILES_PRELUDE = [
+  "open class IOException(private val arenaMsg: String) : Exception(arenaMsg) {",
+  '    override fun toString(): String { return "java.io.IOException: " + arenaMsg }',
+  "}",
+  "class NoSuchFileException(private val arenaPath: String) : IOException(arenaPath) {",
+  '    override fun toString(): String { return "java.nio.file.NoSuchFileException: " + arenaPath }',
+  "}",
   "class BufferedReaderForFile(private val text: String) {",
   "    private var pos = 0",
   "    fun readLine(): String? {",
@@ -408,6 +424,7 @@ const FILES_PRELUDE = [
   "}",
   "object Files {",
   "    fun readAllLines(path: String): MutableList<String> {",
+  "        if (!File(path).exists()) throw NoSuchFileException(path)",
   "        val text = File(path).readText()",
   "        val lines = mutableListOf<String>()",
   "        var start = 0",
@@ -418,14 +435,202 @@ const FILES_PRELUDE = [
   "            if (end >= text.length) break",
   "            start = end + 1",
   "        }",
+  "        if (lines.size > 0 && lines[lines.size - 1] == \"\") lines.removeAt(lines.size - 1)",
   "        return lines",
   "    }",
   "    fun newBufferedReader(path: String): BufferedReaderForFile {",
+  "        if (!File(path).exists()) throw NoSuchFileException(path)",
   "        return BufferedReaderForFile(File(path).readText())",
   "    }",
   "    fun write(path: String, content: String) { File(path).writeText(content) }",
   "    fun createDirectories(path: String) { File(path).mkdirs() }",
   "    fun exists(path: String): Boolean = File(path).exists()",
+  "}",
+];
+
+// The shadow exception family for module 42: a thrown or caught exception name resolves to
+// the compiler's builtin class, whose `message` member is always empty and whose catch arms
+// never match user arms (the builtin class and a same-named shadow class are strangers, probed
+// in probe-exc42j EE1: catch(Exception) over a shadow ISE left the throw unmatched and the
+// program ended as an uncaught crash). So the unit gets this whole family before every body,
+// and every throw site and catch arm name in the unit renames onto these declarations
+// instead (renameExcNames below).
+// NO CLASS HERE MAY KEEP A BUILTIN EXCEPTION NAME: the wasm lowering miscompiles a unit where
+// a user redeclaration shadows a builtin exception class - any if-else merging a list-element
+// read ref with a different-type arm, and any `as Interface` cast, die with "call[0] expected
+// type (ref null X), found local.get of type (ref null Y)" (probes zz16 BB1: shadow
+// IndexOutOfBoundsException + runners[0]/Other("x") merge fails while the identical unit
+// without the shadow or with a non-builtin-named ZboobException passes; zz20 FF3/FF4: a bare
+// `open class RuntimeException : Exception()` alone breaks interface casts, FF1/FF2 the same
+// shapes under Arena-prefixed names pass). Renamed declarations dodge the whole family, so
+// the shadow classes carry the Arena prefix and learner references rename with them; the JVM
+// keeps speaking through arenaJvmName and the message member.
+// The hierarchy mirrors the JVM's: ArenaNumberFormatException is an ArenaIllegalArgumentException, so a
+// catch(ArenaIAE) arm takes an ArenaNFE (probe-exc42q: 1-hop and 3-hop arm matching both work, s2e5's
+// expected output depends on the IAE arm winning). Every class stores the ctor argument in its
+// OWN backing member `arenaMessage` and exposes it as `val message` (probe-exc42AA u1/u2/v2/v3:
+// a member initializer that reads the ctor param DIRECTLY under a builtin-Exception subclass
+// binds empty - the engine clobbers it, u2 - while the same initializer reading another member
+// survives, u1; and catch arms at any chain depth then read the message through the alias, v3's
+// root arm included). The toString override reads `message`, not the ctor param: a member body
+// cannot see the bare param at all (t-toString-paramlocal: unresolved identifier), while member
+// initializers can (t-val-direct). `message` prints "null" when absent, the JVM shape (K5).
+// When this prelude fires, FILES_PRELUDE keeps its own IOException/NoSuchFileException
+// declarations (below): the renamed family no longer collides with them, and learner arms
+// typed IOException rename to ArenaIOException first, so FILES_PRELUDE's own classes stay
+// reachable for the builtin-typed twin arms spliceCatchTwins adds.
+// The shadow family's class names, for the println(e) rewrite below: an arm typed to any of
+// these (or the ArenaException root a twin carries) binds a shadow instance whose JVM line
+// arenaJvmLine can build.
+const SHADOW_EXC_CLASSES = new Set([
+  "ArenaException",
+  "ArenaRuntimeException",
+  "ArenaIllegalArgumentException",
+  "ArenaNumberFormatException",
+  "ArenaIllegalStateException",
+  "ArenaArithmeticException",
+  "ArenaIndexOutOfBoundsException",
+  "ArenaArrayIndexOutOfBoundsException",
+  "ArenaIOException",
+  "ArenaNoSuchFileException",
+]);
+// The builtin names learner code spells, mapped onto the renamed shadow family: every
+// reference position (throw site, catch arm, ctor call, type position) renames through this
+// map when the shadow family fires.
+const SHADOW_EXC_RENAMES: Record<string, string> = {
+  RuntimeException: "ArenaRuntimeException",
+  IllegalArgumentException: "ArenaIllegalArgumentException",
+  NumberFormatException: "ArenaNumberFormatException",
+  IllegalStateException: "ArenaIllegalStateException",
+  ArithmeticException: "ArenaArithmeticException",
+  IndexOutOfBoundsException: "ArenaIndexOutOfBoundsException",
+  ArrayIndexOutOfBoundsException: "ArenaArrayIndexOutOfBoundsException",
+  IOException: "ArenaIOException",
+  NoSuchFileException: "ArenaNoSuchFileException",
+};
+const EXC_CLASS = (decl: string, superCls: string | null, jvmName: string) => [
+  `${decl} {`,
+  "    val arenaMessage: String? = arenaMsg",
+  "    val message: String? = arenaMessage",
+  `    ${superCls === null ? "open val" : "override val"} arenaJvmName: String = "${jvmName}"`,
+  "}",
+];
+const EXC_PRELUDE = [
+  ...EXC_CLASS("open class ArenaException(arenaMsg: String? = null) : Exception()", null, "java.lang.ArenaException"),
+  ...EXC_CLASS("open class ArenaRuntimeException(arenaMsg: String? = null) : ArenaException(arenaMsg)", "ArenaException", "java.lang.RuntimeException"),
+  ...EXC_CLASS("open class ArenaIllegalArgumentException(arenaMsg: String? = null) : ArenaRuntimeException(arenaMsg)", "ArenaRuntimeException", "java.lang.IllegalArgumentException"),
+  ...EXC_CLASS("class ArenaNumberFormatException(arenaMsg: String? = null) : ArenaIllegalArgumentException(arenaMsg)", "ArenaIllegalArgumentException", "java.lang.NumberFormatException"),
+  ...EXC_CLASS("open class ArenaIllegalStateException(arenaMsg: String? = null) : ArenaRuntimeException(arenaMsg)", "ArenaRuntimeException", "java.lang.IllegalStateException"),
+  ...EXC_CLASS("open class ArenaArithmeticException(arenaMsg: String? = null) : ArenaRuntimeException(arenaMsg)", "ArenaRuntimeException", "java.lang.ArithmeticException"),
+  ...EXC_CLASS("open class ArenaIndexOutOfBoundsException(arenaMsg: String? = null) : ArenaRuntimeException(arenaMsg)", "ArenaRuntimeException", "java.lang.IndexOutOfBoundsException"),
+  ...EXC_CLASS("class ArenaArrayIndexOutOfBoundsException(arenaMsg: String? = null) : ArenaIndexOutOfBoundsException(arenaMsg)", "ArenaIndexOutOfBoundsException", "java.lang.ArrayIndexOutOfBoundsException"),
+  ...EXC_CLASS("open class ArenaIOException(arenaMsg: String? = null) : ArenaException(arenaMsg)", "ArenaException", "java.io.IOException"),
+  ...EXC_CLASS("class ArenaNoSuchFileException(arenaMsg: String? = null) : ArenaIOException(arenaMsg)", "ArenaIOException", "java.nio.file.NoSuchFileException"),
+  // The parse helpers: a String.toInt() call site renames to these so a bad parse throws the
+  // shadow NumberFormatException carrying the JVM's exact message text; the builtin toInt
+  // throws a builtin NFE whose message member reads empty (probe-exc42j EE2 pinned the message
+  // text against kotlinc: For input string: "12 kg"). Any exception the builtin throws is
+  // rethrown as the shadow class, so catch(NFE) and catch(IAE) arms both work on it. The
+  // rethrow records the crash identity too: arenaCrashHeadline writes the shadow class's
+  // toString (the JVM headline text) plus the in-flight flag, so an uncaught parse crash
+  // synthesizes the JVM's stderr and exit 1 at the run worker. The helper's own catch arm
+  // stays BUILTIN NumberFormatException: it must catch the builtin NFE that s.toInt() throws
+  // (the builtin class is the only one in scope for that throw), while the rethrow constructs
+  // the renamed shadow.
+  "fun arenaParseInt(s: String): Int {",
+  "    try {",
+  "        return s.toInt()",
+  "    } catch (e: NumberFormatException) {",
+  '        val arenaNfe = ArenaNumberFormatException("For input string: \\"" + s + "\\"")',
+  "        arenaCrashHeadline(arenaJvmLine(arenaNfe))",
+  "        throw arenaNfe",
+  "    }",
+  "}",
+  "fun arenaParseLong(s: String): Long {",
+  "    try {",
+  "        return s.toLong()",
+  "    } catch (e: NumberFormatException) {",
+  '        val arenaNfe = ArenaNumberFormatException("For input string: \\"" + s + "\\"")',
+  "        arenaCrashHeadline(arenaJvmLine(arenaNfe))",
+  "        throw arenaNfe",
+  "    }",
+  "}",
+  // The bracket-index out-of-bounds helpers (the bracket splice below rewrites sites onto
+  // these): the JVM's message shape, Index i out of bounds for length n, is what content
+  // prints via e.message (s7e1). arenaAck leaves the marker for the harness's crash checker
+  // the same way OOB_PRELUDE's arenaOob does. The helpers RETURN the built exception and the
+  // splice emits `throw arenaOobList(...)`: an if-else whose then-branch is a member access
+  // (recv[i]) and whose else-branch CALLS a Nothing helper produces invalid wasm under a
+  // try/catch (d1: Compiling function #N failed, call expected ref type mismatch), while the
+  // throw-of-class-typed-call shape compiles (z9b/z9c/final-shape2), and `throw` of a
+  // Nothing-typed fun is rejected outright by the frontend (throw requires a class-typed
+  // expression), so both halves of the builder form are required.
+  "fun arenaOobList(i: Int, n: Int): ArenaIndexOutOfBoundsException {",
+  "    arenaAck()",
+  '    val arenaOobe = ArenaIndexOutOfBoundsException("Index " + i.toString() + " out of bounds for length " + n.toString())',
+  "    arenaCrashHeadline(arenaJvmLine(arenaOobe))",
+  "    return arenaOobe",
+  "}",
+  "fun arenaOobArray(i: Int, n: Int): ArenaArrayIndexOutOfBoundsException {",
+  "    arenaAck()",
+  '    val arenaAoobe = ArenaArrayIndexOutOfBoundsException("Index " + i.toString() + " out of bounds for length " + n.toString())',
+  "    arenaCrashHeadline(arenaJvmLine(arenaAoobe))",
+  "    return arenaAoobe",
+  "}",
+  // The String-element twin: a String-typed bracket read lowers to a ref type, and the wasm
+  // if-merge of a ref then-branch with the builder's exception-ref else-branch is exactly the
+  // CompileError d1 pinned (z20 fails where the Int twin z21 passes, only the element type
+  // differs). A fun DECLARED String whose body always throws keeps the call site's wasm type
+  // String (z22: the frontend accepts the throwing body), so the merge sees two String refs
+  // and the throw still fires at runtime with the shadow IOOBE. Int/Long/Double reads are
+  // primitives and unify with the throw's bottom, so they keep the builder form.
+  "fun arenaOobListStr(i: Int, n: Int): String {",
+  "    arenaAck()",
+  '    val arenaOobe = ArenaIndexOutOfBoundsException("Index " + i.toString() + " out of bounds for length " + n.toString())',
+  "    arenaCrashHeadline(arenaJvmLine(arenaOobe))",
+  "    throw arenaOobe",
+  "}",
+  // Crash-attribution helpers, runtime side of the frame synthesis. A throwing wrapper records
+  // the exception's headline text and the in-flight flag; the pair-insertion pass below pushes
+  // one frame line per statement that can lead to a throw and pops it when the statement
+  // completes. Only an uncaught exception keeps its stack: every catch arm starts with
+  // arenaAck, which clears the flags and frames. The bottom frame (main, no line number)
+  // rides a separate marker so a mid-program arenaAck never erases it (a loop that swallows a
+  // parse error would otherwise lose it for a later real crash).
+  // arenaJvmLine formats the JVM's headline: the shadow toString override never fires (a class
+  // named like a builtin loses virtual dispatch to the builtin's default, z37 pinned: the
+  // shadow's own override is unreachable), so the JVM name rides a member chain instead
+  // (arenaJvmName, z38) and this helper reads both members, which DO resolve (the u/v probe
+  // family).
+  "fun arenaJvmLine(e: ArenaException): String {",
+  "    return if (e.message == null) e.arenaJvmName else e.arenaJvmName + \": \" + e.message",
+  "}",
+  "fun arenaCrashHeadline(text: String) {",
+  '    File(".arena/exc.marker").writeText(text)',
+  '    File(".arena/inflight.marker").writeText("x")',
+  "}",
+  "fun arenaPush(frame: String) {",
+  '    if (frame == "") return',
+  '    val arenaPrev = if (File(".arena/frames.marker").exists()) File(".arena/frames.marker").readText() else ""',
+  '    File(".arena/frames.marker").writeText(if (arenaPrev == "") frame else arenaPrev + "\\n" + frame)',
+  "}",
+  "fun arenaPop() {",
+  '    if (!File(".arena/frames.marker").exists()) return',
+  '    val arenaText = File(".arena/frames.marker").readText()',
+  '    val arenaEnd = arenaText.lastIndexOf("\\n")',
+  '    File(".arena/frames.marker").writeText(if (arenaEnd < 0) "" else arenaText.substring(0, arenaEnd))',
+  "}",
+  "fun arenaInflight(): Boolean {",
+  '    return File(".arena/inflight.marker").exists() && File(".arena/inflight.marker").readText() != ""',
+  "}",
+  // The NSFE thrower for FILES_PRELUDE's shims: its class resolves here (shadow world) and its
+  // toString is the JVM headline (java.nio.file.NoSuchFileException: <path>), so a missing file
+  // no arm takes crashes with the JVM's stderr. FILES_PRELUDE swaps its own plain throws onto
+  // this helper exactly when the shadow family fires.
+  "fun arenaThrowNoSuchFileException(arenaPath: String): Nothing {",
+  "    val arenaNsfe = ArenaNoSuchFileException(arenaPath)",
+  "    arenaCrashHeadline(arenaJvmLine(arenaNsfe))",
+  "    throw arenaNsfe",
   "}",
 ];
 
@@ -643,17 +848,61 @@ function renameHashCodes(line: string, names: Set<string>): string {
   return rewriteCodeChunks(line, mask);
 }
 
+// Learner references to the shadow exception family rename onto the Arena-prefixed shadow
+// classes (the wasm lowering miscompiles when a builtin exception name is redeclared, so the
+// prelude no longer carries builtin names; SHADOW_EXC_RENAMES above cites the probes). Four
+// reference positions, all outside literals through rewriteCodeChunks:
+//   1. ctor/throw sites: `Name(` where the previous non-space char is not `.` (a member
+//      chain, e.g. a user fun named like a class member) and the preceding word is not
+//      `class` (the learner declaring their own class of that name keeps it - no content unit
+//      does, but the rename must never touch a decl); `throw Name` (no parens) too, so a
+//      rethrow of a caught builtin-typed var rewraps under the renamed arm.
+//   2. catch-arm types: `catch (e: Name)` -> `catch (e: ArenaName)`; the builtin-typed twin
+//      arm that still catches engine-builtin throws (12 / 0's builtin ArithmeticException)
+//      is spliced later by spliceBuiltinTwins, so arm semantics keep both worlds.
+//   3. type positions: `: Name` and `: Name?` (vals, funs, params).
+//   4. `as Name` / `is Name` in expressions.
+// The map keys are whole words only (\b on both sides), an import java.io.IOException line
+// keeps its path (the dot before IOException fails the ctor site test; the import keyword
+// pattern below skips the line whole), and a name already carrying the Arena prefix never
+// matches a key, so double application is a no-op.
+function renameExcNames(line: string): string {
+  if (/^\s*import\s/.test(line)) return line;
+  const keys = Object.keys(SHADOW_EXC_RENAMES);
+  const nameAlt = keys.join("|");
+  const mask = (s: string) => {
+    let out = s;
+    // ctor and call sites: not after a dot, not a class decl, not already Arena-prefixed
+    for (const k of keys) {
+      out = out.replace(new RegExp(`(?<![.\\w])${k}(?=\\s*\\()`, "g"), SHADOW_EXC_RENAMES[k]);
+    }
+    // catch-arm types: `catch (v: Name)` / `catch (v: Name?)`
+    out = out.replace(new RegExp(`(catch\\s*\\(\\s*[A-Za-z_]\\w*\\s*:\\s*)(${nameAlt})(\\??\\s*\\))`, "g"), (_m, pre, nm, post) => pre + SHADOW_EXC_RENAMES[nm] + post);
+    // bare type positions: `: Name` / `: Name?` not inside a catch (handled above)
+    out = out.replace(new RegExp(`(:\\s*)(${nameAlt})(\\?\\b|\\b)`, "g"), (_m, pre, nm, post) => pre + SHADOW_EXC_RENAMES[nm] + post);
+    // as/is casts
+    out = out.replace(new RegExp(`(\\b(?:as|is)\\s+)(${nameAlt})(\\b)`, "g"), (_m, pre, nm, post) => pre + SHADOW_EXC_RENAMES[nm] + post);
+    return out;
+  };
+  return rewriteCodeChunks(line, mask);
+}
+
 // Rewrites `xs.get(i)` call sites to the checked form
 // `(if (arenaInBounds(i, xs.size)) xs.get(i) else arenaOob(i, xs.size))`, so an out-of-bounds read
 // throws with a marker the run worker can attribute (line info never crosses the wasm trap
-// boundary). Arg and receiver each appear twice in the splice: every arg in content is a pure
+// boundary). In the exceptions world the else-branch is `throw arenaOobList(i, xs.size)`:
+// the Nothing-call else next to a member-access then-branch is the shape that produces invalid
+// wasm under a try/catch (d1), the builder+throw form compiles (z9b), and the shadow IOOBE
+// carries the JVM's message for e.message reads where the OOB prelude's bare ISE cannot.
+// Arg and receiver each appear twice in the splice: every arg in content is a pure
 // identifier or size-minus-one arithmetic (verified across all 18 flipped modules), and a String
 // receiver would trip the gate for every index (String.size is 0), so content's zero String
 // receivers are a hard fact, and a learner's String.get is the known tail. String templates
 // recurse, because the lists lesson's crash site is `"${menu.get(index)}"`; a receiver preceded
 // by `.` (a member chain, none in content) is left untouched: its gate name would not resolve and
 // a compiling program would stop compiling.
-function rewriteListGets(line: string, keep: (recv: string, arg: string) => boolean): string {
+function rewriteListGets(line: string, keep: (recv: string, arg: string) => boolean, spliceElse: (arg: string, recv: string) => string): string {
+  const plain = (s: string): string => rewritePlainGets(s, keep, spliceElse);
   let out = "";
   let i = 0;
   for (;;) {
@@ -667,9 +916,9 @@ function rewriteListGets(line: string, keep: (recv: string, arg: string) => bool
       next = c;
       quote = "'";
     } else {
-      return out + rewritePlainGets(line.slice(i), keep);
+      return out + plain(line.slice(i));
     }
-    out += rewritePlainGets(line.slice(i, next), keep) + quote;
+    out += plain(line.slice(i, next)) + quote;
     i = next + 1;
     // carry the literal untouched, except template interiors, which are code; only strings
     // have templates, and a `"` inside a char literal is content, not an opener
@@ -683,7 +932,7 @@ function rewriteListGets(line: string, keep: (recv: string, arg: string) => bool
           else if (line[j] === "}") depth--;
           j++;
         }
-        out += "${" + rewriteListGets(line.slice(i + 2, j - 1), keep) + "}";
+        out += "${" + rewriteListGets(line.slice(i + 2, j - 1), keep, spliceElse) + "}";
         i = j;
         continue;
       }
@@ -829,6 +1078,17 @@ function resolveDeclType(
   if (/=\s*intArrayOf\s*\(/.test(decl) || /:\s*IntArray\b/.test(decl) || /=\s*IntArray\s*\(/.test(decl)) return { arr: "Int" };
   if (/=\s*longArrayOf\s*\(|:\s*LongArray\b|=\s*LongArray\s*\(/.test(decl)) return { arr: "Long" };
   if (/=\s*doubleArrayOf\s*\(|:\s*DoubleArray\b/.test(decl)) return { arr: "Double" };
+  // split and Files.readAllLines initializers: both are List<String> receivers (z15 pinned the
+  // engine's split as JVM-exact, size 1 for "745".split(":"), so the bounds check the splice
+  // emits is the only thing standing between parts[1] and a silent null read). The split
+  // receiver may be a literal ("7:45".split), a name (time.split), or a member chain
+  // (a.b.split).
+  {
+    const splitM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*(?:[\"'][^\"']*[\"']\\.|[A-Za-z_][A-Za-z0-9_.]*\\.)?split\\s*\\(`).exec(decl);
+    if (splitM) return { list: "String" };
+    const ralM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*Files\\.readAllLines\\s*\\(`).exec(decl);
+    if (ralM) return { list: "String" };
+  }
   // map keys: X.keys.toMutableList()
   const keyM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\.keys\\.toMutableList`).exec(decl);
   if (keyM) {
@@ -881,7 +1141,7 @@ function resolveDeclType(
   // lists: explicit type param or first-arg class
   const listM = /(?:mutableListOf|ArrayList)\s*<\s*([A-Za-z_][A-Za-z0-9_]*)\s*>/.exec(decl);
   if (listM) return { list: listM[1] };
-  const argM = /(?:mutableListOf|ArrayList)\s*\(\s*(?:"[^"]*"|-?\d|[A-Z])/.exec(decl);
+  const argM = /(?:mutableListOf|listOf|ArrayList)\s*\(\s*(?:"[^"]*"|-?\d|[A-Z])/.exec(decl);
   if (argM) {
     if (argM[0].includes('"')) return { list: "String" };
     if (/-?\d/.test(argM[0])) return { list: "Int" };
@@ -1261,24 +1521,423 @@ function hoistType(decl: string, expr: string, params: CtorParams): string | nul
 // evaluates at the member's own line, so template reads of fields and parameters work. Only a
 // single-line throw with a non-empty argument renames; a no-message throw loses nothing (JVM
 // message is null too) and stays.
+// A catch arm typed Exception/Throwable is the module 42 staple, but the shadow family makes
+// every thrown exception an ArenaException subtype: when it lands in the learner's arm, the
+// arm's builtin-typed `e` reads the builtin's message member, which is always null (probe-exc42X
+// X3: caught + "caught null" where the JVM prints the message). So each Exception/Throwable arm
+// gains a twin `catch (e: ArenaException)` carrying the same body, spliced BEFORE the learner's
+// arm: a shadow throw hits the twin first (its `e.message` is the shadow's real val), and only
+// the tail of builtin-typed throws reaches the original arm. Splicing before the mirrored arm
+// preserves the JVM's arm order for the specific classes (an NFE arm above the Exception arm
+// still wins for NFE throws). Body lines are copied verbatim; withAck then opens both bodies.
+// The same mirror covers arms typed to the RENAMED shadow classes: renameExcNames rewrote the
+// learner's arm to `catch (e: ArenaXxx)`, which catches the renamed shadow throws but not the
+// ENGINE's builtin throws of that class (12 / 0's builtin ArithmeticException, zz23 II1/II2:
+// a builtin-typed arm catches it, a renamed arm does not - the two families are strangers). A
+// builtin-typed twin spliced AFTER the renamed arm carries the same body, so a builtin throw
+// lands there. Order within the pair is free: no throw can match both arms (a renamed throw
+// is an Arena subtype, a builtin throw a builtin subtype; neither is a subtype of the other's
+// class). Across pairs the learner's arm order is preserved, so the JVM's specificity keeps
+// holding (zz25 KK1: the full s7e4 unit under renamed arms + twins prints the JVM's output).
+// Brace-depth walk: an arm body with nested try/catch of its own copies whole.
+function spliceCatchTwins(lines: { text: string; line: number }[]): { text: string; line: number }[] {
+  const out: { text: string; line: number }[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    const m = /^((\s*))(?:\}\s*)?catch\s*\(\s*([A-Za-z_]\w*)\s*:\s*(Exception|Throwable)\s*\)\s*\{/.exec(l.text);
+    const sm = !m && /^((\s*))(?:\}\s*)?catch\s*\(\s*([A-Za-z_]\w*)\s*:\s*(Arena[A-Za-z_]\w*)\s*\)\s*\{/.exec(l.text);
+    const builtinOf = (arenaName: string): string | null => {
+      for (const [k, v] of Object.entries(SHADOW_EXC_RENAMES)) if (v === arenaName) return k;
+      return null;
+    };
+    const mm = m ?? (sm && builtinOf(sm[4]) ? (sm as RegExpExecArray) : null);
+    if (!mm) {
+      out.push(l);
+      i++;
+      continue;
+    }
+    const indent = mm[1];
+    const varName = mm[3];
+    // For an Exception/Throwable arm the twin type is the shadow root; for a renamed shadow
+    // arm the twin type is the BUILTIN name it renames back onto.
+    const twinType = m ? "ArenaException" : (builtinOf((sm as RegExpExecArray)[4]) as string);
+    // The io family gets NO builtin twin: minikotlin's builtin IOException/NoSuchFileException
+    // catch arms match ANY Exception-derived throw (zz66: only the io family over-catches; a
+    // hand-written unit with no prelude reproduced it, so it is a closed-source wasm matcher
+    // bug), so a spliced io twin anywhere before another arm devours that arm's throws
+    // (zz62 K1: a user MyErr throw landed in an IO-pair-first unit's "io" body; s6c2's ISE
+    // throw printed "out of order"). No builtin io throw needs the twin either: File.readText
+    // on a missing file returns "" instead of throwing (zz68 NN1b), and the FILES shims route
+    // their missing-file throws onto the shadow family's arenaThrowNoSuchFileException
+    // (zz68 NN1c), which the renamed ArenaIOException arm catches directly.
+    const twinSkipped = !m && (twinType === "IOException" || twinType === "NoSuchFileException");
+    // The arm's own body: the opener's `{` opens one brace, but a leading `}` closed the try,
+    // so that `}` is re-emitted on its own line before the twin lands (a catch inside a still-
+    // open try block does not parse) and the learner's opener is rebuilt without it. The body
+    // ends at the line whose walk brings the depth to 0: that line is the arm's own closer,
+    // excluded from the copy so the twin closes itself. An arm opening no net brace closed
+    // inline on its opener line: no content site has one, and a twin without its own closer
+    // would unbalance the file, so those keep the builtin arm only.
+    const hadTryClose = /^\s*\}/.test(l.text);
+    // The body walk needs the arm's closer to be a line the brace delta can see. When the
+    // opener carries a leading `}` (`} catch (e: X) {`, an arm after another arm), the NEXT
+    // arm's opener line has the same shape and a net delta of 0, so a pure delta walk would
+    // run past it into the rest of the try/catch (zz31: the AE arm's twin swallowed the RTE
+    // opener). Normalize first: the leading `}` is split onto its own line, and the walk
+    // then sees a plain `catch ... {` opener whose body ends at its own bare `}` closer -
+    // the only shape content writes.
+    if (hadTryClose) {
+      out.push({ text: l.text.slice(0, l.text.indexOf("catch")).trimEnd(), line: l.line });
+      lines[i] = { text: l.text.replace(/^(\s*)\}\s*/, "$1"), line: l.line };
+      continue;
+    }
+    let depth = braceDelta(l.text);
+    if (depth <= 0) {
+      out.push(l);
+      i++;
+      continue;
+    }
+    const bodyStart = i + 1;
+    let j = bodyStart;
+    let stopAtArm = false;
+    while (j < lines.length && depth > 0) {
+      // A line that opens the next catch/finally arm ("    } catch ... {" or "    } finally {")
+      // carries the CURRENT arm's closer in its leading `}`; its net brace delta is 0, so the
+      // delta walk alone would swallow it (zz33: the AE arm consumed the RTE opener). Stop
+      // there and treat the arm as closed: the twin closes itself, and the loop re-reaches
+      // that line, whose own leading `}` then closes the arm just spliced.
+      if (j > bodyStart && /^\s*\}\s*(?:catch\b|finally\b)/.test(lines[j].text)) {
+        stopAtArm = true;
+        break;
+      }
+      depth += braceDelta(lines[j].text);
+      j++;
+    }
+    if (depth > 0 && !stopAtArm) {
+      // Unbalanced body: leave the whole arm as the learner wrote it.
+      out.push(l);
+      i++;
+      continue;
+    }
+    // When the walk stopped at the next arm's opener line, that line was never consumed as a
+    // closer, so the body runs to j itself; the plain walk consumed its last line as the
+    // closer, so the body stops at j - 1.
+    const body = lines.slice(bodyStart, stopAtArm ? j : j - 1);
+    // Flat emission, both orders: [twin block] / orig opener / orig body (+ orig closer) /
+    // [twin block]. The twin block carries its own body copy and closer, so each arm of the
+    // pair stands alone; nesting the twin inside the original arm (opener, twin opener, ...)
+    // does not parse - a bare `catch` is only valid directly after a try or another catch.
+    const twinBlock = (): void => {
+      out.push({ text: `${indent}catch (${varName}: ${twinType}) {`, line: l.line });
+      for (const bl of body) out.push({ text: bl.text, line: bl.line });
+      out.push({ text: `${indent}}`, line: l.line });
+    };
+    // Exception/Throwable arm: twin BEFORE (a shadow throw must hit the twin first, or the
+    // builtin-typed arm swallows it with the null message). The io family's twin is skipped
+    // (twinSkipped above): only the renamed arm is emitted.
+    if (m) twinBlock();
+    out.push({ text: l.text, line: l.line });
+    for (let k = bodyStart; k < j; k++) out.push(lines[k]);
+    // When the walk stopped at the next arm's opener, that line's leading `}` is this arm's
+    // closer: emit it as the arm's own closing line and strip it from the opener so the next
+    // iteration re-processes the remainder (`catch ... {` / `finally {`) on its own.
+    if (stopAtArm) {
+      const nl = lines[j];
+      const cuts = [nl.text.indexOf("catch"), nl.text.indexOf("finally")].filter((p) => p >= 0);
+      const cut = cuts.length ? Math.min(...cuts) : nl.text.length;
+      out.push({ text: nl.text.slice(0, cut).trimEnd(), line: nl.line });
+      lines[j] = { text: indent + nl.text.slice(cut), line: nl.line };
+    }
+    // Renamed shadow arm: builtin-typed twin AFTER (each throw matches exactly one arm of
+    // the pair, so the order inside the pair is free; AFTER keeps the renamed arm's body
+    // first for readers diffing the concat).
+    if (!m && !twinSkipped) twinBlock();
+    i = j;
+  }
+  return out;
+}
+
+// A `.use { r -> body }` block keeps its lambda boundary, so a `return` inside the body exits the
+// lambda, not the enclosing function: probe-exc42W W1 printed "none" twice where the JVM returns
+// the value through the use. The desugar removes the boundary: the opener line becomes
+// `val r = <recv>` + `try {`; the closer line gains `} finally {` and `r.close()` right before
+// it and itself ends the finally, so the file's brace count stays put
+// (EE7 pinned the shape: LIFO closes on a throw, so nested uses unwind JVM-order). It fires on
+// the shimmed closeables and on user-class ctor receivers (s4c2's Faucet): any opener the
+// closeUseBlocks regexes already know, plus a `ClassName(...)` whose class is declared in the
+// unit. After the desugar the body is plain function code, so `return` and `break` bind exactly
+// like the JVM's inline use lowering.
+const USE_LAMBDA_PARAM = /\.use\s*\{\s*([A-Za-z_]\w*)\s*->\s*$/;
+const USE_OPENER_ANY = /\b(?:PrintWriter|FileWriter|Files\.newBufferedReader)\s*\(/;
+const CTOR_USE_OPENER = /^([A-Za-z_]\w*)\s*\([^)]*\)\s*\.use\s*\{/;
+function desugarUseBlocks(lines: { text: string; line: number }[], declaredClasses: Set<string>): { text: string; line: number }[] {
+  const out: { text: string; line: number }[] = [];
+  let depth = 0;
+  const open: { varName: string; depth: number; indent: string }[] = [];
+  for (const l of lines) {
+    const before = depth;
+    const m = USE_LAMBDA_PARAM.exec(l.text);
+    const shim = m && USE_OPENER_ANY.test(l.text);
+    const ctorM = m && CTOR_USE_OPENER.exec(l.text.trim());
+    const ctor = ctorM && declaredClasses.has(ctorM[1]);
+    if (shim || ctor) {
+      const varName = m![1];
+      const recv = l.text.slice(0, m!.index).trimEnd();
+      const indent = (l.text.match(/^\s*/) ?? [""])[0];
+      depth += 1;
+      open.push({ varName, depth, indent: indent + "    " });
+      out.push({ text: `${indent}val ${varName} = ${recv}`, line: l.line });
+      out.push({ text: `${indent}try {`, line: l.line });
+      continue;
+    }
+    // The lambda boundary is gone, so the elvis-break unmask rides this pass's own open stack:
+    // `val v = expr ?: break` becomes the val plus an if-null break, the shape that compiles
+    // (probed U2); closeUseBlocks can no longer see these bodies as use bodies.
+    if (open.length > 0) {
+      const sc = splitComment(l.text);
+      const eb = ELVIS_BREAK.exec(sc.code);
+      if (eb) {
+        out.push({ text: `${eb[1]}${eb[2]} ${eb[3]} = ${eb[4]}${sc.comment ? " " + sc.comment : ""}`, line: l.line });
+        out.push({ text: `${eb[1]}if (${eb[3]} == null) break`, line: l.line });
+        continue;
+      }
+    }
+    const delta = braceDelta(l.text);
+    for (let i = open.length - 1; i >= 0; i--) {
+      if (before >= open[i].depth && before + delta < open[i].depth) {
+        const o = open[i];
+        // The closer line itself ends the finally; an extra `}` after it would short the file
+        // by one brace.
+        out.push({ text: `${o.indent}} finally {`, line: l.line });
+        out.push({ text: `${o.indent}    ${o.varName}.close()`, line: l.line });
+        open.splice(i, 1);
+      }
+    }
+    depth += delta;
+    out.push(l);
+  }
+  return out;
+}
+
+// String.toInt()/toLong() call sites rename to the shadow family's parse helpers, so a bad
+// parse throws the shadow NFE with the JVM's message and the crash markers. The walker treats
+// string literals as atoms: a site inside printed text never renames, but a literal left of a
+// site is the receiver ("12 kg".toInt(), "four".toInt()), and ${} expressions inside a literal
+// are walked too, so a template-held site renames like any other. Over code the receiver walk
+// goes backwards over identifier chars, brackets (parts[0].toInt()), parens (a parenthesized
+// if-expression), and dots, then forward over balanced call arguments (readln().toInt()).
+// A receiver the numeric gate proves non-String (calculator's Double.toLong()) keeps the
+// builtin: it is a number conversion that never throws, and the helper's String parameter
+// would crash it instead (y16: 15.0.toLong() trapped as NFE until the gate). Proof means an
+// explicit numeric type in the declaration or a numeric-only initializer (val result = 0.0);
+// anything the gate cannot type still renames, the census's String receivers included
+// (readln vars, split elements, loop vars, String params).
+function renameParseCalls(line: string, isNumericRecv: (recv: string) => boolean): string {
+  const walk = (s: string): string => {
+    const out: string[] = [];
+    let i = 0;
+    let lastLit: { start: number; end: number } | null = null;
+    for (;;) {
+      let j = i;
+      let site = -1;
+      let litStart = -1;
+      while (j < s.length) {
+        if (s[j] === "\\") { j += 2; continue; }
+        if (s[j] === '"') { litStart = j; break; }
+        // Anchored: the dot itself must open `.toInt(`/`.toLong(`. An unanchored test
+        // matched any dot before a later parse call (readings.add(line.toInt() as Int)
+        // claimed site at the add-dot, harvested `readings` as receiver and a mid-atom
+        // `ne.toInt() as Int` as args; z40 pinned it with a site-scan replay).
+        if (s[j] === "." && /^\.to(?:Int|Long)\s*\(/.test(s.slice(j))) { site = j; break; }
+        j++;
+      }
+      if (litStart >= 0 && (site < 0 || litStart < site)) {
+        out.push(s.slice(i, litStart));
+        const end = litEndOf(s, litStart);
+        const lit = s.slice(litStart, end);
+        out.push(/\$\{/.test(lit) ? rewriteTemplates(lit, walk) : lit);
+        lastLit = { start: litStart, end };
+        i = end;
+        continue;
+      }
+      if (site < 0) { out.push(s.slice(i)); break; }
+      const m = /\.to(?:Int|Long)\s*\(/.exec(s.slice(site))!;
+      let k = site;
+      let depth = 0;
+      while (k > 0) {
+        const ch = s[k - 1];
+        if (ch === ")" || ch === "]") { depth++; k--; }
+        else if ((ch === "(" || ch === "[") && depth > 0) { depth--; k--; }
+        else if (depth > 0) { k--; }
+        else if (/[A-Za-z0-9_.]/.test(ch)) { k--; }
+        else break;
+      }
+      let a = site + m[0].length;
+      let ad = 1;
+      let aj = a;
+      while (aj < s.length && ad > 0) {
+        if (s[aj] === "(") ad++;
+        else if (s[aj] === ")") ad--;
+        aj++;
+      }
+      const args = s.slice(a, aj - 1);
+      // The walk stopped at a closing quote and the atom just emitted is that literal: the
+      // literal is the receiver ("12 kg".toInt()).
+      let pulled = false;
+      let recvStart = k;
+      let recv = s.slice(k, site);
+      if (k > 0 && s[k - 1] === '"' && lastLit && lastLit.end === k) {
+        pulled = true;
+        recvStart = lastLit.start;
+        recv = (out.pop() ?? "") + s.slice(lastLit.end, site);
+      }
+      if (!pulled && (recv.trim() === "" || k < i)) {
+        // Empty receiver, or the walk crossed into an earlier segment: keep the builtin.
+        out.push(s.slice(i, aj));
+        i = aj;
+        continue;
+      }
+      if (isNumericRecv(recv.trim())) {
+        out.push(s.slice(i, aj));
+        i = aj;
+        continue;
+      }
+      const helper = m[0].startsWith(".toInt") ? "arenaParseInt" : "arenaParseLong";
+      out.push(s.slice(i, recvStart) + `${helper}(${recv}${args.trim() ? ", " + args : ""})`);
+      i = aj;
+    }
+    return out.join("");
+  };
+  return walk(line);
+}
+
+// `parts[1]` bracket reads splice into the checked form
+// `(if (i >= 0 && i < recv.size) recv[i] else arenaOobKind(i, recv.size))`, so an out-of-bounds
+// read throws the shadow IOOBE/AIOOBE with the JVM's message (s2c1/s7e1/s7e2). The bounds test
+// is inline, not arenaInBounds: probe-exc42P P3 pinned the callee form unresolved at these
+// sites (EE11/EE12 validated the inline shape compiles). Same keep-gate as the .get( splice:
+// only receivers the decl chase proves a list/array (split and readAllLines initializers count:
+// both return List<String>), and the keep callback returns the helper name (arenaOobList vs
+// arenaOobArray) by kind. An assignment target (`numbers[0] = x`, also compound assigns)
+// never wraps: the wrap would put an if-expression on the assignment's left side, which never
+// stores (z47: every element printed 0). The test looks FORWARD past the bracket for an
+// `=`/`+=` that is not `==` (the bracket the match consumed closes the site, so the old
+// `\]`-anchored form was dead code); `val x = xs[0]` puts its `=` before the receiver, so a
+// read stays a read.
+const BRACKET_ASSIGN = /\s*(?:\+=|-=|\*=|\/=|=|\+\+|--)(?!=)/;
+function renameBracketReads(line: string, keep: (recv: string, arg: string) => string | null): string {
+  const mask = (s: string) => {
+    let out = "";
+    let i = 0;
+    for (;;) {
+      const m = /([A-Za-z_]\w*)\s*\[([^\[\]]*)\]/.exec(s.slice(i));
+      if (!m) return out + s.slice(i);
+      const start = i + m.index;
+      const after = s.slice(start + m[0].length);
+      // A `.` after the bracket chains a member on the read (zz80: `parts[1].trim()` in
+      // 37-streams/charts), and wrapping the read makes that call's receiver the whole
+      // if-expression, which the frontend cannot type ("cannot resolve receiver class").
+      // A wrapped read that is itself a call receiver is unrepresentable; those stay bare.
+      if (s[start - 1] === "." || /^\s*\./.test(after) || BRACKET_ASSIGN.test(after)) {
+        out += s.slice(i, start + m[0].length);
+        i = start + m[0].length;
+        continue;
+      }
+      const recv = m[1];
+      const arg = m[2].trim();
+      const oob = arg ? keep(recv, arg) : null;
+      if (!oob) {
+        out += s.slice(i, start + m[0].length);
+        i = start + m[0].length;
+        continue;
+      }
+      out += s.slice(i, start);
+      // The String twin's call is the else arm itself (String-typed, throws at runtime);
+      // every other helper needs the throw to make the arm bottom-typed.
+      out += oob === "arenaOobListStr"
+        ? `(if (${arg} >= 0 && ${arg} < ${recv}.size) ${recv}[${m[2]}] else ${oob}(${arg}, ${recv}.size))`
+        : `(if (${arg} >= 0 && ${arg} < ${recv}.size) ${recv}[${m[2]}] else throw ${oob}(${arg}, ${recv}.size))`;
+      i = start + m[0].length;
+    }
+  };
+  return rewriteCodeChunks(line, mask);
+}
+
+// A throw inside a class member fun (or init block) loses its message by the catch site: the wasm
+// lowering of a member throw drops the exception object's String field, so `e.message` reads null
+// (probed: a constant message too, caught as Exception or as the specific class). The same throw
+// in a top-level fun keeps it, so every `throw SomeException(expr)` line, class member or
+// top-level, renames to `arenaThrowSomeException(expr, frame)`, a top-level helper that throws.
+// The argument still evaluates at the throw's own line, so template reads of fields and
+// parameters work. The frame is the JVM stack element for the site, baked here
+// (`<Class>.<member>(File.kt:line)` inside a class, init blocks being `<init>`, or
+// `<PrefixKt.fun>(File.kt:line)` at top level); the helper pushes it before throwing, so an
+// uncaught crash keeps the JVM's chain (s5e1's Transfer.<init>(Transfer.kt:4)). Only a
+// single-line throw with a non-empty argument renames; a no-message throw loses nothing (JVM
+// message is null too) and stays.
+const CLASS_DECL_RE = /^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface|object)\s+([A-Za-z_]\w*)/;
+const FUN_DECL_RE = /^\s*(?:private\s+|public\s+|internal\s+|open\s+|inline\s+)*(?:suspend\s+)?fun\s+([A-Za-z_]\w*)/;
+function memberThrowFrame(b: { name: string; body: { text: string; line: number }[] }[], bodyIdx: number, lineIdx: number, inClassName: string): string {
+  const file = b[bodyIdx].name.replace(/\.java$/, ".kt");
+  const prefix = b[bodyIdx].name.replace(/\.java$/, "");
+  if (inClassName) {
+    let member = "<init>";
+    for (let k = lineIdx; k >= 0; k--) {
+      const fm = FUN_DECL_RE.exec(b[bodyIdx].body[k].text);
+      if (fm) {
+        member = fm[1];
+        break;
+      }
+      if (CLASS_DECL_RE.test(b[bodyIdx].body[k].text)) break;
+    }
+    return `${inClassName}.${member}(${file}:${b[bodyIdx].body[lineIdx].line})`;
+  }
+  let fn = "main";
+  for (let k = lineIdx; k >= 0; k--) {
+    const fm = FUN_DECL_RE.exec(b[bodyIdx].body[k].text);
+    if (fm) {
+      fn = fm[1];
+      break;
+    }
+  }
+  return `${prefix}Kt.${fn}(${file}:${b[bodyIdx].body[lineIdx].line})`;
+}
 function rewriteMemberThrows(bodies: { name: string; body: { text: string; line: number }[] }[]): Set<string> {
   const classes = new Set<string>();
-  for (const b of bodies) {
+  for (let bi = 0; bi < bodies.length; bi++) {
+    const b = bodies[bi];
     let inClass = 0;
+    let inClassName = "";
     let changed = false;
     const out: typeof b.body = [];
-    for (const l of b.body) {
+    for (let li = 0; li < b.body.length; li++) {
+      const l = b.body[li];
       const masked = maskLiterals(l.text);
       if (inClass === 0) {
-        if (/^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface|object)\b/.test(masked) && !/\bfun\b/.test(masked)) inClass = 1;
-        out.push(l);
+        if (/^\s*(?:private\s+|public\s+|internal\s+|open\s+|abstract\s+|sealed\s+|data\s+)*(?:class|interface|object)\b/.test(masked) && !/\bfun\b/.test(masked)) {
+          inClass = 1;
+          const cm = CLASS_DECL_RE.exec(l.text);
+          inClassName = cm ? cm[1] : "";
+        }
+        const sc0 = splitComment(l.text);
+        const m0 = /^(\s*)throw\s+([A-Za-z_]\w*)\s*\((.*)\)\s*$/.exec(sc0.code);
+        if (m0 && m0[3].trim() && !m0[3].includes(";")) {
+          classes.add(m0[2]);
+          const frame = memberThrowFrame(bodies, bi, li, "");
+          out.push({ text: `${m0[1]}arenaThrow${m0[2]}(${m0[3]}, "${frame}")${sc0.comment ? " " + sc0.comment : ""}`, line: l.line });
+          changed = true;
+        } else {
+          out.push(l);
+        }
         continue;
       }
       const sc = splitComment(l.text);
       const m = /^(\s*)throw\s+([A-Za-z_]\w*)\s*\((.*)\)\s*$/.exec(sc.code);
       if (m && m[3].trim() && !m[3].includes(";")) {
         classes.add(m[2]);
-        out.push({ text: `${m[1]}arenaThrow${m[2]}(${m[3]})${sc.comment ? " " + sc.comment : ""}`, line: l.line });
+        const frame = memberThrowFrame(bodies, bi, li, inClassName);
+        out.push({ text: `${m[1]}arenaThrow${m[2]}(${m[3]}, "${frame}")${sc.comment ? " " + sc.comment : ""}`, line: l.line });
         changed = true;
       } else {
         out.push(l);
@@ -1287,7 +1946,10 @@ function rewriteMemberThrows(bodies: { name: string; body: { text: string; line:
       const braces = (masked.match(/\{/g) ?? []).length - (masked.match(/\}/g) ?? []).length;
       if (inClass > 0) {
         inClass += braces;
-        if (inClass <= 0) inClass = 0;
+        if (inClass <= 0) {
+          inClass = 0;
+          inClassName = "";
+        }
       }
     }
     if (changed) b.body = out;
@@ -1296,20 +1958,237 @@ function rewriteMemberThrows(bodies: { name: string; body: { text: string; line:
 }
 
 // The hoisted helpers for rewriteMemberThrows: one per exception class, each throwing the
-// learner's own class with the message. Top-level decls only, so the prelude block suits them.
+// learner's own class with the message, and pushing the baked throw-site frame before it, so
+// an uncaught crash synthesizes the JVM's stack. Top-level decls only, so the prelude block suits
+// them. The helper only exists when the shadow family fires, so its marker writes resolve.
 function memberThrowPreludeLines(classes: Set<string>): string[] {
   const lines: string[] = [];
   for (const c of classes) {
-    lines.push(`fun arenaThrow${c}(arenaMsg: String): Nothing {`);
-    lines.push(`    throw ${c}(arenaMsg)`);
+    lines.push(`fun arenaThrow${c}(arenaMsg: String, arenaFrame: String): Nothing {`);
+    lines.push(`    val arenaExc = ${c}(arenaMsg)`);
+    lines.push("    arenaCrashHeadline(arenaJvmLine(arenaExc))");
+    lines.push("    arenaPush(arenaFrame)");
+    lines.push("    throw arenaExc");
     lines.push("}");
   }
   return lines;
 }
 
-// String/char literals can hold unbalanced braces ("a } b { c", '}'), so every brace
-// count and site scan runs on a mask: quotes become spaces, content between erased.
-// Length-exact, closing quotes included, so indices found on a mask slice the raw text.
+// The frame-pair pass: every statement that can lead to a throw gets an arenaPush("<frame>")
+// before it and a gated arenaPop after, so the frames.marker stack at an uncaught trap holds the
+// JVM's call chain (innermost last; the run worker reverses it). A throw skips the pop: the
+// in-flight flag the throwers set makes every enclosing pop a no-op until a catch arm's
+// arenaAck clears it; normal completion pops, so loops and repeated calls stay balanced. The
+// frame is baked per statement: <FileStem>Kt.<fun>(<File>.kt:<line>) at top level, or
+// <Class>.<member>(<File>.kt:<line>) inside a class, the JVM's stack element spelling (s3e2's
+// readSetting:10 over main:6 needs exactly this, and it is input-dependent, so no static chain
+// can serve). The throwing set is a fixpoint: a statement throws directly (a parse/oob/nsfe/
+// member-throw helper call, or a bare throw), or calls a learner fun, or constructs a class,
+// whose own bodies transitively throw. Check file skipped, the same rule as every rewrite.
+const DIRECT_THROW_RE = /\b(?:arenaParseInt|arenaParseLong|arenaOobList|arenaOobArray|arenaThrowNoSuchFileException|arenaThrow[A-Z]\w*|throw)\b/;
+// The stdin helpers throw ISE at EOF (a readln past the last line must crash like the JVM's),
+// so a statement reading input can throw too and gets its crash frame (s1e1: the frame for the
+// readln line is what stderr's `at MainKt.main(Main.kt:3)` rides).
+const STDIN_THROW_RE = /\barenaStdin(?:OrNull)?\s*\(/;
+// The Files shim reads that can throw (NSFE from the shim on a missing file); write,
+// createDirectories and exists cannot, so they stay out.
+const FILES_THROW_RE = /\bFiles\s*\.\s*(?:readAllLines|newBufferedReader)\s*\(/;
+type FunScope = { name: string; cls: string | null; start: number; end: number; openDepth: number; kind: "fun" | "class" };
+
+/** Fun and class scopes per body with their brace extents; a class's members carry cls. */
+function scanScopes(body: { text: string; line: number }[]): FunScope[] {
+  const scopes: FunScope[] = [];
+  let depth = 0;
+  for (let i = 0; i < body.length; i++) {
+    const fm = FUN_DECL_RE.exec(body[i].text);
+    const cm = CLASS_DECL_RE.exec(body[i].text);
+    if (fm) {
+      const enc = scopes.length > 0 ? scopes[scopes.length - 1] : null;
+      scopes.push({ kind: "fun", name: fm[1], cls: enc && enc.kind === "class" && (enc.end === enc.start || enc.end >= i) ? enc.name : null, start: i, end: i, openDepth: depth });
+    } else if (cm && !/\bfun\b/.test(body[i].text)) {
+      scopes.push({ kind: "class", name: cm[1], cls: cm[1], start: i, end: i, openDepth: depth });
+    }
+    depth += braceDelta(body[i].text);
+    // A scope closes at the first line after its declaration where the running depth falls back
+    // to the captured level: its own opening brace is consumed exactly then.
+    for (let s = scopes.length - 1; s >= 0; s--) {
+      const sc = scopes[s];
+      if (sc.end === sc.start && i > sc.start && depth <= sc.openDepth) sc.end = i;
+    }
+  }
+  return scopes;
+}
+
+/** The JVM stack element for a statement line: its innermost scope spelled `Class.member` or
+ * `PrefixKt.fun`, a class's own `<init>` for statements in init blocks and property initializers
+ * (both run at construction), null outside any scope. The prefix is the file stem with its
+ * extension stripped (Main.kt -> MainKt, s1e1's `at MainKt.main(Main.kt:3)`), not the
+ * .java-era `replace(/\.java$/, "")` which left `Main.kt` -> `Main.ktKt` on a .kt name. */
+function stmtFrame(b: { name: string; body: { text: string; line: number }[] }, scopes: FunScope[], lineIdx: number): string | null {
+  let scope: FunScope | null = null;
+  for (const sc of scopes) {
+    if (lineIdx > sc.start && lineIdx <= sc.end) scope = sc;
+  }
+  if (!scope) return null;
+  const file = b.name.replace(/\.java$/, ".kt");
+  const prefix = file.replace(/\.kt$/, "");
+  if (scope.kind === "class") return `${scope.name}.<init>(${file}:${b.body[lineIdx].line})`;
+  return scope.cls ? `${scope.cls}.${scope.name}(${file}:${b.body[lineIdx].line})` : `${prefix}Kt.${scope.name}(${file}:${b.body[lineIdx].line})`;
+}
+
+// A construction site, not a member call: `Name(` not preceded by a dot (`Transfer(-40)`
+// constructs; `t.transfer(...)` calls a member).
+function ctorHit(masked: string, n: string): boolean {
+  const re = new RegExp(`\\b${n}\\s*\\(`, "g");
+  for (let m = re.exec(masked); m; m = re.exec(masked)) {
+    if (m.index === 0 || masked[m.index - 1] !== ".") return true;
+  }
+  return false;
+}
+
+// A statement line can lead to a throw: a direct thrower (the helper calls, a bare throw), a
+// Files read, a call into a throwing fun, or a construction of a throwing class. Template
+// interiors are tested separately: maskLiterals blanks them with the rest of the literal. The
+// fixpoint and the frame-pair pass share this test so a marked scope and an inserted pair never
+// disagree (a pair without a mark, or a mark without a pair, would unbalance the trace).
+function lineCanThrow(code: string, funNames: string[], clsNames: string[]): boolean {
+  let masked = maskLiterals(code);
+  for (const ex of templateExprs(code)) masked += "\n" + maskLiterals(ex);
+  if (!masked.trim()) return false;
+  if (DIRECT_THROW_RE.test(masked) || FILES_THROW_RE.test(masked) || STDIN_THROW_RE.test(masked)) return true;
+  for (const n of funNames) if (new RegExp(`\\b${n}\\s*\\(`).test(masked)) return true;
+  for (const n of clsNames) if (ctorHit(masked, n)) return true;
+  return false;
+}
+
+/** The unit's funs and classes that can throw, a fixpoint: a statement marks its innermost
+ * scope when it calls a throw helper, reads through the Files shims, calls a throwing fun, or
+ * constructs a throwing class. A member fun's throws never mark its own class, since
+ * construction runs only init blocks and property initializers, never members. Keys are
+ * `fun:<name>` and `class:<name>`, the unit's global names; the check file is skipped like in
+ * every other rewrite. */
+function throwingFixpoint(bodies: { name: string; body: { text: string; line: number }[] }[]): Set<string> {
+  const allScopes = bodies.map((b) => scanScopes(b.body));
+  const throwing = new Set<string>();
+  let funNames: string[] = [];
+  let clsNames: string[] = [];
+  const refresh = () => {
+    funNames = [];
+    clsNames = [];
+    for (const k of throwing) {
+      const n = k.slice(k.indexOf(":") + 1);
+      (k.startsWith("fun:") ? funNames : clsNames).push(n);
+    }
+  };
+  const scopeAt = (bi: number, li: number): FunScope | null => {
+    let found: FunScope | null = null;
+    for (const sc of allScopes[bi]) {
+      if (li > sc.start && li <= sc.end) found = sc;
+    }
+    return found;
+  };
+  // A construction site, not a member call: `Name(` not preceded by a dot (a `Transfer(-40)`
+  // constructs; a `t.transfer(...)` calls a member). Shared helper above (ctorHit).
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let bi = 0; bi < bodies.length; bi++) {
+      const b = bodies[bi];
+      if (b.name === CHECK_FILE) continue;
+      for (let li = 0; li < b.body.length; li++) {
+        const text = b.body[li].text;
+        if (FUN_DECL_RE.test(text) || CLASS_DECL_RE.test(text)) continue;
+        if (!lineCanThrow(splitComment(text).code, funNames, clsNames)) continue;
+        const scope = scopeAt(bi, li);
+        if (!scope) continue;
+        const key = `${scope.kind}:${scope.name}`;
+        if (!throwing.has(key)) {
+          throwing.add(key);
+          changed = true;
+        }
+      }
+    }
+    if (changed) refresh();
+  }
+  return throwing;
+}
+
+// The frame-pair pass: every learner statement that can lead to a throw gets an arenaPush of its
+// own frame before it and a gated arenaPop after. On a throw the plain pop never runs (unwind
+// skips it) and a finally-carried pop is stopped by the in-flight flag the thrower set, so the
+// frames.marker stack at an uncaught trap holds the JVM's call chain, innermost last; the run
+// worker reverses it and appends the bottom frame. A `return <throwing expr>` gets a try/finally
+// instead: the return unwinds past a plain pop, so the finally carries it. Skipped: decl lines
+// (pairs go on the statements inside), lines in class scopes (a property initializer is a
+// declaration position; the arenaThrow helpers push their own baked <init> frames for class
+// throws anyway), and lines already renamed onto an arenaThrow helper. The bottom frame rides
+// its own marker, written once right after main's opening line, because arenaAck never clears
+// it: a crash after a mid-program swallowed exception still ends with the JVM's unnumbered main
+// frame (s1e1/s5e1/s3e2/s7e3 all end `at MainKt.main(Main.kt)`).
+const RETURN_STMT = /^\s*return\s+\S/;
+function insertCrashFramePairs(b: { name: string; body: { text: string; line: number }[] }, throwing: Set<string>): void {
+  const funNames: string[] = [];
+  const clsNames: string[] = [];
+  for (const k of throwing) {
+    const n = k.slice(k.indexOf(":") + 1);
+    (k.startsWith("fun:") ? funNames : clsNames).push(n);
+  }
+  const scopes = scanScopes(b.body);
+  const out: { text: string; line: number }[] = [];
+  let mainOpened = false;
+  for (let li = 0; li < b.body.length; li++) {
+    const l = b.body[li];
+    if (!mainOpened && /\bfun\s+main\s*\(/.test(l.text)) {
+      out.push(l);
+      // The JVM's unnumbered bottom frame: file stem + Kt (Main.kt -> MainKt.main(Main.kt)),
+      // the same stem fix as stmtFrame's (the old .java-era replace left `Main.kt.kt`).
+      const stem = b.name.replace(/\.java$/, ".kt").replace(/\.kt$/, "");
+      out.push({ text: `${/^\s*/.exec(l.text)![0]}File(".arena/bottom.marker").writeText("${stem}Kt.main(${stem}.kt)")`, line: l.line });
+      mainOpened = true;
+      continue;
+    }
+    if (FUN_DECL_RE.test(l.text) || CLASS_DECL_RE.test(l.text) || /\barenaThrow[A-Z]\w*\s*\(/.test(l.text)) {
+      out.push(l);
+      continue;
+    }
+    const sc = splitComment(l.text);
+    // A line that continues a member chain (starts with `.` after the indent, zz81: `lines` then
+    // `.map { arenaParseInt(it) }`) is one statement with the lines above it; pushing a frame
+    // pair around the chain's middle line splits the chain and the frontend can no longer
+    // resolve the receiver ("cannot resolve receiver class"). Chain continuations wait: the
+    // pair, if any, belongs to the statement's leader, which the loop already visited.
+    if (!/^\s*\./.test(l.text)) {
+    let scope: FunScope | null = null;
+    for (const s of scopes) if (li > s.start && li <= s.end) scope = s;
+    if (!scope || scope.kind !== "fun" || !lineCanThrow(sc.code, funNames, clsNames)) {
+      out.push(l);
+      continue;
+    }
+    const frame = stmtFrame(b, scopes, li);
+    if (!frame) {
+      out.push(l);
+      continue;
+    }
+    const indent = /^\s*/.exec(l.text)![0];
+    if (RETURN_STMT.test(sc.code)) {
+      out.push({ text: `${indent}arenaPush("${frame}")`, line: l.line });
+      out.push({ text: `${indent}try {`, line: l.line });
+      out.push({ text: `${indent}    ${l.text.trim()}`, line: l.line });
+      out.push({ text: `${indent}} finally {`, line: l.line });
+      out.push({ text: `${indent}    if (!arenaInflight()) arenaPop()`, line: l.line });
+      out.push({ text: `${indent}}`, line: l.line });
+    } else {
+      out.push({ text: `${indent}arenaPush("${frame}")`, line: l.line });
+      out.push(l);
+      out.push({ text: `${indent}if (!arenaInflight()) arenaPop()`, line: l.line });
+    }
+    continue;
+    }
+    out.push(l);
+  }
+  b.body = out;
+}
+
 function maskLiterals(s: string): string {
   let out = "";
   let i = 0;
@@ -1345,6 +2224,69 @@ function maskLiterals(s: string): string {
       i = j;
     }
   }
+}
+
+// Index after the closing quote of the literal starting at i, escape-aware and template-aware:
+// a ${} span inside holds real code, and its strings hold quotes of their own, so the scan
+// recurses through both. An unterminated literal runs to the end of the line.
+function litEndOf(s: string, i: number): number {
+  let j = i + 1;
+  while (j < s.length) {
+    if (s[j] === "\\") { j += 2; continue; }
+    if (s[j] === "$" && s[j + 1] === "{") {
+      let d = 1;
+      j += 2;
+      while (j < s.length && d > 0) {
+        if (s[j] === "\\") { j += 2; continue; }
+        if (s[j] === '"') { j = litEndOf(s, j); continue; }
+        if (s[j] === "{") d++;
+        else if (s[j] === "}") d--;
+        j++;
+      }
+      continue;
+    }
+    if (s[j] === '"') return j + 1;
+    j++;
+  }
+  return s.length;
+}
+
+// The ${} expression texts of a line, nested templates included: maskLiterals blanks template
+// interiors with the rest of the literal, so detection passes (the throwing fixpoint, the
+// frame-pair insertion) test these separately to keep template-held calls visible.
+function templateExprs(s: string): string[] {
+  const found: string[] = [];
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] === "\\") { i += 2; continue; }
+    if (s[i] === '"') {
+      const end = litEndOf(s, i);
+      let j = i + 1;
+      while (j < end - 1) {
+        if (s[j] === "\\") { j += 2; continue; }
+        if (s[j] === "$" && s[j + 1] === "{") {
+          let d = 1;
+          let k = j + 2;
+          while (k < s.length && d > 0) {
+            if (s[k] === "\\") { k += 2; continue; }
+            if (s[k] === '"') { k = litEndOf(s, k); continue; }
+            if (s[k] === "{") d++;
+            else if (s[k] === "}" && --d === 0) break;
+            k++;
+          }
+          const expr = s.slice(j + 2, k);
+          found.push(expr, ...templateExprs(expr));
+          j = k + 1;
+          continue;
+        }
+        j++;
+      }
+      i = end;
+      continue;
+    }
+    i++;
+  }
+  return found;
 }
 
 // Splits a `// comment` off a line. The scan runs on the mask, so a `//` inside a string
@@ -1561,7 +2503,7 @@ function hoistRewrite(declRaw: string, exprRaw: string, cls: { name: string; par
   ];
 }
 
-function rewritePlainGets(s: string, keep: (recv: string, arg: string) => boolean): string {
+function rewritePlainGets(s: string, keep: (recv: string, arg: string) => boolean, spliceElse: (arg: string, recv: string) => string): string {
   let out = "";
   let i = 0;
   for (;;) {
@@ -1585,7 +2527,7 @@ function rewritePlainGets(s: string, keep: (recv: string, arg: string) => boolea
       else if (s[j] === ")") depth--;
       j++;
     }
-    const arg = rewritePlainGets(s.slice(argStart, j - 1), keep);
+    const arg = rewritePlainGets(s.slice(argStart, j - 1), keep, spliceElse);
     // The wrap reads recv.size: a receiver the gate cannot prove is a list or array (a
     // user-class get, probed in rootcause/pl-a: the splice leaks a private size and the
     // compile dies on "private member is not accessible") or an empty argument list (a
@@ -1599,7 +2541,7 @@ function rewritePlainGets(s: string, keep: (recv: string, arg: string) => boolea
       continue;
     }
     out += s.slice(i, start);
-    out += `(if (arenaInBounds(${arg}, ${recv}.size)) ${recv}.get(${arg}) else arenaOob(${arg}, ${recv}.size))`;
+    out += `(if (arenaInBounds(${arg}, ${recv}.size)) ${recv}.get(${arg}) else ${spliceElse(arg, recv)})`;
     i = j;
   }
 }
@@ -1628,6 +2570,22 @@ function renameScannerCtors(line: string): string {
     s.replace(/\bScanner\s*\(\s*System\.(?:`in`|in)\s*\)/g, "Scanner(arenaStdinAll())")
      .replace(/\bPaths\.get\s*\(/g, "(");
   return rewriteCodeChunks(line, mask);
+}
+
+// Applies fn to each double-quoted string literal's text (span inclusive of its quotes),
+// leaving the code around it untouched. For rewrites that target template interpolation atoms
+// (`$var`) rather than ${...} code (rewriteTemplates below owns those).
+function rewriteInLiterals(line: string, fn: (lit: string) => string): string {
+  let out = "";
+  let i = 0;
+  for (;;) {
+    const q = line.indexOf('"', i);
+    if (q < 0) return out + line.slice(i);
+    const end = litEndOf(line, q);
+    if (end < 0) return out + line.slice(i);
+    out += line.slice(i, q) + fn(line.slice(q, end));
+    i = end;
+  }
 }
 
 // String templates hold real code between ${ and }: rewriteCodeChunks blanks the whole literal,
@@ -2262,10 +3220,18 @@ function braceDelta(line: string): number {
 // sites do); the block's end is the line whose brace depth drops back past the opener. A bare
 // `use {` with no named variable (Kotlin's `it`) needs no close insertion to be wrong: content
 // always names it.
+//
+// Inside the same block, `val v = expr ?: break` kills the whole compile ("cannot resolve
+// receiver class for method call", probed in probe-use42: the elvis-break inside a lambda
+// breaks receiver resolution, while the same line at top level compiles). The if-null form is
+// semantically identical and compiles (probed U2), so those lines become two: the val keeps
+// the raw expression, and a `if (v == null) break` follows. Only inside use bodies: the
+// top-level shape compiles fine and stays untouched.
 const USE_OPENER = /\b(?:PrintWriter|FileWriter|Files\.newBufferedReader)\s*\(/;
 const USE_LAMBDA = /\.use\s*\{\s*([A-Za-z_]\w*)\s*->\s*$/;
+const ELVIS_BREAK = /^(\s*)(val|var)\s+([A-Za-z_]\w*)\s*=\s*(.*?)\s*\?:\s*break\s*$/;
 
-/** Rewrites one body's lines, inserting close() at use-block ends. Returns new line array. */
+/** Rewrites one body's lines, inserting close() at use-block ends and unmasking elvis-breaks. Returns new line array. */
 function closeUseBlocks(lines: { text: string; line: number }[]): { text: string; line: number }[] {
   const out: { text: string; line: number }[] = [];
   let depth = 0;
@@ -2279,6 +3245,25 @@ function closeUseBlocks(lines: { text: string; line: number }[]): { text: string
       out.push(l);
       open.push({ varName: m[1], depth, indent: (l.text.match(/^\s*/) ?? [""])[0] + "    " });
       continue;
+    }
+    // Inside any open use body: unmask elvis-break vals into the if-null form.
+    if (open.length > 0) {
+      const sc = splitComment(l.text);
+      const eb = ELVIS_BREAK.exec(sc.code);
+      if (eb) {
+        out.push({ text: `${eb[1]}${eb[2]} ${eb[3]} = ${eb[4]}${sc.comment ? " " + sc.comment : ""}`, line: l.line });
+        out.push({ text: `${eb[1]}if (${eb[3]} == null) break`, line: l.line });
+        const delta = braceDelta(l.text);
+        // innermost first: a line like "} }" can close two blocks
+        for (let i = open.length - 1; i >= 0; i--) {
+          if (before >= open[i].depth && before + delta < open[i].depth) {
+            out.push({ text: `${open[i].indent}${open[i].varName}.close()`, line: l.line });
+            open.splice(i, 1);
+          }
+        }
+        depth += delta;
+        continue;
+      }
     }
     const delta = braceDelta(l.text);
     // innermost first: a line like "} }" can close two blocks
@@ -2631,6 +3616,16 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   const usesSystemIn = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bSystem\.(?:`in`|in\b)/.test(l.text)));
   const usesPrintWriter = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\b(?:PrintWriter|FileWriter)\s*\(/.test(l.text)));
   const usesFiles = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bFiles\.\w+\s*\(/.test(l.text)));
+  // The module 42 gate: a throw site, a catch arm, or a toInt/toLong parse anywhere in a
+  // learner body, and any Files call site: the shims' NSFE throws route onto the shadow
+  // thrower (arenaThrowNoSuchFileException) so a missing file no arm takes crashes with the
+  // JVM's stderr (s3e8), which needs the shadow family's markers; the files prelude then drops
+  // its own IOException/NoSuchFileException for the shadow ones. A unit with none of these
+  // keeps the builtin-only world every earlier module lives in.
+  const usesExc = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => {
+    const sc = splitComment(l.text);
+    return /\bthrow\b/.test(sc.code) || CATCH_LINE.test(l.text) || /\.to(?:Int|Long)\s*\(/.test(sc.code);
+  })) || usesFiles;
   const usesDeque = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /\bArrayDeque\s*[<(]/.test(l.text)));
   const usesPaths = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => /(?:^|[^.])\bPaths\.get\s*\(/.test(l.text)));
   // Random: any of the spellings the lessons use (import + bare, or fully qualified), or a shuffle.
@@ -2712,6 +3707,22 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // memberConcat all null; the same throw in a top-level fun keeps it). The member's throw
   // renames to a top-level helper that throws, and the message rides along as its argument
   // (evaluated at the member's own site, so field and parameter reads in the template work).
+  // First the shadow-name rename: the prelude's classes carry the Arena prefix (a redeclared
+  // builtin exception name miscompiles wasm ref typing, see the SHADOW_EXC_RENAMES note), so
+  // every learner reference renames onto the shadow spelling: throw sites and ctor calls
+  // (a `Name(` not preceded by a dot or a class-decl keyword), catch-arm types, and type
+  // positions (`: Name`, `: Name?`). An import line keeps its java.* path; an Arena-prefixed
+  // name a later pass emitted stays (the map misses it); learner classes that merely EXTEND
+  // a builtin exception (LoanException : Exception) never match: Exception itself is not in
+  // (the map, only the nine shadow-family builtins. Runs before rewriteMemberThrows so the
+  // member-throw helpers collect the renamed names and their bodies construct the shadow.
+  // The CHECK file rides along: its hidden-test bodies carry learner-visible try/catch arms
+  // (s5c1's `catch (e: IllegalArgumentException)` around a learner throw), and the learner's
+  // throw IS renamed, so an unrenamed check arm lets the shadow throw fly past it uncaught
+  // (zz74 reproduced the census crash; the renamed arm + twin catches both families).
+  if (usesExc) for (const b of bodies) {
+    for (const l of b.body) l.text = renameExcNames(l.text);
+  }
   const memberThrowClasses = rewriteMemberThrows(bodies);
   // The check file's bodies are engine-generated; the rewrite pass skips them so a check call
   // never gains crash attribution of its own.
@@ -2736,9 +3747,22 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
       const kind = sortElemType(bodies, recv, 0, null);
       return kind !== null;
     };
+    // The `.get(` splice's else arm: the same elem-aware pick the bracket pass makes (z20/z21:
+    // a String-elem read lowers to a ref type and cannot wasm-merge with arenaOobList's
+    // exception-ref else, CompileError; the String-declared thrower arenaOobListStr keeps the
+    // call site's type String). Non-exc worlds keep the unchecked arenaOob of OOB_PRELUDE.
+    const listGetElse = (arg: string, recv: string) => {
+      if (!usesExc) return `arenaOob(${arg}, ${recv}.size)`;
+      const kind = sortElemType(bodies, recv, 0, null);
+      // String lists take the bare call, not `throw`: the twin is String-typed, and the
+      // frontend rejects `throw` of a non-class expression; the twin's own body throws, so
+      // the call never returns and the if-merge sees two String refs (z22's bracket shape).
+      if (kind && "list" in kind && kind.list === "String") return `arenaOobListStr(${arg}, ${recv}.size)`;
+      return `throw arenaOobList(${arg}, ${recv}.size)`;
+    };
     for (const b of bodies) {
       if (b.name === CHECK_FILE) continue;
-      for (const l of b.body) l.text = rewriteListGets(l.text, keepGet);
+      for (const l of b.body) l.text = rewriteListGets(l.text, keepGet, listGetElse);
     }
   }
   // A swallowed exception leaves its marker behind, and a later unrelated trap would read the
@@ -2746,10 +3770,13 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // Only when a prelude fired (a marker can only exist then: without one the call would not even
   // resolve); no flipped module has a try/catch, so this is tail coverage, skipped for the check
   // file like every other rewrite.
-  const usesCatch = (usesGet || usesStdin) &&
+  const usesCatch = (usesGet || usesStdin || usesExc) &&
     bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => CATCH_LINE.test(l.text)));
+  // The ack insertion covers the CHECK file too: its hidden-test arms catch the learner's
+  // renamed throws now (spliceCatchTwins no longer skips it), and a caught crash must clear
+  // the inflight/exc markers exactly as a learner arm does, or the rest of the check run
+  // misreads leftover marker state (s5c1's catch runs between further test branches).
   if (usesCatch) for (const b of bodies) {
-    if (b.name === CHECK_FILE) continue;
     const withAck: { text: string; line: number }[] = [];
     for (const l of b.body) {
       withAck.push(l);
@@ -2758,20 +3785,219 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     }
     b.body = withAck;
   }
-  // A `.use {}` block on the shimmed closeables needs its close (minikotlin never calls it);
-  // only a shim-using body can have such a block, and only when its opener constructs one.
-  if (usesPrintWriter || usesFiles) {
-    const usesUse = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => USE_OPENER.test(l.text)));
-    if (usesUse) for (const b of bodies) {
-      if (b.name === CHECK_FILE) continue;
-      b.body = closeUseBlocks(b.body);
+  // A `.use {}` block on the shimmed closeables or a unit-declared class ctor (s4c2's Faucet)
+  // unwraps to plain code: the opener line becomes `val r = <recv>` + `try {`, and the closer
+  // gains `} finally { r.close() }` right before it. `return` and `break` inside then bind like
+  // the JVM's inline use lowering, and a throw unwinds through the finally JVM-order (LIFO for
+  // nested uses, probed EE7). Before the catch twins, so a twin's copied body is already plain
+  // code and the desugar never runs twice over it.
+  const declaredClasses = new Set<string>();
+  for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) {
+      const cm = CLASS_DECL_RE.exec(l.text);
+      if (cm) declaredClasses.add(cm[1]);
     }
   }
-  // Both preludes read and write files, so the import they need goes through the same dedup set
-  // as the learner's own imports: once, at the top, before any declaration. The JVM shims read
-  // and write files too (Scanner over .stdin, PrintWriter's write-back, Files over paths).
+  const usesUseDesugar = bodies.some((b) => b.name !== CHECK_FILE && b.body.some((l) => {
+    if (!USE_LAMBDA_PARAM.test(l.text)) return false;
+    if (USE_OPENER_ANY.test(l.text)) return true;
+    const cm = CTOR_USE_OPENER.exec(l.text.trim());
+    return !!(cm && declaredClasses.has(cm[1]));
+  }));
+  if (usesUseDesugar) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    b.body = desugarUseBlocks(b.body, declaredClasses);
+  }
+  // In the shadow world an Exception/Throwable arm binds the builtin class, so a shadow throw
+  // (renamed parse, bracket, member) skips the arm and crashes uncaught. Each such arm gains an
+  // ArenaException twin with the same body, the ack line withAck already put inside it, right
+  // before its mirror: the JVM's arm order for specific classes is preserved, and the builtin
+  // tail still reaches the learner's own arm. The CHECK file rides along too: after the rename
+  // its arms carry Arena* types whose throws come from the learner's renamed code (s5c1's
+  // hidden test catches an IllegalArgumentException the learner's Oven throws).
+  if (usesExc) for (const b of bodies) {
+    b.body = spliceCatchTwins(b.body);
+  }
+  // println(e) on a shadow-family catch var must print the JVM's line (java.lang.Class: msg,
+  // z29/z30 pinned the builtin default printing the bare name instead, z37 pinned the override
+  // as unreachable, z38 the member-chain route). Every arm typed to the shadow family or its
+  // ArenaException root counts; a println of the arm var, or of its toString(), renames onto
+  // arenaJvmLine. The walk stays inside the arm: brace depth from the opener, so a nested
+  // try/catch of the learner's own closes the span first.
+  if (usesExc) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    const out: { text: string; line: number }[] = [];
+    for (let li = 0; li < b.body.length; li++) {
+      const l = b.body[li];
+      out.push(l);
+      const am = /^\s*(?:\}\s*)?catch\s*\(\s*([A-Za-z_]\w*)\s*:\s*([A-Za-z_]\w*)\s*\)\s*\{/.exec(l.text);
+      if (!am || !SHADOW_EXC_CLASSES.has(am[2])) continue;
+      // The opener's leading `}` closed the try; braceDelta nets it to 0, so the arm's own `{`
+      // needs the +1 (the same accounting spliceCatchTwins uses).
+      let depth = braceDelta(l.text) + (/^\s*\}/.test(l.text) ? 1 : 0);
+      if (depth <= 0) continue;
+      let j = li + 1;
+      while (j < b.body.length && depth > 0) {
+        depth += braceDelta(b.body[j].text);
+        const pm = new RegExp(`(?:^|[^.\\w])println\\(\\s*${am[1]}\\s*\\)`).test(b.body[j].text);
+        const tm = new RegExp(`(?:^|[^.\\w])println\\(\\s*${am[1]}\\.toString\\(\\)\\s*\\)`).test(b.body[j].text);
+        if (tm) b.body[j].text = b.body[j].text.replace(new RegExp(`println\\(\\s*${am[1]}\\.toString\\(\\)\\s*\\)`), `println(arenaJvmLine(${am[1]}))`);
+        else if (pm) b.body[j].text = b.body[j].text.replace(new RegExp(`println\\(\\s*${am[1]}\\s*\\)`), `println(arenaJvmLine(${am[1]}))`);
+        j++;
+      }
+    }
+    b.body = out;
+  }
+  // println(<free var>) where the var's initializer is a bare shadow-family ctor (the step 7
+  // `val plain = IllegalArgumentException()` unit) prints the JVM name too. Line-local: the
+  // decl chase types the identifier, and only a whole-argument println of it renames.
+  if (usesExc) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    for (const l of b.body) {
+      const m = /println\(\s*([A-Za-z_]\w*)\s*(?:\.toString\(\s*\))?\s*\)/.exec(l.text);
+      if (!m) continue;
+      const decl = findDecl(bodies, m[1]);
+      if (!decl || !new RegExp(`(?:^|\\s)(?:val|var)\\s+${m[1]}\\s*[:=]?\\s*(?:${[...SHADOW_EXC_CLASSES].join("|")})\\s*\\(`).test(decl)) continue;
+      l.text = l.text.replace(/println\(\s*[A-Za-z_]\w*\s*(?:\.toString\(\s*\))?\s*\)/, `println(arenaJvmLine(${m[1]}))`);
+    }
+  }
+  // The same bare-shadow-ctor var inside a string template (the step 7 predict's
+  // `"$stuck.message / $stuck"`): the JVM interpolates toString(), the full java.lang.Class:
+  // message line, but the shadow's own toString never dispatches (z37's name-collision
+  // finding), so a raw `$stuck` prints the bare class name. `$var` and `${var}` inside literals
+  // rename onto `${arenaJvmLine(var)}`; the trailing `.message` in the predict stays literal
+  // text (its hint says it: `"$stuck.message"` never reads the property). A word boundary
+  // after the name keeps `$stuckX` untouched.
+  if (usesExc) {
+    const shadowVars = new Set<string>();
+    for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      for (const l of b.body) {
+        const dm = new RegExp(`(?:^|\\s)(?:val|var)\\s+([A-Za-z_]\\w*)\\s*[:=]?\\s*(?:${[...SHADOW_EXC_CLASSES].join("|")})\\s*\\(`).exec(l.text);
+        if (dm) shadowVars.add(dm[1]);
+      }
+    }
+    if (shadowVars.size > 0) {
+      for (const b of bodies) {
+        if (b.name === CHECK_FILE) continue;
+        for (const l of b.body) {
+          for (const n of shadowVars) {
+            if (!l.text.includes("$" + n)) continue;
+            l.text = rewriteInLiterals(l.text, (s) =>
+              s.replace(new RegExp(`\\$\{\s*${n}\s*}`, "g"), "${arenaJvmLine(" + n + ")}")
+               .replace(new RegExp(`\\$${n}(?![A-Za-z0-9_])`, "g"), "${arenaJvmLine(" + n + ")}"));
+          }
+        }
+      }
+    }
+  }
+  // Past the desugar this finds no opener left in practice; it stays for a use shape the
+  // desugar's opener regexes do not reach, where the plain close insertion is still correct.
+  if (usesUseDesugar || usesPrintWriter || usesFiles) for (const b of bodies) {
+    if (b.name === CHECK_FILE) continue;
+    b.body = closeUseBlocks(b.body);
+  }
+  // Parse sites rename onto the shadow throwers, so a bad parse throws the shadow NFE with the
+  // JVM's message text and records the crash identity; a printed `.toInt(` never renames (the
+  // walker treats literals as atoms). The numeric gate skips provably non-String receivers.
+  if (usesExc) {
+    const numericRecv = (recv: string): boolean => {
+      if (/^(?:\d+(?:\.\d+)?|0x[0-9a-fA-F]+)(?:[eE][+-]?\d+)?[fFdDLl]?$/.test(recv)) return true;
+      if (/^[A-Za-z_]\w*$/.test(recv)) {
+        const decl = findDecl(bodies, recv);
+        if (decl) {
+          if (new RegExp(`(?:^|\\s)${recv}\\s*:\\s*(?:Double|Int|Long|Float|Short|Byte)\\b`).test(decl)) return true;
+          if (/=\s*(?:\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|0x[0-9a-fA-F]+)\s*[fFdDLl]?\s*(?:$|[^\w."'])/.test(decl) && !/["']/.test(decl)) return true;
+        }
+        for (const b of bodies) {
+          for (const l of b.body) {
+            if (new RegExp(`\\bfun\\s+\\w+\\s*\\([^)]*\\b${recv}\\s*:\\s*(?:Double|Int|Long|Float|Short|Byte)\\b`).test(l.text)) return true;
+          }
+        }
+      }
+      return false;
+    };
+    for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      for (const l of b.body) l.text = renameParseCalls(l.text, numericRecv);
+    }
+  }
+  // Bracket reads rename onto the oob helpers, so an out-of-range read throws the shadow class
+  // with the JVM's message and lands on the right catch arm. The keep callback is the `.get(`
+  // gate's: a declared class instance or a receiver the decl chase cannot type stays untouched.
+  if (usesExc) {
+    // String-element lists take the String-declared throwing twin: the splice is an
+    // if-expression, and a ref-typed then-branch (String bracket read) only merges with a
+    // String-typed else arm (z20/z21/z22 pinned the pair). Primitive-element lists and
+    // arrays keep the builder form, whose exception ref merges with a bottom-typed throw.
+    // A USER-CLASS element cannot take the splice at an initializer: the if-merge of the
+    // class-ref then-branch with the throw's bottom poisons the val's inferred type, and
+    // every later member call on it dies with "cannot resolve receiver class for method
+    // call" while property reads and toString() still resolve (zz108 W1/Q5, zz110 W4; the
+    // same read stored into a var with a declared type survives, zz107 S1). Those
+    // initializers split into a guard-throw line plus the untouched read (zz113 X2/Y1: the
+    // guard-statement form compiles, member calls resolve, and the throw still carries the
+    // JVM message through arenaOobList). The read texts key a skip set so the line-local
+    // splice pass below leaves the already-guarded read alone.
+    const guardedReads = new Set<string>();
+    const classElemList = (recv: string): boolean => {
+      const kind = sortElemType(bodies, recv, 0, null);
+      return !!kind && "list" in kind && kind.list !== "String" &&
+        !/^(?:Int|Long|Double|Float|Boolean|Char|Byte|Short|UByte|UShort|UInt|ULong)$/.test(kind.list);
+    };
+    for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      const expanded: { text: string; line: number }[] = [];
+      for (const l of b.body) {
+        const m = /^(\s*(?:val|var)\s+[A-Za-z_]\w*\s*(?::\s*[A-Za-z_]\w*\s*)?=\s*)([A-Za-z_]\w*)\[([^\[\]]*)\]\s*$/.exec(l.text);
+        if (m && classElemList(m[2])) {
+          const indent = /^\s*/.exec(l.text)![0];
+          expanded.push({ text: indent + `if (!(${m[3]} >= 0 && ${m[3]} < ${m[2]}.size)) throw arenaOobList(${m[3]}, ${m[2]}.size)`, line: l.line });
+          guardedReads.add(l.text);
+          expanded.push(l);
+          continue;
+        }
+        expanded.push(l);
+      }
+      b.body = expanded;
+    }
+    const keepBracket = (recv: string, arg: string): string | null => {
+      if (!arg.trim()) return null;
+      const decl = findDecl(bodies, recv);
+      if (decl) {
+        const ctorM = new RegExp(`(?:^|\\s)${recv}\\s*[:=]\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*[(<]`).exec(decl);
+        if (ctorM && bodies.some((b) => b.body.some((l) => new RegExp(`\\bclass\\s+${ctorM[1]}\\b`).test(l.text)))) return null;
+      }
+      const kind = sortElemType(bodies, recv, 0, null);
+      if (kind && "list" in kind) return kind.list === "String" ? "arenaOobListStr" : "arenaOobList";
+      if (kind && "arr" in kind) return "arenaOobArray";
+      return null;
+    };
+    for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      for (const l of b.body) {
+        if (guardedReads.has(l.text)) continue;
+        l.text = renameBracketReads(l.text, keepBracket);
+      }
+    }
+  }
+  // The frame pairs: every statement that can lead to a throw pushes its JVM frame and pops it
+  // on completion; only an uncaught throw keeps the stack, since every arm acks. The fixpoint
+  // runs here, after the renames, so the renamed helper calls mark their scopes throwing.
+  if (usesExc) {
+    const throwing = throwingFixpoint(bodies);
+    for (const b of bodies) {
+      if (b.name === CHECK_FILE) continue;
+      insertCrashFramePairs(b, throwing);
+    }
+  }
+  // The preludes read and write files (stdin's text, the oob/eof markers, the exc crash markers
+  // and frames), so the import they need goes through the same dedup set as the learner's own
+  // imports: once, at the top, before any declaration. The JVM shims read and write files too
+  // (Scanner over .stdin, PrintWriter's write-back, Files over paths).
   const usesShims = usesMath || usesScanner || usesSystemIn || usesPrintWriter || usesFiles || usesDeque || usesPaths || usesReadLines || usesRandom;
-  if (usesGet || usesStdin || usesShims) {
+  if (usesGet || usesStdin || usesShims || usesExc) {
     const key = "import java.io.File";
     if (!seen.has(key)) {
       seen.add(key);
@@ -2800,7 +4026,7 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
   // The oob prelude comes first: the stdin prelude calls its arenaAck. Both sit before every file
   // body, so a learner's own definition of the same names (however unlikely: none in content)
   // would win by Kotlin's last-declaration-wins, probed in abi/m5-probe2.mjs P1.
-  if (usesGet || usesStdin) for (const l of OOB_PRELUDE) {
+  if (usesGet || usesStdin || usesExc) for (const l of OOB_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
@@ -2867,7 +4093,26 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     out.push(l);
     lineMap.push(null);
   }
-  if (usesFiles) for (const l of FILES_PRELUDE) {
+  // FILES_PRELUDE keeps its own IOException/NoSuchFileException classes even when the shadow
+  // family fires: the renamed Arena* classes no longer collide with them. Only the two plain
+  // NSFE throws route onto the shadow family's arenaThrowNoSuchFileException, which records
+  // the JVM headline so a missing file no arm takes synthesizes the JVM's stderr and exit 1
+  // (the learner's own IOException-typed arm renames onto ArenaIOException first, so the
+  // builtin-typed twin arms spliceCatchTwins adds still resolve against these classes).
+  if (usesFiles) {
+    const filesLines = usesExc
+      ? FILES_PRELUDE.map((l) => (l.includes("throw NoSuchFileException(path)") ? l.replace("throw NoSuchFileException(path)", "arenaThrowNoSuchFileException(path)") : l))
+      : FILES_PRELUDE;
+    for (const l of filesLines) {
+      out.push(l);
+      lineMap.push(null);
+    }
+  }
+  // The shadow family goes after every shim class and before every file body, so a shadow
+  // name in a throw site or catch arm resolves here instead of the builtin (last-declared-wins,
+  // same reasoning as the other preludes). Its oob helpers call arenaAck, so the oob prelude
+  // fires with it: the emission gate above includes usesExc for exactly that reason.
+  if (usesExc) for (const l of EXC_PRELUDE) {
     out.push(l);
     lineMap.push(null);
   }
