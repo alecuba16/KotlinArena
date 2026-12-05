@@ -32,9 +32,9 @@ name: Build, verify and deploy to GitHub Pages
 #                     dist the build job made, unchanged.
 #
 # The checks need only the build (pro-track not even that), so they run at the same time. Each job that runs the JDK or
-# Chromium restores its cache (fx-check installs only Chromium's system libraries, not Chromium), and every job uses the npm cache; the content build's cache is in
-# the build job (node_modules/.cache, made again on each run, as before the split); the OpenJFX
-# jars are cached in fx-check. The check jobs' first steps are in .github/actions/check-job-setup.
+# Chromium restores its cache (fx-check installs only Chromium's system libraries, not Chromium), and every job uses the npm cache; the content build's
+# results (node_modules/.cache/java-arena-content.json, every compile and run checked) are cached in the build job, keyed by
+# the content and the scripts that run it; the OpenJFX jars are cached in fx-check. The check jobs' first steps are in .github/actions/check-job-setup.
 
 on:
   push:
@@ -102,6 +102,20 @@ jobs:
 
       - name: Install dependencies (also copies the Java engine into public/engine)
         run: npm ci
+
+      # The content build's cache (scripts/build-content.mjs): every compile and run it checked,
+      # keyed by source, stdin, flags and the two pinned builds. npm ci empties node_modules, so
+      # this restores it right after. With content unchanged the build's JDK pass is then all
+      # cache hits (~1 min locally, of a 90+ min cold run); with content changed the restore-keys
+      # fallback still reuses every unchanged program. The version is in scripts/build-content.mjs
+      # (CACHE_VERSION), which is part of the key.
+      - name: Cache the content build's results
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/java-arena-content.json
+          key: content-cache-v${{ hashFiles('scripts/build-content.mjs', 'scripts/fidelity/suite.mjs', 'scripts/kotlin.mjs', 'scripts/get-jdk.sh', 'scripts/get-kotlin.sh', 'content/**/*.yaml', 'content/**/*.java') }}-${{ hashFiles('content/**') }}
+          restore-keys: |
+            content-cache-v
 
       - name: Unit tests (class diagrams in lesson text, checks of written files, explanations of mistakes, content sharding, Java Arena's JavaFX on the reference JDK)
         run: npm run test:unit

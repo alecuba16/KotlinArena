@@ -112,6 +112,18 @@ if (useCache && fs.existsSync(CACHE_FILE)) {
   if (c.version === CACHE_VERSION && c.jdk === jdkVersion) cache = c.entries;
 }
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "java-arena-content-"));
+// A killed run leaves no scratch behind only when it ends itself (fs.rmSync(TMP) at the end);
+// a SIGKILL (a CI timeout, a killed shell) skips that, and the folders pile up in the system's
+// tmp. Anything older than a day belongs to a run that is long over: no live build runs that long.
+for (const name of fs.existsSync(os.tmpdir()) ? fs.readdirSync(os.tmpdir()) : []) {
+  if (!name.startsWith("java-arena-content-")) continue;
+  const dir = path.join(os.tmpdir(), name);
+  try {
+    if (dir !== TMP && Date.now() - fs.statSync(dir).mtimeMs > 24 * 60 * 60 * 1000) fs.rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // A folder another run is making or removing right now: not this build's to touch.
+  }
+}
 
 /**
  * A library a program may use (JUnit, Java Arena's JavaFX), unpacked once from engine/dist/libraries
@@ -207,12 +219,66 @@ const sha = (x) => crypto.createHash("sha256").update(JSON.stringify(x)).digest(
 
 /**
  * Compiles are batched: every compile asked for in the same tick goes to one JVM running
- * scripts/content/KotlinCompile.java, the embeddable Kotlin compiler, which compiles each program
- * in turn. Results are cached by source; class files only exist for this build, so a cached program
+ * scripts/content/KotlinCompile.java --daemon, the embeddable Kotlin compiler, which compiles each
+ * program in turn and stays up for the next batch (one JVM per build instead of one a batch:
+ * each batch starts the whole compiler, about 2.4 s, which was most of the cold build's time).
+ * Results are cached by source; class files only exist for this build, so a cached program
  * is compiled again only when one of its runs isn't cached. Sources are written as .kt files (the
  * file-map keys in content keep .java names; only the write swaps the extension).
  */
 const { KOTLIN_CP, STDLIB_JAR } = kotlinPaths(ROOT);
+
+// Writes a job's sources into its folder, as the compiler reads them.
+function writeJob(job) {
+  for (const f of job.files) {
+    // The file-map keys keep their names (.java from the Java era, .kt from the translation);
+    // the compiler sees .kt either way.
+    const target = path.join(job.dir, "src", f.path.replace(/\.java$/, ".kt"));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, f.text);
+  }
+  fs.mkdirSync(path.join(job.dir, "classes"), { recursive: true });
+  // Libraries go on the compiler's class path (KotlinCompile.java prepends the sources' folder),
+  // as "kotlinc -cp .:junit.jar:hamcrest.jar" would put them.
+  if (job.libraries.length) fs.writeFileSync(path.join(job.dir, "classpath.txt"), job.libraries.map((l) => library(l).dir).join(path.delimiter));
+}
+
+// The compile daemon: java (spawned lazily, once) running KotlinCompile.java --daemon, fed
+// batches as lines and answered by "done" lines. Spawned lazily: a warm cache needs no compiler.
+let daemon = null;
+function startDaemon() {
+  const p = spawn(bin("java"), ["-XX:-UsePerfData", "-cp", KOTLIN_CP, path.join(ROOT, "scripts", "content", "KotlinCompile.java"), "--daemon", path.join(TMP, "jobs"), STDLIB_JAR], { env, stdio: ["pipe", "pipe", "pipe"] });
+  let logged = "";
+  p.stderr.setEncoding("utf8").on("data", (d) => {
+    logged += d;
+    process.stderr.write(d);
+  });
+  p.stdout.setEncoding("utf8");
+  daemon = { p, waiters: [], buffer: "" };
+  p.on("exit", (code) => {
+    // A crash, or a JVM that never started: every batch still waiting rejects (each printed
+    // with its jobs) instead of hanging on a dead pipe. A clean 0 (stdin closed at the end of
+    // the build) is not worth a line.
+    if (code !== 0) console.error(`build-content: the Kotlin compile daemon exited with ${code ?? "signal"}` + (logged ? "\n" + logged : ""));
+    const waiting = daemon.waiters.splice(0);
+    for (const reject of waiting) reject(new Error(`build-content: the Kotlin compile daemon died (exit ${code ?? "signal"})`));
+  });
+  return daemon;
+}
+
+// A batch's answer. The daemon answers batches in order (one "done" line each, after every
+// result.txt of the batch is on disk), so the waiters resolve in order too.
+function daemonDone(chunk) {
+  daemon.buffer += chunk;
+  const lines = daemon.buffer.split("\n");
+  daemon.buffer = lines.pop();
+  for (const line of lines) {
+    if (line.startsWith("done ")) {
+      const resolve = daemon.waiters.shift();
+      if (resolve) resolve();
+    }
+  }
+}
 
 let batch = null;
 const kotlinJobs = new Map();
@@ -234,32 +300,41 @@ function kotlinBatch(files, libraries, id) {
 }
 
 function runBatch(b) {
-  for (const job of b.values()) {
-    for (const f of job.files) {
-      // The file-map keys keep their names (.java from the Java era, .kt from the translation);
-      // the compiler sees .kt either way.
-      const target = path.join(job.dir, "src", f.path.replace(/\.java$/, ".kt"));
-      fs.mkdirSync(path.dirname(target), { recursive: true });
-      fs.writeFileSync(target, f.text);
+  for (const job of b.values()) writeJob(job);
+  const names = [...b.keys()];
+  if (!daemon) {
+    startDaemon();
+    daemon.p.stdout.on("data", daemonDone);
+  }
+  const d = daemon;
+  // The next batch can be sent while the daemon still compiles this one: it answers in order,
+  // and the waiters queue keeps every batch's answer with its own batch.
+  const finished = new Promise((resolve, reject) => {
+    d.waiters.push(resolve);
+    if (d.p.exitCode !== null) reject(new Error(`build-content: the Kotlin compile daemon died before this batch: ${names.join(" ")} (exit ${d.p.exitCode})`));
+  });
+  d.p.stdin.write(names.join(" ") + "\n\n", (err) => {
+    if (err) {
+      console.error(`build-content: writing to the Kotlin compile daemon failed: ${err}`);
+      process.exit(1);
     }
-    fs.mkdirSync(path.join(job.dir, "classes"), { recursive: true });
-    // Libraries go on the compiler's class path (KotlinCompile.java prepends the sources' folder),
-    // as "kotlinc -cp .:junit.jar:hamcrest.jar" would put them.
-    if (job.libraries.length) fs.writeFileSync(path.join(job.dir, "classpath.txt"), job.libraries.map((l) => library(l).dir).join(path.delimiter));
-  }
-  const r = spawnSync(bin("java"), ["-XX:-UsePerfData", "-cp", KOTLIN_CP, path.join(ROOT, "scripts", "content", "KotlinCompile.java"), path.join(TMP, "jobs"), STDLIB_JAR, ...b.keys()], { env, encoding: "utf8", maxBuffer: 64 << 20 });
-  if (r.status !== 0) {
-    console.error(r.stdout, r.stderr);
-    console.error("build-content: the Kotlin compile batch failed");
-    process.exit(1);
-  }
-  for (const [id, job] of b) {
-    const text = fs.readFileSync(path.join(job.dir, "result.txt"), "utf8");
-    const nl = text.indexOf("\n");
-    const res = { ok: text.slice(0, nl) === "0", output: text.slice(nl + 1) };
-    cache[id] = res;
-    job.resolve({ ...res, classes: path.join(job.dir, "classes") });
-  }
+  });
+  finished.then(
+    () => {
+      for (const [id, job] of b) {
+        const text = fs.readFileSync(path.join(job.dir, "result.txt"), "utf8");
+        const nl = text.indexOf("\n");
+        const res = { ok: text.slice(0, nl) === "0", output: text.slice(nl + 1) };
+        cache[id] = res;
+        job.resolve({ ...res, classes: path.join(job.dir, "classes") });
+      }
+    },
+    (e) => {
+      console.error(e);
+      console.error(`build-content: the Kotlin compile batch failed: ${names.join(" ")}`);
+      process.exit(1);
+    },
+  );
 }
 
 /**
@@ -302,7 +377,12 @@ function runnerDir() {
 const compileFiles = (files) => files.filter((f) => f.path !== TEST_RUNNER_FILE);
 
 // A few JVMs at a time: each run is a separate `java` process, like the browser's fresh runner.
-const MAX = Math.max(2, Math.min(8, os.cpus().length));
+// The runs are short (a lesson program is milliseconds of JVM work; the JVM's own startup
+// dominates), so oversubscribing past the core count still helps: the processes interleave
+// I/O waits. CI runners have 4 cores; 2x keeps them busy while staying far from the OOM
+// territory the 3x experiments on the 4-core runner hit (the workflow runs this next to the
+// other build steps in the same job).
+const MAX = Math.max(4, 2 * os.cpus().length);
 let active = 0;
 const queue = [];
 function limit(fn) {
@@ -1673,6 +1753,9 @@ function buildTopics(modules, drills) {
   errors.push(...checked.errors);
   return checked.topics;
 }
+
+// The compile daemon's stdin closes here: the JVM (and so the build's last child) ends with it.
+if (daemon) daemon.p.stdin.end();
 
 if (!dry) {
   fs.mkdirSync(path.dirname(CACHE_FILE), { recursive: true });
