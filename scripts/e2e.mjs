@@ -736,13 +736,29 @@ const lessonSession = await newPage();
     await ph.getByRole('button', { name: /Type instead/ }).tap();
     await ph.locator('.cm-content').waitFor({ timeout: 10000 });
     await ph.locator('.cm-content').click();
+    // "Tap to fill instead" undoes the choice: the line editor comes back and the saved
+    // preference is gone, so the offer to type stays visible too.
+    await ph.getByRole('button', { name: /Tap to fill instead/ }).tap();
+    await ph.locator('.lc-slot').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.lc-typemode').count()) === 1, 'Type instead is offered again');
+    // And typing again still works after going back once.
+    await ph.getByRole('button', { name: /Type instead/ }).tap();
+    await ph.locator('.cm-content').waitFor({ timeout: 10000 });
+    await ph.locator('.cm-content').click();
     // The choice persists for the next step in the same session (compiler-errors is a code step).
     await ph.goto(BASE + 'learn/printing/compiler-errors/');
     await ph.locator('.cm-content').waitFor({ timeout: 10000 });
 
-    // Fill steps show tappable field placeholders (no keyboard, no token bank).
+    // Fill steps keep the saved typing choice too: the blanks are plain text inputs, and the
+    // way back to tapping sits under the editor.
     await ph.goto(BASE + 'learn/printing/first-program/');
+    await ph.locator('input.blank').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.fc-field').count()) === 0, 'fields stayed tappable despite the typing choice');
+    expect((await ph.getByRole('button', { name: /Tap to fill instead/ }).count()) === 1, 'no way back to tapping');
+    // Going back brings the tappable fields (no keyboard, no token bank).
+    await ph.getByRole('button', { name: /Tap to fill instead/ }).tap();
     await ph.locator('.fc-field').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('input.blank').count()) === 0, 'text inputs still present after going back');
     const fcCount = await ph.locator('.fc-field').count();
     expect(fcCount >= 1, 'expected field placeholders, saw ' + fcCount);
     await ph.locator('.fc-field').first().tap();
@@ -760,6 +776,14 @@ const lessonSession = await newPage();
     await ph.locator('.fc-opt').filter({ hasText: /^println$/ }).first().tap();
     const fcVal = await ph.locator('.fc-field').first().innerText();
     expect(fcVal.trim() === 'println', 'field holds ' + JSON.stringify(fcVal));
+    // Fill steps offer typing too: "Type instead" turns the fields into plain text boxes.
+    await ph.getByRole('button', { name: /Type instead/ }).tap();
+    const blanks = ph.locator('input.blank');
+    await blanks.first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.fc-field').count()) === 0, 'tappable fields are gone');
+    await blanks.first().tap();
+    await blanks.first().fill('println');
+    expect((await blanks.first().inputValue()) === 'println', 'typed text lands in the blank');
     // The check passes and the pass banner shows under the workbench.
     await lessonReady(ph);
     const out = await check(ph);

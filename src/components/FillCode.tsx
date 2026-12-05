@@ -18,6 +18,8 @@ type Props = {
   fields?: boolean;
   /** Stable key for the per-field option order, e.g. the exercise id. */
   fieldKey?: string;
+  /** Touch only: shown when `fields` is on, switches the fields to plain text boxes. */
+  onTypeMode?: () => void;
 };
 
 /**
@@ -44,7 +46,7 @@ function blankLayout(template: string) {
 
 /** Read-only highlighted code with inline text boxes for each [[blank]] (desktop), or
  * tappable field/line placeholders with a per-field option row (touch). */
-export default function FillCode({ template, values, onChange, onSubmit, wrong = [], autoFocus, wrap = false, disabled, fields = false, fieldKey }: Props) {
+export default function FillCode({ template, values, onChange, onSubmit, wrong = [], autoFocus, wrap = false, disabled, fields = false, fieldKey, onTypeMode }: Props) {
   const { parts, blanks } = parseTemplate(template) as { parts: string[]; blanks: { answer: string }[] };
   const layout = useMemo(() => blankLayout(template), [template]);
   const fieldNo = useMemo(() => {
@@ -163,6 +165,11 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
       <div className="fillcode-box">
         <pre className="codeview fillcode wraps">{codeLines(pieces)}</pre>
         {optionsRow}
+        {fields && onTypeMode && !disabled && (
+          <button type="button" className="fc-typemode" onClick={onTypeMode}>
+            Type instead
+          </button>
+        )}
       </div>
     );
   }
@@ -177,6 +184,11 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
         ))}
       </pre>
       {optionsRow}
+      {fields && onTypeMode && !disabled && (
+        <button type="button" className="fc-typemode" onClick={onTypeMode}>
+          Type instead
+        </button>
+      )}
     </div>
   );
 }

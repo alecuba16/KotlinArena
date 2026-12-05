@@ -115,9 +115,17 @@ function FillRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   const [v, setV] = useState<string[]>([""]);
   const submit = () => v[0].trim() && onAnswer(v[0], checkAnswer(drill, v[0]));
   const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  // On a phone the tappable fields are the default, but typing stays one tap away (per rep,
+  // not saved: the next rep starts tappable again).
+  const [typing, setTyping] = useState(false);
   return (
     <>
-      <FillCode wrap template={drill.display} values={v} onChange={setV} onSubmit={submit} fields={coarse} fieldKey={drill.id} autoFocus />
+      <FillCode wrap template={drill.display} values={v} onChange={setV} onSubmit={submit} fields={coarse && !typing} onTypeMode={() => setTyping(true)} fieldKey={drill.id} autoFocus />
+      {coarse && typing && (
+        <button type="button" className="fc-typemode" onClick={() => setTyping(false)}>
+          Tap to fill instead
+        </button>
+      )}
       <InputBlock stdin={drill.stdin} />
       {drill.output && (
         <div className="rep-io">

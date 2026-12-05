@@ -65,6 +65,16 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
   // learner asked for the keyboard (kept in localStorage so it survives the next step).
   const [coarse, setCoarse] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [typeMode, setTypeMode] = useState(() => localStorage.getItem("kotlin-arena-typemode") === "1");
+  const toTypeMode = () => {
+    setTypeMode(true);
+    localStorage.setItem("kotlin-arena-typemode", "1");
+  };
+  // The way back: typing was asked for, so it stays per-step only (the saved choice is dropped,
+  // and the next exercise starts tapped again unless the learner types in it too).
+  const toTapMode = () => {
+    setTypeMode(false);
+    localStorage.removeItem("kotlin-arena-typemode");
+  };
   // Counts finished checks (the browser tests wait on it).
   const [checks, setChecks] = useState(0);
   const status = useEngineStatus();
@@ -201,9 +211,10 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
           template={ex.seed}
           values={blanks}
           wrong={wrongBlanks}
-          fields={coarse}
+          fields={coarse && !typeMode}
           fieldKey={ex.seed}
           autoFocus={false}
+          onTypeMode={toTypeMode}
           onChange={(v) => {
             setBlanks(v);
             onChange({ blanks: v });
@@ -220,10 +231,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
             onChange({ code: v });
           }}
           lineKey={ex.seed}
-          onTypeMode={() => {
-            setTypeMode(true);
-            localStorage.setItem("kotlin-arena-typemode", "1");
-          }}
+          onTypeMode={toTypeMode}
         />
       ) : (
         <FilesEditor
@@ -237,6 +245,13 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
         />
       )}
       {!isFill && <SymbolBar container={boxRef} />}
+      {/* On a phone, the choice between tapping and typing stays open: after "Type instead"
+          the offer to go back sits under the editor, so the tap editor is never a one-way door. */}
+      {coarse && typeMode && (
+        <button type="button" className="wb-tapmode" onClick={toTapMode}>
+          Tap to fill instead
+        </button>
+      )}
 
       <div className="actions">
         <button type="button" className="btn btn-primary" id="check" onClick={check} aria-busy={busy === "check" || queued === "check" || undefined} aria-keyshortcuts="Control+Enter Meta+Enter" disabled={unsupported}>
