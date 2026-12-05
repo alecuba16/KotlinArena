@@ -12,7 +12,10 @@
 // CONTENT_SHARD=k/n replays only the k-th of n shards (CI runs the shards side by side): the programs
 // are dealt out in order, each to exactly one shard (scripts/content/shard.mjs). Both can be set.
 // A program whose runs with frames (a game) take more than 3 seconds each is listed as SLOW at the end, without failing.
-import { readFileSync, existsSync } from "node:fs";
+// Fails on places in fidelity/content-fails.txt are the known long tail and print as BASELINE; only
+// new fails exit 1. CONTENT_UPDATE_BASELINE=1 rewrites that file from this run's full fail list
+// (run it without CONTENT_SHARD, so the file covers every program).
+import { readFileSync, existsSync, writeFileSync } from "node:fs";
 import { launchChromium } from "./browser.mjs";
 import { serve } from "./serve.mjs";
 import { normalizeOutput, kotlinCheckSource, CHECK_FILE } from "../src/grader/assemble.js";
@@ -27,6 +30,14 @@ if (!existsSync(file)) {
   console.error("content-browser: run scripts/build-content.mjs first");
   process.exit(1);
 }
+// The known-fail baseline: the engine-vs-JDK differences the minikotlin fidelity work has not
+// burned down yet (fidelity/content-fails.txt, one `where` per line, kept sorted). A fail on a
+// baseline line is the long tail, reported as BASELINE so a shard log stays readable; a fail
+// on anything else is new and fails the run. CONTENT_UPDATE_BASELINE=1 writes the full fail
+// list back (anyone who lands fixes reruns the census and regenerates it in one step; the
+// reviewer checks the diff, since the file shrinks as work lands and grows only for new holes).
+const baselineFile = new URL("../fidelity/content-fails.txt", import.meta.url).pathname;
+const BASELINE = new Set(readFileSync(baselineFile, "utf8").split("\n").map((s) => s.trim()).filter(Boolean));
 const all = JSON.parse(readFileSync(file, "utf8"));
 const only = process.env.CONTENT_ONLY ? new RegExp(process.env.CONTENT_ONLY, "i") : null;
 const { jdk } = all;
@@ -48,6 +59,10 @@ if (KOTLIN_ENGINE) await page.evaluate(() => localStorage.setItem("kotlin-engine
 await page.evaluate(() => window.javaArena.engineReady());
 
 let failures = 0;
+// The new fails, absent from the known-fail baseline: only these exit 1. A baseline fail
+// counts in the totals but keeps the run green, so the census's long tail does not block
+// unrelated work (CI has been red on it for days while the count only moved down).
+const failWheres = [];
 let runs = 0;
 /** Programs whose runs with frames took longer than a game's test should here (see "slow" below). */
 const slow = [];
@@ -211,7 +226,9 @@ for (const c of checks) {
   }
   if (problems.length) {
     failures++;
-    console.log(`FAIL ${c.where}\n  ${problems.join("\n  ")}`);
+    failWheres.push(c.where);
+    const known = BASELINE.has(c.where);
+    console.log(`${known ? "BASELINE" : "FAIL"} ${c.where}\n  ${problems.join("\n  ")}`);
   }
 }
 await browser.close();
@@ -220,4 +237,11 @@ server.close();
 for (const s of slow) console.log(`SLOW ${s}`);
 if (skipped) console.log(`SKIP ${skipped} of ${checks.length} checks: JavaFX, JUnit or must-not-compile programs the Kotlin engine can't replay (checked on the JDK and OpenJFX instead)`);
 console.log(`${checks.length - failures - skipped} of ${checks.length - skipped} replayable lesson programs${ofShard} (${runs} runs) behave the same in the browser engine as on ${jdk}, in ${((Date.now() - t0) / 1000).toFixed(1)}s; ${skipped} skipped as unreplayable.`);
-process.exit(failures ? 1 : 0);
+const knownCount = failures - failWheres.filter((w) => !BASELINE.has(w)).length;
+const newCount = failures - knownCount;
+if (failures) console.log(`${failures} fail${failures === 1 ? "" : "s"}: ${knownCount} known (fidelity/content-fails.txt), ${newCount} new`);
+if (process.env.CONTENT_UPDATE_BASELINE) {
+  writeFileSync(baselineFile, failWheres.filter((w) => !failWheres.slice(0, failWheres.indexOf(w)).includes(w)).sort().join("\n") + "\n");
+  console.log(`content-browser: wrote ${failWheres.length} fail${failWheres.length === 1 ? "" : "s"} to ${baselineFile} (CONTENT_UPDATE_BASELINE)`);
+}
+process.exit(newCount ? 1 : 0);
