@@ -653,6 +653,9 @@ const lessonSession = await newPage();
     await page.check('input[name="lang"][value="en"]');
     await page.goto(BASE + 'learn/printing/first-program/');
     await page.locator('h1', { hasText: 'Your first Kotlin program' }).waitFor();
+    // The pre-rendered page has this English h1 too, and its task-card list holds every challenge
+    // of the step at once. The tabs are buttons only once the app has taken the page over.
+    await page.locator('button.challenge-tab').first().waitFor();
     const taskEn = await page.locator('.task-card').innerText();
     expect(taskEn.includes('Fill in the blank') && taskEn.includes('Grace Hopper'), `the task is English again: ${taskEn.slice(0, 120)}`);
   });
