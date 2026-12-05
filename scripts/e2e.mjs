@@ -4280,7 +4280,9 @@ await test('moving progress: /transfer/ works offline after a visit', async () =
     const u = new URL(route.request().url());
     const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
     const location = response.headers()['location'];
-    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) });
+    // A test may close the page while a github.io request is mid-flight; its response is then
+    // disposed and fulfilling it throws (the main route in newPage has the same catch).
+    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) }).catch(() => {});
   });
   await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
   const page = await ctx.newPage();
