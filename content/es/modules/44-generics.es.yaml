@@ -1,0 +1,852 @@
+id: generics
+summary: Clases que reciben un tipo como parámetro, como hace listOf en `listOf<String>`. Una clase con un parámetro de tipo T, usada con distintos argumentos de tipo, la inferencia de tipos en lugar del diamante, por qué en Kotlin el mismo argumento de tipo sirve para enteros y decimales, varios parámetros de tipo, una clase que guarda una lista de T, interfaces genéricas implementadas para un tipo o mantenidas genéricas, y qué comprueba el compilador por ti. Sección 12.1 del MOOC.
+steps:
+  - id: generics-why
+    slug: why-type-parameters
+    title: Por qué parámetros de tipo
+    text: |
+      Desde el módulo 13 escribes tipos como `mutableListOf<String>()` y `mutableListOf<Int>()`, y desde el módulo 31 `mutableMapOf<String, Int>()`. Una lista es una clase, escrita una sola vez por quienes desarrollan Kotlin. Aun así, cada lista conoce el tipo de sus valores: el operador de indexación de una `MutableList<String>` da un String, el de una `MutableList<Int>` un Int, y añadir un número a una lista de Strings no compila. El tipo entre los ángulos hace posible eso. Este módulo muestra cómo escribir clases así tú mismo.
+
+      ### Una caja para un tipo
+
+      Un almacén guarda cosas en cajas, una cosa por caja. Aquí tienes una clase para una caja que contiene un String:
+
+      ```java fragment
+      class StringBox(private val content: String) {
+          fun getContent(): String {
+              return content
+          }
+      }
+      ```
+
+      Una caja para un número sería la misma clase otra vez, con `Int` en lugar de `String` en tres sitios. Una caja para un Book, otra vez. El código sería cada vez el mismo, y solo cambiaría el tipo.
+
+      ### ¿Por qué no Any?
+
+      Toda clase hereda de Any (módulo 34), así que una caja cuyo contenido es un Any acepta cualquier cosa. Pero lo que sale entonces es solo un Any, y Kotlin ya no sabe de qué tipo:
+
+      ```java error
+      fun main() {
+          val box = ObjectBox("tent pegs")
+          val content: String = box.getContent()
+          println(content.uppercase())
+      }
+      // ==== ObjectBox.java ====
+      class ObjectBox(var content: Any) {
+          fun getContent(): Any {
+              return content
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:25: error: initializer type mismatch: expected 'String', actual 'Any'.
+          val content: String = box.getContent()
+                              ^
+      ```
+
+      Tú sabes que en la caja hay un String, pero el compilador solo sabe que `getContent()` devuelve un Any. Un cast, `box.getContent() as String`, lo haría compilar (módulo 36). Pero nada impide que otro código ponga un número en esa caja, y entonces el cast falla con el programa en marcha, con una ClassCastException.
+
+      ### Un parámetro de tipo
+
+      La salida es dejar que el código que crea una caja diga qué va en ella. La clase recibe un **parámetro de tipo**, escrito entre ángulos tras su nombre:
+
+      ```java run
+      fun main() {
+          val pegs = Box("tent pegs")
+          println(pegs.getContent().uppercase())
+
+          val coins = Box(340)
+          val total = coins.getContent() + 25
+          println(total)
+      }
+      // ==== Box.java ====
+      class Box<T>(private var content: T) {
+          fun getContent(): T {
+              return content
+          }
+
+          fun setContent(content: T) {
+              this.content = content
+          }
+      }
+      ```
+
+      ```output
+      TENT PEGS
+      365
+      ```
+
+      - `class Box<T>` dice que Box tiene un parámetro de tipo llamado T. T representa un tipo que aún no está decidido: cada caja lo decide al crearse.
+      - Dentro de la clase, T se usa como cualquier otro tipo: como tipo de la propiedad, `private var content: T`, como tipo del parámetro del constructor, como tipo de retorno de `getContent`, y como tipo del parámetro de `setContent`.
+      - Cuando el compilador ve `Box("tent pegs")`, deduce que T debe ser String, así que el `getContent()` de esta caja devuelve un String, y `uppercase()` funciona sin cast. `Box(340)` crea una `Box<Int>`, así que su `getContent()` devuelve un Int, que se puede sumar.
+      - El parámetro de tipo `<T>` va solo detrás del nombre de la clase, y al constructor de una clase no le hace falta `new`.
+
+      Puedes imaginarlo así: cuando el compilador comprueba código que usa una caja cuyo T es String, lee cada T de Box como String. Una clase, escrita una vez, sirve para cualquier tipo. Así se escribe también una lista: `interface MutableList<E>`, y su operador de indexación devuelve una E.
+
+      ### Nombrar un parámetro de tipo
+
+      Un parámetro de tipo puede tener cualquier nombre, pero la costumbre es una única letra mayúscula, para distinguirlo fácilmente del nombre de una clase: `T` de "type", `E` de "element" (las listas de Kotlin la usan), y `K` y `V` de "key" y "value" (los mapas las usan).
+
+      **Tu turno:** una app de aprendizaje muestra una palabra del día y un número del día, con una sola clase para ambos. Rellena los tres huecos para que `Featured` funcione con cualquier tipo: el parámetro de tipo en la cabecera de la clase, el tipo de la propiedad y el tipo de retorno de `get`. El programa imprime:
+
+      ```
+      Word of the day: lantern (7 letters)
+      Number of the day: 64, half of it is 32
+      ```
+    hints:
+      - "El parámetro del constructor ya está escrito como `item: T`. ¿Qué te dice eso del nombre del parámetro de tipo?"
+      - "La propiedad contiene una T, y `get` la devuelve, así que los otros dos huecos también son `T`. Con `Any` ahí, `word.get().length` no compilaría."
+    more:
+      - task: |
+          Dos cajas del almacén contienen ambas un siete: una como String, la otra como Int. `Box` es la clase de este paso. ¿Qué imprime este programa?
+        hints:
+          - "Para `label`, una `Box<String>`, `getContent()` devuelve un String, y un String más un número los une: `\"7\" + 1` es `71`. Para `count`, una `Box<Int>`, devuelve un Int, así que `+ 1` suma."
+          - "`label.getContent() + count.getContent()` es un String más un Int, que los une en `77`. `count` se dobla a 14."
+      - task: |
+          Los trofeos de un club deportivo pasan de titular en titular. El trofeo de ajedrez va a un jugador, dado por nombre. El escudo de relevos va a un equipo, dado por su número. En `Trophy.kt`, escribe la clase `Trophy<T>` con:
+
+          - un constructor `Trophy(name: String, holder: T)`: el nombre del trofeo y su primer titular
+          - `getHolder()`, que devuelve el titular actual
+          - `passTo(newHolder: T)`, que convierte `newHolder` en el titular, y devuelve el titular anterior
+          - `toString()`, que devuelve el nombre del trofeo, dos puntos y el titular, como `Chess Cup: Ravi`
+
+          El nombre es siempre un String; solo cambia el tipo del titular. La comprobación ejecuta:
+
+          ```java fragment
+          val chess = Trophy("Chess Cup", "Ada")
+          val before = chess.passTo("Ravi")
+          println("$before passed it on")
+          println(chess)
+          val relay = Trophy("Relay Shield", 4)
+          val old = relay.passTo(7)
+          println(old + relay.getHolder())
+          println(relay)
+          ```
+
+          y espera:
+
+          ```
+          Ada passed it on
+          Chess Cup: Ravi
+          11
+          Relay Shield: 7
+          ```
+        hints:
+          - "La cabecera es `class Trophy<T>`. La clase tiene dos propiedades: `private val name: String` y `private var holder: T`. El constructor es `Trophy(name: String, holder: T)`."
+          - "`passTo` devuelve una T y recibe una T: `fun passTo(newHolder: T): T`. Guarda primero el titular antiguo en una variable, `val previous = holder`, luego fija el nuevo, y devuelve `previous`."
+
+  - id: generics-type-arguments
+    slug: type-arguments
+    title: Una clase, muchos tipos
+    text: |
+      El Box del paso 1 es una clase, y cada caja elige su propio tipo. Este paso muestra cajas de más tipos, cómo Kotlin deduce el tipo, y el único tipo que no puede ir entre los ángulos.
+
+      ### Parámetro y argumento
+
+      En `class Box<T>`, T es el **parámetro de tipo**. En `Box<String>`, String es el **argumento de tipo**: el tipo que T representa en esa caja. Es la misma pareja de palabras que con las funciones: una función tiene un parámetro, y cada llamada le da un argumento. Una clase tiene un parámetro de tipo, y cada uso suyo le da un argumento de tipo.
+
+      ### Kotlin deduce el tipo
+
+      En Java nombrabas el tipo dos veces, una para la variable y otra para el constructor, así que Java crió una forma corta para la segunda. Kotlin va un paso más allá: lee el tipo de los argumentos y de la variable, así que normalmente no hay nada que escribir:
+
+      ```java fragment
+      val pegs = Box("tent pegs")
+      ```
+
+      El compilador ve un String entrando, así que `pegs` es una `Box<String>`. Esto lo haces desde el módulo 13, en `mutableListOf<String>()` cuando una lista empieza vacía y en `mutableListOf("Mercury", "Venus")` cuando no. Y siempre puedes escribir tú el argumento de tipo, cuando lo quieras:
+
+      ```java fragment
+      val pegs: Box<String> = Box("tent pegs")
+      ```
+
+      ### Vale cualquier clase o interfaz
+
+      Un argumento de tipo puede ser cualquier clase o interfaz: una de Kotlin, una tuya, incluso un tipo con argumento de tipo propio:
+
+      ```java run
+      fun main() {
+          val paint = Box(2.5)
+          val drill = Box(PowerTool("cordless drill", 1.8))
+          val camping = Box(mutableListOf<String>())
+          camping.getContent().add("tent")
+          camping.getContent().add("lantern")
+
+          println("${paint.getContent() * 2} liters of paint")
+          println("${drill.getContent().getName()}, ${drill.getContent().getKilos()} kg")
+          println("${camping.getContent().size} things: ${camping.getContent()}")
+      }
+      // ==== Box.java ====
+      class Box<T>(private var content: T) {
+          fun getContent(): T {
+              return content
+          }
+
+          fun setContent(content: T) {
+              this.content = content
+          }
+      }
+      // ==== PowerTool.java ====
+      class PowerTool(private val name: String, private val kilos: Double) {
+          fun getName(): String {
+              return name
+          }
+
+          fun getKilos(): Double {
+              return kilos
+          }
+      }
+      ```
+
+      ```output
+      5.0 liters of paint
+      cordless drill, 1.8 kg
+      2 things: [tent, lantern]
+      ```
+
+      - Para `drill`, una `Box<PowerTool>`, `getContent()` devuelve un PowerTool, así que se pueden llamar en él las funciones del propio PowerTool.
+      - `Box<MutableList<String>>` es una caja cuyo T es `MutableList<String>`. Su `getContent()` devuelve la lista misma, no una copia, así que `add` mete la tienda y el farol en la lista de la caja. El `mutableMapOf<String, MutableList<String>>` del módulo 33 anidaba tipos igual.
+      - `Box(mutableListOf<String>())`: el `mutableListOf<String>()` interior dice el tipo de la lista vacía, y de ahí el compilador deduce que la T de la caja es `MutableList<String>`.
+
+      ### El tipo completo, siempre
+
+      En Java un argumento de tipo no podía ser un tipo primitivo: `List<int>` era un error de compilación, así que el curso usaba `List<Integer>` y Java convertía entre los dos. Kotlin no tiene tipos primitivos en tu código (módulo 22): todo lo que escribes es un objeto, así que una `MutableList<Int>` contiene Ints de verdad, una `MutableList<Double>` Doubles de verdad, y cada uno conserva su tipo. Por eso Kotlin no necesita clases wrapper, y por eso un error así se detecta enseguida:
+
+      ```java error
+      fun main() {
+          val screws = Box(250)
+          val paint: Box<String> = screws
+      }
+      // ==== Box.java ====
+      class Box<T>(private var content: T) {
+          fun getContent(): T {
+              return content
+          }
+
+          fun setContent(content: T) {
+              this.content = content
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:28: error: initializer type mismatch: expected 'Box<String>', actual 'Box<Int>'.
+          val paint: Box<String> = screws
+                                 ^
+      ```
+
+      La forma de Java, `List<Integer>` para una lista de enteros y `List<Double>` para una de decimales, mantenía los dos apartados para que el compilador no pudiera convertir entre ellos. La forma de Kotlin, tipos completos en todas partes, conserva las comprobaciones del compilador y da a los enteros y los decimales el mismo trato: `Box(12)` y `Box(2.0)` son simplemente una `Box<Int>` y una `Box<Double>`.
+
+      **Tu turno:** la app del almacén guarda tres cajas: los tornillos que quedan, los litros de pintura que quedan, y si la caja de fusibles sigue sellada. Rellena los tres argumentos de tipo. El programa imprime:
+
+      ```
+      The fuses are still sealed
+      210 screws
+      1.75 liters of paint
+      ```
+    hints:
+      - "Los tornillos son un número entero, `Int`; la pintura tiene decimales, `Double`; y sellada es verdadero o falso, `Boolean`. Los nombres de los tipos de Kotlin empiezan por mayúscula."
+      - "En los tres, el valor solo ya diría al compilador el tipo, pero la tarea va de escribir los argumentos de tipo. Escribe `Box<Int>`, `Box<Double>` y `Box<Boolean>`."
+    more:
+      - task: |
+          Una tropa de scouts prepara un campamento. `Box` es la clase de este módulo. Mira los tipos, y qué lista guarda cada caja. ¿Qué imprime este programa?
+        hints:
+          - "`tents` es una `Box<Int>`, así que `getContent() / 2` divide dos enteros, y los decimales se pierden. `water` es una `Box<Double>`, así que su división los conserva."
+          - "`red` y `blue` son dos cajas, pero ambas guardan la misma lista, `gear`: una caja guarda una referencia a la lista, no una copia (módulo 22). Los dos `add` van a esa única lista."
+      - task: |
+          El almacén guarda tornillos en varias cajas, cada una una `Box<Int>` con cuántos tornillos tiene. `Box.kt` ya está listo. En `Main.kt`, escribe dos funciones:
+
+          - `total(boxes: MutableList<Box<Int>>)`, que devuelve el número de tornillos de todas las cajas juntas
+          - `fullest(boxes: MutableList<Box<Int>>)`, que devuelve la caja con más tornillos, la primera de ellas si varias empatan. La lista tiene al menos una caja.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val boxes = mutableListOf<Box<Int>>()
+          boxes.add(Box(120))
+          boxes.add(Box(450))
+          boxes.add(Box(80))
+          println(total(boxes))
+          val most = fullest(boxes)
+          println(most.getContent())
+          most.setContent(0)
+          println(total(boxes))
+          ```
+
+          y espera:
+
+          ```
+          650
+          450
+          200
+          ```
+        hints:
+          - "Las cabeceras son `fun total(boxes: MutableList<Box<Int>>): Int` y `fun fullest(boxes: MutableList<Box<Int>>): Box<Int>`. Un bucle for recorre las cajas: `for (box in boxes)`."
+          - "En `total`, suma cada `box.getContent()` a un Int. En `fullest`, empieza con `boxes[0]` y reemplázalo solo cuando una caja tiene estrictamente más, `>`, así que la primera de varias cajas llenas se queda."
+
+  - id: generics-several
+    slug: several-type-parameters
+    title: Varios parámetros de tipo, y una lista de T
+    text: |
+      Un mapa como `mutableMapOf<String, Int>` recibe dos argumentos de tipo, uno para las claves y otro para los valores. Una clase tuya puede tener tantos parámetros de tipo como necesite, separados por comas. Y una clase con un parámetro de tipo puede pasárselo a las clases que usa, como una lista.
+
+      ### Dos parámetros de tipo
+
+      Una app de deporte está llena de valores que van en parejas: el equipo local y el visitante de un partido, un jugador y el número de su camiseta, los goles de los dos equipos. Una clase puede contener cualquier pareja de valores:
+
+      ```java run
+      fun main() {
+          val match = Duo("Harbor FC", "Mill Town")
+          val shirt = Duo("Noor", 9)
+          val goals = Duo(2, 1)
+
+          println("${match.getFirst()} (home) against ${match.getSecond()} (away)")
+          println("${shirt.getFirst()} wears number ${shirt.getSecond()}")
+          println("Goals in all: ${goals.getFirst() + goals.getSecond()}")
+
+          val returnMatch = match.swapped()
+          println("Return match: $returnMatch")
+          val byNumber = shirt.swapped()
+          println("Number ${byNumber.getFirst()} is ${byNumber.getSecond()}")
+      }
+      // ==== Duo.java ====
+      class Duo<A, B>(private val first: A, private val second: B) {
+          fun getFirst(): A {
+              return first
+          }
+
+          fun getSecond(): B {
+              return second
+          }
+
+          fun swapped(): Duo<B, A> {
+              return Duo(second, first)
+          }
+
+          override fun toString(): String {
+              return "($first, $second)"
+          }
+      }
+      ```
+
+      ```output
+      Harbor FC (home) against Mill Town (away)
+      Noor wears number 9
+      Goals in all: 3
+      Return match: (Mill Town, Harbor FC)
+      Number 9 is Noor
+      ```
+
+      - `Duo<A, B>` tiene dos parámetros de tipo, A y B. Cada uso da dos argumentos de tipo, en el mismo orden: para el Duo de la camiseta, A es String y B es Int.
+      - Los dos pueden ser del mismo tipo, como en `match` y `goals`, o distintos, como en `shirt`.
+      - `swapped()` devuelve un Duo nuevo con los dos valores al revés. Su tipo de retorno, `Duo<B, A>`, dice que los tipos también se intercambian: `shirt` es un `Duo<String, Int>`, así que `shirt.swapped()` es un `Duo<Int, String>`. Para un partido, intercambiar da el partido de vuelta, donde el visitante juega en casa.
+      - `Duo(second, first)` no necesita argumentos de tipo: el compilador conoce el tipo de retorno de la función.
+
+      ### Una lista de T
+
+      Un turno rotatorio es una lista de personas que se relevan en una tarea, como los socorristas de un lago que se turnan en su torre, volviendo a empezar por el primero cuando todos han tenido su turno. Una clase para un turno guarda una lista, y el tipo de sus miembros es el propio parámetro de tipo del turno:
+
+      ```java run
+      fun main() {
+          val tower = Rotation<String>()
+          tower.add("Abena")
+          tower.add("Joaquin")
+          tower.add("Leilani")
+          for (day in 1..5) {
+              println("Day $day: ${tower.next()}")
+          }
+
+          val keepers = Rotation<Int>()
+          keepers.add(1)
+          keepers.add(12)
+          println("Goalkeepers: ${keepers.next()}, ${keepers.next()}, ${keepers.next()}")
+      }
+      // ==== Rotation.java ====
+      class Rotation<T> {
+          private val members = mutableListOf<T>()
+          private var turn = 0
+
+          fun add(member: T) {
+              members.add(member)
+          }
+
+          fun next(): T {
+              val member = members[turn]
+              turn++
+              if (turn == members.size) {
+                  turn = 0
+              }
+              return member
+          }
+      }
+      ```
+
+      ```output
+      Day 1: Abena
+      Day 2: Joaquin
+      Day 3: Leilani
+      Day 4: Abena
+      Day 5: Joaquin
+      Goalkeepers: 1, 12, 1
+      ```
+
+      - `private val members = mutableListOf<T>()` le pasa la T del turno a la lista: una `Rotation<String>` guarda una `MutableList<String>`, y una `Rotation<Int>` una `MutableList<Int>`.
+      - `mutableListOf<T>()` recibe su tipo del tipo de la propiedad.
+      - `next()` devuelve una T, el miembro a quien le toca, y adelanta el turno, de vuelta a 0 tras el último miembro.
+      - Rotation nunca mira dentro de sus miembros: los guarda y los devuelve. Por eso funciona con cualquier tipo.
+
+      **Tu turno:** las tarjetas de una app de idiomas tienen una cara y un dorso, y los dos pueden ser de tipos distintos: una palabra y su traducción, o una pregunta y un número. En `Flashcard.kt`, escribe la clase `Flashcard<F, B>` con:
+
+      - un constructor `Flashcard(front: F, back: B)`
+      - `getFront()` y `getBack()`
+      - `flipped()`, que devuelve un Flashcard nuevo con el dorso como cara y la cara como dorso. La tarjeta sobre la que se llama queda como estaba.
+      - `toString()`, que devuelve la cara y el dorso con ` / ` entre ellos, como `perro / dog`
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val word = Flashcard("perro", "dog")
+      println(word)
+      println(word.flipped())
+      val fact = Flashcard("Days in a week", 7)
+      val asked = fact.flipped()
+      println(asked)
+      val days = asked.getFront()
+      println("${days * 2} days in two weeks")
+      ```
+
+      y espera:
+
+      ```
+      perro / dog
+      dog / perro
+      7 / Days in a week
+      14 days in two weeks
+      ```
+    hints:
+      - "La cabecera es `class Flashcard<F, B>`. La cara es una F y el dorso una B: `private val front: F` y `private val back: B`, y `getFront()` devuelve una F, `getBack()` una B."
+      - "Una tarjeta volteada tiene una B en la cara y una F en el dorso, así que el tipo de retorno de `flipped` es `Flashcard<B, F>`, y su cuerpo es `return Flashcard(back, front)`. Crea una tarjeta nueva y deja esta como estaba."
+    more:
+      - task: |
+          Dos socorristas comparten el lago con el Rotation y el Duo de este paso: cada día uno vigila desde la torre y el otro recorre la orilla. Mira dónde quedó el turno de la rotación tras dos llamadas a `next()`. ¿Qué imprime este programa?
+        hints:
+          - "Las dos llamadas a `next()` dan Abena y luego Joaquin, y `swapped()` crea un Duo nuevo al revés. `today` mismo no cambia."
+          - "Después de Joaquin, el turno alcanzó el tamaño de la lista, 2, así que volvió a 0. Añadir a Leilani no mueve el turno: los dos siguientes son otra vez Abena y Joaquin."
+      - task: |
+          En la meta de una carrera, los tres primeros suben al podio, y todos los demás que terminan solo se cuentan. En `Podium.kt`, escribe la clase `Podium<T>`, que guarda a los tres primeros en una `MutableList<T>`, con:
+
+          - un constructor `Podium()`, que empieza sin nadie
+          - `finish(competitor: T)`, que registra al siguiente en terminar. Solo los tres primeros consiguen puesto.
+          - `getPlace(place: Int)`, que devuelve al competidor del puesto 1, 2 o 3, o `null` si aún nadie tiene ese puesto
+          - `finishers()`, que devuelve cuántos han terminado en total, en el podio o no
+
+          A un corredor se le puede dar por nombre, un `Podium<String>`, o por el número de su dorsal, un `Podium<Int>`. La comprobación ejecuta:
+
+          ```java fragment
+          val sprint = Podium<String>()
+          sprint.finish("Mo")
+          sprint.finish("Lin")
+          sprint.finish("Ada")
+          sprint.finish("Kai")
+          println("${sprint.getPlace(1)}, ${sprint.getPlace(2)}, ${sprint.getPlace(3)}")
+          println("${sprint.finishers()} finished")
+          val marathon = Podium<Int>()
+          marathon.finish(204)
+          val winner = marathon.getPlace(1)
+          println("Bib $winner wins")
+          ```
+
+          y espera:
+
+          ```
+          Mo, Lin, Ada
+          4 finished
+          Bib 204 wins
+          ```
+        hints:
+          - "La cabecera es `class Podium<T>`, con `private val places = mutableListOf<T>()` y un Int que cuenta a los que terminan."
+          - "`finish` añade al competidor solo mientras la lista tiene menos de 3, y cuenta a todos los que terminan. El puesto 1 está en el índice 0, así que `getPlace` devuelve `places[place - 1]`, o `null` cuando el puesto pasa del final de la lista."
+
+  - id: generics-interfaces
+    slug: generic-interfaces
+    title: Interfaces genéricas
+    text: |
+      Una interfaz también puede tener un parámetro de tipo. Una la usas desde el módulo 38:
+
+      ```java fragment
+      public interface Comparable<T> {
+          fun compareTo(other: T): Int
+      }
+      ```
+
+      Una clase Talk la implementaba como `Comparable<Talk>`, así que su `compareTo` recibía un Talk. La `List<E>` y la `Iterator<E>` de Kotlin de los módulos 35 y 39 también son interfaces genéricas.
+
+      ### Una interfaz genérica propia
+
+      El formulario de entradas de una convención de cómic comprueba lo que la gente escribe. El nombre para imprimir en el pase debe ser bastante largo, la talla de camiseta debe ser S, M o L, y el número de entradas debe ser 1, 2 o 4. Cada comprobación recibe un valor y responde sí o no; solo cambia el tipo del valor. Una interfaz las describe todas:
+
+      ```java fragment
+      interface Rule<T> {
+          fun allows(value: T): Boolean
+      }
+      ```
+
+      Una clase puede implementar una interfaz genérica de dos formas: para un tipo que ella elige, o para cualquier tipo, conservando el parámetro de tipo.
+
+      ### Implementada para un tipo
+
+      ```java fragment
+      class MinLength(private val min: Int) : Rule<String> {
+          override fun allows(value: String): Boolean {
+              return value.length >= min
+          }
+      }
+      ```
+
+      `: Rule<String>` elige String para T, exactamente como `: Comparable<Talk>`. Así que el `allows` de MinLength recibe un String, y puede llamar a `length` en él. MinLength no tiene parámetro de tipo propio: es un Rule solo para Strings.
+
+      ### Conservada genérica
+
+      ```java fragment
+      class OneOf<T> : Rule<T> {
+          private val allowed = mutableListOf<T>()
+
+          fun add(value: T) {
+              allowed.add(value)
+          }
+
+          override fun allows(value: T): Boolean {
+              return value in allowed
+          }
+      }
+      ```
+
+      `OneOf<T> : Rule<T>` tiene un parámetro de tipo propio, y se lo pasa a la interfaz. Un `OneOf<String>` es un `Rule<String>`, y un `OneOf<Int>` un `Rule<Int>`. OneOf funciona con cualquier tipo porque lo único que hace con un valor es `in`, que compara con `equals`, y todo objeto tiene un `equals`.
+
+      ### Usarlas
+
+      Un `Rule<String>` puede ser el tipo de una variable o de un parámetro, como cualquier interfaz (módulo 35), y acepta cualquier clase que sea un Rule para Strings:
+
+      ```java run
+      fun main() {
+          val passName: Rule<String> = MinLength(4)
+          val sizes = OneOf<String>()
+          sizes.add("S")
+          sizes.add("M")
+          sizes.add("L")
+          val tickets = OneOf<Int>()
+          tickets.add(1)
+          tickets.add(2)
+          tickets.add(4)
+
+          println("${passName.allows("Ari")} ${passName.allows("Arianna")}")
+          println("${tickets.allows(3)} ${tickets.allows(4)}")
+
+          val typed = mutableListOf("M", "XL", "m", "L")
+          println("${countAllowed(sizes, typed)} of ${typed.size} are sizes")
+          println("${countAllowed(passName, typed)} of ${typed.size} are long enough for a pass")
+      }
+
+      fun countAllowed(rule: Rule<String>, values: MutableList<String>): Int {
+          var count = 0
+          for (value in values) {
+              if (rule.allows(value)) {
+                  count++
+              }
+          }
+          return count
+      }
+      // ==== Rule.java ====
+      interface Rule<T> {
+          fun allows(value: T): Boolean
+      }
+      // ==== MinLength.java ====
+      class MinLength(private val min: Int) : Rule<String> {
+          override fun allows(value: String): Boolean {
+              return value.length >= min
+          }
+      }
+      // ==== OneOf.java ====
+      class OneOf<T> : Rule<T> {
+          private val allowed = mutableListOf<T>()
+
+          fun add(value: T) {
+              allowed.add(value)
+          }
+
+          override fun allows(value: T): Boolean {
+              return value in allowed
+          }
+      }
+      ```
+
+      ```output
+      false true
+      false true
+      2 of 4 are sizes
+      0 of 4 are long enough for a pass
+      ```
+
+      - `countAllowed` recibe cualquier `Rule<String>`: un OneOf de Strings y un MinLength encajan los dos. Cada objeto ejecuta su propio `allows`.
+      - `tickets`, un `Rule<Int>`, no encaja: `countAllowed(tickets, typed)` no compila, porque una regla para números no puede comprobar texto. El paso 5 muestra más de lo que comprueba el compilador.
+      - `"m"` no es una talla: `in` usa el `equals` de String, que distingue minúsculas de mayúsculas.
+
+      **Tu turno:** el formulario pregunta también la edad del comprador, que debe ir de 13 a 120. `Rule.kt` ya está listo. En `Between.kt`, escribe la clase `Between`, que implementa `Rule<Int>`. Su constructor `Between(min: Int, max: Int)` recibe el menor y el mayor valor permitidos, y `allows` permite un valor de `min` a `max`, ambos incluidos. La comprobación ejecuta:
+
+      ```java fragment
+      val age: Rule<Int> = Between(13, 120)
+      println("${age.allows(12)} ${age.allows(13)} ${age.allows(120)} ${age.allows(121)}")
+      ```
+
+      y espera:
+
+      ```
+      false true true false
+      ```
+    hints:
+      - "La cabecera es `class Between(private val min: Int, private val max: Int) : Rule<Int>`, con los dos valores como propiedades de constructor."
+      - "Con T elegido como Int, la función a escribir es `override fun allows(value: Int): Boolean`. El cuerpo es `return value >= min && value <= max`."
+    more:
+      - task: |
+          La app de una zapatería comprueba las tallas en stock y los nombres de sus tarjetas regalo. `Rule`, `MinLength` y `OneOf` son los de este paso. Mira cuándo se añade el 42. ¿Qué imprime este programa?
+        hints:
+          - "`val sizes: Rule<Int> = inStock` no copia nada: `sizes` e `inStock` se refieren al mismo objeto OneOf, así que el 42 añadido después también está en él."
+          - "MinLength(3) permite Strings de 3 caracteres o más: Bea y Christopher. Al tiene 2, y el String vacío tiene 0."
+      - task: |
+          Para cambiar un pedido, una persona escribe su referencia de reserva, que debe pasar varias reglas a la vez. `Rule.kt`, `MinLength.kt`, `NoSpaces.kt` y `Between.kt` ya están listos. En `AllOf.kt`, escribe la clase `AllOf<T>`, que implementa `Rule<T>` y se mantiene genérica. Guarda sus reglas en una `MutableList<Rule<T>>`, y tiene:
+
+          - un constructor `AllOf()`, que empieza sin reglas
+          - `add(rule: Rule<T>)`, que añade una regla
+          - `allows(value: T)`, que permite un valor solo cuando todas las reglas de la lista lo permiten. Sin reglas, permite todo.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val reference = AllOf<String>()
+          reference.add(MinLength(4))
+          reference.add(NoSpaces())
+          println("${reference.allows("K7Q")} ${reference.allows("K7Q 22X")} ${reference.allows("K7Q22X")}")
+          val pin = AllOf<Int>()
+          println(pin.allows(7))
+          pin.add(Between(1000, 9999))
+          println("${pin.allows(7)} ${pin.allows(2468)}")
+          ```
+
+          y espera:
+
+          ```
+          false false true
+          true
+          false true
+          ```
+        hints:
+          - "La cabecera es `class AllOf<T> : Rule<T>`, como la de OneOf. La propiedad es `private val rules = mutableListOf<Rule<T>>()`, y `add` recibe una `Rule<T>`."
+          - "`allows` recorre las reglas con `for (rule in rules)`, y devuelve `false` en cuanto una regla no permite el valor. Después del bucle, todas las reglas lo han permitido, así que devuelve `true`, que es también la respuesta cuando no hay reglas."
+
+  - id: generics-together
+    slug: putting-it-together
+    title: "Todo junto: qué comprueba el compilador"
+    text: |
+      Este paso construye una clase genérica más con herramientas de módulos anteriores, y luego mira la mayor ganancia de los parámetros de tipo: el compilador comprueba los tipos por ti, así que muchos errores ni siquiera pueden ejecutarse.
+
+      ### Un historial de los últimos elementos
+
+      Una tienda online muestra los productos que viste más recientemente, y la app de una veterinaria guarda los últimos pesos de un perro, en kilogramos. Ambos guardan los pocos elementos más nuevos de algún tipo y olvidan los antiguos:
+
+      ```java run
+      fun main() {
+          val viewed = History<String>(3)
+          viewed.add("lamp")
+          viewed.add("rug")
+          viewed.add("kettle")
+          viewed.add("mirror")
+          println(viewed)
+          println("Latest: ${viewed.latest()}")
+
+          val weights = History<Double>(2)
+          weights.add(18.5)
+          weights.add(21.0)
+          weights.add(19.5)
+          println(weights)
+
+          try {
+              val none = History<Int>(0)
+              println(none)
+          } catch (e: IllegalArgumentException) {
+              println(e.message)
+          }
+      }
+      // ==== History.java ====
+      class History<T>(private val limit: Int) {
+          private val items = mutableListOf<T>()
+
+          init {
+              if (limit < 1) {
+                  throw IllegalArgumentException("A history must keep at least 1 item, not $limit")
+              }
+          }
+
+          fun add(item: T) {
+              items.add(item)
+              if (items.size > limit) {
+                  items.removeAt(0)
+              }
+          }
+
+          fun latest(): T {
+              if (items.isEmpty()) {
+                  throw IllegalStateException("The history is empty")
+              }
+              return items[items.size - 1]
+          }
+
+          override fun toString(): String {
+              return items.toString()
+          }
+      }
+      ```
+
+      ```output
+      [rug, kettle, mirror]
+      Latest: mirror
+      [21.0, 19.5]
+      A history must keep at least 1 item, not 0
+      ```
+
+      - Todo lo de History viene de módulos anteriores: una lista, quitar su primer elemento, `toString`, y las excepciones del módulo 42. Lo único nuevo es T.
+      - `add` pone el elemento nuevo al final, y cuando la lista ha crecido más allá del límite, quita el más antiguo, en el índice 0. `removeAt(0)` quita por índice incluso en una `History<Int>`, porque 0 es un Int.
+      - El constructor rechaza un límite menor que 1, y `latest()` sobre un historial vacío lanza una IllegalStateException. Una clase genérica comprueba sus valores como cualquier otra.
+      - `toString` le pasa el trabajo al `toString` de la propia lista, que llama a `toString` en cada elemento.
+
+      ### El compilador comprueba los tipos
+
+      El `add` de una `History<Double>` solo recibe Doubles, y una `Box<Int>` del paso 1 solo contiene Ints. Intenta meter un String en una, o sacar un String de la otra, y el programa no compila:
+
+      ```java error
+      fun main() {
+          val coins = Box(340)
+          coins.setContent("a lot")
+          val count: String = coins.getContent()
+          println(count)
+      }
+      // ==== Box.java ====
+      class Box<T>(private var content: T) {
+          fun getContent(): T {
+              return content
+          }
+
+          fun setContent(content: T) {
+              this.content = content
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:22: error: argument type mismatch: actual type is 'String', but 'Int' was expected.
+          coins.setContent("a lot")
+                           ^^^^^^^
+      Main.kt:4:23: error: initializer type mismatch: expected 'String', actual 'Int'.
+          val count: String = coins.getContent()
+                            ^
+      ```
+
+      Con el ObjectBox del paso 1, el compilador aceptaría la primera línea, y también la segunda con un cast, `coins.getContent() as String`. Ninguno de los dos errores se detectaría antes de ejecutar el programa. El cast falla con una ClassCastException cuando la caja sigue conteniendo 340, y un String metido en una caja de monedas pasa desapercibido hasta que algún código lo saca como Int, quizá mucho más tarde y en otro sitio. Con un parámetro de tipo, el compilador encuentra ambos antes de que el programa se ejecute siquiera, y señala las líneas exactas. Esa es la razón principal de que existan los parámetros de tipo.
+
+      Las comprobaciones van a todas partes donde van los tipos: un `Rule<Int>` no se puede pasar a una función que quiere un `Rule<String>`, y el `swapped()` de un `Duo<String, Int>` no se puede guardar en una variable `Duo<String, Int>`.
+
+      ### Dentro de la clase, T podría ser cualquier cosa
+
+      Las comprobaciones funcionan también en la otra dirección. Dentro de Box, nadie sabe aún qué será T, así que esto no compila:
+
+      ```java error
+      fun main() {
+          val pegs = Box("tent pegs")
+          println(pegs.letters())
+      }
+      // ==== Box.java ====
+      class Box<T>(private val content: T) {
+          fun letters(): Int {
+              return content.length
+          }
+      }
+      ```
+
+      ```javac
+      Box.kt:3:24: error: unresolved reference 'length'.
+              return content.length
+                             ^^^^^^
+      ```
+
+      Esta caja contiene por casualidad un String, pero otra Box podría contener un Int, que no tiene `length`. Así que dentro de una clase genérica, un valor de tipo T solo puede hacer lo que cualquier objeto puede: las funciones de Any, como `toString()` y `equals`. Por eso History, Rotation y OneOf funcionan con cualquier tipo: guardan valores, los devuelven, los imprimen y los comparan con `equals`, y eso es todo. (Kotlin también puede prometer más sobre T, como en `<T : Comparable<T>>`, un parámetro de tipo que debe ser Comparable. Se llama **parámetro de tipo acotado**. Viste uno en el largo mensaje de error del módulo 38; este curso no los necesita.)
+
+      **Tu turno:** una app de dibujo permite deshacer cambios al pincel. El color del pincel es un String y su tamaño un Int, y una sola clase maneja ambos. En `Undoable.kt`, escribe la clase `Undoable<T>` con:
+
+      - un constructor `Undoable(start: T)`, que recibe el primer valor
+      - `get()`, que devuelve el valor actual
+      - `set(value: T)`, que cambia el valor y recuerda el antiguo
+      - `undo()`, que vuelve al valor anterior al último `set`. Cada `undo` retrocede un paso más. Cuando solo queda el primer valor, `undo` lanza una IllegalStateException con el mensaje `Nothing to undo`, y el valor se queda como está.
+
+      Guarda los valores en una `MutableList<T>`, el actual al final. La comprobación ejecuta:
+
+      ```java fragment
+      val color = Undoable("black")
+      color.set("red")
+      color.set("blue")
+      color.undo()
+      println(color.get())
+      color.undo()
+      println(color.get())
+      try {
+          color.undo()
+      } catch (e: IllegalStateException) {
+          println(e.message)
+      }
+      println(color.get())
+      ```
+
+      y espera:
+
+      ```
+      red
+      black
+      Nothing to undo
+      black
+      ```
+    hints:
+      - "La cabecera es `class Undoable<T>`, con una propiedad, `private val values = mutableListOf(start)`. El `start` del constructor va directo a la lista, así que la lista nunca está vacía."
+      - "`get` devuelve el último valor, `values[values.size - 1]`, y `set` añade al final. `undo` comprueba primero si solo queda un valor, y lanza `IllegalStateException(\"Nothing to undo\")` si es así; si no, quita el último valor con `removeAt`."
+    more:
+      - task: |
+          Un juego guarda las últimas puntuaciones de un jugador en el History de este paso. Mira de cerca qué quita `removeAt(0)`. ¿Qué imprime este programa?
+        hints:
+          - "`removeAt(0)` quita el elemento del índice 0, el más antiguo, no un elemento cuyo valor sea 0. Dentro de History, `0` es un Int, así que es la versión por índice, sea cual sea T."
+          - "Tras la cuarta puntuación, la lista es `[10, 0, 7, 0]`, más larga que 3, así que se va el 10 del índice 0. El historial de páginas guarda solo 1 elemento."
+      - task: |
+          El nivel de dificultad de un juego debe mantenerse entre 1 y 5, y un apodo debe tener al menos 3 letras. El Oven del módulo 42 rechazaba un mal ajuste en su constructor y en `setDegrees`; una clase genérica puede hacer eso para cualquier tipo, con una regla del paso 4. `Rule.kt`, `Between.kt` y `MinLength.kt` ya están listos. En `Guarded.kt`, escribe la clase `Guarded<T>` con:
+
+          - un constructor `Guarded(start: T, rule: Rule<T>)`. El valor inicial también debe pasar la regla: si no pasa, el constructor lanza una IllegalArgumentException con el mensaje `Not allowed: ` seguido del valor, como `Not allowed: 9`.
+          - `get()`, que devuelve el valor
+          - `set(value: T)`, que cambia el valor si la regla lo permite. Si no, lanza una IllegalArgumentException con el mismo tipo de mensaje, y el valor antiguo se queda.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val difficulty = Guarded(3, Between(1, 5))
+          difficulty.set(4)
+          try {
+              difficulty.set(9)
+          } catch (e: IllegalArgumentException) {
+              println(e.message)
+          }
+          println(difficulty.get())
+          ```
+
+          y espera:
+
+          ```
+          Not allowed: 9
+          4
+          ```
+        hints:
+          - "La cabecera es `class Guarded<T>(start: T, private val rule: Rule<T>)`, así que la regla es una propiedad de constructor de tipo `Rule<T>`. El argumento de tipo de la regla es la misma T, así que un `Guarded<Int>` recibe una `Rule<Int>`."
+          - "`set` comprueba primero, `if (!rule.allows(value))`, y lanza `IllegalArgumentException(\"Not allowed: $value\")`; solo después de la comprobación fija `value`. El constructor comprueba el valor inicial igual, antes o después de guardarlo."

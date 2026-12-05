@@ -1,0 +1,110 @@
+topic: libraries-and-tools
+drills:
+  - type: predict
+    after: build-tools
+    prompt: Las coordenadas de una dependencia, partidas en trozos. ¿Qué imprime esto?
+    why: "Los dos puntos parten las coordenadas en tres trozos: el groupId `org.hamcrest`, el artifactId `hamcrest-core` y la versión `1.3`. Los puntos del groupId se vuelven barras, como en las carpetas del repositorio local de Maven."
+
+  - type: predict
+    after: data-access-objects
+    prompt: Un registro de riego de plantas reparte ids. ¿Qué imprime esto?
+    why: "Los ids salen de `nextId`, que solo cuenta hacia arriba. Quitar el cactus acorta la lista, pero el siguiente id sigue siendo 3: un id no se reparte dos veces, igual que la columna identity de H2 en el paso 4."
+
+  - type: predict
+    after: data-access-objects
+    prompt: Una mesa de objetos perdidos puede devolver su lista de dos maneras. ¿Qué imprime esto?
+    why: "`copy()` devuelve una lista nueva, así que vaciarla deja la lista de la mesa como estaba: 2. `all()` devuelve la lista propia de la mesa, y vaciar esa vacía la mesa: 0. Por eso el `list()` de un DAO devuelve una lista nueva."
+
+  - type: predict
+    after: text-ui-over-a-dao
+    prompt: "Un bucle de comandos, con la entrada `add`, `kite`, `list`, `add`, `scarf` y `quit`, una por línea. La salida no muestra lo que se teclea. ¿Qué imprime?"
+    why: "Cada comando recibe su `> `. El `add` lee su objeto de la línea siguiente sin prompt propio, así que `kite` y `scarf` nunca aparecen como comandos. `list` no es un comando que este bucle conozca, así que imprime `?`. (El `java.util.Scanner`, escrito entero, es el mismo `Scanner` que en la interfaz de texto del módulo.)"
+
+  - type: predict
+    after: packaging-and-the-end
+    prompt: Un repaso de funciones de colecciones. ¿Qué imprime esto?
+    why: "Tres de los cuatro números pasan de 1000. `map` convierte cada número en sus centenas con división entera (`1310 / 100` es 13), y conserva los cuatro, en orden. Ninguno de los dos pasos cambia la lista en sí."
+
+  - type: fill
+    after: data-access-objects
+    prompt: "Rellena el hueco, una expresión, para que las plantas reciban los ids 1, 2 y 3."
+    why: "El id se toma primero y el contador avanza detrás, así que la primera planta recibe 1 y la siguiente 2. Un DAO en memoria reparte sus ids igual, con un contador que solo sube."
+
+  - type: fill
+    after: packaging-and-the-end
+    prompt: Rellena el hueco para que cada etiqueta tenga su propia lista la primera vez que aparece.
+    why: "`tag !in files` es falso la primera vez que sale una etiqueta, así que se mete en el mapa una lista vacía para ella. Después, `files[tag]` es la lista de esa etiqueta, y `add` pone el nombre del archivo al final, así que la etiqueta `work` acaba con `[notes.txt, plan.txt]`."
+
+  - type: bug
+    after: data-access-objects
+    prompt: "`update` debería poner el título nuevo en el sitio del viejo, pero la lista crece. Arregla la línea marcada."
+    why: "`add(index, value)` mete un elemento nuevo y desplaza a los demás, así que el título viejo se queda. Asignar `titles[index] = title` sustituye el elemento de ese índice, que es lo que hace una actualización."
+
+  - type: bug
+    after: data-access-objects
+    prompt: "Una panadería da a cada pedido un número para llamarlo cuando esté listo. Tras recoger un pedido, el siguiente recibe un número que sigue esperando, y un pedido se pierde. Arregla la línea marcada, usando la propiedad `nextOrder`."
+    why: "Tras recoger la hogaza queda un pedido, así que `size() + 1` vuelve a ser 2: el pastel de manzana recibe el número 2 y sustituye a los bollos de canela en el mapa. El número de cada pedido tiene que ser suyo, y un contador que solo sube da a cada pedido nuevo un número que ningún otro tiene."
+
+  - type: bug
+    after: packaging-and-the-end
+    prompt: Un porte de reparto cobra por cada kilómetro, pero nunca menos de un mínimo. Los repartos cortos cuestan demasiado poco. Arregla la línea marcada.
+    why: "Un mínimo es un mínimo, así que el porte es el mayor de los dos: `maxOf`. `minOf` convierte el mínimo en un máximo, así que un reparto de 3 km cuesta solo 240 céntimos y uno de 10 km no más de 400."
+
+  - type: compiles
+    after: data-access-objects
+    why: "Una clase que implementa una interfaz tiene que tener todos sus métodos. `MemoryNoteDao` no tiene `add`, así que el compilador de Kotlin se para: class 'MemoryNoteDao' is not abstract and does not implement abstract member `add`."
+
+  - type: compiles
+    after: text-ui-over-a-dao
+    why: "No compila. `list()` devuelve un `List<String>` de solo lectura, que no tiene `add`: en Kotlin, devolver un `List` en vez de un `MutableList` frena al que llama en tiempo de compilación. Los datos del DAO están a salvo incluso antes de ejecutar el programa."
+
+  - type: choice
+    after: build-tools
+    prompt: En un proyecto Maven, ¿dónde van las pruebas unitarias?
+    choices:
+      - "`src/main/kotlin`, junto a las clases que prueban"
+      - "`src/test/kotlin`, en los mismos paquetes que las clases que prueban"
+      - "`target/test-classes`"
+      - "Donde sea, siempre que pom.xml las liste"
+    why: "Las pruebas van en `src/test/kotlin`, y el código del programa en `src/main/kotlin`. Usar el mismo paquete deja a la prueba usar lo que prueba sin imports, partes internas incluidas. `target` es donde Maven guarda lo que fabrica, como las clases de prueba compiladas, y se puede borrar cuando quieras."
+
+  - type: choice
+    after: build-tools
+    prompt: "Una dependencia de pom.xml lleva `<scope>test</scope>`. ¿Qué significa?"
+    choices:
+      - La librería se descarga otra vez en cada pasada de pruebas
+      - La librería es una versión de prueba que puede tener bugs
+      - La librería está ahí cuando las pruebas se compilan y se ejecutan, y no en el programa en sí
+      - Las pruebas propias de la librería se ejecutan antes de cada build
+    why: "El scope test es para librerías que solo usan las pruebas, como JUnit. Las clases del programa no pueden usarlas, y no se empaquetan con el programa terminado. Maven guarda una librería descargada en su repositorio local y no la descarga otra vez."
+
+  - type: choice
+    after: databases
+    prompt: ¿Por qué un programa JDBC debería usar `?` y `setString` para un valor tecleado por el usuario, en vez de meter el texto en el SQL con `+`?
+    choices:
+      - Hace que la sentencia corra más rápido, y nada más
+      - Con `?`, el texto viaja como valor y nunca se lee como SQL, así que lo tecleado no puede cambiar lo que hace la sentencia
+      - El SQL no puede llevar texto entre comillas
+      - "El `+` no funciona con Strings que llevan espacios"
+    why: "El texto pegado al SQL se vuelve parte de la sentencia: una `'` dentro cierra antes el texto entrecomillado, y un texto como `x' OR 'a'='a` convierte una fila en todas. Eso es inyección SQL. Un parámetro mantiene el valor aparte del SQL."
+
+  - type: boss
+    after: data-access-objects
+    prompt: |
+      Un registro de riego guarda cada riego bajo un id. Escribe la clase `WateringLog`:
+
+      - `water(plant: String): Int` registra un riego de esa planta y devuelve su id; los ids crecen desde 1 y nunca se reparten dos veces
+      - `idsFor(plant: String): List<Int>` devuelve los ids de los riegos de esa planta, del menor al mayor (una lista vacía si no hay ninguno)
+      - `remove(id: Int): Boolean` quita el riego con ese id y devuelve `true`, o devuelve `false` cuando no existe
+
+      El programa imprime:
+
+      ```
+      [1, 3]
+      true false
+      [3]
+      4
+      ```
+    hints:
+      - "Guarda los riegos en un `MutableMap<Int, String>` de id a planta (o en una lista de objetos pequeños), y el siguiente id en un contador que solo sube."
+      - "Para `idsFor`, recorre los ids del 1 hasta el contador, para que la lista salga ordenada: el orden propio de un mapa no está garantizado. `plant == waterings[id]` es falso para un id quitado, donde el mapa devuelve `null`."

@@ -1,0 +1,106 @@
+topic: records
+drills:
+  - type: predict
+    after: declaring-a-record
+    why: "El `toString` de una data class da su nombre y cada propiedad como `nombre=valor` entre paréntesis. La propiedad `oldest` también es una data class, así que se escribe con su propio `toString`, paréntesis incluidos. Los Strings se escriben sin comillas."
+
+  - type: predict
+    after: declaring-a-record
+    why: "Las propiedades se leen por sus nombres. La división va primero: `12 / 3` es 4. Luego, desde la izquierda, `\"Otters\" + 4` es el String `Otters4`, y sumar `home.points` a un String le pega un `3`."
+
+  - type: predict
+    after: equals-and-hashcode
+    why: "Los objetos de una data class son iguales cuando todas sus propiedades son iguales, y su `hashCode` está de acuerdo, así que el segundo `PianoKey('A', 1)` no se añade otra vez. `'a'` es un carácter distinto de `'A'`, así que esa tecla es nueva: 3 teclas. `contains` encuentra un `PianoKey('B', 1)` nuevo pero igual."
+
+  - type: predict
+    after: compact-constructors
+    why: "El bloque init se ejecuta como parte del constructor y cambia las propiedades antes de entregar el objeto; el Grade conserva los valores cambiados. Así que `essay` guarda `ART` y 10, igual que `quiz`, y eso hace que los dos sean iguales."
+
+  - type: predict
+    after: methods-and-factories
+    why: "`toggled` devuelve una Lamp nueva y nunca cambia aquella sobre la que se llama: una data class no puede cambiar. Así que `hall` sigue apagada. `later` se conmuta tres veces partiendo de apagada: encendida, apagada, encendida. El `hall.toggled()` suelto crea una Lamp que nadie guarda."
+
+  - type: fill
+    after: declaring-a-record
+    prompt: "Rellena el hueco, dos palabras, para que `Bookmark` se declare de la forma más corta y el programa imprima `Chapter 4 at page 62`."
+    why: "`data class` declara una clase cuyas propiedades se listan tras su nombre. Kotlin escribe el constructor y las propiedades `label` y `page`. Con solo `class` las propiedades no recibirían `equals`, `hashCode` y `toString`."
+
+  - type: fill
+    after: class-or-record
+    prompt: "Rellena el hueco, el nombre de una propiedad, para que los puentes se ordenen del más antiguo al más nuevo."
+    why: "Una propiedad se lee por su nombre, así que `it.year` elige el valor por el que `sortBy` compara los puentes."
+
+  - type: bug
+    after: declaring-a-record
+    prompt: "El programa debería imprimir `Card 4021 belongs to Mira`. ¿Qué línea está mal?"
+    why: "Las propiedades de una data class se leen exactamente por sus nombres, sin ningún `get` delante. `getNumber()` no existe, así que el programa no compila."
+
+  - type: bug
+    after: compact-constructors
+    prompt: "El programa debería imprimir `Lumi`. ¿Qué línea está mal?"
+    why: "Dentro de un bloque init, cambia la propiedad, no una copia suya en una variable local. Escribir `name = name.trim()` reasigna directamente la propiedad `var`, así que el Pet conserva `Lumi`. La línea que solo imprime el valor local recortado deja la propiedad como estaba. Si la propiedad fuera `val`, la reasignación ni compilaría (`val cannot be reassigned`), que es la señal de que una propiedad de una data class no está pensada para cambiar."
+
+  - type: bug
+    after: methods-and-factories
+    prompt: "El programa debería imprimir `Seedlings(plant=tomato, count=40) Seedlings(plant=tomato, count=55)`. ¿Qué línea está mal?"
+    why: "Un método with crea un objeto nuevo con un valor sustituido y el resto copiado. Este copió los dos valores, así que `after` era solo una copia de `before`. El record nuevo necesita `newCount`."
+
+  - type: compiles
+    after: methods-and-factories
+    why: "Compila, pero es una trampa: `clicks` vive fuera de la cabecera, así que no participa en `equals`, `hashCode` ni `toString`. La impresión muestra solo `Counter(name=door)`, y dos Counter con distinto número de clics siguen siendo iguales. Algo que cuenta cambia con el tiempo, así que debería ser una clase normal."
+
+  - type: compiles
+    after: class-or-record
+    why: "Sí. Una data class puede implementar una interfaz, y la propiedad `price` puede respaldar el método que Priced pide (el cuerpo de la clase puede añadir `override fun price() = price`). Las funciones del companion object también se admiten en una data class. Imprime 0."
+
+  - type: choice
+    after: equals-and-hashcode
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`true true`"
+      - "`false true`"
+      - "`false false`"
+      - "`true false`"
+    why: "Dos llamadas a constructor crean dos objetos, así que `===`, que pregunta si son exactamente el mismo objeto, es `false`. En Kotlin `==` llama a `equals`, y el `equals` de una data class compara las propiedades, que son iguales: `true`."
+
+  - type: choice
+    after: class-or-record
+    prompt: ¿Cuál de estos encaja mejor con una data class?
+    choices:
+      - "Un contador de pasos cuyo número sube con cada paso"
+      - "Una cuenta bancaria cuyo saldo cambia con los ingresos"
+      - "Un color dado por sus valores de rojo, verde y azul"
+      - "Un carrito al que se van añadiendo artículos"
+    why: "Los valores de una data class nunca cambian una vez creada, así que encaja con un objeto que simplemente es sus valores: dos colores con los mismos valores de rojo, verde y azul son el mismo color. Un contador, un saldo y un carrito cambian con el tiempo, lo que necesita una clase normal."
+
+  - type: boss
+    after: class-or-record
+    prompt: |
+      Una tienda de telas corta tela en fracciones de yarda, como 3/4 de yarda. En `Fraction.kt`, escribe la data class `Fraction(var top: Int, var bottom: Int)` con:
+
+      - un bloque init que reduce la fracción a sus términos mínimos, de modo que `Fraction(6, 8)` guarde 3 y 4. Divide ambos entre su máximo común divisor: el número mayor que divide a los dos exactamente (puedes encontrarlo contando hacia abajo desde el menor de los dos). El denominador es siempre positivo y el numerador positivo o 0; `Fraction(0, 5)` guarda 0 y 1;
+      - `plus(other: Fraction)`, que devuelve la suma, `a/b + c/d = (a*d + c*b) / (b*d)`;
+      - `times(count: Int)`, que devuelve la fracción multiplicada por un número entero;
+      - `toString()`, que devuelve la fracción como `3/4`.
+
+      Como las fracciones están siempre reducidas, el propio `equals` de la data class hace que `2/4` sea igual a `1/2`. La comprobación ejecuta:
+
+      ```java fragment
+      val piece = Fraction(6, 8)
+      println("$piece ${piece.top} ${piece.bottom}")
+      println(piece.plus(Fraction(1, 4)))
+      println(Fraction(1, 6).times(3))
+      println(Fraction(2, 4) == Fraction(1, 2))
+      ```
+
+      y espera:
+
+      ```
+      3/4 3 4
+      1/1
+      1/2
+      true
+      ```
+    hints:
+      - "En el bloque init, arranca un divisor en `minOf(top, bottom)` y cuenta hacia abajo hasta que divida exactamente a `top` y a `bottom` (`%` da 0). Luego divide las dos propiedades entre él. Un numerador de 0 es un caso especial: pon el denominador a 1."
+      - "`plus` y `times` solo devuelven `Fraction(...)` con el resultado sin reducir: el bloque init lo reduce. `toString` es `\"${this.top}/${this.bottom}\"`."

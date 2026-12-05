@@ -1,0 +1,80 @@
+topic: recap
+drills:
+  - type: predict
+    after: recap-input-loops
+    why: "Una plantilla de cadena mete cada valor en el texto tal cual viene: `Vehicles: $cars$bikes` imprime `Vehicles: 23`. `${cars + bikes}` calcula la suma primero, así que imprime 5. En la última línea, la suma va dentro de la plantilla, así que los números se suman antes de que el texto los muestre."
+
+  - type: predict
+    after: recap-methods-lists-arrays
+    why: "La función recibe una copia del Int `price`, y devuelve su valor cambiado con `return price + 50`, que `main` guarda (módulo 10). Un array es un objeto, y la función recibe una referencia al array propio del que llama, así que `prices[0] += 50` lo cambia (módulo 15)."
+
+  - type: predict
+    after: recap-text
+    why: "Dos comas seguidas dejan entre ellas un trozo vacío, y `split` lo conserva. Así que hay 3 trozos, y `parts[1]` es el String vacío `\"\"`, que imprime como nada entre los corchetes."
+
+  - type: predict
+    after: recap-classes
+    why: "`contains` compara con `equals`. Stall no tiene `equals` propio, y el que toda clase recibe solo pregunta si es exactamente el mismo objeto. `first` está en la lista, pero `Stall(3)` es otro objeto, así que no se encuentra. Con un `equals` que compare los números, los dos serían `true`."
+
+  - type: predict
+    after: recap-together
+    why: "`rack[1]` devuelve una referencia a la tabla de la lista, no una copia. Así que `piece` y `rack[1]` son la misma tabla, y el corte se ve en la lista: 50. Indexar no quita nada, así que el estante sigue con 2 tablas."
+
+  - type: fill
+    after: recap-methods-lists-arrays
+    prompt: Rellena el tipo de retorno de la función.
+    why: "El tipo de retorno dice qué entrega la función. Devuelve `result`, un `MutableList<String>`, así que ese es el tipo tras los dos puntos, escrito con el tipo de sus valores entre ángulos."
+
+  - type: fill
+    after: recap-classes
+    prompt: Rellena el hueco, para que equals compruebe qué clase de objeto recibió.
+    why: "`other is Plank` es cierto cuando el objeto es un Plank, y `!is` es lo contrario. Cualquier otra cosa, como el String `\"oak\"`, no puede ser igual a una tabla, así que la función devuelve `false` antes de leer las propiedades, lo que petaría sobre un String. Tras la comprobación con `is`, Kotlin ya sabe que `other` es un Plank, así que no hace falta cast."
+
+  - type: bug
+    after: recap-input-loops
+    prompt: "El bucle debería parar en `done` e imprimir `Routes: 2`, pero en Kotlin este programa no para nunca y peta cuando la entrada se agota. Venía traducido de Java, donde la misma comparación está mal al revés. ¿Qué línea está mal?"
+    why: "El `===` sobre dos Strings pregunta si son exactamente el mismo objeto, y la línea que leyó el Scanner nunca es el mismo objeto que el texto `\"done\"` del programa. En Kotlin, el texto se compara con `==`, que llama a `equals` (módulo 6)."
+
+  - type: bug
+    after: recap-classes
+    prompt: El programa debería imprimir `oak, 120 cm`, pero imprime `oak, 0 cm`. Venía traducido de Java, y el parámetro del constructor se perdió por el camino. ¿Qué línea está mal?
+    why: "En el constructor primario, un parámetro como `length: Int` puede inicializar una propiedad cuando la propiedad lo dice: `private var length: Int = length` toma el valor del que llama. Con `= 0` en cambio, el 120 del que llama se tira, y la propiedad empieza en 0 (módulo 18). Un parámetro de constructor es solo un nombre para el valor que llega: la propiedad tiene que guardarlo, o desaparece."
+
+  - type: compiles
+    after: recap-methods-lists-arrays
+    why: "No. El compilador dice que la función tiene que devolver un valor. Cuando el bucle termina sin encontrar el valor, la función llega a su final sin nada que devolver, aunque prometía un `Int`. Una búsqueda devuelve `-1` tras el bucle (módulo 28)."
+
+  - type: compiles
+    after: recap-classes
+    why: "No. El compilador dice que `length` es private en Plank. Una propiedad privada solo se puede usar dentro de su propia clase. Las demás clases la leen con el getter: `plank.getLength()`, o hacen la propiedad pública y leen `plank.length`."
+
+  - type: choice
+    after: recap-input-loops
+    prompt: "La cubierta del ferry lleva 8 coches, y esperan 20. ¿Qué imprime esto?"
+    choices:
+      - "`2 full trips, 4 cars on the last trip`"
+      - "`2.5 full trips, 4 cars on the last trip`"
+      - "`2 full trips, 0 cars on the last trip`"
+      - "`3 full trips, 4 cars on the last trip`"
+    why: "Con dos Int, el `/` tira los decimales: 20 / 8 es 2, no 2.5. El `%` da lo que sobra tras esos 2 viajes completos de 8 coches: 20 - 16 = 4. Juntos dicen que 20 coches necesitan 3 viajes, y el último no va lleno."
+
+  - type: choice
+    after: recap-classes
+    prompt: ¿Qué cabecera hace que el `contains` y el `indexOf` de una lista usen el equals propio de Plank?
+    choices:
+      - "`override fun equals(other: Any?): Boolean`"
+      - "`fun equals(other: Plank?): Boolean`"
+      - "`fun equals(first: Plank?, second: Plank?): Boolean`"
+    why: "Las funciones de lista llaman a `equals` con un parámetro `Any?`, así que solo una función con exactamente esa cabecera sustituye al `equals` que toda clase recibe. Una función que toma un Plank? compila, pero es una segunda función con el mismo nombre (módulo 21), y la lista nunca la llama."
+
+  - type: boss
+    after: recap-text
+    prompt: |
+      Los ensayos de la semana de una obra escolar van en una línea: cada ensayo es un día y sus minutos, separados por un espacio, y los ensayos van separados por comas, como `Mon 90,Wed 45,Fri 120`. Escribe la función `rehearsalMinutes(week: String)`, que devuelve los minutos de la semana sumados. La comprobación ejecuta `println(rehearsalMinutes(\"Mon 90,Wed 45,Fri 120\"));` y espera:
+
+      ```
+      255
+      ```
+    hints:
+      - "Parte la semana por las comas primero: cada trozo es un ensayo, como `Wed 45`. Luego parte cada ensayo por el espacio, y su segundo trozo, en el índice 1, son los minutos."
+      - "Suma `parts[1].toInt()` en un bucle, y devuelve el total tras el bucle. La función empieza `fun rehearsalMinutes(week: String): Int {`."

@@ -1,0 +1,716 @@
+id: arrays
+summary: Colecciones de tamaño fijo. Crear un array y usar sus elementos, el size y los bucles, arrays de cualquier tipo de elemento, buscar en un array, arrays como parámetros y valores de retorno de funciones, la forma corta de crear uno, y cuándo elegir un array o una lista.
+steps:
+  - id: arrays-creating
+    slug: creating-an-array
+    title: Crear un array
+    text: |
+      Una lista crece a medida que añades. Un **array** es una colección más sencilla: dices de qué tamaño es cuando lo creas, y ese tamaño no cambia nunca. A cambio, cada sitio dentro de él existe desde el principio, listo para usar.
+
+      ```java main
+      val numbers = IntArray(5)
+      numbers[2] = 7
+      numbers[0] = 3
+      println(numbers[0])
+      println(numbers[2])
+      println(numbers[4])
+      ```
+
+      ```output
+      3
+      7
+      0
+      ```
+
+      - `IntArray` es el tipo "array de Int". El `Array` del nombre lo hace un array.
+      - `IntArray(5)` crea un array con sitio para cinco Int. Sus índices van de 0 a 4, como en una lista.
+      - `numbers[2] = 7` guarda 7 en el índice 2. No hay `add`: el sitio ya está ahí, y le asignas.
+      - `numbers[2]` lee el valor del índice 2, donde una lista diría `list.get(2)`.
+
+      Al índice 4 nunca se le dio un valor, y contiene 0. El array tiene exactamente cinco sitios durante toda su vida: no hay forma de hacer que guarde un sexto valor después.
+
+      ### Valores por defecto
+
+      Un array nuevo no está vacío: cada elemento empieza con un valor por defecto. Es 0 para `IntArray`, 0.0 para `DoubleArray`, y `false` para `BooleanArray`. Para cadenas, `arrayOfNulls<String>(3)` crea un array de tres sitios que contienen `null` (`null` significa "aquí todavía no hay valor"; el tipo es `Array<String?>`, "array de Strings o null"). (Java crea un array con `new`: `new int[5]`. Kotlin quita la palabra.)
+
+      ```java main
+      val prices = DoubleArray(3)
+      val done = BooleanArray(3)
+      val names = arrayOfNulls<String>(3)
+      println(prices[0])
+      println(done[1])
+      println(names[2])
+      ```
+
+      ```output
+      0.0
+      false
+      null
+      ```
+
+      ### Un elemento funciona como una variable
+
+      Cada elemento se comporta como una variable del tipo del elemento. Puedes usar su valor en un cálculo, y cambiarlo con `=`, `+=` o `++`. El índice puede ser cualquier expresión de número entero, como una variable:
+
+      ```java main
+      val goals = IntArray(3)
+      goals[1] = 2
+      goals[1]++
+      goals[0] = goals[1] * 2
+      val last = 2
+      goals[last] += 5
+      println("${goals[0]} ${goals[1]} ${goals[2]}")
+      ```
+
+      ```output
+      6 3 5
+      ```
+
+      **Tu turno:** un aparcamiento tiene cuatro plantas, numeradas de 0 a 3. Rellena los huecos: crea el array lo bastante grande para las cuatro plantas, y dale a la planta 3 sus 20 plazas libres. A la planta 2 nunca se le asigna nada, así que conserva el valor por defecto. El programa imprime:
+
+      ```
+      Level 0: 12 free
+      Level 1: 5 free
+      Level 2: 0 free
+      Level 3: 20 free
+      ```
+    hints:
+      - "El número de `IntArray(...)` es cuántos elementos tiene el array: uno por planta."
+      - "Las plantas son 0, 1, 2 y 3, así que el size es 4, y el segundo hueco es el índice 3."
+    more:
+      - task: |
+          Lee tres números enteros en un array de tres Int: el primero al índice 0, el segundo al índice 1 y el tercero al índice 2. Luego imprime los elementos en orden inverso, del índice 2 al índice 0. Para la entrada `4`, `9` y `1` el programa imprime:
+
+          ```
+          1
+          9
+          4
+          ```
+        hints:
+          - "Crea primero el array: `val numbers = IntArray(3)`"
+          - "Cada número va directo a su sitio: `numbers[0] = readln().toInt()`, y así. Luego imprime `numbers[2]`, `numbers[1]` y `numbers[0]`."
+      - task: |
+          ¿Qué imprime este programa? Sigue cada elemento, y recuerda el valor por defecto.
+        hints:
+          - "`points[3]` se asigna mientras `points[1]` sigue en 5, así que pasa a ser 10. Solo después `points[1]` sube a 6."
+          - "`points[2]` nunca se asigna, así que sigue con el 0 por defecto."
+
+  - id: arrays-length-and-loops
+    slug: length-and-loops
+    title: Tamaño y bucles
+    text: |
+      Un array conoce su propio tamaño: `hours.size`.
+
+      ```java main
+      val hours = IntArray(7)
+      println("The week has ${hours.size} days")
+      ```
+
+      ```output
+      The week has 7 days
+      ```
+
+      `size` no lleva paréntesis. En Kotlin, el tamaño de una colección es un valor que lees, igual en todas partes. Eso no es como en Java, donde cada tipo de colección lo dice a su manera:
+
+      | Tipo | Su tamaño en Kotlin | En Java |
+      |---|---|---|
+      | una lista | `list.size` | `list.size()` |
+      | un String | `text.length` | `text.length()` |
+      | un array | `hours.size` | `hours.length` |
+
+      Con paréntesis, el compilador busca una función llamada `size` y no la encuentra:
+
+      ```java error
+      fun main() {
+          val hours = IntArray(7)
+          println(hours.size())
+      }
+      ```
+
+      ```javac
+      Main.kt:3:19: error: expression 'size' of type 'Int' cannot be invoked as a function. Function 'invoke()' is not found.
+          println(hours.size())
+                        ^^^^
+      ```
+
+      (Un `Array` de objetos también tiene `count()`, que dice lo mismo que `size`; estas lecciones se quedan con `size`.)
+
+      ### Recorrer los índices
+
+      Los índices van de 0 a `size - 1`, así que el mismo bucle `for` que usaste con las listas pasa por todos. Aquí un bucle llena el array y un segundo lo imprime:
+
+      ```java main
+      val squares = IntArray(5)
+      for (i in 0 until squares.size) {
+          squares[i] = i * i
+      }
+      for (i in 0 until squares.size) {
+          println("$i squared is ${squares[i]}")
+      }
+      ```
+
+      ```output
+      0 squared is 0
+      1 squared is 1
+      2 squared is 4
+      3 squared is 9
+      4 squared is 16
+      ```
+
+      Como ambos bucles usan `squares.size` en vez del número 5, basta cambiar `IntArray(5)` para que el programa funcione con un array más grande.
+
+      ### for-each
+
+      Cuando necesitas los valores pero no los índices, un bucle for-each funciona sobre un array igual que sobre una lista:
+
+      ```java main
+      val squares = IntArray(5)
+      for (i in 0 until squares.size) {
+          squares[i] = i * i
+      }
+      var sum = 0
+      for (square in squares) {
+          sum += square
+      }
+      println("Sum: $sum")
+      ```
+
+      ```output
+      Sum: 30
+      ```
+
+      La variable del bucle `square` recibe una copia de cada elemento por turnos. Asignarle ni siquiera está permitido, así que llenar o cambiar un array requiere el bucle sobre los índices.
+
+      ### Uno más allá del final
+
+      Un índice que no está en el array hace fallar el programa, como con una lista. La causa habitual es un `..` donde va un `until`:
+
+      ```java run crash
+      fun main() {
+          val squares = IntArray(3)
+          for (i in 0..squares.size) {
+              squares[i] = i * i
+              println(squares[i])
+          }
+      }
+      ```
+
+      ```output
+      0
+      1
+      4
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El mensaje nombra el índice que falló y la longitud del array, y las líneas `at` apuntan a la línea 4, la asignación, con el frame del punto de entrada del compilador debajo. Un array de longitud 3 tiene los índices 0, 1 y 2, así que el índice 3 no existe. El bucle que visita todos los índices es `for (i in 0 until array.size)`.
+
+      **Tu turno:** rellena los huecos para que el primer bucle se ejecute una vez por elemento y el bucle for-each recorra el array `tens`. El programa imprime:
+
+      ```
+      10
+      20
+      30
+      40
+      ```
+    hints:
+      - "El tamaño de un array es `size`, sin paréntesis."
+      - "Un bucle for-each nombra el array después de `in`: `for (value in tens)`."
+    more:
+      - task: |
+          Lee un número entero `n` (al menos 1). Crea un array de `n` Int que contenga las potencias de dos: el primer elemento es 1, y cada elemento posterior es el doble del anterior. Luego imprime los elementos con un bucle for-each. Para la entrada `5` el programa imprime:
+
+          ```
+          1
+          2
+          4
+          8
+          16
+          ```
+        hints:
+          - "El tamaño puede venir de una variable: `val powers = IntArray(n)`. Asigna primero `powers[0] = 1`."
+          - "El bucle de llenado empieza en el índice 1, y cada elemento es el anterior por dos: `powers[i] = powers[i - 1] * 2`"
+      - task: |
+          Este programa debería leer una cuenta, llenar un array con ese número de impares (1, 3, 5 y así), e imprimirlos del último al primero. Falla. Arregla ambos bucles. Para la entrada `4` el programa imprime:
+
+          ```
+          7
+          5
+          3
+          1
+          ```
+        hints:
+          - "El primer bucle llega al índice `odd.size`, uno más allá del último índice. Debería pararse antes: `0 until odd.size`."
+          - "El último índice es `odd.size - 1`, y el primero es 0, así que el segundo bucle va de `odd.size - 1 downTo 0`."
+
+  - id: arrays-element-types
+    slug: other-element-types
+    title: Arrays de otros tipos
+    text: |
+      Los elementos pueden ser de otros tipos: `IntArray` para números enteros, `DoubleArray` para números decimales, `BooleanArray` para verdadero y falso, y `Array<String>` para cadenas. Dos arrays del mismo tamaño pueden trabajar en pareja, donde el mismo índice en cada uno describe lo mismo:
+
+      ```java main
+      val dishes = arrayOfNulls<String>(3)
+      val prices = DoubleArray(3)
+      dishes[0] = "Soup"
+      prices[0] = 4.5
+      dishes[1] = "Pasta"
+      prices[1] = 9.0
+      dishes[2] = "Pie"
+      prices[2] = 3.75
+      for (i in 0 until dishes.size) {
+          println("${dishes[i]}: ${prices[i]}")
+      }
+      ```
+
+      ```output
+      Soup: 4.5
+      Pasta: 9.0
+      Pie: 3.75
+      ```
+
+      Todos los elementos de un array tienen el mismo tipo, y un valor de otro tipo no cabe:
+
+      ```java error
+      fun main() {
+          val ages = IntArray(2)
+          ages[0] = "twelve"
+      }
+      ```
+
+      ```javac
+      Main.kt:3:15: error: argument type mismatch: actual type is 'String', but 'Int' was expected.
+          ages[0] = "twelve"
+                    ^^^^^^^^
+      ```
+
+      Para cadenas, el tipo normal de array es `Array<String>`, que no puede contener `null`: uno se crea a partir de valores, con `arrayOf(...)` (próximos pasos), o con `arrayOfNulls<String>(n)` cuando los sitios empiezan vacíos, y entonces su tipo es `Array<String?>`.
+
+      ### Leer valores en un array
+
+      Cuando al programa le dicen cuántos valores vienen, puede crear un array de exactamente ese tamaño. Aquí la primera línea de entrada dice cuántos nombres siguen:
+
+      ```java run
+      fun main() {
+          val count = readln().toInt()
+          val guests = arrayOfNulls<String>(count)
+          for (i in 0 until guests.size) {
+              guests[i] = readln()
+          }
+          println("Guest list:")
+          for (i in 0 until guests.size) {
+              println("${i + 1}. ${guests[i]}")
+          }
+      }
+      ```
+
+      ```input
+      3
+      Amira
+      Bruno
+      Chen
+      ```
+
+      ```output
+      Guest list:
+      1. Amira
+      2. Bruno
+      3. Chen
+      ```
+
+      El tamaño viene de la entrada, pero una vez que el array existe, no puede crecer. Cuando un programa no puede conocer la cuenta antes de empezar a leer (por ejemplo, cuando lee hasta una línea vacía), una lista es la mejor elección.
+
+      ### Intercambiar dos elementos
+
+      Para intercambiar dos elementos, guarda antes uno de ellos aparte. Si no, su valor se pierde antes de copiarse:
+
+      ```java main
+      val podium = arrayOf("Kim", "Lea", "Max")
+      val kept = podium[0]
+      podium[0] = podium[1]
+      podium[1] = kept
+      for (name in podium) {
+          println(name)
+      }
+      ```
+
+      ```output
+      Lea
+      Kim
+      Max
+      ```
+
+      Sin `kept`, la línea `podium[0] = podium[1]` escribiría encima de Kim, y ambos sitios acabarían conteniendo Lea.
+
+      **Tu turno:** rellena los huecos. El programa lee cuántos precios siguen, luego los precios, e imprime su total. Para la entrada `3`, `2.5`, `4.0` y `1.25` imprime:
+
+      ```
+      Total: 7.75
+      ```
+    hints:
+      - "El array contiene números decimales, así que su tipo es `DoubleArray`."
+      - "La variable del for-each también tiene el tipo del elemento: es un `Double`."
+    more:
+      - task: |
+          Un teatro pequeño numera sus asientos desde 0. Lee el número de asientos, luego los números de los asientos reservados, uno por línea, hasta `-1`. Lleva la cuenta en un `BooleanArray` donde `true` significa reservado. Luego imprime todos los asientos libres, en orden. Para la entrada `5`, `1`, `3` y `-1` el programa imprime:
+
+          ```
+          Seat 0 is free
+          Seat 2 is free
+          Seat 4 is free
+          ```
+        hints:
+          - "Un `BooleanArray` nuevo empieza con todos los elementos a `false`, así que todos los asientos empiezan libres. Cada número reservado marca su elemento: `booked[seat] = true`"
+          - "Después del bucle de lectura, recorre los índices e imprime los que cumplan `!booked[i]`."
+      - task: |
+          El programa lee una cuenta y ese número de enteros en un array, e imprime el array con un bucle for-each. Añade código en medio que **invierta** el array: intercambia el primer elemento con el último, el segundo con el penúltimo, y así. Para la entrada `5`, `1`, `2`, `3`, `4` y `5` el programa imprime:
+
+          ```
+          5
+          4
+          3
+          2
+          1
+          ```
+        hints:
+          - "El índice `i` se intercambia con el índice `values.size - 1 - i`. Intercambia con una variable temporal, como en el ejemplo del podio."
+          - "Recorre solo la mitad: `i < values.size / 2`. Un bucle sobre el array entero intercambia cada pareja dos veces, y los deja como estaban."
+
+  - id: arrays-searching
+    slug: searching-an-array
+    title: Buscar en un array
+    text: |
+      Buscar en un array funciona igual que buscar en una lista con un bucle: recorre los índices y mira cada elemento. Este programa lee una semana de temperaturas de mediodía y hace las tres búsquedas que más salen:
+
+      ```java run
+      fun main() {
+          val temperatures = IntArray(7)
+          for (i in 0 until temperatures.size) {
+              temperatures[i] = readln().toInt()
+          }
+
+          var firstFrost = -1
+          for (i in 0 until temperatures.size) {
+              if (temperatures[i] < 0) {
+                  firstFrost = i
+                  break
+              }
+          }
+          if (firstFrost == -1) {
+              println("No frost this week")
+          } else {
+              println("First frost on day $firstFrost")
+          }
+
+          var warmDays = 0
+          for (temperature in temperatures) {
+              if (temperature >= 10) {
+                  warmDays++
+              }
+          }
+          println("Warm days: $warmDays")
+
+          var warmest = temperatures[0]
+          var warmestDay = 0
+          for (i in 1 until temperatures.size) {
+              if (temperatures[i] > warmest) {
+                  warmest = temperatures[i]
+                  warmestDay = i
+              }
+          }
+          println("Warmest: $warmest on day $warmestDay")
+      }
+      ```
+
+      ```input
+      8
+      12
+      3
+      -2
+      11
+      -4
+      5
+      ```
+
+      ```output
+      First frost on day 3
+      Warm days: 2
+      Warmest: 12 on day 1
+      ```
+
+      - **Encontrar un índice.** `firstFrost` empieza en -1, que nunca es un índice, así que significa "todavía no encontrado". En la primera coincidencia, el bucle guarda el índice y sale con `break`. Si nada coincidió, sigue en -1 después del bucle.
+      - **Contar.** Un contador y un `if`. El índice no hace falta, así que basta un bucle for-each.
+      - **El mayor valor y su índice.** Empieza desde el primer elemento, no desde 0: en una semana donde todos los días están bajo cero, el 0 les ganaría a todos, y la respuesta sería una temperatura que nunca existió. Guarda el índice junto al valor, y actualiza ambos juntos.
+
+      Con `>`, gana el primero de dos valores iguales, porque uno posterior no es mayor. Con `>=`, ganaría el último.
+
+      **Tu turno:** el programa lee los cinco saltos de un concurso de longitud, en centímetros. Rellena los huecos para que encuentre el salto más largo y la ronda en que ocurrió (la ronda es el índice más uno). Para la entrada `540`, `575`, `612`, `598` y `602` imprime:
+
+      ```
+      Best jump: 612 cm, in round 3
+      ```
+    hints:
+      - "Cada salto se compara con el mejor hasta ahora."
+      - "Cuando un salto es mejor, el bucle recuerda su valor y su índice, que es `i`."
+    more:
+      - task: |
+          El programa lee el número de estudiantes de una clase, luego el número de taquilla de cada estudiante: primero el del estudiante 1, luego el del 2, y así. Después lee un número de taquilla más. Busca en el array y di qué estudiante tiene esa taquilla (el índice más uno), o que la taquilla está libre. Para la entrada `4`, `17`, `5`, `42`, `8` y luego `42` el programa imprime:
+
+          ```
+          Locker 42 belongs to student 3
+          ```
+
+          Para la taquilla `99` imprimiría `Locker 99 is free`.
+        hints:
+          - "Empieza con `var student = -1` para decir \"no encontrado\". En el bucle, cuando `lockers[i] == wanted`, guarda `i + 1` y haz `break`."
+          - "Después del bucle, `student == -1` significa que el número de taquilla no estaba en el array."
+      - task: |
+          Lee una cuenta, y luego ese número de enteros. Imprime su media, y después cuántos números están por encima de la media. Los números deben guardarse en un array: la media solo se conoce cuando se lee el último, y solo entonces se pueden comparar con ella. Para la entrada `4`, `2`, `9`, `4` y `7` el programa imprime:
+
+          ```
+          Average: 5.5
+          Above average: 2
+          ```
+        hints:
+          - "Lee los números en un array de `count` Int, y ve sumándolos. `sum.toDouble() / count` conserva los decimales de la media."
+          - "Luego un segundo bucle sobre el array cuenta los números que son `> average`."
+
+  - id: arrays-in-methods
+    slug: arrays-and-methods
+    title: Arrays y funciones
+    text: |
+      A partir de aquí, los ejemplos crean sus arrays de la forma corta: `val scores = intArrayOf(4, 9, 6)` crea un array de tres Int que contiene 4, 9 y 6. El último paso del módulo lo mira más de cerca.
+
+      Una función puede tomar un array como parámetro. El tipo del parámetro es el tipo del array, como `IntArray`:
+
+      ```java run
+      fun main() {
+          val scores = intArrayOf(4, 9, 6)
+          println("Total: ${total(scores)}")
+          addBonus(scores, 10)
+          for (score in scores) {
+              println(score)
+          }
+      }
+
+      fun total(values: IntArray): Int {
+          var sum = 0
+          for (value in values) {
+              sum += value
+          }
+          return sum
+      }
+
+      fun addBonus(values: IntArray, bonus: Int) {
+          for (i in 0 until values.size) {
+              values[i] += bonus
+          }
+      }
+      ```
+
+      ```output
+      Total: 19
+      14
+      19
+      16
+      ```
+
+      `addBonus` cambió el array de `main`. Igual que las listas del módulo 14, una variable de array no contiene los elementos en sí, sino una referencia al array. La función recibe una copia de esa referencia, y la copia lleva al mismo array, así que el cambio también se ve en `main`. (La regla del módulo 10 sigue en pie: el parámetro es una copia, pero lo copiado es la referencia.)
+
+      La asignación funciona igual que con las listas. `val other = scores` no copia el array: le da un segundo nombre al mismo array, y `other[0] = 1` también cambia `scores[0]`.
+
+      ### Devolver un array nuevo
+
+      Una función también puede crear un array y devolverlo. El tipo de retorno es el tipo del array:
+
+      ```java run
+      fun main() {
+          val prices = intArrayOf(10, 25, 40)
+          val sale = halved(prices)
+          for (i in 0 until prices.size) {
+              println("${prices[i]} on sale: ${sale[i]}")
+          }
+      }
+
+      fun halved(values: IntArray): IntArray {
+          val result = IntArray(values.size)
+          for (i in 0 until values.size) {
+              result[i] = values[i] / 2
+          }
+          return result
+      }
+      ```
+
+      ```output
+      10 on sale: 5
+      25 on sale: 12
+      40 on sale: 20
+      ```
+
+      `halved` crea un array nuevo del mismo tamaño, lo llena y lo devuelve. Los precios originales quedan como estaban. Así que una función que cambia el array que le dan es la herramienta adecuada cuando quien llama quiere el cambio, y una que devuelve un array nuevo lo es cuando el original debe conservarse.
+
+      Las comprobaciones de este paso crean un array y lo pasan a tu función, por ejemplo `val values = intArrayOf(3, 8, 5, 10)` y luego `println(countAbove(values, 4))`.
+
+      **Tu turno:** rellena los huecos de `countAbove`, que devuelve cuántos elementos del array son mayores que `limit`. La comprobación ejecuta `val values = intArrayOf(3, 8, 5, 10)` y luego `println(countAbove(values, 4))`, y espera:
+
+      ```
+      3
+      ```
+    hints:
+      - "La función devuelve una cuenta, que es un número entero: su tipo de retorno es `Int`."
+      - "Un parámetro es un tipo y un nombre. El tipo aquí es un array de Int, y el bucle lo llama `values`: `values: IntArray`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? La función recibe un array y un Int, y cambia ambos parámetros.
+        hints:
+          - "`values` lleva al array propio de `main`, así que `values[0] = 10` lo cambia. `number` es solo una copia de `single`, así que hagas lo que hagas con él en `grow`, `single` sigue en 1. (En Kotlin ni siquiera puedes reasignar un parámetro: son `val`.)"
+          - "`val same = counts` no crea un array nuevo: `same[2] = 0` cambia `counts[2]`."
+      - task: |
+          Escribe una función `runningTotals(values: IntArray): IntArray` que devuelva un array **nuevo** del mismo tamaño, donde cada elemento es la suma de los valores hasta ese índice incluido. El array que recibe debe quedar como estaba. La comprobación pasa el array `intArrayOf(3, 1, 4, 2)` e imprime los elementos del array que devuelve tu función, uno por línea:
+
+          ```
+          3
+          4
+          8
+          10
+          ```
+        hints:
+          - "La función empieza `fun runningTotals(values: IntArray): IntArray {` y crea `IntArray(values.size)`."
+          - "Lleva una suma en una variable. En cada vuelta, añádele `values[i]` y guarda la suma en `totals[i]`. Devuelve `totals` al final."
+
+  - id: arrays-shorthand
+    slug: the-short-way
+    title: La forma corta de crear un array
+    text: |
+      ### Crear un array con sus valores
+
+      Cuando conoces los valores mientras escribes el programa, ponlos en la llamada: `intArrayOf` para números enteros, `doubleArrayOf` para decimales, `arrayOf` para lo demás.
+
+      ```java main
+      val values = intArrayOf(3, 1, 4)
+      val days = arrayOf("Mon", "Tue", "Wed")
+      println(values.size)
+      println(days[2])
+      ```
+
+      ```output
+      3
+      Wed
+      ```
+
+      Kotlin cuenta los valores y crea un array de ese tamaño, así que `intArrayOf(3, 1, 4)` hace lo mismo que `IntArray(3)` seguido de tres asignaciones. Y a diferencia de las llaves de Java, `intArrayOf` funciona en cualquier sitio, incluso dentro de una llamada a una función: `total(intArrayOf(3, 1, 4))`.
+
+      ### Imprimir un array
+
+      Imprimir la variable del array no imprime los valores:
+
+      ```java fragment
+      val values = intArrayOf(3, 1, 4)
+      println(values)
+      ```
+
+      Esto imprime algo como `[I@` seguido de un código de letras y dígitos, que puede cambiar de una ejecución a otra. `[I` significa "array de int", y el código no dice nada de los valores. Para verlos, puedes imprimir los elementos con un bucle, como en los pasos anteriores. O dejar que Kotlin lo haga: `values.contentToString()` da los valores como texto, entre corchetes. (En Java esa función se escribe `Arrays.toString`, de su clase de utilidades `Arrays`.)
+
+      ```java run
+      fun main() {
+          val values = intArrayOf(3, 1, 4)
+          val days = arrayOf("Mon", "Tue", "Wed")
+          println(values.contentToString())
+          println(days.contentToString())
+      }
+      ```
+
+      ```output
+      [3, 1, 4]
+      [Mon, Tue, Wed]
+      ```
+
+      Es una herramienta útil para comprobar qué contiene un array mientras trabajas en un programa.
+
+      ### ¿Array o lista?
+
+      | | Array | Lista mutable |
+      |---|---|---|
+      | Tamaño | fijo al crearse | crece y se encoge |
+      | Tamaño en código | `values.size` | `list.size` |
+      | Leer un elemento | `values[i]` | `list.get(i)` |
+      | Crear a partir de valores | `intArrayOf(3, 1, 4)` | `mutableListOf(3, 1, 4)` |
+      | Herramientas ya hechas | `contentToString` | las funciones propias de la lista: `add`, `remove`, `contains`, `indexOf` |
+
+      Una lista es la elección de cada día cuando el número de valores cambia o no se conoce de antemano: leer hasta que el usuario pare, o una lista de tareas a la que los elementos van llegando y saliendo. Un array encaja cuando el tamaño es fijo y conocido, como los siete días de la semana. Es especialmente bueno para **contar**, cuando el propio valor puede ser el índice.
+
+      ### Contar con un array
+
+      Cada línea de entrada aquí es un voto a la opción 1, 2 o 3, hasta un 0. La línea `votes[option]++` suma uno al contador de esa opción. El array tiene cuatro sitios para que las opciones 1 a 3 puedan usar su propio número como índice; el índice 0 simplemente nunca se usa.
+
+      ```java run
+      fun main() {
+          val votes = IntArray(4)
+          while (true) {
+              val option = readln().toInt()
+              if (option == 0) {
+                  break
+              }
+              votes[option]++
+          }
+          for (option in 1 until votes.size) {
+              println("Option $option: ${votes[option]}")
+          }
+      }
+      ```
+
+      ```input
+      2
+      3
+      2
+      1
+      2
+      0
+      ```
+
+      ```output
+      Option 1: 1
+      Option 2: 3
+      Option 3: 1
+      ```
+
+      Sin array, esto necesitaría un contador y un `if` aparte por opción. Con uno, contar 30 opciones en vez de 3 cambia solo el tamaño del array.
+
+      **Tu turno:** rellena los huecos. Crea el array de la forma corta, con 2, 3, 5, 7 y 11, e imprímelo con `contentToString`. El programa imprime:
+
+      ```
+      5 primes
+      [2, 3, 5, 7, 11]
+      ```
+    hints:
+      - "La forma corta para números enteros es `intArrayOf`, con los valores separados por comas."
+      - "La función que convierte un array en texto es `contentToString`."
+    more:
+      - task: |
+          Un formulario guarda sus respuestas en un array de Strings, y una pregunta sin responder es el String vacío `""`. Escribe una función `withoutBlanks(answers: Array<String>): Array<String>` que devuelva un array **nuevo** con solo las respuestas que no están vacías, en el mismo orden. Un array no puede crecer, así que cuenta primero esas respuestas, y luego crea un array de exactamente ese tamaño. La comprobación pasa el array `arrayOf("red", "", "green", "", "blue")` e imprime lo que devuelve tu función con `contentToString`:
+
+          ```
+          [red, green, blue]
+          ```
+        hints:
+          - "La función empieza `fun withoutBlanks(answers: Array<String>): Array<String> {`. Un primer bucle cuenta las respuestas donde `answer != \"\"`, y luego `Array(count) { \"\" }` crea el array nuevo, con todos los sitios empezando como el String vacío."
+          - "Un segundo bucle copia cada respuesta que no esté vacía a `result[next]`, sobrescribiendo el marcador, y luego suma uno a `next`, el índice donde va la siguiente respuesta."
+      - task: |
+          Lee tiradas de dado, una por línea, hasta `0`. Cada tirada es un número entero de 1 a 6, y hay al menos una. Cuenta cuántas veces salió cada cara, usando un array de Int como contadores. Luego imprime cada cara con su cuenta, de 1 a 6, y al final la cara que salió más veces. Si empatan varias caras, imprime la menor de ellas. Para la entrada `4`, `2`, `6`, `4`, `1`, `4`, `2` y `0` el programa imprime:
+
+          ```
+          Face 1: 1
+          Face 2: 2
+          Face 3: 0
+          Face 4: 3
+          Face 5: 0
+          Face 6: 1
+          Most common: 4
+          ```
+        hints:
+          - "`val counts = IntArray(7)` tiene los índices 0 a 6, así que cada cara puede usar su propio número: `counts[roll]++`"
+          - "Buscar la cara más común es la búsqueda del mayor valor de este módulo, sobre los índices 1 a 6. Empieza en la cara 1, y cambia solo con una cuenta que sea `>` que la mejor hasta ahora, para que la cara menor gane un empate."

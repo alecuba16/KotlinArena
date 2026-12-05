@@ -1,0 +1,114 @@
+topic: classes
+drills:
+  - type: choice
+    after: objects-you-know
+    prompt: "¿Qué hace `mutableListOf<String>()` en `val names = mutableListOf<String>()`?"
+    choices:
+      - "Declara la variable `names`"
+      - "Construye un objeto lista nuevo y vacío a partir de la clase `MutableList`"
+      - "Escribe una clase nueva llamada `MutableList`"
+      - "Vacía la lista que `names` ya guarda"
+    why: "`MutableList` es una clase, el plano de las listas, y `mutableListOf<String>()` construye un objeto nuevo a partir de ella. La variable se declara a la izquierda, con `val names`, y después guarda la lista nueva."
+
+  - type: predict
+    after: objects-you-know
+    why: "`mine` y `yours` son dos objetos lista distintos, así que cada uno cuenta solo sus propios elementos: 2 y 3. `toy.uppercase()` construye un String nuevo para la lista, y el String de `toy` sigue siendo `marbles`."
+
+  - type: choice
+    after: writing-a-class
+    prompt: "La clase `Kite` tiene la propiedad `private var length: Int = 0`. ¿Qué significa aquí `private`?"
+    choices:
+      - "`length` no puede cambiarse una vez que tiene valor"
+      - "Todos los objetos Kite comparten un mismo `length`"
+      - "Solo el código de dentro de la clase `Kite` puede usar `length`"
+      - "Solo la función `main` puede usar `length`"
+    why: "`private` limita dónde puede usarse la propiedad: solo en el propio código de la clase `Kite`. Cada objeto Kite sigue teniendo su propio `length`, y las funciones de la clase pueden cambiarlo tantas veces como quieran."
+
+  - type: choice
+    after: writing-a-class
+    prompt: "En este curso, ¿dónde va la clase `class Kite { ... }`?"
+    choices:
+      - "En `Main.kt`, después del final de `main`"
+      - "En cualquier archivo cuyo nombre acabe en `.kt`"
+      - "En un archivo llamado `kite.kt`"
+      - "En un archivo propio, llamado `Kite.kt`"
+    why: "Kotlin no obliga a usar el nombre del archivo, pero este curso mantiene una clase por archivo, llamada exactamente igual, mayúsculas incluidas: `Kite` va en `Kite.kt`, junto a `Main.kt`. Solo una clase pequeña, como las de estas prácticas, puede compartir archivo con otro código."
+
+  - type: compiles
+    after: writing-a-class
+    why: "No. `name` es `private`, así que solo el propio código de la clase `Robot` puede usarla. En `main`, el compilador dice `cannot assign to 'name': it is private in 'Robot'`."
+
+  - type: compiles
+    after: constructors
+    why: "No. El constructor recibe un valor, un String, y esta llamada no da ninguno: el compilador dice `no value passed for parameter 'model'`. En Kotlin no se escribe `new`, pero los valores tienen que encajar igualmente."
+
+  - type: predict
+    after: constructors
+    why: "El bloque init se ejecuta cada vez que se construye un objeto, así que su línea va antes de `Ordered` para la primera pizza y después para la segunda. `slices` no tiene por qué ser una copia de un parámetro: aquí se calcula a partir de `people`."
+
+  - type: fill
+    after: constructors
+    why: "Marcado con `val` (o `var`), un parámetro de constructor pasa a ser propiedad del objeto, así que `Bench(4)` construye un banco cuyo `seats` es 4 y `printSeats` puede leerlo. Sin la palabra clave, `seats` es solo un parámetro, y `printSeats` no lo encuentra."
+
+  - type: bug
+    after: methods-of-an-object
+    prompt: Una alfombra de 2 metros de ancho por 5 de largo cubre 10 metros cuadrados. ¿Qué línea está mal?
+    why: "La clase guarda el ancho en las dos propiedades, así que la alfombra es de 2 por 2 y el programa imprime 4. `private val length = length` guarda el segundo parámetro del constructor."
+
+  - type: predict
+    after: methods-of-an-object
+    why: "`greeting` es el saludo del objeto que va delante del punto, y `name` viene de la llamada. Así que `casual` dice siempre `Hey`, salude a quien salude."
+
+  - type: bug
+    after: methods-of-an-object
+    prompt: Esto no compila. ¿Qué línea está mal?
+    why: "`speak` es una función de la clase Parrot, así que pertenece a cada loro y necesita un objeto delante del punto. Llamada a secas, el compilador dice `unresolved reference: speak`, porque no existe ninguna función de nivel superior con ese nombre. `polly.speak()` la ejecuta sobre el loro."
+
+  - type: predict
+    after: changing-an-object
+    why: "40 - 55 daría -15, así que `use` para en 0. Cargar 70 da 70, y 50 más darían 120, así que `charge` para en 100. Luego se usan 30, y quedan 70."
+
+  - type: fill
+    after: changing-an-object
+    prompt: El hueco es una expresión. Rellénalo para que el programa imprima la salida mostrada.
+    why: "La máquina lleva un total acumulado, así que cada venta se suma a lo vendido antes: `sold + tickets`. Con solo `tickets`, la segunda línea diría 2 en vez de 5."
+
+  - type: bug
+    after: changing-an-object
+    prompt: Cada llamada a `brighter()` debería subir el nivel en uno, así que el programa debería imprimir `Level 4`. ¿Qué línea está mal?
+    why: "`val level = ...` declara una variable local nueva, que desaparece cuando termina la función, así que el `level` propio del objeto nunca cambia y el programa imprime `Level 2`. `level = level + 1` cambia la propiedad."
+
+  - type: predict
+    after: several-objects
+    why: "Cada interruptor tiene su propio `on`, y cada `flip()` le da la vuelta. A `a` le dan la vuelta dos veces y vuelve a `false`, a `b` tres veces y a `c` una, así que esos dos quedan en `true`."
+
+  - type: boss
+    after: changing-an-object
+    prompt: |
+      Escribe la clase `CookieJar` en `CookieJar.kt`. Un bote tiene una capacidad y empieza vacío.
+
+      - `CookieJar(capacity: Int)` construye un bote vacío que guarda como mucho `capacity` galletas.
+      - `add(cookies: Int)` mete galletas en el bote. Las que no caben se quedan fuera: el bote nunca guarda más que su capacidad.
+      - `take()` saca una galleta, si hay alguna.
+      - `printInfo()` imprime cuántas galletas hay, como se ve abajo.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val jar = CookieJar(10)
+      jar.add(4)
+      jar.take()
+      jar.printInfo()
+      jar.add(9)
+      jar.printInfo()
+      ```
+
+      y espera:
+
+      ```
+      3 cookies in the jar
+      10 cookies in the jar
+      ```
+    hints:
+      - "La capacidad va en una propiedad privada del constructor, y el número de galletas en otra propiedad, empezando en 0."
+      - "`add` suma y después baja el número hasta la capacidad si se pasa. `take` quita una solo `if (cookies > 0)`."

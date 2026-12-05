@@ -1,0 +1,1677 @@
+id: gui-views
+summary: Aplicaciones con varias vistas. Cambiar de escena con setScene, un formulario que lleva a un resultado, un BorderPane cuyo centro cambia, vistas como clases con un método getView, los datos y las reglas de la aplicación en clases normales que usan las vistas, una app de práctica más grande construida en dos partes, un tablero de botones con turnos, y el final de la parte 13. Secciones 13.5 y 13.6 del MOOC.
+steps:
+  - id: gui-views-switching-scenes
+    slug: switching-scenes
+    title: Cambiar entre escenas
+    text: |
+      Cada ventana de los módulos 48 y 49 mostraba una escena, fijada una vez en `start`. La mayoría de las aplicaciones tienen más de una **vista**: una vista principal, una página de ajustes, una página de ayuda, un formulario y luego su resultado. El usuario se mueve entre ellas pulsando, y la ventana muestra una vista a la vez.
+
+      Este módulo muestra unas formas de construirlo. La más sencilla usa lo que ya sabes: un Stage muestra una escena, y puede recibir otra en cualquier momento, también dentro de un manejador de eventos.
+
+      ### Dos escenas, una ventana
+
+      Una app de vela muestra la distancia al próximo puerto, y tiene una página de ajustes:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val route = Label("Next harbor: 12 km")
+              val toSettings = Button("Settings")
+              val routeScene = Scene(VBox(10.0, route, toSettings))
+
+              val heading = Label("Settings")
+              val back = Button("Back")
+              val settingsScene = Scene(VBox(10.0, heading, back))
+
+              toSettings.setOnAction { stage.setScene(settingsScene) }
+              back.setOnAction { stage.setScene(routeScene) }
+
+              stage.setScene(routeScene)
+              stage.setTitle("Sailing")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Settings"
+      ```
+
+      La ventana se dibuja después de un clic en Settings, así que muestra la escena de ajustes. (Las ventanas del texto de la lección se dibujan tal como las dejan los clics que las acompañan. Cuando ejecutas un programa tuyo, puedes pulsar su ventana, como en los módulos 48 y 49: Kotlin Arena vuelve a ejecutar el programa desde el principio con todos tus clics hasta entonces, y dibuja la escena en la que acaba.)
+
+      - `start` construye dos escenas, cada una con su layout y sus nodos, y la ventana empieza con la escena de la ruta.
+      - El manejador de Settings llama a `stage.setScene(settingsScene)`. La ventana muestra la otra escena al instante, en lugar de todo lo que mostraba antes.
+      - El título pertenece al Stage, no a una escena, así que sigue siendo `Sailing`. Un manejador también puede cambiarlo, con `stage.setTitle(...)`.
+      - Las lambdas usan `stage`, `routeScene` y `settingsScene`: un parámetro de `start` y dos variables locales. Una lambda puede usarlas, e incluso cambiarlas (módulo 49); aquí no cambia ninguna, lo que mantiene fácil seguir el flujo de las ventanas.
+      - La escena de la ruta no desaparece mientras se muestran los ajustes. La variable `routeScene` sigue refiriéndose a ella, con su etiqueta y su botón, y Back la vuelve a mostrar.
+
+      La ventana como texto, y las comprobaciones de este módulo, solo ven la escena que la ventana muestra al final.
+
+      ### Cambios en una escena que no se muestra
+
+      Los ajustes reciben dos botones que eligen cómo se muestran las distancias:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val route = Label("Next harbor: 12 km")
+              val toSettings = Button("Settings")
+              val routeScene = Scene(VBox(10.0, route, toSettings))
+
+              val heading = Label("Distances in kilometers")
+              val km = Button("Kilometers")
+              val nautical = Button("Nautical miles")
+              val back = Button("Back")
+              val settingsScene = Scene(VBox(10.0, heading, HBox(10.0, km, nautical), back))
+
+              toSettings.setOnAction { stage.setScene(settingsScene) }
+              back.setOnAction { stage.setScene(routeScene) }
+              km.setOnAction {
+                  heading.setText("Distances in kilometers")
+                  route.setText("Next harbor: 12 km")
+              }
+              nautical.setOnAction {
+                  heading.setText("Distances in nautical miles")
+                  route.setText("Next harbor: 6.5 nautical miles")
+              }
+
+              stage.setScene(routeScene)
+              stage.setTitle("Sailing")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Settings"
+      click Button "Nautical miles"
+      click Button "Back"
+      ```
+
+      El manejador de Nautical miles cambia la etiqueta `route`, que está en la escena de la ruta, mientras la ventana muestra los ajustes. Eso vale: los nodos de una escena que no se muestra son objetos normales, y conservan todo lo que se les hace. Cuando Back vuelve a mostrar la escena de la ruta, su etiqueta tiene el texto nuevo.
+
+      Por eso `start` construye cada escena una vez y la guarda en una variable. Cambiar solo elige qué escena muestra la ventana, y no se pierde nada de la otra escena: ni el texto de una etiqueta, ni lo que el usuario escribió en un campo.
+
+      ### Una escena, una raíz
+
+      La raíz de una escena pertenece solo a esa escena. Un `Scene(layout)` con un layout que ya es raíz de otra escena se detiene con una IllegalArgumentException ("is already set as root of another scene"). Así que un manejador que hace `stage.setScene(Scene(sameLayout))` funciona la primera vez y falla la segunda. Construye cada escena una vez, como arriba, y el problema no aparece.
+
+      **Tu turno:** un lector de libros tiene dos escenas, el libro y los ajustes. Rellena los tres huecos, de modo que `Settings` muestre la escena de ajustes, `Back` vuelva a mostrar el libro, y la ventana empiece con el libro. La tarjeta de la tarea muestra la ventana después de un clic en Settings.
+    hints:
+      - "Mira qué le hace `start` al Stage al final, justo antes de `setTitle`: el primer hueco llama a ese mismo método."
+      - "El primer hueco es `setScene`. Back y el arranque del programa muestran ambos la escena del libro, `bookScene`."
+    more:
+      - task: |
+          Un teléfono tiene una escena de inicio y una de ajustes. El programa pulsa sus propios botones con `fire()`, que ejecuta el manejador de un botón se muestre o no su escena. ¿Qué imprime?
+        hints:
+          - "`open.fire()` muestra la escena de ajustes y pone el título a `Settings`, así que la ventana ya no muestra `home`."
+          - "`off` cambia la etiqueta de la escena de inicio mientras se muestran los ajustes. La etiqueta conserva su texto nuevo, y `back` muestra la escena de inicio con él."
+      - task: |
+          Un quiz de una sola pregunta tiene tres escenas. La de inicio y la de pregunta ya están construidas, cada una un VBox con el espaciado 10:
+
+          - inicio: la etiqueta `Space quiz` y el botón `Start`
+          - pregunta: la etiqueta `Which planet is the largest?` y un HBox con el espaciado 10 que contiene los botones `Mars`, `Jupiter` y `Venus`
+
+          Construye la tercera escena, el resultado: un VBox con el espaciado 10 y sin padding, con una etiqueta vacía y el botón `Play again`. Luego da a los botones sus manejadores:
+
+          - `Start` muestra la escena de la pregunta.
+          - `Jupiter` pone la etiqueta del resultado a `Right: Jupiter is the largest.` y muestra la escena del resultado.
+          - `Mars` y `Venus` la ponen a `Not quite: the largest is Jupiter.` y muestran la escena del resultado.
+          - `Play again` muestra la escena de inicio.
+
+          El título de la ventana sigue siendo `Space quiz`. La tarjeta de la tarea muestra la ventana después de Start y Jupiter.
+        hints:
+          - "La escena del resultado se construye como las otras dos: `Label result = new Label(\"\");`, un `Button` con el texto `Play again`, y `new Scene(new VBox(10, result, again))`."
+          - "El manejador de una respuesta tiene dos sentencias entre llaves: cambiar el texto de la etiqueta y luego `stage.setScene(resultScene);`."
+
+  - id: gui-views-form-and-result
+    slug: form-and-result
+    title: Un formulario y su resultado
+    text: |
+      Una pareja de vistas muy común: un **formulario**, donde el usuario escribe algo, y un **resultado**, que muestra lo que el programa hizo con ello. El manejador del botón del formulario lee los campos, rellena el resultado y cambia a él.
+
+      ### Una postal
+
+      Una app de vacaciones escribe postales. El formulario tiene un campo para el destinatario y un área de texto para el mensaje; la tarjeta los muestra:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val to = TextField()
+              to.setPromptText("To")
+              val message = TextArea()
+              val preview = Button("Preview")
+              val form = Scene(VBox(8.0, to, message, preview))
+
+              val greeting = Label("")
+              val text = Label("")
+              val edit = Button("Edit")
+              val card = Scene(VBox(8.0, greeting, text, edit))
+
+              preview.setOnAction {
+                  greeting.setText("Dear ${to.getText()},")
+                  text.setText(message.getText())
+                  stage.setScene(card)
+              }
+              edit.setOnAction { stage.setScene(form) }
+
+              stage.setScene(form)
+              stage.setTitle("Postcard")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "Ada"
+      type TextArea 1 "The lake is warm. See you soon!"
+      click Button "Preview"
+      ```
+
+      - Ambas escenas se construyen en `start`. Las etiquetas de la tarjeta empiezan vacías: no hay nada que mostrar antes de que el usuario haya escrito.
+      - El manejador de Preview lee el campo y el área de texto cuando se ejecuta, así que coge lo que el usuario haya escrito hasta entonces (módulo 49). Rellena con ello las etiquetas de la tarjeta y luego muestra la tarjeta.
+      - Edit vuelve a mostrar el formulario, y el formulario sigue guardando lo escrito, porque es la misma escena con el mismo campo y la misma área. El usuario puede cambiar el mensaje y volver a previsualizarlo.
+
+      ### Rechazar la entrada vacía
+
+      Con el campo vacío, la tarjeta dice `Dear ,`. Un formulario debería rechazar eso y decir qué falta, sin salir del formulario. El formulario recibe una etiqueta vacía para mensajes, y el manejador comprueba el campo primero:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val to = TextField()
+              to.setPromptText("To")
+              val message = TextArea()
+              val preview = Button("Preview")
+              val error = Label("")
+              val form = Scene(VBox(8.0, to, message, preview, error))
+
+              val greeting = Label("")
+              val text = Label("")
+              val edit = Button("Edit")
+              val card = Scene(VBox(8.0, greeting, text, edit))
+
+              preview.setOnAction {
+                  if (to.getText().trim().isEmpty()) {
+                      error.setText("Write who the card is for.")
+                  } else {
+                      greeting.setText("Dear ${to.getText().trim()},")
+                      text.setText(message.getText())
+                      error.setText("")
+                      stage.setScene(card)
+                  }
+              }
+              edit.setOnAction { stage.setScene(form) }
+
+              stage.setScene(form)
+              stage.setTitle("Postcard")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextArea 1 "Greetings from the lake!"
+      click Button "Preview"
+      ```
+
+      - `trim()` quita los espacios de los extremos (módulo 16), así que un campo con solo espacios también cuenta como vacío.
+      - Cuando el campo está vacío, el manejador pone el mensaje y no hace nada más: la ventana se queda en el formulario, y el usuario puede arreglarlo.
+      - Cuando el campo tiene un nombre, el manejador vacía el mensaje antes de cambiar de escena. Si no, el mensaje viejo seguiría ahí cuando Edit devuelva el formulario.
+
+      ### Construir el resultado en el manejador
+
+      La tarjeta de arriba se construye una vez, y el manejador solo cambia los textos de sus etiquetas. Un manejador también puede construir la escena del resultado él mismo, cada vez que se ejecuta:
+
+      ```java fragment
+      preview.setOnAction {
+          val greeting = Label("Dear ${to.getText().trim()},")
+          val card = VBox(8.0, greeting, Label(message.getText()))
+          stage.setScene(Scene(card))
+      }
+      ```
+
+      Cada clic hace una tarjeta nueva, con etiquetas nuevas y una escena nueva. Eso es útil cuando la forma del resultado depende de la entrada, como una etiqueta por cada línea que escribió el usuario, y el tercer desafío de abajo lo necesita. Una vista que se construye una vez conserva su estado entre visitas; una vista que se construye en el manejador empieza de cero cada vez.
+
+      **Tu turno:** un hotel para mascotas registra mascotas. Ambas escenas ya están construidas, cada una un VBox con el espaciado 8:
+
+      - el formulario: la etiqueta `Pet's name`, un campo de texto, el botón `Check in` y una etiqueta vacía para mensajes
+      - la habitación: una etiqueta vacía y el botón `Next pet`
+
+      Da a los botones sus manejadores:
+
+      - **Check in**: cuando el campo está vacío (o solo tiene espacios), la etiqueta de mensajes dice `Type the pet's name first.` y la ventana se queda en el formulario. Si no, la etiqueta de la habitación dice qué habitación está lista, como `Room 1 is ready for Rex.` (con el nombre sin espacios de los extremos), y la ventana muestra la escena de la habitación. Las habitaciones se numeran desde el 1, en el orden en que llegan las mascotas: guarda la cuenta en una variable de instancia de Main.
+      - **Next pet**: vacía el campo de texto y la etiqueta de mensajes, y vuelve a mostrar el formulario.
+
+      La tarjeta de la tarea muestra la ventana después de escribir `Rex` y pulsar Check in.
+    hints:
+      - "En el manejador de Check in, lee el nombre una vez: `String pet = name.getText().trim();`. Si `pet.isEmpty()`, pon el mensaje; si no, cuenta la habitación, cambia la etiqueta de la habitación y llama a `stage.setScene(roomScene)`."
+      - "El número de habitación cambia en cada registro, así que no puede ser una variable local de `start`: declara `private int rooms;` en la clase y suma uno con `this.rooms++` antes de usarlo."
+    more:
+      - task: |
+          Un restaurante reserva mesas online. El formulario es un VBox con el espaciado 8 que contiene la etiqueta `Guests`, un campo de texto, el botón `Book` y una etiqueta vacía para mensajes. La escena de reserva es un VBox con el espaciado 8 con una etiqueta vacía y el botón `Change`. Ambas están construidas: escribe los manejadores.
+
+          **Book** lee el número de comensales del campo y lo comprueba, en este orden:
+
+          - no es un número entero (`toInt()` lanza una NumberFormatException, módulo 42): el mensaje es `Type the number of guests in digits.`
+          - menos de 1: `At least 1 guest, please.`
+          - más de 8: `For more than 8 guests, please call us.`
+          - en otro caso, la etiqueta de la escena de reserva dice `A table for 4 is booked.` (con el número), se vacía la etiqueta de mensajes, y la ventana muestra la escena de reserva.
+
+          En los tres primeros casos la ventana se queda en el formulario. **Change** vuelve a mostrar el formulario, con el número todavía en el campo. La tarjeta de la tarea muestra la ventana después de escribir `4` y pulsar Book.
+        hints:
+          - "Pon la lectura y las comprobaciones en un bloque `try`: `val count = guests.getText().toInt()` salta a `catch (e: NumberFormatException)` cuando el texto no es un número entero, y ahí se pone el primer mensaje."
+          - "Dentro del `try`, una cadena `if`, `else if`, `else` cubre menos de 1, más de 8, y la reserva. Solo la última rama vacía el mensaje y llama a `stage.setScene(bookedScene)`."
+      - task: |
+          Una lista de recados. El formulario es un VBox con el espaciado 8 con un área de texto, el botón `Make list` y una etiqueta vacía para mensajes; ya está construido. El usuario escribe los recados del día en el área, uno por línea.
+
+          **Make list** construye una escena nueva en cada clic: un VBox con el espaciado 4 y sin padding, con una etiqueta por cada línea del área que lleve `[ ] ` y la línea, sin espacios de los extremos, como `[ ] Buy stamps`, en el orden de las líneas, y al final un botón nuevo `Edit`. Las líneas vacías, o con solo espacios, no llevan etiqueta. Edit vuelve a mostrar el formulario. Al construir la lista, Make list vacía también la etiqueta de mensajes, para que no quede un mensaje viejo cuando Edit devuelva el formulario.
+
+          Cuando ninguna línea tiene texto, Make list se queda en el formulario y la etiqueta de mensajes dice `Write at least one errand.`
+
+          `split("\n")` parte el texto en sus líneas. La tarjeta de la tarea muestra la ventana después de escribir `Buy stamps`, `Return the books`, una línea vacía y `Fix the bike`, y pulsar Make list.
+        hints:
+          - "En el manejador de Make list, crea un `VBox(4)` nuevo y recorre `errands.getText().split(\"\\n\")` con un bucle for-each, añadiendo un `new Label(\"[ ] \" + line.trim())` por cada línea cuyo texto sin espacios no esté vacío."
+          - "Si el VBox no recibió ninguna etiqueta, pon el mensaje. Si no, añade un botón Edit nuevo cuyo manejador llame a `stage.setScene(form)`, y muestra `new Scene(list)`. La lambda interior necesita un nombre de parámetro distinto de `event`, como `click`, porque `event` ya es el de la lambda exterior."
+
+  - id: gui-views-changing-center
+    slug: changing-center
+    title: Un marco, contenido que cambia
+    text: |
+      `setScene` lo cambia todo en la ventana. Muchas aplicaciones mantienen en cambio una parte de la ventana fija, como un menú arriba, y cambian solo el área de debajo. Un BorderPane (módulo 48) encaja bien: el menú va en la región top, el contenido en el center, y un manejador cambia el centro con `setCenter`.
+
+      ### Una guía con menú
+
+      La guía de visitas de un castillo tiene tres páginas, elegidas en un menú:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val hall = Label("The great hall seats 200 guests under an oak roof.")
+              val tower = Label("The north tower has 147 steps and a view over the river.")
+              val kitchens = Label("The kitchens once baked bread for the whole village.")
+
+              val toHall = Button("Great hall")
+              val toTower = Button("Tower")
+              val toKitchens = Button("Kitchens")
+              val menu = HBox(10.0, toHall, toTower, toKitchens)
+              menu.setPadding(Insets(10.0))
+
+              val frame = BorderPane()
+              frame.setTop(menu)
+              frame.setCenter(hall)
+
+              toHall.setOnAction { frame.setCenter(hall) }
+              toTower.setOnAction { frame.setCenter(tower) }
+              toKitchens.setOnAction { frame.setCenter(kitchens) }
+
+              stage.setScene(Scene(frame))
+              stage.setTitle("Castle guide")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Tower"
+      ```
+
+      - Las tres páginas se crean al principio y se guardan en variables. Solo una de ellas está en la ventana a la vez: la región center admite un nodo, y `setCenter` pone otro en su lugar.
+      - La página que sale no se destruye. La variable sigue refiriéndose a ella, y el próximo clic en su botón la devuelve.
+      - `start` llama a `frame.setCenter(hall)` antes de que la ventana se muestre, así que la guía abre con una página y no con el medio vacío. La vista que el usuario ve primero es la vista **por defecto**.
+      - El menú, la escena y el Stage se quedan igual todo el tiempo. Solo cambia el centro.
+
+      ### Páginas con más contenido
+
+      Una página puede ser cualquier nodo, así que puede ser un layout entero con sus propios botones y manejadores. La recepción del castillo usa la guía también para vender entradas. Sus páginas las construyen métodos auxiliares (módulo 48), una vez cada una:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+          private var tickets: Int = 0
+
+          override fun start(stage: Stage) {
+              val hall = hallPage()
+              val sales = ticketPage()
+
+              val toHall = Button("Great hall")
+              val toTickets = Button("Tickets")
+              val menu = HBox(10.0, toHall, toTickets)
+              menu.setPadding(Insets(10.0))
+
+              val frame = BorderPane()
+              frame.setTop(menu)
+              frame.setCenter(hall)
+              toHall.setOnAction { frame.setCenter(hall) }
+              toTickets.setOnAction { frame.setCenter(sales) }
+
+              stage.setScene(Scene(frame))
+              stage.setTitle("Castle front desk")
+              stage.show()
+          }
+
+          private fun hallPage(): VBox {
+              val page = VBox(6.0, Label("The great hall seats 200 guests."), Label("Open daily from 10 to 17."))
+              page.setPadding(Insets(10.0))
+              return page
+          }
+
+          private fun ticketPage(): VBox {
+              val sold = Label("Tickets sold today: 0")
+              val sell = Button("Sell a ticket")
+              sell.setOnAction {
+                  this.tickets++
+                  sold.setText("Tickets sold today: ${this.tickets}")
+              }
+              val page = VBox(6.0, sold, sell)
+              page.setPadding(Insets(10.0))
+              return page
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Tickets"
+      click Button "Sell a ticket"
+      click Button "Sell a ticket"
+      click Button "Great hall"
+      click Button "Tickets"
+      ```
+
+      La página de entradas estuvo un rato fuera de la ventana, pero vuelve tal como estaba, con `Tickets sold today: 2`: es el mismo VBox con la misma etiqueta. La ventana como texto muestra la página con sangría bajo `center:`, con sus propios hijos debajo.
+
+      ### ¿setScene o setCenter?
+
+      Ambos cambian de vista, y encajan en ventanas distintas:
+
+      - `stage.setScene(...)` sustituye todo lo que hay en la ventana. Va bien con vistas que no comparten nada, como un formulario de acceso y el programa que hay detrás, o los ajustes del paso 1.
+      - `frame.setCenter(...)` conserva el resto del BorderPane: un menú en la región top, una línea de estado abajo. Va bien con una aplicación cuyas vistas están siempre a un clic.
+
+      **Tu turno:** la pantalla de información de una feria. Las cuatro páginas (etiquetas) y los cuatro botones del menú ya están creados, y también un BorderPane vacío. Termina la ventana:
+
+      - top: un HBox con el espaciado 10 y el padding 10 en todos los lados, con los botones `Rides`, `Food`, `Hours` y `Prices`, en ese orden
+      - center: la página del último botón pulsado: Rides muestra `The roller coaster reopens on Friday.`, Food muestra `Pancakes and soup by the big wheel.`, Hours muestra `Open daily from 10 to 20.`, y Prices muestra `One ride costs 4 tokens.`
+      - al principio, el centro muestra la página de Rides
+
+      El título de la ventana es `Funfair`. La tarjeta de la tarea muestra la ventana después de un clic en Food.
+    hints:
+      - "Pon los cuatro botones en un HBox con el espaciado 10 y el padding 10, coloca ese HBox en la región top del marco, y pon la página de Rides en el centro antes de mostrar la ventana. Luego da a cada botón un manejador que ponga su propia página en el centro."
+      - "El menú: `HBox menu = new HBox(10, toRides, toFood, toHours, toPrices);`, luego `menu.setPadding(new Insets(10));`, `frame.setTop(menu);` y `frame.setCenter(rides);`. Un manejador: `toFood.setOnAction(event -> frame.setCenter(food));`, y lo mismo para los otros tres."
+    more:
+      - task: |
+          Una app de bicis urbanas tiene un menú que muestra sus páginas en el centro de un BorderPane. Haz que el menú muestre dónde está el usuario: el botón de la página que se muestra queda **desactivado**, y los otros dos activados. `setDisable(true)` desactiva un botón, y `setDisable(false)` lo vuelve a activar (módulo 49). Un botón desactivado no hace nada al pulsarlo.
+
+          La app abre en la página de precios, así que `Prices` empieza desactivado. Un clic en `Stations` muestra la página de estaciones, desactiva `Stations` y activa los otros dos, y así sucesivamente. No cambies nada más: las páginas, el menú y los textos se quedan como están. La tarjeta de la tarea muestra la ventana después de un clic en Stations.
+        hints:
+          - "Antes de que la ventana se muestre, desactiva el botón de la página por defecto: `toPrices.setDisable(true);`."
+          - "Cada manejador tiene ahora un cuerpo entre llaves: cambia el centro, y luego llama a `setDisable` en los tres botones, `true` para el suyo y `false` para los otros dos."
+      - task: |
+          Una guía con dos páginas y un botón `Next` que alterna entre ellas. El programa pulsa el botón él mismo con `fire()`, y `getParent()` devuelve el panel donde está un nodo, o `null` cuando no está en ninguno. ¿Qué imprime?
+        hints:
+          - "`new BorderPane(hall)` mete `hall` en el centro. Cada `fire()` intercambia el centro: hall, luego tower, luego hall, luego tower."
+          - "Los hijos del BorderPane son los nodos de sus regiones: el botón de arriba y la página del centro. La página que salió ya no está en el panel, así que no tiene parent."
+
+  - id: gui-views-views-as-classes
+    slug: views-as-classes
+    title: Vistas como clases
+    text: |
+      Con unas pocas vistas, `start` se alarga, y los nodos y manejadores de todas las vistas se mezclan. El remedio es el que ya usaste para programas largos: clases. Cada vista recibe una clase propia, con un método que devuelve la raíz de la vista, lista para meter en una ventana. Estas lecciones llaman a ese método `getView()`. La Application crea los objetos de vista y alterna entre ellos.
+
+      ### La guía del castillo, en clases
+
+      La guía recibe una página de historia y una página para reservar visita. Cada vista es una clase en su propio archivo, y `Main` solo construye el marco:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val history = HistoryView()
+              val tours = ToursView(12)
+
+              val toHistory = Button("History")
+              val toTours = Button("Tours")
+              val menu = HBox(10.0, toHistory, toTours)
+              menu.setPadding(Insets(10.0))
+
+              val frame = BorderPane()
+              frame.setTop(menu)
+              frame.setCenter(history.getView())
+              toHistory.setOnAction { frame.setCenter(history.getView()) }
+              toTours.setOnAction { frame.setCenter(tours.getView()) }
+
+              stage.setScene(Scene(frame))
+              stage.setTitle("Castle guide")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== HistoryView.java ====
+      import javafx.geometry.Insets
+      import javafx.scene.Parent
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+
+      class HistoryView {
+
+
+          fun getView(): Parent {
+              val view = VBox(6.0)
+              view.setPadding(Insets(10.0))
+              view.getChildren().add(Label("1350: the first stone walls"))
+              view.getChildren().add(Label("1622: a fire, and a new north tower"))
+              view.getChildren().add(Label("1954: the castle opens to visitors"))
+              return view
+          }
+      }
+      // ==== ToursView.java ====
+      import javafx.geometry.Insets
+      import javafx.scene.Parent
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+
+      class ToursView(places: Int) {
+
+          private var view: VBox
+          private var placesLeft = places
+          init {
+              val left = Label("Places left on the afternoon tour: $places")
+              val name = TextField()
+              name.setPromptText("Your name")
+              val book = Button("Book a place")
+              val message = Label("")
+              book.setOnAction {
+                  if (this.placesLeft == 0) {
+                      message.setText("Sorry, the tour is full.")
+                  } else {
+                      this.placesLeft--
+                      left.setText("Places left on the afternoon tour: ${this.placesLeft}")
+                      message.setText("Booked a place for ${name.getText()}.")
+                  }
+              }
+              this.view = VBox(8.0, left, name, book, message)
+              this.view.setPadding(Insets(10.0))
+          }
+
+
+          fun getView(): Parent {
+              return this.view
+          }
+      }
+
+      ```
+
+      ```events
+      click Button "Tours"
+      type TextField 1 "Ada"
+      click Button "History"
+      click Button "Tours"
+      click Button "Book a place"
+      ```
+
+      - Las clases de vista son clases normales: no extienden Application, y cada archivo tiene sus propios imports.
+      - `getView()` devuelve un **Parent**. Parent es la clase de todo nodo que puede contener a otros, todos los layouts entre ellos (módulo 48), así que el método puede devolver un VBox, un GridPane o un BorderPane, y el código que lo llama no necesita saber cuál. `setCenter` admite cualquier nodo, y un Parent es uno. (`new Scene(...)` también quiere un Parent.)
+      - `Main` crea cada objeto de vista una vez, al principio, y sus manejadores solo eligen qué vista va al centro.
+
+      ### Dos formas de construir una vista
+
+      Mira dónde crea sus nodos cada clase.
+
+      - **HistoryView** crea nodos nuevos en cada llamada a `getView()`. Cada visita a la página de historia recibe un VBox nuevo con etiquetas nuevas. Vale, porque la página no tiene nada que recordar.
+      - **ToursView** crea sus nodos una vez, en su constructor, y guarda el layout en una variable de instancia. `getView()` devuelve el mismo VBox todas las veces. Así la vista conserva lo que pasa en ella: en el ejemplo, se escribió `Ada`, el usuario pasó por la página de historia y volvió, y el nombre seguía en el campo cuando se pulsó Book.
+
+      El manejador de ToursView es una lambda en el constructor. Cambia `this.placesLeft`, una propiedad del objeto de vista, y usa las variables locales `left`, `name` y `message`, que nunca cambian.
+
+      Una vista que construye nodos nuevos en `getView()` también puede mostrar datos que duran, si lee esos datos de un objeto que los guarda. El paso 5 hace eso.
+
+      ### Vistas con setScene
+
+      Las clases de vista también funcionan con `setScene`. Crea cada escena una vez, al principio, como `Scene toursScene = new Scene(tours.getView());`, y cambia con `stage.setScene(toursScene)`. Un manejador que llama a `new Scene(tours.getView())` en cada clic falla en el segundo, cuando getView devuelve el mismo layout: una raíz no puede estar en dos escenas (paso 1).
+
+      **Tu turno:** la app de un estudio de arte tiene las páginas `Opening hours` y `My sketches`. `Main` y `HoursView` están listos. Escribe la clase `SketchView` en `SketchView.java`:
+
+      - un constructor sin parámetros
+      - `getView()`, que devuelve un Parent: un VBox con el espaciado 8 y el padding 10 en todos los lados, con la etiqueta `Sketches today: 0` y el botón `Finished a sketch`
+      - cada clic en el botón suma uno al número de la etiqueta, como `Sketches today: 3`
+      - la cuenta debe quedarse cuando el usuario va a las horas de apertura y vuelve, así que `getView()` devuelve el mismo VBox en cada llamada: créalo en el constructor
+
+      La tarjeta de la tarea muestra la ventana después de un clic en My sketches y tres clics en Finished a sketch.
+    hints:
+      - "Dale a la clase dos variables de instancia, `private int sketches;` y `private VBox view;`. El constructor crea la etiqueta y el botón, le da al botón su manejador, y guarda `new VBox(8, count, done)` en `this.view`, y luego pone su padding."
+      - "El manejador suma uno a `this.sketches` y cambia el texto de la etiqueta. `getView()` solo devuelve `this.view`. El archivo necesita imports para Insets, Parent, Button, Label y VBox."
+    more:
+      - task: |
+          La app de una tienda de semillas tiene dos vistas como clases, cada una un VBox que se crea una vez, en el constructor. Cada vista contiene el botón que lleva a la otra: `Main` crea los botones y se los da a las vistas. La app empieza en las semillas, y el primer clic en Order funciona, pero un clic en Seeds después imprime una excepción que empieza por `Exception in thread "JavaFX Application Thread" java.lang.IllegalArgumentException`, y la ventana se queda en la vista de pedido.
+
+          Arregla `Main`, de modo que los dos botones alternen entre las vistas tantas veces como quiera el usuario. Las vistas, y lo que muestran, se quedan como están: crea una escena por vista una vez, y cambia entre esas dos escenas. La tarjeta de la tarea muestra la ventana después de los clics Order y Seeds.
+        hints:
+          - "`getView()` devuelve el mismo VBox cada vez, y el primer `new Scene(seeds.getView())` ya lo hizo raíz de una escena. Un segundo `new Scene` con la misma raíz es lo que lanza la excepción."
+          - "Crea las dos escenas una vez, antes de los manejadores: `Scene seedScene = new Scene(seeds.getView());` y `Scene orderScene = new Scene(order.getView());`. Los manejadores y el arranque de la ventana usan entonces estas variables."
+      - task: |
+          En una jornada de limpieza, dos equipos recogen bolsas de basura. `Main` está listo: crea dos vistas de la misma clase, `TeamView`, una por equipo, y un menú con los botones `Herons` y `Beavers` que muestra la vista de un equipo en el centro. Escribe la clase `TeamView` en `TeamView.java`:
+
+          - un constructor `TeamView(String team)`
+          - `getView()`, que devuelve un Parent: un VBox con el espaciado 8 y sin padding, con la etiqueta `Bags for Herons: 0` (con el nombre del equipo) y el botón `Add a bag`
+          - cada clic en el botón suma una bolsa solo a ese equipo, como `Bags for Herons: 2`
+          - cada equipo conserva su cuenta cuando el usuario cambia al otro equipo y vuelve
+
+          La tarjeta de la tarea muestra la ventana después de dos clics en Add a bag para los Herons, un clic en Beavers y uno más en Add a bag.
+        hints:
+          - "Cada objeto TeamView tiene sus propias variables de instancia, así que `private int bags;` le da a cada equipo su propia cuenta. Crea la etiqueta, el botón y el VBox en el constructor, y guarda el VBox en `private VBox view;`."
+          - "El manejador puede usar el parámetro `team` del constructor, que nunca cambia: `score.setText(\"Bags for \" + team + \": \" + this.bags);`."
+
+  - id: gui-views-logic-and-views
+    slug: logic-and-views
+    title: La lógica aparte de las vistas
+    text: |
+      El ToursView del paso 4 guardaba él mismo el número de plazas libres, en una variable de instancia de la vista. Eso vale mientras una sola vista lo necesita. Se vuelve incómodo cuando una segunda vista necesita los mismos datos, o cuando quieres comprobar las reglas de la aplicación sin recorrer la ventana a clics.
+
+      El módulo 49 trasladó el trabajo de una ventana a una clase normal a la que llaman los manejadores, sin nada de JavaFX dentro. Con varias vistas, esa clase pasa a ser más: es donde viven los datos y las reglas de la aplicación, su **lógica**, y cada vista recibe el mismo objeto suyo. Las vistas solo **muestran** lo que dice la lógica, y le **pasan** lo que hace el usuario. El módulo 25 partió igual las interfaces de texto: la lógica en una clase, la lectura y la impresión en otra.
+
+      ### Primero la lógica
+
+      Un huchero ahorra para un objetivo, como una bici de 120 euros:
+
+      ```java run
+      fun main() {
+          val jar = SavingsJar("a bike", 120)
+          println(jar.putIn(50))
+          println(jar.putIn(-5))
+          println(jar)
+          println(jar.missing())
+          jar.putIn(80)
+          println(jar)
+      }
+      // ==== SavingsJar.java ====
+      class SavingsJar(private val goal: String, private val target: Int) {
+
+          private var saved: Int = 0
+
+
+          fun putIn(amount: Int): Boolean {
+              if (amount < 1) {
+                  return false
+              }
+              this.saved += amount
+              return true
+          }
+
+          fun getSaved(): Int {
+              return this.saved
+          }
+
+          fun missing(): Int {
+              return maxOf(0, this.target - this.saved)
+          }
+
+          override fun toString(): String {
+              if (this.missing() == 0) {
+                  return "Goal reached: ${this.goal}!"
+              }
+              return "Saved ${this.saved} of ${this.target} for ${this.goal}"
+          }
+      }
+      ```
+
+      ```output
+      true
+      false
+      Saved 50 of 120 for a bike
+      70
+      Goal reached: a bike!
+      ```
+
+      Este programa no tiene ninguna ventana, y puede probar todas las reglas: una cantidad negativa se rechaza, lo que falta nunca baja de 0, y el texto cambia al llegar a la meta. Los desafíos de este paso comprueban las clases de lógica igual, llamando a sus métodos.
+
+      ### Dos vistas, una hucha
+
+      Ahora la ventana. Las vistas reciben la hucha por sus constructores, y ambas reciben **el mismo** objeto hucha:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val jar = SavingsJar("a bike", 120)
+              val deposit = DepositView(jar)
+              val progress = ProgressView(jar)
+
+              val toDeposit = Button("Deposit")
+              val toProgress = Button("Progress")
+              val menu = HBox(10.0, toDeposit, toProgress)
+              menu.setPadding(Insets(10.0))
+
+              val frame = BorderPane()
+              frame.setTop(menu)
+              frame.setCenter(deposit.getView())
+              toDeposit.setOnAction { frame.setCenter(deposit.getView()) }
+              toProgress.setOnAction { frame.setCenter(progress.getView()) }
+
+              stage.setScene(Scene(frame))
+              stage.setTitle("Savings jar")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== DepositView.java ====
+      import javafx.geometry.Insets
+      import javafx.scene.Parent
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+
+      class DepositView(private val jar: SavingsJar) {
+
+          private var view: VBox
+          init {
+              val amount = TextField()
+              amount.setPromptText("Euros")
+              val putIn = Button("Put in")
+              val message = Label("")
+              putIn.setOnAction {
+                  try {
+                      if (this.jar.putIn(amount.getText().toInt())) {
+                          message.setText("Thanks! ${this.jar.getSaved()} euros saved so far.")
+                          amount.clear()
+                      } else {
+                          message.setText("Put in at least 1 euro.")
+                      }
+                  } catch (e: NumberFormatException) {
+                      message.setText("Type a whole number of euros.")
+                  }
+              }
+              this.view = VBox(8.0, amount, putIn, message)
+              this.view.setPadding(Insets(10.0))
+          }
+
+
+          fun getView(): Parent {
+              return this.view
+          }
+      }
+      // ==== ProgressView.java ====
+      import javafx.geometry.Insets
+      import javafx.scene.Parent
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+
+      class ProgressView(private val jar: SavingsJar) {
+
+
+
+          fun getView(): Parent {
+              val view = VBox(8.0, Label(this.jar.toString()), Label("Still missing: ${this.jar.missing()} euros"))
+              view.setPadding(Insets(10.0))
+              return view
+          }
+      }
+      // ==== SavingsJar.java ====
+      class SavingsJar(private val goal: String, private val target: Int) {
+
+          private var saved: Int = 0
+
+          fun putIn(amount: Int): Boolean {
+              if (amount < 1) {
+                  return false
+              }
+              this.saved += amount
+              return true
+          }
+
+          fun getSaved(): Int {
+              return this.saved
+          }
+
+          fun missing(): Int {
+              return maxOf(0, this.target - this.saved)
+          }
+
+          override fun toString(): String {
+              if (this.missing() == 0) {
+                  return "Goal reached: ${this.goal}!"
+              }
+              return "Saved ${this.saved} of ${this.target} for ${this.goal}"
+          }
+      }
+      ```
+
+      ```events
+      type TextField 1 "50"
+      click Button "Put in"
+      type TextField 1 "15"
+      click Button "Put in"
+      click Button "Progress"
+      ```
+
+      Aquí quién hace qué:
+
+      ```classes
+      class Main
+
+      class DepositView
+      + DepositView(jar: SavingsJar)
+      + getView(): Parent
+
+      class ProgressView
+      + ProgressView(jar: SavingsJar)
+      + getView(): Parent
+
+      class SavingsJar
+      - goal: String
+      - target: int
+      - saved: int
+      + SavingsJar(goal: String, target: int)
+      + putIn(amount: int): boolean
+      + getSaved(): int
+      + missing(): int
+      + toString(): String
+
+      Main --> DepositView
+      Main --> ProgressView
+      DepositView --> SavingsJar
+      ProgressView --> SavingsJar
+      ```
+
+      - **SavingsJar** guarda los datos y las reglas: cuánto hay ahorrado, que una cantidad debe ser al menos 1, cuándo se llega a la meta, y cómo se lee el progreso.
+      - **DepositView** convierte lo que escribió el usuario en un número (un asunto de la interfaz de usuario: un campo de texto guarda texto), se lo pasa a `putIn`, y muestra un mensaje con la respuesta. No decide qué cantidades valen: eso lo hace la hucha.
+      - **ProgressView** solo muestra lo que dice la hucha. Construye un VBox nuevo en cada llamada a `getView()`, así que cada visita lee la hucha otra vez y muestra las últimas cantidades. Es la primera forma de construir una vista del paso 4, y aquí es la correcta: los datos que duran están en la hucha, no en la vista.
+      - **Main** crea la hucha y las vistas, le da la hucha a cada vista, y alterna entre ellas.
+
+      Como ambas vistas se refieren al mismo objeto SavingsJar, un ingreso hecho en una vista es lo que muestra la otra. Si cada vista se hubiera creado su propia hucha, Progress diría siempre 0.
+
+      La separación también vale por otras cosas. Una regla cambia en un solo sitio: si la hucha debe rechazar cantidades mayores que 500, solo cambia `putIn`, y todas las vistas obedecen. Una vista nueva, como una lista de ingresos, no obliga a tocar las que existen. Y las reglas se pueden comprobar sin ventana, como hizo el programa de arriba del paso.
+
+      **Tu turno:** una agencia de viajes reserva plazas en sus excursiones. Escribe la lógica, la clase `Excursion` en `Excursion.java` (sin JavaFX dentro):
+
+      - un constructor `Excursion(String name, int seats)`: al principio, toda plaza está libre
+      - `book(int count)`: cuando `count` es al menos 1 y como mucho el número de plazas libres, reserva esas plazas y devuelve `true`; si no, no reserva nada y devuelve `false`
+      - `free()`: devuelve el número de plazas libres
+      - `toString()`: devuelve `Island tour: 37 of 40 seats free` (con el nombre, las plazas libres y todas las plazas), o `Island tour: sold out` cuando no queda ninguna libre
+
+      `Main.java` es una prueba de manejo en la consola. La comprobación ejecuta:
+
+      ```java fragment
+      val trip = Excursion("Island tour", 40)
+      println(trip.book(3))
+      println(trip.book(0))
+      println(trip)
+      ```
+
+      y espera:
+
+      ```
+      true
+      false
+      Island tour: 37 of 40 seats free
+      ```
+    hints:
+      - "Guarda el nombre, el número de plazas y el número de reservadas en variables de instancia. `free()` es entonces `this.seats - this.booked`."
+      - "`book` comprueba primero `count < 1 || count > this.free()` y devuelve `false` en esos casos; si no, suma `count` a las plazas reservadas y devuelve `true`. `toString` comprueba `this.free() == 0` para el texto de agotado."
+    more:
+      - task: |
+          La vista de reserva de la agencia. `Excursion` (la clase de la primera tarea) y `Main` están listos. Escribe la clase `BookingView` en `BookingView.java`:
+
+          - un constructor `BookingView(Excursion excursion)`
+          - `getView()`, que devuelve un Parent: un VBox con el espaciado 8 y sin padding, con una etiqueta con el `toString()` de la excursión, un campo de texto con el texto indicativo `Seats`, el botón `Book` y una etiqueta vacía para mensajes. Créalos una vez, en el constructor.
+
+          **Book** lee el número de plazas del campo, y:
+
+          - cuando el texto no es un número entero, el mensaje es `Type the number of seats in digits.`
+          - cuando `book` devuelve `true`, el mensaje es `Seats booked: 3.` (con el número), y la primera etiqueta muestra el `toString()` nuevo de la excursión
+          - cuando `book` devuelve `false`, el mensaje es `Can't book that. Free seats: 37.` (con el número de plazas libres)
+
+          Book nunca vacía el campo: conserva el texto escrito, pase lo que pase.
+
+          Las reglas sobre qué números se pueden reservar están en Excursion: la vista solo pasa el número. La tarjeta de la tarea muestra la ventana después de escribir `3` y pulsar Book.
+        hints:
+          - "Guarda la excursión en una variable de instancia y crea los cuatro nodos en el constructor. La primera etiqueta empieza con `excursion.toString()`."
+          - "En el manejador de Book, `val count = seats.getText().toInt()` va en un `try`, con `catch (e: NumberFormatException)` para el primer mensaje. Luego `if (excursion.book(count))` decide entre los otros dos mensajes."
+      - task: |
+          La agencia organiza dos excursiones. `Excursion` y `BookingView` (de las tareas anteriores) están listos. Escribe `start` en `Main`:
+
+          - dos objetos Excursion: `Island tour` con 40 plazas y `Lake cruise` con 25, y una BookingView por cada uno, creada una vez
+          - un BorderPane cuyo top es un HBox con el espaciado 10 y el padding 10 en todos los lados, con los botones `Island tour` y `Lake cruise`
+          - cada botón pone en el centro la BookingView de su excursión; al principio, el centro muestra la de Island tour
+          - el título de la ventana es `Excursions`
+
+          La tarjeta de la tarea muestra la ventana después de reservar 2 plazas para Lake cruise.
+        hints:
+          - "Cada excursión necesita su propio objeto Excursion, y cada BookingView recibe el de su excursión: `BookingView island = new BookingView(new Excursion(\"Island tour\", 40));`, y lo mismo para Lake cruise."
+          - "El resto es el marco del paso 3: un menú HBox con `setPadding(new Insets(10))` en la región top, `frame.setCenter(island.getView())` al principio, y un manejador en cada botón que pone su vista en el centro."
+
+  - id: gui-views-practice-app-logic
+    slug: practice-app-logic
+    title: "Una app de práctica, parte 1: la lógica"
+    text: |
+      Este paso y el siguiente construyen una aplicación más grande, como describió el paso 5: primero la lógica, en clases que no saben nada de ventanas, y luego las vistas encima.
+
+      ### Qué hace la app
+
+      La app entrena los capitales de países, con tarjetas:
+
+      - El usuario **añade tarjetas**: un país y su capital, como Perú y Lima.
+      - El usuario **practica**: la app muestra un país, el usuario escribe su capital, y la app dice si acertó y pasa a la siguiente tarjeta. Cuenta los aciertos y los fallos.
+      - Las tarjetas van en el orden en que se añadieron, y después de la última vuelve la primera.
+
+      Un entrenador de verdad podría barajar las tarjetas con Random (módulo 46). Un orden fijo mantiene cada ejecución igual, lo que facilita comprobar la app, y barajar se puede añadir luego en un solo sitio: la lógica.
+
+      ### Tres clases
+
+      La lógica tiene dos trabajos, así que recibe dos clases principales. Un **CardBox** guarda las tarjetas, cada una un pequeño objeto **Card** con un país y su capital. Un **PracticeRound** lleva el entrenamiento: de quién es el turno, y las cuentas.
+
+      ```classes
+      class Card
+      - country: String
+      - capital: String
+      + Card(country: String, capital: String)
+      + getCountry(): String
+      + getCapital(): String
+
+      class CardBox
+      - cards: ArrayList<Card>
+      + CardBox()
+      + add(country: String, capital: String): boolean
+      + capitalOf(country: String): String
+      + countryAt(index: int): String
+      + size(): int
+
+      class PracticeRound
+      - box: CardBox
+      - next: int
+      - right: int
+      - wrong: int
+      + PracticeRound(box: CardBox)
+      + question(): String
+      + answer(text: String): boolean
+      + getRight(): int
+      + getWrong(): int
+
+      CardBox --> * Card
+      PracticeRound --> CardBox
+      ```
+
+      La ventana usará solo algunas de estas: la vista de añadir tarjetas llama a `add` y `size`, y la vista de entrenamiento llama a `question`, `answer`, los getters, y `capitalOf` para su feedback. Decidir qué ofrece la lógica antes de que exista ventana alguna es el motivo de empezar por ella.
+
+      ### La caja de tarjetas
+
+      ```java run
+      fun main() {
+          val box = CardBox()
+          println(box.add("Peru", "Lima"))
+          println(box.add("Kenya", " Nairobi "))
+          println(box.add("Peru", "Cusco"))
+          println(box.add(" ", "Oslo"))
+          println("${box.size()} cards, the first is ${box.countryAt(0)}")
+          println("${box.capitalOf("Kenya")} ${box.capitalOf("Chile")}")
+      }
+      // ==== CardBox.java ====
+      import java.util.ArrayList
+
+      class CardBox {
+
+          private val cards = mutableListOf<Card>()
+
+
+          fun add(country: String, capital: String): Boolean {
+              val name = country.trim()
+              val city = capital.trim()
+              if (name.isEmpty() || city.isEmpty() || this.capitalOf(name) != null) {
+                  return false
+              }
+              this.cards.add(Card(name, city))
+              return true
+          }
+
+          fun capitalOf(country: String): String? {
+              for (card: Card in this.cards) {
+                  if (card.getCountry() == country) {
+                      return card.getCapital()
+                  }
+              }
+              return null
+          }
+
+          fun countryAt(index: Int): String {
+              return this.cards[index].getCountry()
+          }
+
+          fun size(): Int {
+              return this.cards.size
+          }
+      }
+      // ==== Card.java ====
+      class Card(private val country: String, private val capital: String) {
+
+
+
+          fun getCountry(): String {
+              return this.country
+          }
+
+          fun getCapital(): String {
+              return this.capital
+          }
+      }
+      ```
+
+      ```output
+      true
+      true
+      false
+      false
+      2 cards, the first is Peru
+      Nairobi null
+      ```
+
+      - La caja guarda sus tarjetas en un solo ArrayList de objetos Card, así que se quedan en el orden en que se añadieron, y `countryAt` da el país de una tarjeta por su posición en ese orden. Un HashMap de país a capital encontraría una capital más rápido, pero su orden es el suyo propio (módulo 31), así que el entrenamiento saltaría de un lado a otro.
+      - `capitalOf` recorre las tarjetas y devuelve la capital de la primera tarjeta con ese país, o `null` cuando ninguna la tiene, igual que haría el `get` de `HashMap`. `add` lo usa para saber si un país ya está en la caja.
+      - `add` rechaza una tarjeta con el país o la capital vacíos, y un país que ya está en la caja, y devuelve `false` en esos casos. La vista convertirá ese `false` en un mensaje, pero la regla en sí vive aquí.
+      - Los textos se recortan antes de guardarse, así que `" Nairobi "` se convierte en `Nairobi`.
+
+      ### La ronda de práctica
+
+      Un PracticeRound recibe la caja en su constructor, igual que las vistas del paso 5 recibían la hucha. Guarda `next`, el índice de la tarjeta cuyo turno es. Empieza en 0, y cada respuesta lo avanza en uno; después de la última tarjeta vuelve a 0. Como la ronda le pregunta a la caja cada vez, las tarjetas añadidas durante el entrenamiento simplemente se suman.
+
+      **Tu turno:** escribe la clase `PracticeRound` en `PracticeRound.java`. `CardBox` está listo.
+
+      - un constructor `PracticeRound(CardBox box)`
+      - `question()`: devuelve el país de la tarjeta cuyo turno es, o `null` cuando la caja está vacía
+      - `answer(String text)`: cuando la caja está vacía, devuelve `false` y no cuenta nada. Si no, la respuesta es correcta cuando `text`, sin espacios de los extremos, es la capital de la tarjeta cuyo turno es, sin distinguir mayúsculas y minúsculas (`equalsIgnoreCase`). Cuenta la respuesta como acierto o fallo, pasa el turno a la siguiente tarjeta (tras la última, vuelve a la primera), y devuelve `true` para un acierto, `false` para un fallo.
+      - `getRight()` y `getWrong()`: los números de aciertos y fallos hasta el momento
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val box = CardBox()
+      box.add("Peru", "Lima")
+      box.add("Kenya", "Nairobi")
+      val round = PracticeRound(box)
+      println(round.question())
+      println(round.answer(" lima"))
+      println(round.question())
+      println(round.answer("Mombasa"))
+      println("${round.question()} ${round.getRight()} ${round.getWrong()}")
+      ```
+
+      y espera:
+
+      ```
+      Peru
+      true
+      Kenya
+      false
+      Peru 1 1
+      ```
+    hints:
+      - "Cuatro variables de instancia: la caja, `next` (el índice de la tarjeta cuyo turno es), y las dos cuentas. `question()` devuelve `null` cuando `this.box.size() == 0`, y si no `this.box.countryAt(this.next)`."
+      - "En `answer`, consigue primero el país con `question()` y devuelve `false` si es `null`. Compara con `text.trim().equalsIgnoreCase(this.box.capitalOf(country))`, suma al contador de aciertos, avanza `next` en uno, y vuelve a poner `next` en 0 cuando alcanza `this.box.size()`."
+    more:
+      - task: |
+          Un entrenador debería ayudar con los capitales que fallaron. Añade un método `missed()` a `PracticeRound` (la clase de la primera tarea): devuelve un `ArrayList<String>` con los países cuya capital se respondió mal, cada país una sola vez, en el orden de su primer fallo. Un país se queda en la lista aunque luego se acierte. Con la caja vacía, `answer` no cuenta nada, así que tampoco se añade nada a la lista. La comprobación ejecuta:
+
+          ```java fragment
+          val box = CardBox()
+          box.add("Peru", "Lima")
+          box.add("Kenya", "Nairobi")
+          val round = PracticeRound(box)
+          round.answer("Cusco")
+          round.answer("Nairobi")
+          round.answer("Arequipa")
+          println(round.missed())
+          ```
+
+          y espera:
+
+          ```
+          [Peru]
+          ```
+        hints:
+          - "Añade una variable de instancia `private ArrayList<String> missed;`, crea la lista en el constructor, e importa `java.util.ArrayList`."
+          - "En `answer`, en la rama de respuesta incorrecta, añade el país solo `if (!this.missed.contains(country))`. `missed()` devuelve la lista."
+      - task: |
+          La caja de tarjetas y la ronda juntas, con una tarjeta añadida en mitad del entrenamiento. ¿Qué imprime el programa? `CardBox` es la clase del texto de este paso, y `PracticeRound` la de la primera tarea.
+        hints:
+          - "Después de dos respuestas el turno pasó de Ghana, la última tarjeta en ese momento, así que volvió a España. Añadir España otra vez se rechaza, así que la capital de España sigue siendo Madrid; Cuba entra en la caja como su tercera tarjeta."
+          - "`answer` recorta el texto y no distingue mayúsculas de minúsculas, así que `\" MADRID \"` es correcta. Luego el turno pasa a Ghana, y tras la respuesta sobre Ghana, a Cuba."
+
+  - id: gui-views-practice-app-views
+    slug: practice-app-views
+    title: "Una app de práctica, parte 2: las vistas"
+    text: |
+      El paso 6 escribió la lógica del entrenador de capitales: un `CardBox` que guarda las tarjetas y un `PracticeRound` que lleva el entrenamiento y recuerda los países fallados. Ninguno sabe que existe una ventana. Este paso pone vistas encima.
+
+      ### El plan de la ventana
+
+      - Un BorderPane, con un menú en la región top: un HBox con los botones `Add cards` y `Train`. El centro muestra una de dos vistas, cada una una clase con un método `getView()` (paso 4).
+      - **NewCardView** tiene un campo para el país, otro para la capital, el botón `Add card` y una etiqueta para mensajes. Se crea una vez, en su constructor, para que lo que escribió el usuario se quede cuando visite el entrenamiento y vuelva.
+      - **TrainingView** muestra un país, un campo para la respuesta, el botón `Answer`, una etiqueta que dice si la respuesta fue correcta, y la puntuación. Construye sus nodos en cada llamada a `getView()`, porque la pregunta depende de las tarjetas, y puede que el usuario añadiera alguna desde la última visita.
+      - `Main` crea un CardBox y un PracticeRound, y da a ambas vistas lo que necesitan de ellos.
+
+      ```classes
+      class Main
+
+      class NewCardView
+      + NewCardView(box: CardBox)
+      + getView(): Parent
+
+      class TrainingView
+      + TrainingView(box: CardBox, round: PracticeRound)
+      + getView(): Parent
+
+      class CardBox
+      + add(country: String, capital: String): boolean
+      + capitalOf(country: String): String
+      + size(): int
+      ...
+
+      class PracticeRound
+      + question(): String
+      + answer(text: String): boolean
+      + getRight(): int
+      + getWrong(): int
+      ...
+
+      Main --> NewCardView
+      Main --> TrainingView
+      NewCardView --> CardBox
+      TrainingView --> CardBox
+      TrainingView --> PracticeRound
+      PracticeRound --> CardBox
+      ```
+
+      ### Una primera versión, con un doble
+
+      Un programa más grande se construye mejor en piezas que funcionan por separado. La primera versión tiene la NewCardView real y un **doble** para TrainingView: una clase con el constructor y `getView()` correctos, que por ahora solo muestra una etiqueta. Todo compila, el menú funciona, y añadir tarjetas se puede probar antes de que exista la vista de entrenamiento:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val box = CardBox()
+              val round = PracticeRound(box)
+              val newCards = NewCardView(box)
+              val training = TrainingView(box, round)
+
+              val toNewCards = Button("Add cards")
+              val toTraining = Button("Train")
+              val menu = HBox(10.0, toNewCards, toTraining)
+              menu.setPadding(Insets(10.0))
+
+              val frame = BorderPane()
+              frame.setTop(menu)
+              frame.setCenter(newCards.getView())
+              toNewCards.setOnAction { frame.setCenter(newCards.getView()) }
+              toTraining.setOnAction { frame.setCenter(training.getView()) }
+
+              stage.setScene(Scene(frame))
+              stage.setTitle("Capitals")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== NewCardView.java ====
+      import javafx.geometry.Insets
+      import javafx.scene.Parent
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+
+      class NewCardView(private val box: CardBox) {
+
+          private var view: VBox
+          init {
+              val country = TextField()
+              country.setPromptText("Country")
+              val capital = TextField()
+              capital.setPromptText("Capital")
+              val add = Button("Add card")
+              val message = Label("")
+              add.setOnAction {
+                  if (this.box.add(country.getText(), capital.getText())) {
+                      message.setText("Added. Cards in the box: ${this.box.size()}")
+                      country.clear()
+                      capital.clear()
+                  } else {
+                      message.setText("Fill in both fields, and add each country once.")
+                  }
+              }
+              this.view = VBox(8.0, country, capital, add, message)
+              this.view.setPadding(Insets(10.0))
+          }
+
+
+          fun getView(): Parent {
+              return this.view
+          }
+      }
+      // ==== TrainingView.java ====
+      import javafx.geometry.Insets
+      import javafx.scene.Parent
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+
+      class TrainingView(private val box: CardBox, private val round: PracticeRound) {
+
+
+
+          fun getView(): Parent {
+              val view = VBox(8.0, Label("Training comes in the next version."))
+              view.setPadding(Insets(10.0))
+              return view
+          }
+      }
+      // ==== CardBox.java ====
+      import java.util.ArrayList
+
+      class CardBox {
+
+          private val cards = mutableListOf<Card>()
+
+
+          fun add(country: String, capital: String): Boolean {
+              val name = country.trim()
+              val city = capital.trim()
+              if (name.isEmpty() || city.isEmpty() || this.capitalOf(name) != null) {
+                  return false
+              }
+              this.cards.add(Card(name, city))
+              return true
+          }
+
+          fun capitalOf(country: String): String? {
+              for (card: Card in this.cards) {
+                  if (card.getCountry() == country) {
+                      return card.getCapital()
+                  }
+              }
+              return null
+          }
+
+          fun countryAt(index: Int): String {
+              return this.cards[index].getCountry()
+          }
+
+          fun size(): Int {
+              return this.cards.size
+          }
+      }
+      // ==== Card.java ====
+      class Card(private val country: String, private val capital: String) {
+
+
+
+          fun getCountry(): String {
+              return this.country
+          }
+
+          fun getCapital(): String {
+              return this.capital
+          }
+      }
+      // ==== PracticeRound.java ====
+      import java.util.ArrayList
+
+      class PracticeRound(private val box: CardBox) {
+
+          private var next: Int = 0
+          private var right: Int = 0
+          private var wrong: Int = 0
+          private val missed = mutableListOf<String>()
+
+
+          fun question(): String? {
+              if (this.box.size() == 0) {
+                  return null
+              }
+              return this.box.countryAt(this.next)
+          }
+
+          fun answer(text: String): Boolean {
+              val country = this.question()
+              if (country == null) {
+                  return false
+              }
+              val correct = text.trim().equals(this.box.capitalOf(country), ignoreCase = true)
+              if (correct) {
+                  this.right++
+              } else {
+                  this.wrong++
+                  if (!this.missed.contains(country)) {
+                      this.missed.add(country)
+                  }
+              }
+              this.next++
+              if (this.next >= this.box.size()) {
+                  this.next = 0
+              }
+              return correct
+          }
+
+          fun getRight(): Int {
+              return this.right
+          }
+
+          fun getWrong(): Int {
+              return this.wrong
+          }
+
+          fun missed(): MutableList<String> {
+              return this.missed
+          }
+      }
+
+      ```
+
+      ```events
+      type TextField 1 "Peru"
+      type TextField 2 "Lima"
+      click Button "Add card"
+      type TextField 1 "Kenya"
+      click Button "Add card"
+      ```
+
+      - El manejador de NewCardView pasa ambos textos a `box.add` y deja que la caja decida. Con `true` dice cuántas tarjetas hay y vacía los campos para la siguiente; con `false` explica qué rechaza la caja. La regla en sí se queda en CardBox.
+      - Kenya no se añadió, porque faltaba su capital, y el campo sigue con `Kenya`, así que al usuario solo le falta escribir la capital.
+      - El doble de TrainingView ya recibe la caja y la ronda, igual que el real, así que `Main` no tendrá que cambiar cuando se sustituya.
+
+      ### La vista de entrenamiento
+
+      El `getView()` de TrainingView construye un VBox nuevo en cada llamada. Cuando la caja está vacía no hay nada que entrenar, y la vista solo lleva una etiqueta que lo dice. Si no, lleva la pregunta, el campo de respuesta, el botón Answer, la etiqueta de feedback y la puntuación.
+
+      El manejador de Answer tiene que cuidar el orden. `round.answer(...)` pasa el turno a la siguiente tarjeta, así que el país que se preguntó, y su capital para el feedback, hay que leerlos **antes** de llamarlo. Después, la etiqueta de pregunta muestra el país siguiente, el campo se vacía para la próxima respuesta, y la puntuación se actualiza.
+
+      **Tu turno:** sustituye el doble. Escribe `TrainingView` en `TrainingView.java`; todo lo demás está listo, y `PracticeRound` es el del paso 6, con `missed()`. `getView()` devuelve un VBox con el espaciado 8 y el padding 10 en todos los lados:
+
+      - cuando la caja está vacía, solo contiene la etiqueta `Add some cards first.`
+      - si no, contiene, en orden: la etiqueta `Capital of Peru?` (con el país de `round.question()`), un campo de texto con el texto indicativo `Capital`, el botón `Answer`, una etiqueta vacía para feedback, y la etiqueta `Right 0, wrong 0` (con las cuentas de la ronda)
+
+      **Answer** responde con el texto del campo, y luego:
+
+      - la etiqueta de feedback dice `Yes, Lima.` para un acierto, o `No, it's Lima.` para un fallo (con la capital del país que se preguntó)
+      - la etiqueta de pregunta muestra la pregunta siguiente, el campo se vacía, y la etiqueta de puntuación muestra las cuentas nuevas
+
+      La tarjeta de la tarea muestra la ventana después de añadir Perú y Kenya, pulsar Train y responder `lima`.
+    hints:
+      - "Empieza `getView()` con `val view = VBox(8.0)` y `view.setPadding(Insets(10.0))`. Si `this.round.question() == null`, añade la etiqueta `Add some cards first.` y devuelve la vista. Si no, crea los cinco nodos y añádelos con `view.getChildren().addAll(...)`."
+      - "En el manejador de Answer, primero `val country = this.round.question()` y `val capital = this.box.capitalOf(country!!)`. Luego `if (this.round.answer(answer.getText()))` elige el feedback, y después vienen la etiqueta de pregunta, `answer.clear()` y la puntuación."
+    more:
+      - task: |
+          El entrenador recibe una tercera vista: los países que hay que practicar otra vez. Escribe la clase `MissedView` en `MissedView.java`, y añádela al menú en `Main`:
+
+          - un constructor `MissedView(CardBox box, PracticeRound round)`
+          - `getView()` construye un VBox nuevo en cada llamada, con el espaciado 4 y el padding 10 en todos los lados. Cuando `round.missed()` está vacía, solo contiene la etiqueta `Nothing missed so far.` Si no, contiene la etiqueta `Practice these again:` y luego una etiqueta por cada país fallado, en el orden de `missed()`, como `Peru: Lima` (el país y su capital).
+          - en `Main`, un tercer botón `Missed`, después de `Train` en el menú, pone la vista de fallados en el centro
+
+          Las demás clases están listas. La tarjeta de la tarea muestra la ventana después de añadir Perú y Kenya, responder `Cusco` y `Nairobi`, y pulsar Missed.
+        hints:
+          - "MissedView guarda la caja y la ronda en variables de instancia. `getView()` crea un `new VBox(4)` con `setPadding(new Insets(10))`, y comprueba `this.round.missed().isEmpty()` para elegir entre la etiqueta sola y la lista."
+          - "Para la lista, un bucle for-each sobre `this.round.missed()` añade `new Label(country + \": \" + this.box.capitalOf(country))`. En `Main`, crea `new MissedView(box, round)` y un tercer botón, mete el botón en el HBox, y dale un manejador como el de los otros dos."
+      - task: |
+          Un campo de texto también tiene una acción: `setOnAction` sobre un TextField le da un manejador que se ejecuta cuando el usuario pulsa Enter en él. Escribir una respuesta y luego ir a buscar el ratón es lento, así que haz que Enter funcione:
+
+          - en NewCardView, Enter en el campo de la capital añade la tarjeta, exactamente igual que un clic en `Add card`
+          - en TrainingView, Enter en el campo de respuesta responde, exactamente igual que un clic en `Answer`
+
+          El `fire()` de un botón ejecuta su manejador, así que ningún manejador hace falta escribirlo dos veces. Enter en el campo del país sigue sin hacer nada. Nada más cambia. La tarjeta de la tarea muestra la ventana después de añadir Perú y Kenya con Enter, pulsar Train, y responder `Lima` con Enter.
+        hints:
+          - "En el constructor de NewCardView, después del manejador de Add card: `capital.setOnAction(event -> add.fire());`."
+          - "En el `getView()` de TrainingView, después del manejador de Answer: `answer.setOnAction(event -> check.fire());`, con los nombres que tengan tus campos y botones."
+
+  - id: gui-views-end-of-part-13
+    slug: end-of-part-13
+    title: Un tablero de botones, y el final de la parte 13
+    text: |
+      El último paso de la parte 13 construye un pequeño juego de tablero para dos jugadores, con un botón por celda de una cuadrícula, y luego repasa la parte entera.
+
+      ### Un botón por celda
+
+      Una cuadrícula de botones se construye con dos bucles anidados, igual que el módulo 47 recorría un array bidimensional, y `grid.add(button, column, row)` pone cada botón en su celda (módulo 48). Cada botón necesita un manejador que conozca su celda, y las variables de los bucles pueden decírselo, directamente en la lambda:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.GridPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val board = GridPane()
+              for (row in 0..<2) {
+                  for (column in 0..<3) {
+                      val cell = Button("?")
+                      cell.setOnAction { println("Clicked row $row, column $column") }
+                      board.add(cell, column, row)
+                  }
+              }
+
+              stage.setScene(Scene(board))
+              stage.setTitle("Board")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button 5
+      click Button 3
+      ```
+
+      ```output
+      Clicked row 1, column 1
+      Clicked row 0, column 2
+      ```
+
+      Los clics fueron en el quinto y el tercer botón, contando fila por fila. Funciona: una lambda de Kotlin puede usar `row` y `column` directamente, porque captura las variables en sí, y `cell` es nueva en cada vuelta, así que un manejador puede usarla para cambiar su propio botón. El compilador de Java rechazó este programa, con `local variables referenced from a lambda expression must be final or effectively final` dos veces, una por variable de bucle, porque sus lambdas solo pueden tocar variables que nunca cambian. El remedio de Java era una copia: dentro del bucle interior, `int r = row;` y `int c = column;` declaraban variables nuevas en cada vuelta, y la lambda de cada botón recibía las copias de su propia ronda. Kotlin no necesita el remedio, así que la versión directa es la que hay que escribir. (La variable de un bucle for-each también es nueva en cada vuelta, en ambos lenguajes.)
+
+      ### AtrapaNúmeros
+
+      El juego: un tablero de números y dos jugadores, Rojo y Azul, que turnan, primero Rojo. Un jugador pulsa un número que nadie ha cogido, y es suyo: se suma a sus puntos, y el turno pasa al otro jugador. Un número ya cogido no se puede coger otra vez.
+
+      Como en los pasos 5 a 7, las reglas van en una clase aparte. `NumberGrab` guarda los números en un array bidimensional, y quién cogió cada uno en un segundo array del mismo tamaño, `null` para un número que nadie ha cogido. `take` comprueba las reglas y devuelve si el movimiento se hizo. La ventana le pregunta en cada clic:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.GridPane
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val numbers = arrayOf(arrayOf(5, 2, 8, 3), arrayOf(1, 9, 4, 7), arrayOf(6, 3, 2, 8))
+              val game = NumberGrab(numbers)
+              val status = Label("Red's turn")
+              val score = Label("Red 0, Blue 0")
+
+              val board = GridPane()
+              board.setHgap(4.0)
+              board.setVgap(4.0)
+              board.setPadding(Insets(10.0))
+              for (row in 0..<numbers.size) {
+                  for (column in 0..<numbers[row].size) {
+                      val cell = Button("${numbers[row][column]}")
+                      cell.setOnAction {
+                          if (game.take(row, column)) {
+                              cell.setText("${game.ownerAt(row, column)} ${game.numberAt(row, column)}")
+                              status.setText("${game.turn()}'s turn")
+                              score.setText("Red ${game.score("Red")}, Blue ${game.score("Blue")}")
+                          }
+                      }
+                      board.add(cell, column, row)
+                  }
+              }
+
+              val frame = BorderPane()
+              frame.setCenter(board)
+              frame.setBottom(VBox(4.0, status, score))
+
+              stage.setScene(Scene(frame))
+              stage.setTitle("Number grab")
+              stage.show()
+          }
+
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== NumberGrab.java ====
+      class NumberGrab(private val numbers: Array<Array<Int>>) {
+
+          private var turn = "Red"
+          private var red: Int = 0
+          private var blue: Int = 0
+          private val owners = Array(numbers.size) { arrayOfNulls<String>(numbers[0].size) }
+
+          fun numberAt(row: Int, column: Int): Int {
+              return this.numbers[row][column]
+          }
+
+          fun ownerAt(row: Int, column: Int): String? {
+              return this.owners[row][column]
+          }
+
+          fun turn(): String {
+              return this.turn
+          }
+
+          fun score(player: String): Int {
+              if (player == "Red") {
+                  return this.red
+              }
+              return this.blue
+          }
+
+          fun take(row: Int, column: Int): Boolean {
+              if (this.owners[row][column] != null) {
+                  return false
+              }
+              this.owners[row][column] = this.turn
+              if (this.turn == "Red") {
+                  this.red += this.numbers[row][column]
+                  this.turn = "Blue"
+              } else {
+                  this.blue += this.numbers[row][column]
+                  this.turn = "Red"
+              }
+              return true
+          }
+      }
+
+      ```
+
+      ```events
+      click Button "9"
+      click Button "8"
+      click Button "Red 9"
+      click Button "7"
+      ```
+
+      - Rojo cogió el 9, Azul el primer 8, y Rojo el 7. El clic en `Red 9`, un número ya cogido, no cambió nada: `take` devolvió `false`, así que el manejador tampoco hizo nada. El manejador no conoce las reglas; pasa el clic y muestra lo que dice el juego.
+      - Un botón cogido muestra quién lo cogió, como `Red 9`, y la etiqueta bajo el tablero dice de quién es el turno, encima de la puntuación.
+      - `numbers[row][column]` es un int, y `"" + numbers[row][column]` lo convierte en el texto del botón.
+
+      ### Cuándo termina el juego
+
+      Todos los números juntos suman el total del tablero, 58 en este tablero. Un jugador que tenga más de la mitad del total ha ganado, porque el otro ya no puede alcanzarlo, y el juego termina ahí mismo, aunque queden números en el tablero. Si se coge todos los números y ninguno tiene más de la mitad, tienen exactamente media parte cada uno: empate. Una vez terminado el juego, no se puede coger ningún número.
+
+      Eso es una regla, así que también pertenece a NumberGrab. La tarea de abajo la escribe.
+
+      ### Este módulo de un vistazo
+
+      | Quieres | Escribe |
+      | --- | --- |
+      | que la ventana muestre otra escena | `stage.setScene(otherScene)`, con cada escena hecha una sola vez |
+      | un menú que se queda, y contenido que cambia | un BorderPane con el menú arriba, y `frame.setCenter(view)` |
+      | una vista en una clase propia | una clase con `public Parent getView()` |
+      | una vista que guarda lo que pasa en ella | hacer sus nodos en el constructor, y devolver la misma raíz desde `getView()` |
+      | una vista que muestra siempre los últimos datos | construirla de nuevo en `getView()`, a partir de los objetos de lógica |
+      | datos y reglas que varias vistas comparten | una clase sin JavaFX, y un objeto suyo dado a cada vista |
+      | un botón por cada celda de una cuadrícula | bucles anidados, `grid.add(button, column, row)`, con las variables del bucle en la lambda |
+
+      ### El final de la parte 13
+
+      Este paso cierra el material de la parte trece del MOOC, sobre interfaces gráficas de usuario. El módulo 48 construyó ventanas con JavaFX: una Application cuyo método `start` recibe la ventana, un Stage, y le da una Scene, los controles Label, Button, TextField y TextArea, y los layouts FlowPane, BorderPane, HBox, VBox y GridPane, con espaciado, padding y alineación, y layouts dentro de layouts. El módulo 49 hizo que las ventanas reaccionaran: manejadores de eventos dados con `setOnAction` como lambdas, manejadores que leen y cambian la ventana, qué puede hacer una lambda con las variables que la rodean y dónde pertenece un valor que cambia, listeners que oyen cada cambio de un campo de texto, botones activados y desactivados, el trabajo en una clase normal, y parámetros de launch. Este módulo tuvo aplicaciones con varias vistas: escenas que se sustituyen entre sí, un marco cuyo centro cambia, vistas como clases, la lógica aparte de las vistas, y una app más grande construida en dos partes. La parte 14 viene a continuación, con gráficos, dibujo, imágenes y sonido, un juego más grande, y librerías. La parte 13 termina con [la página de resumen del MOOC](https://java-programming.mooc.fi/part-13/6-summary) en su propio sitio.
+
+      **Tu turno:** termina la lógica del juego. `NumberGrab.java` es la clase de arriba, con dos métodos de relleno al final, y `Main.java` es la ventana, que ahora muestra `status()` en la etiqueta bajo el tablero. En NumberGrab:
+
+      - escribe `isOver()`: devuelve `true` cuando un jugador tiene más de la mitad del total de todos los números del tablero, o cuando todos los números están cogidos, y `false` en los demás casos
+      - escribe `status()`: mientras el juego sigue, devuelve `Red's turn` o `Blue's turn`; al terminar, `Red wins 32 to 6` o `Blue wins 32 to 6` (los puntos del ganador primero), o con puntos iguales `A draw: 29 each`
+      - cambia `take`: una vez terminado el juego, no coge nada y devuelve `false`
+
+      El total y el número de celdas cogidas se pueden guardar en variables de instancia, calculados en el constructor y en `take`. La comprobación ejecuta:
+
+      ```java fragment
+      val game = NumberGrab(arrayOf(arrayOf(9, 1), arrayOf(8, 2)))
+      println(game.status())
+      game.take(0, 0)
+      game.take(1, 0)
+      println("${game.isOver()} ${game.status()}")
+      game.take(0, 1)
+      game.take(1, 1)
+      println("${game.isOver()} ${game.status()}")
+      ```
+
+      y espera:
+
+      ```
+      Red's turn
+      false Red's turn
+      true A draw: 10 each
+      ```
+    hints:
+      - "Añade `private var total = 0` y `private var taken = 0`. El constructor suma todos los números con dos bucles (valen bucles for-each sobre las filas y sus números), y `take` suma uno a `taken` por cada movimiento que hace. Entonces `isOver()` es `2 * this.red > this.total || 2 * this.blue > this.total || this.taken == cells`, con `cells` el número de filas por el número de columnas."
+      - "`status()` devuelve primero el texto del turno `if (!this.isOver())`; luego compara `this.red` y `this.blue` para los tres finales. Al principio de `take`, `if (this.isOver() || ...)` devuelve `false`."
+    more:
+      - task: |
+          Haz que el tablero muestre qué números ya no están. `NumberGrab` está completo ahora, con `isOver()` y `status()`. Cambia la ventana en `Main`:
+
+          - el botón de un número que se acaba de coger queda desactivado
+          - cuando el juego termina, todos los botones del tablero quedan desactivados: llama a `setDisable(true)` en cada botón, no en el GridPane ni en el marco
+
+          Un botón desactivado no se puede pulsar, así que la ventana ya ni siquiera intenta coger dos veces un número. Todo lo demás se queda igual. Una lista de los botones, llenada en los bucles, deja a un manejador llegar a todos. La tarjeta de la tarea muestra la ventana después de clics en 9, 8, el 9 ya cogido y 7.
+        hints:
+          - "En el manejador, tras un `take` con éxito, `cell.setDisable(true);` desactiva el botón que se pulsó."
+          - "Antes de los bucles, crea `ArrayList<Button> cells = new ArrayList<>();` (e importa `java.util.ArrayList`), y añade cada botón en el bucle. En el manejador, `if (game.isOver())`, recorre `cells` y desactiva cada uno."
+      - task: |
+          Una cuadrícula de botones hecha en bucles, con la celda de cada botón copiada para su lambda. Los botones también entran en una lista, en el orden en que los hacen los bucles. `GridPane.getRowIndex(node)` y `GridPane.getColumnIndex(node)` dicen en qué celda del grid está un nodo. ¿Qué imprime el programa?
+        hints:
+          - "Los bucles hacen los botones fila por fila: la fila 0 recibe las columnas 0, 1 y 2, luego la fila 1. Así que los índices 0 a 2 de la lista son la fila 0, y los 3 a 5 la fila 1."
+          - "Ningún manejador se ejecuta hasta `fire()`, así que la etiqueta dice `none` al principio. Cada manejador pone la etiqueta a partir de sus propias copias `r` y `c`."

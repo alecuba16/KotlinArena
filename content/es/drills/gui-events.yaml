@@ -1,0 +1,89 @@
+topic: gui-events
+drills:
+  - type: predict
+    after: button-actions
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`setOnAction` solo le da su handler al botón, así que el label sigue en `0` la primera vez que se imprime. Cada `fire()` ejecuta el handler una vez, y el handler añade el texto `1` al final del texto del label (texto, no un número): `01`, luego `011`."
+
+  - type: predict
+    after: button-actions
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Un botón tiene un solo handler para su acción: el segundo `setOnAction` sustituye al primero, no añade otro. Los dos clics ejecutan el handler que imprime `B`."
+
+  - type: predict
+    after: effectively-final
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`first` recibió su valor una vez, antes de que existiera el handler, y no cambia nunca: `Oslo`. El `city.getText()` del handler lee el campo cuando se ejecuta el handler, después de `setText(\"Rome\")`."
+
+  - type: predict
+    after: reacting-to-typing
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El listener se ejecuta en cada cambio real del texto. `appendText(\"hi\")` es un cambio, a 2 caracteres. `setText(\"hi\")` no cambia nada, así que el listener no se llama. Luego 3 caracteres, y `clear()` lo deja en 0."
+
+  - type: predict
+    after: reacting-to-typing
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El `fire()` sobre un botón desactivado no hace nada, igual que hacer clic en él. Tras `setDisable(false)` el botón vuelve a funcionar, así que el handler se ejecuta una vez, y `isDisable()` es `false`."
+
+  - type: predict
+    after: logic-in-a-class
+    prompt: Este código se ejecuta dentro de `start`. `ServiceDesk` reparte tickets numerados y los llama por turno. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Se han sacado dos tickets, así que el mostrador puede llamar a dos personas. El tercer clic llama a `callNext()` otra vez, pero sin nadie esperando el número se queda en 2, y el handler muestra lo que dice el mostrador."
+
+  - type: fill
+    after: button-actions
+    prompt: Este código se ejecuta dentro de `start`. Rellena el método que le da su handler al botón. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`setOnAction` le da a un botón el handler que se ejecuta en cada clic, y `fire()` lo pulsa desde el código."
+
+  - type: fill
+    after: reacting-to-typing
+    prompt: Este código se ejecuta dentro de `start`. Rellena el método que añade un listener al texto. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`textProperty()` es el texto del campo como propiedad, y `addListener` le da un ChangeListener, cuyo método recibe la propiedad, el texto viejo y el texto nuevo."
+
+  - type: bug
+    after: effectively-final
+    prompt: "Este código se ejecuta dentro de `start`. El botón debería añadir a la lista el artículo del campo, pero el programa imprime `To buy: ` sin nada detrás. ¿Qué línea lleva el bug? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)"
+    why: "`text` tomó el texto del campo cuando aún estaba vacío, y el lambda conserva ese valor. El handler tiene que leer el campo mismo, `item.getText()`, cuando se pulsa el botón."
+
+  - type: bug
+    after: reacting-to-typing
+    prompt: Este código se ejecuta dentro de `start`. El label debería mostrar la longitud del texto tras cada cambio, pero imprime `0 characters`. ¿Qué línea lleva el bug? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`oldValue` es el texto anterior al cambio, que estaba vacío. El texto tras el cambio es el tercer parámetro, `newValue`."
+
+  - type: compiles
+    after: effectively-final
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Sí: un lambda de Kotlin captura la variable local en sí, así que puede cambiarla. Java rechazaba el mismo programa, con `local variables referenced from a lambda expression must be final or effectively final`; el recuento iba entonces en una propiedad o en un objeto."
+
+  - type: compiles
+    after: effectively-final
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Sí: `counter` nunca cambia, así que el lambda conserva el mismo objeto, y lo que cambia es la propiedad del objeto. Esta es la forma que necesitaba Java para un recuento variable, y en Kotlin funciona igual de bien."
+
+  - type: choice
+    after: reacting-to-typing
+    prompt: ¿Qué lambda se le puede dar a `field.textProperty().addListener(...)`?
+    choices:
+      - "`{ observable, oldValue, newValue -> println(newValue) }`"
+      - "`{ observable, oldValue, newValue, extra -> println(newValue) }`"
+      - "`{ oldValue, newValue -> println(newValue) }`"
+      - "`{ println(\"changed\") }`"
+    why: "El lambda de aquí es un ChangeListener, cuyo único método `changed` lleva tres parámetros: la propiedad, el valor viejo y el valor nuevo. Un lambda para él tiene que nombrar tres parámetros, aunque use solo uno. Ninguno, dos o cuatro no encajan con ningún listener."
+
+  - type: choice
+    after: launch-parameters
+    prompt: "Un programa JavaFX arranca con `java Main --size=10 -mode=fast --verbose`, y `main` llama a `Application.launch(Main::class.java, args)`. ¿Qué guarda `getParameters().getNamed()`?"
+    choices:
+      - "Una clave: `size`, con el valor `10`"
+      - "Dos claves: `size` y `mode`"
+      - "Tres claves: `size`, `mode` y `verbose`"
+      - "Nada: `getNamed()` solo guarda argumentos sin guiones"
+    why: "Un argumento es con nombre cuando empieza con dos guiones, luego una clave que arranca con letra (o `_`), y luego `=`. `-mode=fast` lleva un guion y `--verbose` no lleva `=`, así que los dos van a `getUnnamed()`."
+
+  - type: boss
+    after: reacting-to-typing
+    prompt: |
+      Un juego de ortografía cuenta vocales mientras el jugador escribe. La ventana ya está construida: su título es `Vowels`, y guarda, en una VBox, un campo de texto y el label `Vowels: 0`. Añade un listener al campo, para que tras cada cambio de su texto el label muestre cuántas de sus letras son vocales (a, e, i, o y u, minúsculas o mayúsculas), como `Vowels: 3` para `Banana`.
+    hints:
+      - "Añade el listener con `word.textProperty().addListener { observable, oldValue, newValue -> ... }`, y cuenta las vocales de `newValue` dentro."
+      - "Un recuento hecho dentro del lambda es una variable local nueva en cada llamada, así que puede cambiar. Recorre el texto con un bucle: `newValue.lowercase()` pone las letras en minúscula, y `letter in \"aeiou\"` dice si una es vocal."

@@ -1,0 +1,91 @@
+topic: strings
+drills:
+  - type: predict
+    after: strings-again
+    why: "`name.trim()` en su propia línea tira el resultado, así que `name` conserva sus espacios y su longitud de 6. Solo la copia recortada que se hace dentro de la línea de impresión aparece entre corchetes. (`name` es un `val`: no se ha cambiado nada, no ha habido reasignación.)"
+
+  - type: predict
+    after: characters
+    why: "El bucle mira los 7 caracteres, y 3 de ellos son guiones. Los Char se comparan con `==` y comillas simples: `'-'`."
+
+  - type: predict
+    after: finding-parts
+    why: "`substring(4)` es todo desde el índice 4 en adelante, `book`, y `substring(0, 4)` son los índices del 0 al 3, `note`. `indexOf` da la primera posición donde aparece `o`, que es el índice 1."
+
+  - type: predict
+    after: splitting
+    why: "Los dos guiones cortan la fecha en tres partes: `2024`, `11` y `05`. Las partes son texto, así que `05` conserva su cero."
+
+  - type: predict
+    after: processing-many-lines
+    why: "`cups` (12) y `plates` (10) llegan a 10, `tea` (5) no. La línea vacía termina el bucle, así que `forks,20` nunca se lee."
+
+  - type: fill
+    after: comparing-strings
+    prompt: La entrada es `YES`. Rellena el hueco para que el programa imprima la salida mostrada.
+    why: "Un `equals` a secas o `==` distingue mayúsculas, así que `\"YES\" == \"yes\"` es false. El argumento `ignoreCase = true` compara las letras sin importar las mayúsculas. (En Java esto se escribía `equalsIgnoreCase`; Kotlin no tiene esa función aparte.)"
+
+  - type: fill
+    after: splitting
+    prompt: Rellena el hueco para que el programa imprima la última parte de la ruta.
+    why: "El tamaño de una lista es `size`, sin paréntesis. La última parte está en el índice `parts.size - 1`, aquí 2."
+
+  - type: bug
+    after: characters
+    prompt: El programa debería imprimir las letras de `tree`, cada una seguida de un espacio. ¿Qué línea está mal?
+    why: "Los índices de `tree` van de 0 a 3. Con `..` el bucle también pide el índice 4, y `word[4]` peta con una `StringIndexOutOfBoundsException`. El bucle debe ser `0 until word.length`."
+
+  - type: bug
+    after: fixed-format-data
+    prompt: "Las líneas vienen de un archivo, algunas con un espacio después de la coma y otras sin él, así que el `split(\",\")` se queda como está. El programa debería imprimir `Leo turns 32`. ¿Qué línea está mal?"
+    why: "La segunda parte es `\" 31\"`, con un espacio delante, y `toInt()` se detiene con una `NumberFormatException`. `parts[1].trim()` quita el espacio primero, y también vale para las líneas que no lo tienen."
+
+  - type: compiles
+    after: splitting
+    why: "No. El tamaño de una lista es `words.size`, sin paréntesis. `size()` no es una función de lista en Kotlin (en Java las listas sí usaban `size()`)."
+
+  - type: compiles
+    after: characters
+    why: "Sí. Indexar una cadena da valores `Char`, y los Char se comparan con `==`, como cualquier valor en Kotlin. Imprime `true`, porque `level` empieza y termina por `l`."
+
+  - type: choice
+    after: characters
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`ok`"
+      - "`o k`"
+      - "`218`"
+    why: "`word[i]` da un Char, y un Char se guarda como un número: su código de carácter. `.code` lo lee, y `+` suma los códigos (111 para `o` y 107 para `k`). Una plantilla de cadena, `\"${word[0]}${word[1]}\"`, imprimiría `ok`."
+
+  - type: choice
+    after: fixed-format-data
+    prompt: ¿Qué hay en `parts` después de esta línea?
+    choices:
+      - "Una parte: `Ada;36`"
+      - "Dos partes: `Ada` y `36`"
+      - "Nada: `parts.size` es 0"
+    why: "El texto no lleva ninguna coma, así que no hay por dónde cortar: `split` devuelve una lista con una única parte, todo el texto. Usar `parts[1]` petaría con una `IndexOutOfBoundsException`. Estos datos necesitan `split(\";\")`."
+
+  - type: boss
+    after: characters
+    prompt: |
+      Escribe una función `isPalindrome(word: String)` que devuelva `true` cuando la palabra se lee igual al derecho y al revés, sin importar las mayúsculas, y `false` en caso contrario. La comprobación ejecuta `println(isPalindrome("Level"))` y espera:
+
+      ```
+      true
+      ```
+    hints:
+      - Pasa primero la palabra a minúsculas. Luego compara el primer carácter con el último, el segundo con el penúltimo, y así sucesivamente.
+      - "El carácter que refleja el índice `i` está en `lower[lower.length - 1 - i]`. Devuelve `false` en el primer par que difiera, y `true` después del bucle."
+
+  - type: boss
+    after: putting-it-together
+    prompt: |
+      Escribe una función `capitalizeWords(sentence: String)` que devuelva la frase con la primera letra de cada palabra en mayúsculas y el resto de cada palabra tal cual estaba. Las palabras van separadas por espacios simples. La comprobación ejecuta `println(capitalizeWords("the quick brown fox"))` y espera:
+
+      ```
+      The Quick Brown Fox
+      ```
+    hints:
+      - "Corta la frase en palabras. Para cada palabra, `word.substring(0, 1).uppercase()` es su primera letra en mayúsculas, y `word.substring(1)` es el resto."
+      - "Pon un espacio entre las palabras pero no después de la última: añade `\" \"` solo cuando `i < words.size - 1`. (O añádelo después de cada palabra y haz `trim()` del resultado al final.)"

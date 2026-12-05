@@ -1,0 +1,107 @@
+topic: inheritance
+drills:
+  - type: predict
+    after: object
+    why: "Vase no tiene un `equals` propio, así que hereda el de Any, que solo da `true` para el mismo objeto, como `===`. `c` apunta al mismo objeto que `a`, pero `b` es otro objeto que por casualidad tiene el mismo color. `b::class.simpleName` da el nombre de la clase: `Vase`."
+
+  - type: predict
+    after: extends
+    why: "Cello hereda `practice` y `minutes` de Instrument, y su propio `practiceScales` llama al `practice` heredado. 30 + 15 + 15 es 60, todo sumado a la única propiedad `minutes` de la parte Instrument del violonchelo."
+
+  - type: predict
+    after: super-constructor
+    why: "El `Account(owner.uppercase())` de la cabecera de Savings ejecuta primero el constructor de Account hasta el final, con el nombre en mayúsculas. Solo después se ejecuta el bloque `init` propio de Savings. La parte de la superclase de un objeto siempre se construye primero."
+
+  - type: predict
+    after: overriding
+    why: "El Shipment normal ejecuta el `label` de Shipment. El Parcel ejecuta el suyo, que llama a la versión de Shipment con `super.label()` y le pone `big ` delante."
+
+  - type: predict
+    after: actual-type
+    why: "`report` está escrita solo en Adventurer, pero llama a `attack()`, y la versión que se ejecuta es la de la clase del objeto. `hero` apunta a un Knight, así que es el 9 del Knight, aunque el tipo de la variable sea Adventurer. `pip` es un Adventurer normal."
+
+  - type: fill
+    after: overriding
+    prompt: "Rellena el hueco, una palabra clave, para que el plan de NightTour empiece con las linternas y después siga el plan de Tour."
+    why: "`super.plan()` ejecuta la versión de `plan` de Tour, aunque NightTour la sobrescriba. Con `plan()`, el `plan` de NightTour se llamaría a sí mismo una y otra vez, hasta que el programa peta con un StackOverflowError."
+
+  - type: fill
+    after: abstract-classes
+    prompt: "Rellena el hueco, una palabra clave, para que toda subclase de Shipment tenga que escribir su propio `price()`."
+    why: "Una función sin cuerpo tiene que marcarse `abstract`. Solo puede ir en una clase abstracta, y toda subclase que no sea abstracta a su vez debe escribirla, con `override`."
+
+  - type: bug
+    after: actual-type
+    prompt: Las películas deberían prestarse 7 días, y LibraryItem está bien. ¿Qué línea está mal?
+    why: "`loanDay` tiene otro nombre, así que es una función nueva, no una anulación de `loanDays`, y la película se lleva el 21 de LibraryItem. En Kotlin el compilador caza esto él solo: una función que oculta una función de la superclase necesita `override`, y el compilador lo dice."
+
+  - type: bug
+    after: super-constructor
+    prompt: Una cuenta de ahorros debería empezar con el saldo que recibe. ¿Qué línea está mal?
+    why: "La llamada a la superclase de la cabecera entrega valores al constructor de BankAccount, que guarda el saldo. Con `BankAccount(0)`, toda cuenta de ahorros empieza en 0, le des el saldo que le des. El saldo es privado de BankAccount, así que la llamada al constructor es la única forma de asignarlo."
+
+  - type: bug
+    after: abstract-classes
+    prompt: Instrument está bien. ¿Qué línea está mal?
+    why: "Horn tiene que escribir todas las funciones abstractas de Instrument, con la misma cabecera y `override`. `sounds` es otra función, así que a Horn le sigue faltando `sound()`, y el compilador dice `class Horn is not abstract and does not implement abstract member public abstract fun sound()`."
+
+  - type: compiles
+    after: super-constructor
+    why: "Sí, e imprime 0. La cabecera de Drum llama a `Instrument()` sin argumentos, e Instrument no tiene otro constructor, así que la llamada funciona. `minutes` no tiene valor inicial propio, así que empieza en 0."
+
+  - type: compiles
+    after: protected
+    why: "No. Toda SavingsAccount tiene un saldo, pero es `private` de BankAccount, así que solo el código de BankAccount puede cambiarlo: el compilador dice que la propiedad no es accesible. Usa una función pública de BankAccount, como un `deposit`, o marca `protected` el setter de la propiedad."
+
+  - type: compiles
+    after: actual-type
+    why: "No. El objeto es un Knight, pero el compilador comprueba cada llamada contra el tipo de la variable, y un Adventurer no tiene `raiseShield`: `unresolved reference`. El tipo de la variable decide qué funciones pueden llamarse; la clase del objeto decide qué versión se ejecuta. `val hero = Knight()` sí compilaría."
+
+  - type: choice
+    after: protected
+    prompt: "El setter de `balance` de BankAccount es `protected`. ¿Qué clases pueden cambiarlo directamente?"
+    choices:
+      - "Solo BankAccount"
+      - "BankAccount y sus subclases, y ninguna otra clase"
+      - "BankAccount, sus subclases y cualquier otra clase del mismo módulo"
+    why: "En Kotlin, `protected` abre un miembro a la clase misma y sus subclases, y a nadie más. (Java también dejaba entrar a todo el paquete; el `internal` de Kotlin es la palabra para un grupo de archivos). Por eso lo habitual es `private` con funciones, y `protected` se reserva para lo que las subclases necesitan de verdad."
+
+  - type: choice
+    after: is-a-has-a
+    prompt: ¿Cuál de estos es un buen uso de construir una clase sobre otra?
+    choices:
+      - "`class Parcel : Address`, para que un paquete tenga calle y ciudad"
+      - "`class Archer : Bow`, para que un arquero pueda disparar"
+      - "`class Film : LibraryItem`, porque toda película es uno de los artículos de la biblioteca"
+      - "`class Playlist : Song`, para que una lista de reproducción se pueda reproducir"
+    why: "Construye sobre una clase cuando es verdad que \"todo X es un Y\", y un X funciona donde se espera un Y. Toda película es un artículo de biblioteca. Un paquete tiene una dirección, un arquero tiene un arco, y una lista de reproducción tiene canciones: eso son propiedades."
+
+  - type: boss
+    after: abstract-classes
+    prompt: |
+      Un museo asegura sus piezas. `Exhibit.kt` está listo: una clase abstracta con un nombre, una propiedad `name`, una función abstracta `insuranceValue(): Int`, y un `toString` que muestra el nombre y el valor. Escribe dos subclases de Exhibit:
+
+      - `Painting(name: String, width: Int, height: Int)`, con el tamaño en centímetros. Su valor es 20 dólares por cada centímetro cuadrado: el ancho por el alto por 20.
+      - `Fossil(name: String, millionYears: Int)`. Su valor es 1000 dólares más 50 por cada millón de años.
+
+      Después, en `Main.kt`, escribe la función `totalInsurance(exhibits: List<Exhibit>)`, que devuelve los valores de todas las piezas sumados. La comprobación ejecuta:
+
+      ```java fragment
+      val hall = mutableListOf<Exhibit>()
+      hall.add(Painting("Harbor at Dawn", 100, 80))
+      hall.add(Fossil("Shark tooth", 15))
+      println(hall[0])
+      println(hall[1])
+      println(totalInsurance(hall))
+      ```
+
+      y espera:
+
+      ```
+      Harbor at Dawn: insured for 160000 dollars
+      Shark tooth: insured for 1750 dollars
+      161750
+      ```
+    hints:
+      - "Cada subclase empieza `class Painting(name: String, ...) : Exhibit(name)`, guarda sus propios números en propiedades privadas y sube el nombre en la cabecera. Luego escribe `override fun insuranceValue(): Int`."
+      - "Painting devuelve `width * height * 20`, y Fossil devuelve `1000 + 50 * millionYears`. `totalInsurance` recorre la lista y suma `exhibit.insuranceValue()`: cada objeto ejecuta su propia versión."

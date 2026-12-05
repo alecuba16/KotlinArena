@@ -1,0 +1,791 @@
+id: libraries-and-tools
+summary: "Las herramientas que rodean a un programa en Kotlin, y el final del curso. Maven, las carpetas de un proyecto y pom.xml, las dependencias y de dónde vienen las librerías; los objetos de acceso a datos (DAO), que separan el almacenamiento del resto del programa, con un DAO en memoria que escribes tú y una UI de texto que solo habla con su interfaz; una base de datos de verdad con JDBC y H2 en tu propio ordenador; cómo empaquetar un programa; y una mirada atrás a todo el curso. Secciones 14.4 y 14.5 del MOOC."
+steps:
+  - id: libraries-and-tools-build-tools
+    slug: build-tools
+    title: "Herramientas de construcción: Maven y la estructura de un proyecto"
+    text: |
+      Hasta ahora, cada programa de este curso eran unos archivos que Kotlin Arena compilaba y ejecutaba por ti. Los proyectos de verdad son más grandes, y casi nunca parten de cero: usan **librerías**, código que otras personas escribieron, probaron y empaquetaron para que cualquiera lo use. En tu propio ordenador, alguien tiene que descargar la versión correcta de cada librería, ponerla donde el compilador de Kotlin pueda encontrarla, compilar los archivos en el orden adecuado, ejecutar las pruebas y empaquetar el resultado. Una **herramienta de construcción** hace todo eso a partir de una descripción del proyecto. Las plantillas de ejercicios del MOOC usan **Maven**, una de las dos herramientas de construcción que usan la mayoría de proyectos Kotlin (la otra es Gradle).
+
+      Este módulo trata de las herramientas que rodean a un programa. Maven, las librerías y las bases de datos necesitan tu propio ordenador: nada en esta página ejecuta Maven ni abre una base de datos. Los programas que escribes aquí usan solo la librería estándar de Kotlin, y la "base de datos" que contienen es un objeto de acceso a datos que guarda sus datos en memoria, en una lista o un mapa. Cada paso dice qué harías en tu propio ordenador.
+
+      ### Las carpetas de un proyecto Maven
+
+      Maven espera que todo proyecto tenga las mismas carpetas, así que cualquiera que conozca Maven se orienta en un proyecto nuevo al instante:
+
+      ```text
+      repair-queue/
+          pom.xml
+          src/
+              main/
+                  kotlin/
+                      com/example/repairs/
+                          Main.kt
+                          RepairJob.kt
+              test/
+                  kotlin/
+                      com/example/repairs/
+                          RepairJobTest.kt
+          target/
+      ```
+
+      - `pom.xml` describe el proyecto. Está arriba del todo, en la carpeta propia del proyecto.
+      - `src/main/kotlin` guarda el código propio del programa, en las carpetas de sus paquetes (módulo 41): la clase `com.example.repairs.Main` está en `src/main/kotlin/com/example/repairs/Main.kt`.
+      - `src/test/kotlin` guarda las pruebas, en los mismos paquetes, así que una prueba puede usar las clases que prueba sin `import`, partes internas incluidas. Se compilan y se ejecutan para las pruebas, y no forman parte del programa terminado.
+      - `target` es donde Maven pone lo que construye: las clases compiladas, los informes de las pruebas y el jar final. Maven lo crea, y puedes borrarlo cuando quieras: la siguiente construcción lo vuelve a crear.
+
+      ### pom.xml
+
+      POM significa Project Object Model. El archivo está escrito en XML, un formato de texto de **elementos** anidados: `<version>1.0-SNAPSHOT</version>` es un elemento llamado `version` cuyo contenido es `1.0-SNAPSHOT`, y un elemento puede contener otros elementos. Un `pom.xml` pequeño para un proyecto Kotlin se ve así:
+
+      ```xml pom.xml
+      <?xml version="1.0" encoding="UTF-8"?>
+      <project xmlns="http://maven.apache.org/POM/4.0.0"
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+               xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+          <modelVersion>4.0.0</modelVersion>
+
+          <groupId>com.example</groupId>
+          <artifactId>repair-queue</artifactId>
+          <version>1.0-SNAPSHOT</version>
+
+          <properties>
+              <kotlin.compiler.languageVersion>2.0</kotlin.compiler.languageVersion>
+              <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+          </properties>
+
+          <dependencies>
+              <dependency>
+                  <groupId>org.jetbrains.kotlin</groupId>
+                  <artifactId>kotlin-stdlib</artifactId>
+                  <version>2.0.21</version>
+              </dependency>
+              <dependency>
+                  <groupId>junit</groupId>
+                  <artifactId>junit</artifactId>
+                  <version>4.13.2</version>
+                  <scope>test</scope>
+              </dependency>
+          </dependencies>
+      </project>
+      ```
+
+      Las primeras líneas son las mismas en todo pom.xml: dicen qué clase de archivo XML es este. El resto va de este proyecto:
+
+      - **groupId, artifactId y version** nombran el proyecto. El groupId suele ser un nombre de dominio del revés, como un nombre de paquete (`com.example`); el artifactId es el nombre propio del proyecto (`repair-queue`); la version es su versión. Un `SNAPSHOT` al final significa "todavía en desarrollo": una versión terminada lo quita (`1.0`).
+      - **properties** son ajustes. La propiedad de Kotlin dice la versión de Kotlin para la que se compila, y el encoding de las fuentes dice que los archivos son UTF-8.
+      - **dependencies** lista las librerías que usa el proyecto. (A un proyecto Maven le falta una pieza más, una sección `build` que conecta el plugin de Kotlin; el paso 5 muestra una sección `build` con esa forma para el plugin del jar.)
+
+      ### Una dependencia
+
+      Cada librería se nombra de las mismas tres maneras que el proyecto mismo. Esos tres nombres son las **coordenadas** de una librería, a menudo escritas en una sola línea con dos puntos entre ellas: `junit:junit:4.13.2`, o `com.h2database:h2:2.2.224` para la librería de base de datos del paso 4. Para usar una librería, añades un elemento `dependency` con sus coordenadas dentro de `dependencies`:
+
+      ```xml
+      <dependency>
+          <groupId>com.h2database</groupId>
+          <artifactId>h2</artifactId>
+          <version>2.2.224</version>
+      </dependency>
+      ```
+
+      Una dependencia también puede tener un **scope**. El de JUnit arriba es `<scope>test</scope>`: la librería está ahí cuando se compilan y ejecutan las pruebas, y no en el programa en sí, ya que el programa nunca usa JUnit. Una dependencia sin scope está en todas partes.
+
+      ### De dónde vienen las librerías
+
+      Maven descarga librerías de **Maven Central**, un gran repositorio público de librerías de Java y Kotlin. Puedes buscarlo en [central.sonatype.com](https://central.sonatype.com) o a través de [mvnrepository.com](https://mvnrepository.com), que el MOOC menciona; la página de cada librería muestra el elemento `dependency` para copiar, con su versión más reciente.
+
+      Maven guarda lo que descarga en tu ordenador, en un **repositorio local**: una carpeta llamada `.m2/repository` en tu carpeta personal. El sitio de un jar ahí sale de sus coordenadas. Los puntos del groupId se convierten en carpetas, después vienen una carpeta para el artifactId y otra para la versión, y el jar se llama como el artifactId y la versión. Así que `com.h2database:h2:2.2.224` se guarda como:
+
+      ```text
+      .m2/repository/com/h2database/h2/2.2.224/h2-2.2.224.jar
+      ```
+
+      La siguiente construcción lo encuentra ahí y no descarga nada. Una librería puede necesitar librerías propias: JUnit 4.13.2 necesita Hamcrest Core 1.3, así que Maven también la descarga, sin una sola línea sobre ello en tu pom.xml. Se llaman **dependencias transitivas**.
+
+      ### En tu propio ordenador
+
+      Para construir un proyecto Maven en tu propio ordenador, instala un JDK (versión 21, como en esta web) y Maven 3.9 o más reciente, o un editor que traiga Maven, como IntelliJ IDEA, NetBeans (el que usa el MOOC) o VS Code con sus extensiones de Kotlin. Estos editores abren una carpeta con un pom.xml como un proyecto y ejecutan Maven por ti desde sus menús. En un terminal, en la carpeta del proyecto:
+
+      ```shell
+      mvn compile
+      mvn test
+      mvn package
+      mvn compile exec:java -Dexec.mainClass=com.example.repairs.MainKt
+      ```
+
+      - `mvn compile` descarga lo que falta y compila `src/main/kotlin` en `target/classes`.
+      - `mvn test` compila también las pruebas y las ejecuta, con un informe de qué pasó.
+      - `mvn package` hace ambas cosas y empaqueta el programa en un jar en `target` (paso 5).
+      - La última línea ejecuta el programa con el plugin exec, que Maven descarga la primera vez. En Kotlin, una `fun main()` de nivel superior en `Main.kt` se convierte en una clase llamada `MainKt`, que es lo que le das al plugin.
+
+      La primera construcción tarda un rato, porque Maven descarga también sus propios plugins; las siguientes son rápidas. La [sección 14.4 del MOOC](https://java-programming.mooc.fi/part-14/4-maven-and-third-party-libraries) muestra cómo sus plantillas de ejercicios usan Maven.
+
+      ### Y aquí
+
+      Kotlin Arena no ejecuta Maven. Compila tus archivos con el compilador de Kotlin, y las librerías que se usan en esta web ya están en el class path. Las carpetas de los paquetes funcionan aquí igual que en tu propio ordenador, y los archivos de un desafío son los que irían en `src/main/kotlin`.
+
+      **Tu turno:** una herramienta pequeña para un proyecto imprime en qué sitio va el archivo de una clase en un proyecto Maven. Rellena los huecos para que `sourcePath` devuelva la ruta del archivo de una clase a partir de su nombre completo: `src/main/kotlin`, luego las carpetas del paquete, luego el nombre de la clase y `.kt`. El programa imprime:
+
+      ```
+      src/main/kotlin/com/example/repairs/Main.kt
+      src/main/kotlin/com/example/repairs/RepairJob.kt
+      ```
+    hints:
+      - "El código propio del programa va en `src/main/kotlin` (las pruebas en `src/test/kotlin`). Después viene una carpeta por cada parte del nombre del paquete."
+      - "Los puntos de `com.example.repairs.Main` se convierten en las barras de `com/example/repairs/Main`: eso es `className.replace(\".\", \"/\")`."
+    more:
+      - task: |
+          Las páginas de las librerías suelen dar la dependencia como una línea de coordenadas, `group:artifact:version`, y a veces una cuarta parte, el scope: `junit:junit:4.13.2:test`. Escribe la función `printDependency(coordinates: String)`, que imprime el elemento `dependency` para pom.xml, con sus partes en líneas propias, indentadas con 4 espacios:
+
+          - `<dependency>`
+          - el groupId, el artifactId y la versión, cada uno en su elemento
+          - solo cuando las coordenadas tienen una cuarta parte: el scope en un elemento `scope`
+          - `</dependency>`
+
+          El programa la llama para `com.h2database:h2:2.2.224` e imprime:
+
+          ```
+          <dependency>
+              <groupId>com.h2database</groupId>
+              <artifactId>h2</artifactId>
+              <version>2.2.224</version>
+          </dependency>
+          ```
+        hints:
+          - "`coordinates.split(\":\")` da las partes en una lista: el groupId en el índice 0, el artifactId en el 1 y la versión en el 2."
+          - "El `size` de la lista es 4 cuando hay un scope. Imprime su línea solo entonces, entre la versión y `</dependency>`."
+      - task: |
+          En el repositorio local de Maven, el jar de una librería está en carpetas nombradas a partir de sus coordenadas, como mostró la lección. ¿Qué imprime este programa?
+        hints:
+          - "Solo los puntos del groupId se convierten en barras. La versión conserva sus puntos, y el artifactId también (aquí no tiene ninguno)."
+          - "`junit` no tiene puntos, así que su carpeta es simplemente `junit`, luego la carpeta del artifactId `junit`, luego la carpeta de la versión, luego el nombre del jar."
+
+  - id: libraries-and-tools-daos
+    slug: data-access-objects
+    title: Objetos de acceso a datos
+    text: |
+      Un programa que guarda datos para más allá de una sola ejecución los almacena en algún sitio: en archivos (módulo 43), en una base de datos (paso 4), o en un servidor en otra parte. Dónde se guardan es una decisión que puede cambiar. El programa de una tienda podría empezar con un archivo, pasarse a una base de datos cuando crezca, y usar una lista en memoria en sus pruebas.
+
+      Si código por todo el programa lee y escribe el archivo por su cuenta, cada uno de esos cambios implica tocar todo ese código. Un **objeto de acceso a datos**, un **DAO** para abreviar, mete todo lo relativo a almacenar en una sola clase. El resto del programa le pide los datos y le entrega datos nuevos, y nunca sabe dónde viven. Es la misma idea que la separación del módulo 25 entre la interfaz de usuario y la lógica del programa, una capa más abajo.
+
+      ### La interfaz
+
+      Un DAO suele describirse con una interfaz (módulo 35): las cosas que puede hacer, sin ni una palabra sobre cómo. Una caja de recetas guarda recetas:
+
+      ```java fragment
+      interface RecipeDao {
+          fun list(): List<Recipe>
+          fun add(name: String, minutes: Int): Int
+          fun findById(id: Int): Recipe?
+      }
+      ```
+
+      - `list()` devuelve todas las recetas.
+      - `add(name, minutes)` guarda una receta nueva y devuelve el **id** que recibió: un número que nombra esta receta y ninguna otra.
+      - `findById(id)` devuelve la receta con ese id, o `null` cuando no hay ninguna. El `?` de `Recipe?` dice exactamente eso: la respuesta puede ser null.
+
+      ¿Por qué ids? Dos recetas pueden tener el mismo nombre, y un nombre puede cambiar. Una tabla suele tener una columna de id cuyos números reparte la base de datos, y el resto del programa usa ese número para decir a cuál se refiere: "muestra la receta 3", "quita la receta 5". El DAO reparte los ids, nunca quien llama.
+
+      ### Una implementación que lo guarda todo en memoria
+
+      El DAO más simple guarda sus recetas en una lista. Sus datos desaparecen cuando el programa termina, pero todo lo demás funciona igual que con una base de datos de verdad, así que es perfecto para probar un programa y para pruebas:
+
+      ```java run
+      fun main() {
+          val recipes: RecipeDao = InMemoryRecipeDao()
+          val curry = recipes.add("Chickpea curry", 40)
+          recipes.add("Herb flatbread", 20)
+          println("The curry got id $curry")
+          println(recipes.list())
+          println(recipes.findById(2))
+          println(recipes.findById(7))
+      }
+      // ==== RecipeDao.kt ====
+      interface RecipeDao {
+          fun list(): List<Recipe>
+          fun add(name: String, minutes: Int): Int
+          fun findById(id: Int): Recipe?
+      }
+      // ==== InMemoryRecipeDao.kt ====
+      class InMemoryRecipeDao : RecipeDao {
+          private val recipes = mutableListOf<Recipe>()
+          private var nextId = 1
+
+          override fun list(): List<Recipe> {
+              return recipes.toList()
+          }
+
+          override fun add(name: String, minutes: Int): Int {
+              val id = nextId
+              nextId++
+              recipes.add(Recipe(id, name, minutes))
+              return id
+          }
+
+          override fun findById(id: Int): Recipe? {
+              for (recipe in recipes) {
+                  if (recipe.id == id) {
+                      return recipe
+                  }
+              }
+              return null
+          }
+      }
+      // ==== Recipe.kt ====
+      class Recipe(
+          val id: Int,
+          val name: String,
+          val minutes: Int,
+      ) {
+          override fun toString(): String {
+              return "#$id $name, $minutes min"
+          }
+      }
+      ```
+
+      ```output
+      The curry got id 1
+      [#1 Chickpea curry, 40 min, #2 Herb flatbread, 20 min]
+      #2 Herb flatbread, 20 min
+      null
+      ```
+
+      ```classes
+      interface RecipeDao
+      + list(): List<Recipe>
+      + add(name: String, minutes: Int): Int
+      + findById(id: Int): Recipe?
+
+      class InMemoryRecipeDao implements RecipeDao
+      - recipes: List<Recipe>
+      - nextId: Int
+
+      class Recipe
+      - id: Int
+      - name: String
+      - minutes: Int
+
+      InMemoryRecipeDao --> * Recipe
+      ```
+
+      - **Los ids crecen desde 1.** `nextId` es el id que recibirá la próxima receta. `add` lo toma y lo incrementa, así que cada receta recibe uno nuevo. Una tabla de base de datos con una columna identity, como la del paso 4, hace lo mismo: H2 no vuelve a repartir el id de una fila eliminada, ni siquiera tras reiniciar el programa. Eso importa porque una vieja "receta 5" escrita en algún sitio no debe llegar a significar nunca otra receta.
+      - **`list()` devuelve una lista nueva** con las mismas recetas. Si devolviera `recipes` misma, quien la llamara podría hacerle `clear()`, o añadir una receta con el id que le diera la gana, por detrás del DAO. El DAO de una base de datos también construye una lista nueva en cada llamada, así que quien llama no nota la diferencia.
+      - **`main` usa la interfaz.** El tipo de la variable es `RecipeDao`; solo la línea que construye el objeto nombra la clase. Cambia esa única línea por otro DAO y el resto del programa se queda igual. (Kotlin no necesita `new` delante de una llamada a un constructor.)
+
+      ### Cambiar y eliminar
+
+      Un DAO suele hacer dos cosas más:
+
+      ```java fragment
+      fun update(recipe: Recipe): Boolean
+      fun remove(id: Int): Boolean
+      ```
+
+      `update` guarda la receta que le dan en el lugar de la que tiene el mismo id, y `remove` elimina la que tenga ese id. Ambos devuelven si existía tal receta. Junto con `add` y las dos formas de lectura, esto se llama a menudo **CRUD**: create, read, update y delete, las cuatro cosas que un programa hace con datos almacenados.
+
+      **Tu turno:** un taller de bicicletas lleva una cola de trabajos de reparación. `RepairJob.kt` y la interfaz `RepairJobDao.kt` ya están listos. Escribe la clase `InMemoryRepairJobDao`, que guarda los trabajos en una lista:
+
+      - `list()` devuelve una lista nueva con todos los trabajos, en el orden en que se añadieron
+      - `add(bike, problem)` guarda un trabajo nuevo que aún no está listo, con el siguiente id, y devuelve el id; el primer id es 1
+      - `findById(id)` devuelve el trabajo con ese id, o `null`
+
+      Cada DAO tiene ids propios: un DAO nuevo empieza otra vez desde 1. El programa imprime:
+
+      ```
+      1 and 2
+      [#1 red road bike: flat tire (waiting), #2 green cargo bike: squeaky brakes (waiting)]
+      #2 green cargo bike: squeaky brakes (waiting)
+      null
+      ```
+    hints:
+      - "Sigue el `InMemoryRecipeDao` de la caja de recetas: dos propiedades, una `MutableList<RepairJob>` y el siguiente id, con la lista creada justo donde se declara. La propiedad del id no puede ser una variable de nivel superior, porque cada DAO lleva su propia cuenta."
+      - "`add` guarda el id en una variable, incrementa `nextId`, almacena `RepairJob(id, bike, problem, false)` y devuelve el id. `list` devuelve `jobs.toList()`."
+    more:
+      - task: |
+          A la cola de reparaciones le falta eliminar trabajos: un cliente se llevó su bici a casa sin arreglar. La interfaz ahora tiene `remove(id: Int): Boolean`, y `list`, `add` y `findById` ya están hechos. Escribe `remove` en `InMemoryRepairJobDao`: elimina el trabajo con ese id y devuelve `true`, o devuelve `false` cuando no existe tal trabajo.
+
+          Los ids nunca se vuelven a repartir: tras eliminar el trabajo 3, el siguiente trabajo nuevo sigue recibiendo el id siguiente, no el 3. El programa imprime:
+
+          ```
+          true
+          false
+          new id 4
+          [#1 red road bike: flat tire (waiting), #3 yellow folding bike: bent wheel (waiting), #4 black fixie: worn saddle (waiting)]
+          ```
+        hints:
+          - "`findById` ya encuentra el trabajo. Si devuelve `null`, no hay nada que eliminar."
+          - "`jobs.remove(job)` quita ese mismo objeto de la lista. No toques `nextId`: sigue contando hacia arriba, así que ningún id vuelve."
+      - task: |
+          Un mecánico termina un trabajo, y la cola debe mostrarlo como listo. La interfaz ahora tiene `update(job: RepairJob): Boolean`: guarda el trabajo que le dan en el lugar del trabajo almacenado con el mismo id, en el mismo sitio de la lista, y devuelve `true`; cuando ningún trabajo almacenado tiene ese id, no cambia nada y devuelve `false`. Escribe `update` en `InMemoryRepairJobDao`.
+
+          Un RepairJob no se puede cambiar una vez creado, así que el programa crea uno nuevo con el mismo id, bici y problema, y `true` para ready. El programa imprime:
+
+          ```
+          true
+          false
+          [#1 red road bike: flat tire (ready), #2 green cargo bike: squeaky brakes (waiting)]
+          ```
+        hints:
+          - "Recorre la lista por índice, sobre `jobs.indices`, y compara el id de cada trabajo almacenado con `job.id`."
+          - "`jobs[i] = job` pone el trabajo nuevo en el índice `i`, en el lugar del viejo, así que el orden se mantiene. Devuelve `true` justo después, y `false` tras el bucle."
+
+  - id: libraries-and-tools-dao-ui
+    slug: text-ui-over-a-dao
+    title: Una UI de texto sobre un DAO
+    text: |
+      Un DAO guarda datos; una interfaz de usuario deja que una persona trabaje con ellos. En el módulo 25 una UI de texto leía comandos y llamaba a la lógica del programa. Aquí, la lógica a la que llama es un DAO.
+
+      ### La UI recibe su DAO
+
+      La clase de UI guarda el DAO en una propiedad cuyo tipo es la **interfaz**, y lo recibe, igual que el Scanner, a través de su constructor:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val recipes: RecipeDao = InMemoryRecipeDao()
+          val ui = RecipeUi(recipes, Scanner(System.`in`))
+          ui.start()
+      }
+      // ==== RecipeUi.kt ====
+      import java.util.Scanner
+
+      class RecipeUi(
+          private val recipes: RecipeDao,
+          private val scanner: Scanner,
+      ) {
+          fun start() {
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Bye")
+                      break
+                  }
+                  if (command == "list") {
+                      list()
+                  } else if (command == "add") {
+                      add()
+                  } else {
+                      println("Unknown command: $command")
+                  }
+              }
+          }
+
+          private fun list() {
+              val all = recipes.list()
+              if (all.isEmpty()) {
+                  println("No recipes yet")
+              }
+              for (recipe in all) {
+                  println(recipe)
+              }
+          }
+
+          private fun add() {
+              val name = scanner.nextLine()
+              val minutes = scanner.nextLine().toInt()
+              val id = recipes.add(name, minutes)
+              println("Saved as recipe $id")
+          }
+      }
+      // ==== RecipeDao.kt ====
+      interface RecipeDao {
+          fun list(): List<Recipe>
+          fun add(name: String, minutes: Int): Int
+          fun findById(id: Int): Recipe?
+      }
+      // ==== InMemoryRecipeDao.kt ====
+      class InMemoryRecipeDao : RecipeDao {
+          private val recipes = mutableListOf<Recipe>()
+          private var nextId = 1
+
+          override fun list(): List<Recipe> {
+              return recipes.toList()
+          }
+
+          override fun add(name: String, minutes: Int): Int {
+              val id = nextId
+              nextId++
+              recipes.add(Recipe(id, name, minutes))
+              return id
+          }
+
+          override fun findById(id: Int): Recipe? {
+              for (recipe in recipes) {
+                  if (recipe.id == id) {
+                      return recipe
+                  }
+              }
+              return null
+          }
+      }
+      // ==== Recipe.kt ====
+      class Recipe(
+          val id: Int,
+          val name: String,
+          val minutes: Int,
+      ) {
+          override fun toString(): String {
+              return "#$id $name, $minutes min"
+          }
+      }
+      ```
+
+      ```input
+      list
+      add
+      Chickpea curry
+      40
+      add
+      Herb flatbread
+      20
+      list
+      curry
+      quit
+      ```
+
+      ```output
+      > No recipes yet
+      > Saved as recipe 1
+      > Saved as recipe 2
+      > #1 Chickpea curry, 40 min
+      #2 Herb flatbread, 20 min
+      > Unknown command: curry
+      > Bye
+      ```
+
+      Como en el módulo 25, el programa imprime `> ` antes de leer cada comando, y la salida no muestra lo que se escribió. Un comando que necesita más, como `add`, lo lee de las líneas siguientes, sin indicaciones propias.
+
+      ### Quién sabe qué
+
+      - **La UI** lee comandos e imprime respuestas. No sabe si las recetas están en una lista, un archivo o una base de datos: solo llama a los métodos de `RecipeDao`.
+      - **El DAO** guarda y encuentra recetas. Nunca lee entrada ni imprime nada.
+      - **`main`** es el único sitio que nombra `InMemoryRecipeDao`. Elige el DAO y el Scanner y le entrega ambos a la UI.
+
+      Ese último punto es lo que hace que la separación compense. En tu propio ordenador, `main` podría crear un DAO que use una base de datos (paso 4) y pasar ese en su lugar: `RecipeUi` no cambiaría ni una línea. Una prueba puede hacer lo contrario: llenar un DAO en memoria con exactamente las recetas que necesita, y darle a la UI un Scanner que lee de un String (módulo 26):
+
+      ```java fragment
+      val recipes: RecipeDao = InMemoryRecipeDao()
+      recipes.add("Chickpea curry", 40)
+      val ui = RecipeUi(recipes, Scanner("list\nquit\n"))
+      ui.start()
+      ```
+
+      Entregarle a un objeto las piezas que necesita, en lugar de dejar que él las cree, se llama **inyección de dependencias**. Los frameworks grandes lo hacen automáticamente, pero un parámetro de constructor es todo lo que hace falta.
+
+      **Tu turno:** escribe la UI de texto de la cola del taller de bicis en `QueueUi.kt`. El DAO del paso 2 ya está listo en los otros archivos, y `main` crea ambos. En `start`, antes de leer cada comando, imprime `> ` con `print`. Los comandos:
+
+      - `list` imprime cada trabajo en una línea propia, o `The queue is empty` cuando no hay ninguno
+      - `add` lee dos líneas más, la bici y el problema, añade el trabajo e imprime `Added job ` y su id
+      - `quit` imprime `Bye` y termina
+      - cualquier otra cosa imprime `Unknown command: ` y el comando
+
+      `QueueUi` usa solo el DAO que recibe. Para la entrada mostrada, el programa imprime:
+
+      ```
+      > The queue is empty
+      > Added job 1
+      > Added job 2
+      > #1 red road bike: flat tire (waiting)
+      #2 green cargo bike: squeaky brakes (waiting)
+      > Unknown command: pump
+      > Bye
+      ```
+    hints:
+      - "Parte de `RecipeUi`: `while (true)`, el indicador con `print`, un `nextLine()` para el comando, `quit` con `break`, y un `if` por cada otro comando. Una función privada por comando mantiene `start` corto."
+      - "`list` pregunta a `queue.list()` y comprueba `isEmpty()` primero. `add` lee la bici y el problema con dos `nextLine()` más e imprime el id que devuelve `queue.add`."
+    more:
+      - task: |
+          Cuando arreglan una bici, el mecánico marca su trabajo como listo. Añade el comando `ready` a `QueueUi`: lee una línea más, el id de un trabajo. Si no hay ningún trabajo con ese id, imprime `No job ` y el id. Si no, guarda otra vez el trabajo como listo, a través del `update` del DAO, e imprime `Job `, el id y ` is ready`.
+
+          Los demás comandos se quedan como están. Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Added job 1
+          > Added job 2
+          > Job 2 is ready
+          > No job 7
+          > #1 red road bike: flat tire (waiting)
+          #2 green cargo bike: squeaky brakes (ready)
+          > Bye
+          ```
+        hints:
+          - "Añade un `else if` para `ready` que llame a una función privada nueva. Lee el id con `scanner.nextLine().toInt()` y pregunta a `queue.findById(id)`."
+          - "Cuando el trabajo existe, crea `RepairJob(id, job.bike, job.problem, true)` y dáselo a `queue.update(...)`: el trabajo almacenado del DAO cambia solo a través del DAO."
+      - task: |
+          Dos comandos más para `QueueUi`:
+
+          - `remove` lee el id de un trabajo de la línea siguiente y elimina ese trabajo a través del DAO. Imprime `Removed job ` y el id, o `No job ` y el id cuando no existe.
+          - `next` imprime `Next: ` y el primer trabajo de la lista que aún no está listo, o `Nothing is waiting` cuando todos los trabajos están listos (o no hay ninguno).
+
+          Los demás comandos, `ready` incluido, se quedan como están. Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Added job 1
+          > Added job 2
+          > Job 1 is ready
+          > Next: #2 green cargo bike: squeaky brakes (waiting)
+          > Removed job 2
+          > No job 2
+          > Nothing is waiting
+          > Bye
+          ```
+        hints:
+          - "`remove` es como `ready`: lee el id y deja que el DAO haga el trabajo. Su `remove(id)` ya devuelve si el trabajo estaba."
+          - "Para `next`, recorre `queue.list()` con un bucle for e imprime el primer trabajo cuyo `ready` sea false, y luego `return`. Tras el bucle, no esperaba nada nadie."
+
+  - id: libraries-and-tools-jdbc
+    slug: databases
+    title: Una base de datos de verdad con JDBC
+    text: |
+      El DAO de los dos pasos anteriores lo olvida todo cuando el programa termina. Una **base de datos** mantiene los datos a salvo en el disco entre ejecuciones, deja que muchos programas la usen a la vez, y encuentra filas rápido aunque haya millones. La mayoría de las bases de datos se usan con **SQL**, un lenguaje propio para pedir datos (`SELECT`), añadirlos (`INSERT`), cambiarlos (`UPDATE`) y eliminarlos (`DELETE`).
+
+      Todo en este paso se ejecuta solo en tu propio ordenador. Kotlin Arena no tiene base de datos ni librería de base de datos, así que el Kotlin de este paso es código para leer, y los desafíos del final usan solo la librería estándar.
+
+      ### JDBC y H2
+
+      **JDBC** (Java Database Connectivity) es la parte de la plataforma Java que habla con bases de datos: las interfaces `Connection`, `PreparedStatement` y `ResultSet` y la clase `DriverManager`, en el paquete `java.sql`. JDBC es igual para todas las bases de datos. Lo que cambia es el **driver**, una librería de los creadores de la base de datos que hace el trabajo real para su base de datos. Los programas Kotlin sobre la JVM usan JDBC exactamente igual.
+
+      **H2** es una base de datos pequeña escrita en Java. Su driver y toda la base de datos vienen en un solo jar, así que no necesita instalación: añade su dependencia a pom.xml (paso 1), y un programa puede crear una base de datos en un archivo propio.
+
+      ```xml
+      <dependency>
+          <groupId>com.h2database</groupId>
+          <artifactId>h2</artifactId>
+          <version>2.2.224</version>
+      </dependency>
+      ```
+
+      ### Un DAO que usa una base de datos
+
+      El DAO de la cola de reparaciones, escrito con JDBC. Implementa el mismo `RepairJobDao` que el DAO en memoria:
+
+      ```java fragment
+      import java.sql.Connection
+      import java.sql.DriverManager
+      import java.sql.PreparedStatement
+      import java.sql.ResultSet
+      import java.sql.SQLException
+
+      class JdbcRepairJobDao(private val url: String) : RepairJobDao {
+
+          init {
+              val sql = "CREATE TABLE IF NOT EXISTS RepairJob (" +
+                      "id INT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY, " +
+                      "bike VARCHAR(100), problem VARCHAR(200), ready BOOLEAN)"
+              connect().use { connection ->
+                  connection.prepareStatement(sql).use { statement ->
+                      statement.executeUpdate()
+                  }
+              }
+          }
+
+          private fun connect(): Connection {
+              return DriverManager.getConnection(url, "sa", "")
+          }
+
+          override fun list(): List<RepairJob> {
+              val jobs = mutableListOf<RepairJob>()
+              val sql = "SELECT id, bike, problem, ready FROM RepairJob ORDER BY id"
+              connect().use { connection ->
+                  connection.prepareStatement(sql).use { statement ->
+                      statement.executeQuery().use { rows ->
+                          while (rows.next()) {
+                              jobs.add(RepairJob(rows.getInt("id"), rows.getString("bike"),
+                                      rows.getString("problem"), rows.getBoolean("ready")))
+                          }
+                      }
+                  }
+              }
+              return jobs
+          }
+
+          override fun remove(id: Int): Boolean {
+              connect().use { connection ->
+                  connection.prepareStatement("DELETE FROM RepairJob WHERE id = ?").use { statement ->
+                      statement.setInt(1, id)
+                      return statement.executeUpdate() > 0
+                  }
+              }
+          }
+
+          // add, findById and update follow the same pattern.
+      }
+      ```
+
+      - **La URL** nombra la base de datos: `jdbc:h2:./repairs` es una base de datos H2 en el archivo `repairs.mv.db`, en la carpeta donde se ejecuta el programa, creada la primera vez. `"sa"` y `""` son el nombre de usuario y la contraseña con las que se crea la base de datos.
+      - **`Connection`** es una línea abierta a la base de datos, salida de `DriverManager.getConnection`. JDBC encuentra el driver de H2 en el class path por sí mismo.
+      - **`PreparedStatement`** es una sentencia SQL. Cada `?` de ella es un **parámetro**, que se rellena con `setInt`, `setString` o `setBoolean`, numerados desde **1** (no desde 0, a diferencia de casi todo lo demás en Kotlin). `executeQuery()` ejecuta un `SELECT` y devuelve sus filas; `executeUpdate()` ejecuta los demás y devuelve cuántas filas cambiaron, así que `remove` devuelve `true` exactamente cuando una fila desapareció.
+      - **`ResultSet`** recorre las filas. Empieza *antes* de la primera fila: cada `next()` lo avanza una fila y devuelve `false` cuando ya no quedan, así que `while (rows.next())` visita cada fila una vez. `getInt("id")` y `getString("bike")` leen una columna de la fila actual.
+      - **`use`** (módulos 42 y 43) cierra el result set, la sentencia y la conexión al final, en ese orden, incluso si se lanza una excepción. El `use` de Kotlin hace el trabajo del try-with-resources de Java. Una conexión que queda abierta es una conexión que la base de datos no puede darle a nadie más.
+      - **`SQLException`** es una checked exception en Java, y los métodos de `RepairJobDao` no la declaran, así que cada método de la versión Java la captura y lanza una unchecked con la causa dentro. Kotlin no tiene checked exceptions: el compilador nunca fuerza un `try`. El resto del programa no cambia: la UI del paso 3 funciona con este DAO tal cual.
+
+      Para añadir un trabajo y obtener su id, la sentencia se crea con `connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)`, y tras `executeUpdate()`, `statement.generatedKeys` devuelve un ResultSet cuya única fila guarda el id que eligió la base de datos.
+
+      ### Nunca construyas SQL con cadenas
+
+      Es tentador escribir `"DELETE FROM RepairJob WHERE bike = '" + bike + "'"`. Entonces el texto del usuario pasa a formar parte del SQL mismo. Una bici llamada `O'Neil's tandem` rompe la sentencia, porque su `'` cierra el texto entre comillas antes de tiempo. Peor: alguien puede escribir texto que *es* SQL:
+
+      ```text
+      DELETE FROM RepairJob WHERE bike = 'x' OR 'a'='a'
+      ```
+
+      `'a'='a'` es cierto para todas las filas, así que esto elimina todos los trabajos. Conseguir que un programa ejecute SQL elegido por el atacante de esta forma se llama **SQL injection**, y ha estado detrás de muchas filtraciones de datos reales. Con un `?` y `setString`, el texto se envía a la base de datos como un valor, nunca como SQL: `x' OR 'a'='a` es entonces simplemente un nombre de bici raro que ninguna fila tiene. Usa siempre parámetros para los valores que vienen de fuera del programa.
+
+      ### En tu propio ordenador
+
+      1. Crea un proyecto Maven como en el paso 1, y añade la dependencia de H2 a pom.xml.
+      2. Pon `RepairJob`, `RepairJobDao`, `JdbcRepairJobDao` (con los métodos que faltan escritos), `QueueUi` y `Main` en `src/main/kotlin`, cada uno empezando con la línea del paquete del proyecto.
+      3. En `main`, crea `JdbcRepairJobDao("jdbc:h2:./repairs")` en lugar del DAO en memoria.
+      4. Ejecútalo con `mvn compile exec:java -Dexec.mainClass=...` (el nombre completo de tu MainKt), añade unos trabajos y sal. Ejecútalo otra vez: los trabajos siguen ahí, en `repairs.mv.db`.
+
+      La [sección 14.4 del MOOC](https://java-programming.mooc.fi/part-14/4-maven-and-third-party-libraries) tiene el ejercicio de base de datos, con una plantilla cuyo pom.xml ya trae la dependencia de H2. Para el SQL en sí, el MOOC remite a un curso aparte sobre bases de datos.
+
+      **Tu turno:** este programa construye SQL con cadenas, justo como no deberías. ¿Qué imprime? Fíjate en cuál de las líneas eliminaría el trabajo de más de una bici.
+    hints:
+      - "El texto de la bici va entre dos caracteres `'`, exactamente tal cual: el programa añade una `'` delante y otra detrás."
+      - "El texto de la segunda bici tiene caracteres `'` propios. Escríbelo, y luego añade la `'` de cierre al final."
+    more:
+      - task: |
+          Cada llamada a un DAO de base de datos es un viaje a la base de datos, y un programa lento suele hacer muchos más de los que nadie esperaba. Cuenta los viajes sin cambiar el DAO: escribe la clase `CountingRepairJobDao`, que implementa `RepairJobDao`, recibe otro `RepairJobDao` en su constructor y le pasa cada llamada, devolviendo lo que él devuelve. Además cuenta:
+
+          - `reads`: cuántas veces se llamaron a `list` y `findById`
+          - `writes`: cuántas veces se llamaron a `add`, `update` y `remove`, encontraran o no el trabajo
+
+          Funciona con cualquier DAO: aquí un `InMemoryRepairJobDao`, en tu propio ordenador un `JdbcRepairJobDao`. El programa imprime:
+
+          ```
+          [#1 red road bike: flat tire (waiting), #2 green cargo bike: squeaky brakes (ready)]
+          2 reads, 3 writes
+          ```
+        hints:
+          - "Guarda el DAO del constructor en una propiedad de tipo `RepairJobDao`, junto a dos contadores. Cada método cuenta primero y luego devuelve lo que devuelve el mismo método del DAO interno: `return inner.add(bike, problem)`."
+          - "No crees un DAO propio dentro de la clase: el DAO que cuenta no guarda nada, así que funciona alrededor de cualquier DAO que le den, en memoria o con base de datos."
+      - task: |
+          Demuestra que a la UI de verdad le da igual qué DAO recibe: escribe un segundo DAO que guarda los trabajos en memoria de otra manera, y enchúfalo. `MapRepairJobDao` implementa `RepairJobDao` con un `MutableMap<Int, RepairJob>` del id de cada trabajo al trabajo, e ids que crecen desde 1 como antes.
+
+          Un mapa no mantiene sus claves en ningún orden prometido (módulo 31), así que `list()` debe ordenar su lista nueva por id antes de devolverla. `findById`, `update` y `remove` encuentran un trabajo por su clave, sin bucle. `main` ya le da un `MapRepairJobDao` a la `QueueUi` del paso 3, que se queda tal cual. Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Added job 1
+          > Added job 2
+          > Job 1 is ready
+          > No job 5
+          > #1 red road bike: flat tire (ready)
+          #2 green cargo bike: squeaky brakes (waiting)
+          > Bye
+          ```
+        hints:
+          - "Dos propiedades: `val jobs = mutableMapOf<Int, RepairJob>()` y el siguiente id. `add` pone el trabajo nuevo bajo su id; `findById` es `jobs[id]`, que es `null` para una clave que falta."
+          - "`list` devuelve los valores ordenados por id: `jobs.values.sortedBy { it.id }` (módulo 38). `update` comprueba `containsKey` primero; el `remove(key)` de un mapa devuelve el valor eliminado, o `null`."
+
+  - id: libraries-and-tools-end
+    slug: packaging-and-the-end
+    title: Empaquetar, otras herramientas, y el final del curso
+    text: |
+      Un programa terminado debería ejecutarse en ordenadores sin editor y sin Maven, solo con Java. Lo último de la sección 14.4 es cómo empaquetar un programa para eso, y algunas herramientas más que conviene conocer.
+
+      ### Un jar
+
+      Un **jar** (Java archive) es un archivo zip de clases compiladas, con un pequeño archivo de texto dentro, el **manifest**, que puede nombrar la clase cuyo `main` arranca el programa. El JDK puede crear uno por sí solo, sin Maven:
+
+      ```shell
+      kotlinc -d classes src/main/kotlin/com/example/repairs/*.kt
+      jar --create --file repairs.jar --main-class com.example.repairs.MainKt -C classes .
+      java -jar repairs.jar
+      ```
+
+      La primera línea compila las clases en la carpeta `classes`, la segunda empaqueta esa carpeta en `repairs.jar` con la clase `MainKt` (la forma compilada del `main` de nivel superior de `Main.kt`) como arranque, y la tercera lo ejecuta en cualquier ordenador con Java instalado.
+
+      En un proyecto Maven, `mvn package` crea `target/repair-queue-1.0-SNAPSHOT.jar` (el artifactId y la versión). Para nombrar la clase main en su manifest, pom.xml recibe una sección `build` que configura el plugin que crea el jar:
+
+      ```xml
+      <build>
+          <plugins>
+              <plugin>
+                  <groupId>org.apache.maven.plugins</groupId>
+                  <artifactId>maven-jar-plugin</artifactId>
+                  <version>3.3.0</version>
+                  <configuration>
+                      <archive>
+                          <manifest>
+                              <mainClass>com.example.repairs.MainKt</mainClass>
+                          </manifest>
+                      </archive>
+                  </configuration>
+              </plugin>
+          </plugins>
+      </build>
+      ```
+
+      Ese jar contiene solo las clases propias del proyecto. Un programa con librerías, como H2, necesita también sus jars para ejecutarse: plugins como el Maven Shade Plugin o el Maven Assembly Plugin crean un jar más grande con las librerías dentro. Y la herramienta `jpackage` del JDK crea un instalador para el sistema en que se ejecuta (Windows, macOS o Linux) que trae su propio Java, así que quien lo instala no necesita Java en absoluto. La [sección 14.4 del MOOC](https://java-programming.mooc.fi/part-14/4-maven-and-third-party-libraries) remite a más herramientas de empaquetado.
+
+      ### Otras herramientas, en una frase cada una
+
+      - **Gradle** hace lo que hace Maven, con archivos de construcción escritos como código en lugar de XML; las apps Android se construyen con él, en Kotlin.
+      - **Un IDE** (IntelliJ IDEA, NetBeans, Eclipse, VS Code con extensiones de Kotlin) compila mientras escribes, ejecuta y depura programas paso a paso, y ejecuta Maven o Gradle por ti. IntelliJ IDEA es el que usan la mayoría de programadores de Kotlin.
+      - **Git** guarda todas las versiones de los archivos de un proyecto, así que puedes volver a cualquiera de ellas y trabajar en un proyecto junto con otras personas.
+      - **JUnit** (módulo 26) ejecuta las pruebas de un proyecto; con Maven, `mvn test` las ejecuta todas.
+      - **Dokka** genera documentación de Kotlin a partir de los comentarios `/** ... */` sobre clases y funciones, como Javadoc hace para Java.
+      - **Librerías para casi todo**: leer JSON, hablar con servicios web, escribir servidores web, hacer juegos. Busca en Maven Central, lee la guía de la librería y empieza por su ejemplo más pequeño.
+
+      ### El final del curso
+
+      Esta era la última sección del material del MOOC, y el último módulo del curso de aquí. Mirando atrás a los 54 módulos:
+
+      - **Partes 1 a 3**: imprimir, leer entrada, variables y cálculos, decisiones, bucles, funciones y valores de retorno, encontrar bugs, listas, arrays y cadenas. Las herramientas de las que está hecho todo programa.
+      - **Partes 4 a 7**: clases y objetos, constructores, propiedades y `toString`, objetos en listas, archivos, referencias y `null`, objetos que trabajan juntos, una interfaz de usuario aparte de la lógica, pruebas unitarias, ordenar y buscar, y planificar programas más grandes.
+      - **Partes 8 a 10**: mapas hash, `equals` y `hashCode`, herencia, clases abstractas, interfaces y polimorfismo, funciones de colección y lambdas, `Comparable` y `Comparator`, StringBuilder, expresiones regulares y enums.
+      - **Partes 11 y 12**: diagramas de clases, paquetes, excepciones, escribir archivos, parámetros de tipo, una lista y un mapa hash propios, números aleatorios y arrays bidimensionales.
+      - **Partes 13 y 14**: ventanas con una librería de interfaz de usuario, eventos y vistas, gráficos, dibujo e imágenes, un juego con formas, teclas y un bucle de juego, y, en este módulo, herramientas de construcción, librerías, DAOs y bases de datos.
+
+      ### ¿Y ahora qué?
+
+      El mejor paso siguiente es un proyecto pequeño tuyo, en un proyecto Maven en tu propio ordenador: un rastreador de algo que coleccionas, un juego al que te gustaría jugar, una herramienta que ordena un archivo que usas. Te atascarás, buscarás y desatascarás, y eso es la mayor parte de lo que es programar. Luego, según lo que te haya gustado:
+
+      - **Bases de datos y SQL**, para ir más allá del asomo de este módulo: diseñar tablas y escribir consultas.
+      - **Estructuras de datos y algoritmos**: cómo funcionan por dentro las listas, los mapas hash y los árboles, y lo rápido que es un programa según crecen sus datos.
+      - **Programación web**: servidores escritos en Kotlin (u otro lenguaje), y páginas que hablan con ellos.
+      - **Corrutinas y más Kotlin**: data classes, expresiones `when`, null safety, sealed types y corrutinas, la manera de Kotlin de hacer muchas cosas a la vez. El plan del curso de esta web lista módulos extra sobre esto después de este, más allá del material del MOOC.
+
+      El MOOC termina con su propia [conclusión](https://java-programming.mooc.fi/part-14/5-conclusion), una página corta para leer en su web. Gracias por recorrer el curso aquí.
+
+      **Tu turno:** los desafíos de este paso son un pequeño repaso a lo largo del curso. Un taller de cerámica registra las cocciones de su horno: `Firing.kt` ya está listo. En `Main.kt`, escribe la función `piecesAtLeast(firings: List<Firing>, degrees: Int)`, que devuelve los nombres de las piezas cocidas a `degrees` o más, en el mismo orden, en una lista nueva. Usa las funciones de colección: `filter` y `map` (módulo 37). El programa imprime:
+
+      ```
+      [tall vase, tea bowl]
+      []
+      ```
+    hints:
+      - "`filter` se queda con las cocciones cuyos `degrees` son al menos `degrees`, y `map` convierte cada una en su `piece`."
+      - "Encadena las dos y devuelve el resultado; `filter` ya da una lista nueva."
+    more:
+      - task: |
+          Una app de patinetes eléctricos tiene varias formas de cobrar un viaje, y la interfaz `Tariff.kt` las describe todas: `price(minutes: Int): Int` devuelve el precio de un viaje en céntimos. `PerMinuteTariff.kt` ya está listo. Escribe dos cosas:
+
+          - la clase `CappedTariff`, que implementa `Tariff`: `CappedTariff(centsPerMinute, cap)` cobra `centsPerMinute` por cada minuto, pero nunca más de `cap` céntimos por viaje
+          - en `Main.kt`, la función `cheapest(tariffs: List<Tariff>, minutes: Int)`, que devuelve el precio más bajo que da cualquiera de las tarifas para un viaje de esos minutos (la lista nunca está vacía)
+
+          El programa imprime:
+
+          ```
+          150
+          600
+          500
+          ```
+        hints:
+          - "`CappedTariff : Tariff`, guarda ambos números en propiedades, y su `price` devuelve el menor entre el precio completo y el tope: `minOf(minutes * centsPerMinute, cap)`."
+          - "`cheapest` parte del precio de la primera tarifa y recorre la lista, quedándose con el precio más bajo hasta entonces. Solo llama a `price`, así que funciona con cualquier tipo de Tariff."
+      - task: |
+          Una cocina comunitaria planifica los turnos de sus voluntarios. Lee líneas como `Saturday Ada` (un día, un espacio y un nombre) hasta una línea vacía. Después imprime, por cada día, el día, dos puntos y los nombres de los voluntarios de ese día en el orden en que se leyeron, separados por `, `. Imprime los días en el orden en que aparecieron por primera vez en la entrada.
+
+          Guarda los nombres en un `MutableMap<String, MutableList<String>>` de cada día a su lista de nombres (módulo 33). Un mapa no mantiene sus claves en el orden en que llegaron, así que guarda el orden de los días en una lista aparte. Para la entrada mostrada, el programa imprime:
+
+          ```
+          Saturday: Ada, Ben, Dina
+          Monday: Carl
+          ```
+        hints:
+          - "Cuando un día aparece por primera vez (`day !in shifts`), pon una lista vacía nueva para él en el mapa y añade el día a la lista de días. Después añade el nombre a `shifts[day]!!`."
+          - "Al final, recorre la lista de días, no el mapa. `names.joinToString(\", \")` une una lista de Strings con `, ` entre ellas."

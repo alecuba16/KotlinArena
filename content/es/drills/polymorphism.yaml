@@ -1,0 +1,103 @@
+topic: polymorphism
+drills:
+  - type: predict
+    after: many-types
+    why: "Hay una sola llamada a constructor, así que hay un solo objeto, un Truck, en cuatro variables de cuatro tipos. La clase del objeto decide qué `toll()` se ejecuta, así que son los 12 del Truck incluso a través de una variable Vehicle. `thing` y `vehicle` apuntan al mismo camión, así que `===` es `true`."
+
+  - type: predict
+    after: instanceof-and-casts
+    why: "TankerTruck no nombra Commercial en su cabecera, pero se construye sobre Truck, que sí lo hace, y las interfaces se heredan como las funciones. Un Vehicle normal no es Commercial. El `toll()` del cisterna son los 12 del Truck más 10."
+
+  - type: predict
+    after: instanceof-and-casts
+    why: "`is` mira el objeto, no la variable: el murciélago en una variable Enemy sigue siendo Flying. Un murciélago no es un goblin. Y `null` no es ningún objeto, así que `is` da `false` para él, sea cual sea el tipo."
+
+  - type: predict
+    after: instanceof-and-casts
+    why: "Un cast no copia el objeto. `troll` apunta al mismo troll que `grak`, solo que con el tipo Troll, así que puede llamarse a `regenerate()`. Las dos llamadas curan a ese único objeto, de 30 a 40."
+
+  - type: predict
+    after: one-list-many-kinds
+    why: "El bucle llama a `monthlyPay()` en cada Employee, y cada objeto ejecuta su propia versión: 36000 / 12 es 3000, el jefe suma 400 a los 3000 de Salaried, y el becario cobra 900. 3000 + 3400 + 900 es 7300."
+
+  - type: fill
+    after: many-types
+    prompt: "Rellena el hueco, un tipo, para que la lista pueda guardar ambos vehículos y el bucle pueda sumar sus peajes."
+    why: "Un coche y un camión comparten dos tipos: Vehicle y Any. Any no tiene `toll()`, así que la lista necesita Vehicle. Un Truck no es un Car, y un Car no es Commercial, así que ninguno de esos vale."
+
+  - type: fill
+    after: instanceof-and-casts
+    prompt: "Rellena el hueco, una palabra clave, para que el bucle cuente los enemigos que vuelan."
+    why: "`enemy is Flying` es `true` cuando el objeto tiene el tipo Flying, sea cual sea el de la variable. Los dos murciélagos implementan Flying; el goblin no."
+
+  - type: bug
+    after: instanceof-and-casts
+    prompt: "Deberían sumarse las alturas de todos los enemigos que vuelan. ¿Qué línea está mal?"
+    why: "El `if` deja pasar a todo enemigo Flying, pero el cast quiere un Bat. El halcón vuela y no es un murciélago, así que el cast peta con una ClassCastException. Haz cast al tipo que se comprobó: `enemy as Flying`. Comprobar `is Bat` se saltaría al halcón."
+
+  - type: bug
+    after: many-types
+    prompt: "Deberían contarse los dos vehículos. ¿Qué línea está mal?"
+    why: "Un Truck es un Vehicle, pero no es un Car: las dos clases están una al lado de la otra bajo Vehicle. Así que `passed.add(Truck())` no compila para una lista de Cars. El tipo que comparten es Vehicle."
+
+  - type: bug
+    after: instanceof-and-casts
+    prompt: "El peaje de todo vehículo comercial debería ir a una factura. ¿Qué línea está mal?"
+    why: "Los taxis también son comerciales, pero `is Truck` solo cuenta camiones, así que se pierde el 4 del taxi. Pregunta por la interfaz que comparten todos los vehículos comerciales: `is Commercial` es `true` para el taxi y el camión, y `false` para el coche normal."
+
+  - type: compiles
+    after: many-types
+    why: "No. Taxi, una clase bajo Car, es Commercial, pero un Car normal no lo es: los tipos se heredan hacia abajo en el árbol, nunca hacia arriba. El compilador dice `inferred type is Car but Commercial was expected`."
+
+  - type: compiles
+    after: instanceof-and-casts
+    why: "Sí, e imprime `Nordic Freight`. El compilador acepta el cast porque un Vehicle podría ser un Truck, y el cast da una variable Truck, a través de la cual puede llamarse a `company()`. Si `vehicle` hubiera apuntado a otro tipo de vehículo, el cast habría petado con una ClassCastException al ejecutarse."
+
+  - type: choice
+    after: many-types
+    prompt: "`Taxi` se construye sobre `Car`, `Car` y `Truck` sobre `Vehicle`, y Taxi y Truck implementan la interfaz `Commercial`. ¿Qué línea NO compila?"
+    choices:
+      - "`val customer: Commercial = Truck()`"
+      - "`val vehicle: Vehicle = Taxi()`"
+      - "`val car: Car = Truck()`"
+      - "`val thing: Any = Taxi()`"
+    why: "Una variable puede apuntar a objetos de su propio tipo y de cualquier tipo por debajo. Un Truck es un Vehicle, un Commercial y un Any, pero no es un Car: Car y Truck están uno al lado del otro bajo Vehicle."
+
+  - type: choice
+    after: end-of-part-9
+    prompt: "Un juego tiene murciélagos y dragones, que son enemigos, y globos, que no lo son. Los tres vuelan, a cierta altura. Los goblins también son enemigos, y no vuelan. ¿Cuál es la mejor forma de dar `altitude()` a murciélagos, dragones y globos?"
+    choices:
+      - "Una clase `Flying` con `altitude()`, sobre la que se construyan tanto Enemy como Balloon"
+      - "Una interfaz `Flying` con `altitude()`, que implementen Bat, Dragon y Balloon"
+      - "`class Balloon : Bat`, para que herede el `altitude()` del murciélago"
+      - "Un `altitude()` en Enemy, y `class Balloon : Enemy`"
+    why: "Volar es una habilidad que comparten clases sin relación entre sí, que es para lo que valen las interfaces. Si Enemy se construyera sobre una clase Flying, los goblins también volarían. Un globo no es un murciélago ni un enemigo, así que construir sobre uno le daría vida y todo lo demás que tiene un enemigo."
+
+  - type: boss
+    after: one-list-many-kinds
+    prompt: |
+      El sistema de puntuación del juego calcula los puntos de cada enemigo con una cadena de comprobaciones `is`, así que cada tipo nuevo de enemigo necesitaría otro `else if`. Reescríbelo a la manera polimórfica:
+
+      - En `Enemy.kt`, añade una función abstracta `abstract fun points(): Int`.
+      - Sobrescríbela en `Goblin` (10 puntos), `Troll` (50) y `Slime` (2).
+      - En `Main.kt`, haz que `totalPoints` sume `enemy.points()`, sin comprobaciones `is`.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val defeated = mutableListOf<Enemy>()
+      defeated.add(Goblin("Snip"))
+      defeated.add(Troll("Grak"))
+      defeated.add(Slime("Blob"))
+      defeated.add(Goblin("Nab"))
+      println(totalPoints(defeated))
+      ```
+
+      y espera:
+
+      ```
+      72
+      ```
+    hints:
+      - "Enemy recibe una línea nueva, `abstract fun points(): Int`. Después, cada una de las tres clases no compila hasta tener su propio `points()`, con `override`, devolviendo su número."
+      - "El bucle de `totalPoints` se queda en una línea: `total += enemy.points()`. Cada objeto ejecuta su propia versión."

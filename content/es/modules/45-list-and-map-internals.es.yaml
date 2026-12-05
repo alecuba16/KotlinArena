@@ -1,0 +1,1626 @@
+id: list-and-map-internals
+summary: Cómo funcionan por dentro las listas y los mapas de Kotlin, construyendo los tuyos. Una lista sobre un array que crece, con add, get, indexOf, contains y remove; una versión genérica hecha con un cast desde un array de Any; un mapa hash con un array de cubos, códigos hash, colisiones, actualizaciones, borrado y crecimiento; y por qué sus búsquedas siguen siendo rápidas. Sección 12.2 del MOOC.
+steps:
+  - id: list-and-map-internals-fixed-size
+    slug: fixed-size
+    title: El tamaño de un array es fijo
+    text: |
+      Desde el módulo 13 añades a listas sin pensar en el espacio: `add` siempre funciona, aunque la lista ya contenga muchos elementos. Desde el módulo 31, un mapa encuentra un valor por su clave al instante. Este módulo abre los dos. Construirás tu propia lista y tu propio mapa hash, sobre arrays sencillos, y verás por qué `add` nunca se queda sin espacio y por qué una búsqueda en un mapa sigue siendo rápida. Las listas y los mapas propios de Kotlin son más refinados, y seguirás usándolos, pero funcionan con las mismas ideas.
+
+      ### Los arrays, un repaso rápido
+
+      Los arrays del módulo 15 contienen un número fijo de valores de un tipo. `arrayOfNulls<String>(3)` hace sitio para tres Strings en los índices 0 a 2, y cada sitio empieza siendo `null`. `size` dice cuántos sitios hay:
+
+      ```java main
+      val playlist = arrayOfNulls<String>(3)
+      playlist[0] = "Morning Rain"
+      playlist[1] = "Night Train"
+      println(playlist.size)
+      println(playlist[1])
+      println(playlist[2])
+      ```
+
+      ```output
+      3
+      Night Train
+      null
+      ```
+
+      Un array conserva el tamaño con el que se creó mientras exista. No hay forma de añadir un cuarto sitio a este:
+
+      ```java run crash
+      fun main() {
+          val playlist = arrayOfNulls<String>(3)
+          playlist[0] = "Morning Rain"
+          playlist[1] = "Night Train"
+          playlist[2] = "Paper Boats"
+          playlist[3] = "Slow River"
+          println("Four songs added")
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Una lista no puede funcionar así: tiene que aceptar un elemento nuevo cada vez que llamas a `add`. Dos trucos lo hacen posible.
+
+      ### Sitio de sobra, y un contador
+
+      El primer truco: haz el array más grande de lo que necesitas, y lleva la cuenta de cuántos sitios están en uso. Los sitios 0 a count - 1 contienen valores, y el resto espera a más:
+
+      ```java main
+      val songs = arrayOfNulls<String>(5)
+      var count = 0
+
+      songs[count] = "Morning Rain"
+      count++
+      songs[count] = "Night Train"
+      count++
+
+      println("$count songs, room for ${songs.size}")
+      for (i in 0 until count) {
+          println("$i: ${songs[i]}")
+      }
+      ```
+
+      ```output
+      2 songs, room for 5
+      0: Morning Rain
+      1: Night Train
+      ```
+
+      - `songs[count] = ...` seguido de `count++` pone un valor en el primer sitio libre y adelanta el contador. El contador es dos cosas a la vez: el número de canciones, y el índice del siguiente sitio libre.
+      - El bucle se detiene en `count`, no en `songs.size`. Los sitios 2 a 4 contienen `null`, no canciones.
+
+      Así que hay dos números distintos que mantener separados: cuántos sitios tiene el array (su tamaño, 5), y cuántos están en uso (el contador, 2). El resto del módulo depende de ambos.
+
+      ### Hacer sitio: un array más grande
+
+      El espacio de sobra también se agota. Cuando el array está lleno, la salida es un array nuevo y más grande: créalo, copia cada valor al mismo índice en el nuevo, y a partir de entonces usa el array nuevo:
+
+      ```java run
+      fun main() {
+          var songs: Array<String?> = arrayOfNulls<String>(3)
+          songs[0] = "Morning Rain"
+          songs[1] = "Night Train"
+          songs[2] = "Paper Boats"
+          println(songs.contentToString())
+
+          val bigger = arrayOfNulls<String>(songs.size * 2)
+          for (i in songs.indices) {
+              bigger[i] = songs[i]
+          }
+          songs = bigger
+
+          songs[3] = "Slow River"
+          println(songs.contentToString())
+      }
+      ```
+
+      ```output
+      [Morning Rain, Night Train, Paper Boats]
+      [Morning Rain, Night Train, Paper Boats, Slow River, null, null]
+      ```
+
+      - `songs = bigger` hace que la variable `songs` se refiera al array nuevo. Nada se refiere ya al array viejo de tres sitios, así que el programa no puede alcanzarlo, y el recolector de basura puede liberar su memoria (módulo 22).
+      - El array nuevo es el doble de largo que el viejo: sitio para tres canciones más antes de que haga falta otra copia.
+      - Kotlin tiene una forma hecha de hacer lo mismo: `songs.copyOf(6)` crea el array nuevo y copia los valores por ti. Este módulo escribe el bucle a mano, para mostrar el trabajo que hace.
+
+      Copiar cuesta una asignación por valor: un array de un millón de valores significa un millón de asignaciones. Tenlo presente; el siguiente paso muestra cómo una lista mantiene ese coste a raya.
+
+      Sitio de sobra, un contador, y un array más grande cuando se agota el sitio: eso es todo lo que una lista necesita. El siguiente paso mete los tres en una clase.
+
+      **Tu turno:** un club de punto guarda en un array los nombres de los puntos de tejido que ha aprendido, y acaba de aprender un cuarto. Rellena los huecos de `twiceAsLong`, que devuelve un array el doble de largo que `items`, con los mismos nombres en los mismos índices. El primer hueco es la longitud del array nuevo, y el segundo copia un nombre. El programa imprime:
+
+      ```
+      [garter, rib, cable, lace, null, null]
+      6
+      ```
+    hints:
+      - "El tamaño del array viejo es `items.size`, y el nuevo es el doble: `items.size * 2`."
+      - 'Cada vuelta del bucle copia el nombre del índice `i` al mismo índice del array nuevo: `bigger[i] = items[i]`.'
+    more:
+      - task: |
+          Una clase de cerámica guarda su hoja de inscripciones en un array con un contador, como en este paso. ¿Qué imprime este programa?
+        hints:
+          - "El contador sube en uno por cada nombre, y es también el índice donde va el siguiente nombre. El array conserva su longitud de 4, y sus sitios sin usar se imprimen como `null`."
+          - "El array más largo tiene 4 + 2 sitios. Solo se copian los dos nombres, así que después de meter a Lena en el índice 2, el índice 3 sigue siendo `null`."
+      - task: |
+          Un panel solar informa de los vatios-hora que produjo cada día. El programa lee los informes, un número entero por línea, hasta la línea `end`. Guárdalos en un `IntArray` que empieza con sitio para 2 informes. Solo cuando un informe no cabe, crea un array el doble de largo, copia los informes en él, y sigue con el array nuevo. Sin listas.
+
+          Después de `end`, imprime cuántos informes se leyeron y la longitud del array, como se muestra, y luego los informes en el orden en que llegaron, en una línea, cada uno seguido de un espacio. Para la entrada mostrada, el programa imprime:
+
+          ```
+          5 reports in an array of length 8
+          410 380 455 120 390
+          ```
+        hints:
+          - "Antes del bucle: `var reports = IntArray(2)` y `var count = 0`. Por cada informe, `reports[count] = line.toInt()` y luego `count++`."
+          - "Justo antes de guardar un informe, comprueba `if (count == reports.size)`: entonces el array está lleno. Crea `val bigger = IntArray(reports.size * 2)`, copia los informes en un bucle, y fija `reports = bigger`."
+
+  - id: list-and-map-internals-own-list
+    slug: own-list
+    title: Una lista propia
+    text: |
+      El paso 1 mantenía un array, un contador y la copia en el `main`. Una lista guarda los tres dentro de un objeto, y el código que la usa solo llama a `add`. Aquí tienes una clase Playlist que guarda títulos de canciones así:
+
+      ```java run
+      fun main() {
+          val playlist = Playlist()
+          val songs = arrayOf("Morning Rain", "Night Train", "Paper Boats", "Slow River", "Copper Sky", "Lantern Light")
+          for (song in songs) {
+              playlist.add(song)
+              println("size ${playlist.size()}, array length ${playlist.capacity()}")
+          }
+          println(playlist)
+      }
+      // ==== Playlist.kt ====
+      class Playlist {
+          private var songs: Array<String?> = arrayOfNulls(4)
+          private var size = 0
+
+          fun add(song: String) {
+              if (size == songs.size) {
+                  grow()
+              }
+              songs[size] = song
+              size++
+          }
+
+          private fun grow() {
+              val bigger = arrayOfNulls<String>(songs.size * 2)
+              for (i in 0 until size) {
+                  bigger[i] = songs[i]
+              }
+              songs = bigger
+          }
+
+          fun size() = size
+
+          fun capacity() = songs.size
+
+          override fun toString(): String {
+              var text = "["
+              for (i in 0 until size) {
+                  if (i > 0) {
+                      text += ", "
+                  }
+                  text += songs[i]
+              }
+              return "$text]"
+          }
+      }
+      ```
+
+      ```output
+      size 1, array length 4
+      size 2, array length 4
+      size 3, array length 4
+      size 4, array length 4
+      size 5, array length 8
+      size 6, array length 8
+      [Morning Rain, Night Train, Paper Boats, Slow River, Copper Sky, Lantern Light]
+      ```
+
+      ```classes
+      class Playlist
+      - songs: Array<String?>
+      - size: Int
+      + Playlist()
+      + add(song: String)
+      + size(): Int
+      + capacity(): Int
+      + toString(): String
+      - grow()
+      ```
+
+      - Las propiedades son el array y el contador del paso 1, aquí llamados `size`. Ambos son privados: el código que usa una Playlist no puede tocar el array. Solo ve las funciones públicas, y no necesita saber que dentro hay un array.
+      - `add` comprueba primero si el array está lleno: cuando `size` iguala el tamaño del array, no hay sitio libre, y `grow` hace sitio. Luego la canción va al índice `size`, y `size` sube en uno.
+      - `grow` es privado: es una ayuda para las funciones de la propia clase, no algo que otro código deba llamar. Copia las primeras `size` canciones, que en ese momento son todos los sitios del array.
+      - `capacity()` está solo para ver crecer el array. Las listas propias de Kotlin no tienen tal función: cuánto mide su array es asunto suyo.
+      - `toString` construye el texto como imprimen las listas de Kotlin: las canciones entre corchetes, separadas por comas. Llega hasta `size`, así que los sitios vacíos no aparecen.
+
+      ### ¿Con qué frecuencia crece?
+
+      Cada `grow` copia todas las canciones añadidas hasta entonces, lo que suena lento. Pero cada vez el array se vuelve el doble de largo, así que la copia se hace más rara cuanto más larga es la lista. Empezando con sitio para 4, una lista de 1000 canciones crece 8 veces: a 8, 16, 32, 64, 128, 256, 512 y 1024 sitios. Toda la copia suma 4 + 8 + 16 + 32 + 64 + 128 + 256 + 512 = 1020 valores: más o menos una copia por cada canción añadida. Por eso `add` se mantiene rápido por término medio, por larga que sea la lista.
+
+      Crecer una cantidad fija sería mucho peor. Con 4 sitios más cada vez, las mismas 1000 canciones significarían 249 copias del array, y 124.500 valores copiados en total.
+
+      Las listas propias de Kotlin crecen igual: en la JVM son el ArrayList de Java, y en OpenJDK, cuya librería de clases usa este sitio, cada array nuevo es una vez y media más largo que el viejo, más o menos. El factor exacto es un detalle de implementación: la documentación solo promete que `add` se mantiene rápido por término medio.
+
+      **Tu turno:** un evento guarda su lista de invitados en un array. En `GuestList.kt`, escribe la clase `GuestList` con:
+
+      - propiedades que empiezan siendo un array con sitio para 2 nombres y un contador a 0
+      - `add(name: String)`, que añade un nombre al final; cuando el array está lleno, primero pasa los nombres a un array el doble de largo
+      - `size()`, que devuelve el número de nombres añadidos
+      - `toString()`, que devuelve los nombres en el orden en que se añadieron, separados por coma y espacio, sin corchetes; una lista sin nombres da el String vacío
+
+      Guarda los nombres en el array, no en una lista. La comprobación ejecuta:
+
+      ```java fragment
+      val guests = GuestList()
+      guests.add("Amara")
+      guests.add("Bruno")
+      guests.add("Chen")
+      println(guests.size())
+      println(guests)
+      ```
+
+      y espera:
+
+      ```
+      3
+      Amara, Bruno, Chen
+      ```
+    hints:
+      - "Dos propiedades, como en Playlist: `private var names: Array<String?> = arrayOfNulls(2)` y `private var size = 0`."
+      - "En `add`, comprueba primero `if (size == names.size)`, y luego crece: un array nuevo del doble de tamaño, un bucle que copia los nombres, y `names = bigger`. Después de eso, `names[size] = name` y `size++`."
+    more:
+      - task: |
+          El constructor de esta Playlist recibe la longitud de su primer array. ¿Qué imprime este programa?
+        hints:
+          - "El array crece solo cuando llega una canción y todos los sitios están ocupados. Las dos primeras canciones caben en los 3 sitios."
+          - "La cuarta canción encuentra 3 de 3 sitios usados, así que el array pasa a medir 6. La séptima canción encuentra 6 de 6 usados. Una canción añadida dos veces ocupa igualmente un sitio propio."
+      - task: |
+          El torno contador de un centro de ciencia cuenta las personas que entran durante cada hora. `TurnstileLog.kt` guarda los recuentos en un `IntArray` que debería crecer, pero el programa se estrella con una ArrayIndexOutOfBoundsException en cuanto se añade el recuento de la tercera hora. Hay dos errores en `TurnstileLog.kt`, uno en `add` y otro en `grow`. Arréglalos. La comprobación ejecuta:
+
+          ```java fragment
+          val log = TurnstileLog()
+          val hours = intArrayOf(14, 3, 22, 9, 17)
+          for (people in hours) {
+              log.add(people)
+          }
+          println("${log.size()} hours, ${log.total()} people")
+          ```
+
+          y espera:
+
+          ```
+          5 hours, 65 people
+          ```
+        hints:
+          - "Con 2 valores en un array de tamaño 2, `size > values.size` es `2 > 2`, que es falso, así que no se llama a `grow`, y el valor va al índice 2. El array está lleno exactamente cuando los dos son iguales."
+          - "`grow` llena un array nuevo, pero `values` sigue refiriéndose al viejo cuando la función termina. Añade `values = bigger` después del bucle."
+
+  - id: list-and-map-internals-get-and-search
+    slug: get-and-search
+    title: get, indexOf y contains
+    text: |
+      Una lista a la que solo se puede añadir sirve de poco. Este paso le da a Playlist las funciones que la leen: `get` para la canción de un índice, `indexOf` para encontrar dónde está una canción, y `contains` para preguntar si está ahí.
+
+      ### get, con una comprobación del índice
+
+      La primera idea es una línea:
+
+      ```java fragment
+      fun get(index: Int): String {
+          return songs[index]!!
+      }
+      ```
+
+      Con un índice bueno, funciona. Pero toma una lista de reproducción de 3 canciones, cuyo array tiene 4 sitios. `get(3)` devuelve `null` del sitio vacío, sin avisar, aunque la lista no tiene ninguna canción en el índice 3. Y `get(7)` se estrella con una ArrayIndexOutOfBoundsException que habla de un array de longitud 4, del que el código que usa la lista nunca oyó hablar.
+
+      Así que `get` comprueba el índice contra el propio tamaño, y rechaza uno malo lanzando una excepción, como el módulo 42 hizo con IllegalArgumentException. La clase correcta aquí es **IndexOutOfBoundsException**, la madre de ArrayIndexOutOfBoundsException en la familia de excepciones del módulo 42. Las listas propias de Kotlin también lanzan una desde su `get`.
+
+      ```java run crash
+      fun main() {
+          val playlist = Playlist()
+          playlist.add("Morning Rain")
+          playlist.add("Night Train")
+          playlist.add("Paper Boats")
+          println(playlist.get(2))
+          println(playlist.get(3))
+      }
+      // ==== Playlist.kt ====
+      class Playlist {
+          private var songs: Array<String?> = arrayOfNulls(4)
+          private var size = 0
+
+          fun add(song: String) {
+              if (size == songs.size) {
+                  grow()
+              }
+              songs[size] = song
+              size++
+          }
+
+          private fun grow() {
+              val bigger = arrayOfNulls<String>(songs.size * 2)
+              for (i in 0 until size) {
+                  bigger[i] = songs[i]
+              }
+              songs = bigger
+          }
+
+          fun get(index: Int): String {
+              if (index < 0 || index >= size) {
+                  throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
+              }
+              return songs[index]!!
+          }
+      }
+      ```
+
+      ```output
+      Paper Boats
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 3 out of bounds for size 3
+      	at Playlist.get(Playlist.kt:23)
+      	at MainKt.main(Main.kt:7)
+      	at MainKt.main(Main.kt)
+      ```
+
+      - Los índices buenos son 0 a `size - 1`. Todo lo que esté por debajo de 0, o en `size` o por encima, se rechaza, incluso cuando el array casualmente tiene un sitio ahí.
+      - El mensaje dice qué fue mal en los términos de la propia lista: su tamaño, no el tamaño de un array que nadie puede ver.
+      - El stack trace muestra las dos funciones: la excepción se lanzó en `Playlist.get`, en la línea 23 de Playlist.kt, que `main` llamó en la línea 7. (En Kotlin, el archivo que contiene el `main` de nivel superior se compila como `MainKt`, como muestran los bloques de crash del módulo 15.)
+      - `songs[index]!!` le dice al compilador "este sitio contiene una canción, no null": el tipo del array dice que sus sitios pueden estar vacíos, y la comprobación de arriba es lo que lo hace cierto aquí.
+
+      ### indexOf y contains
+
+      `indexOf` es la búsqueda lineal del módulo 28: mira las canciones una a una, desde el índice 0, y devuelve el índice de la primera canción que iguale a la que se le da, o -1 cuando ninguna lo hace. `contains` entonces solo necesita una línea:
+
+      ```java run
+      fun main() {
+          val playlist = Playlist()
+          playlist.add("Morning Rain")
+          playlist.add("Night Train")
+          playlist.add("Paper Boats")
+          playlist.add("Night Train")
+          playlist.add("Copper Sky")
+
+          println(playlist.indexOf("Night Train"))
+          println(playlist.indexOf("Slow River"))
+          println(playlist.contains("Copper Sky"))
+          for (i in 0 until playlist.size()) {
+              println("${i + 1}. ${playlist.get(i)}")
+          }
+      }
+      // ==== Playlist.kt ====
+      class Playlist {
+          private var songs: Array<String?> = arrayOfNulls(4)
+          private var size = 0
+
+          fun add(song: String) {
+              if (size == songs.size) {
+                  grow()
+              }
+              songs[size] = song
+              size++
+          }
+
+          private fun grow() {
+              val bigger = arrayOfNulls<String>(songs.size * 2)
+              for (i in 0 until size) {
+                  bigger[i] = songs[i]
+              }
+              songs = bigger
+          }
+
+          fun size() = size
+
+          fun get(index: Int): String {
+              if (index < 0 || index >= size) {
+                  throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
+              }
+              return songs[index]!!
+          }
+
+          fun indexOf(song: String): Int {
+              for (i in 0 until size) {
+                  if (songs[i] == song) {
+                      return i
+                  }
+              }
+              return -1
+          }
+
+          fun contains(song: String) = indexOf(song) >= 0
+      }
+      ```
+
+      ```output
+      1
+      -1
+      true
+      1. Morning Rain
+      2. Night Train
+      3. Paper Boats
+      4. Night Train
+      5. Copper Sky
+      ```
+
+      - `indexOf` compara con `==`, que para los Strings llama a `equals` y compara los caracteres (módulos 23 y 32). Un título que el usuario escribe es un objeto String propio, y `==` encuentra igualmente el que es igual. `Night Train` está dos veces en la lista; `indexOf` devuelve en cuanto encuentra el primero.
+      - El bucle se detiene en `size`. Después, el array contiene `null`, y comparar con `null` solo daría false, pero leer un sitio en `size` o por encima está fuera de la lista: `get` rechaza tal índice, y el bucle nunca lo pide. (Esta lista no espera que nadie añada `null` por su cuenta. Las listas propias de Kotlin admiten nulls, y su código los comprueba.)
+      - `contains` le pregunta a `indexOf` y busca el -1, así que la búsqueda se escribe solo una vez.
+      - Con `size()` y `get`, un bucle for recorre la lista igual que una lista de Kotlin. Un bucle for-each sobre una Playlist no compila: for-each funciona con arrays y con lo que implemente la interfaz `Iterable` de Kotlin, y Playlist no lo hace.
+
+      **Tu turno:** en `GuestList.kt`, la lista de invitados del paso 2 está lista. Añade dos funciones:
+
+      - `get(index: Int)`, que devuelve el nombre de ese índice. Para un índice por debajo de 0, o en el tamaño o por encima, lanza una IndexOutOfBoundsException con el mensaje `Index 3 out of bounds for size 3` (con el índice y el tamaño dentro).
+      - `contains(name: String)`, que devuelve `true` si el nombre está en la lista.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val guests = GuestList()
+      guests.add("Amara")
+      guests.add("Bruno")
+      guests.add("Chen")
+      println(guests.get(1))
+      println("${guests.contains("Chen")} ${guests.contains("Dana")}")
+      try {
+          println(guests.get(3))
+      } catch (e: IndexOutOfBoundsException) {
+          println(e.message)
+      }
+      ```
+
+      y espera:
+
+      ```
+      Bruno
+      true false
+      Index 3 out of bounds for size 3
+      ```
+    hints:
+      - "Comprueba el índice contra el tamaño primero, como hace el `get` de Playlist, y rechaza uno malo antes de leer el array. GuestList no tiene `indexOf`, así que `contains` recorre con un bucle como el `indexOf` de Playlist."
+      - '`get` empieza con `if (index < 0 || index >= size) { throw IndexOutOfBoundsException("Index $index out of bounds for size $size") }` y luego devuelve `names[index]!!`. `contains` recorre desde 0 hasta `size`, no `names.size`: los sitios después del tamaño contienen `null`. Compara con `names[i] == name`, y devuelve `false` después del bucle.'
+    more:
+      - task: |
+          ¿Qué imprime este programa? `Playlist.kt` tiene las funciones de este paso.
+        hints:
+          - "`indexOf` devuelve el índice de la primera coincidencia. La comparación distingue mayúsculas de minúsculas, así que `copper sky` no está en la lista."
+          - "El array tiene 4 sitios, pero el tamaño es 3, así que `get(3)` lanza la excepción. Su `println` nunca ocurre, y el bloque `catch` imprime el mensaje. Un `get` fallido no cambia nada."
+      - task: |
+          `Playlist.kt` tiene las funciones de este paso. Añade dos más, como las que tienen las listas de Kotlin:
+
+          - `set(index: Int, song: String)`, que pone la canción en ese índice en lugar de la que está, y devuelve la canción que reemplazó. Un índice malo se rechaza igual que lo rechaza `get`, con la misma excepción y mensaje.
+          - `lastIndexOf(song: String)`, que devuelve el índice de la última canción que iguale a la dada, o -1 si no hay ninguna.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val list = Playlist()
+          list.add("Night Train")
+          list.add("Paper Boats")
+          list.add("Night Train")
+          println("${list.lastIndexOf("Night Train")} ${list.lastIndexOf("Copper Sky")}")
+          val old = list.set(1, "Slow River")
+          println("$old -> ${list.get(1)}")
+          ```
+
+          y espera:
+
+          ```
+          2 -1
+          Paper Boats -> Slow River
+          ```
+        hints:
+          - "`set` puede dejar que `get` haga la comprobación: `val old = get(index)` lanza la excepción para un índice malo, y si no, da la canción a devolver. Luego pon la canción nueva en `songs[index]`."
+          - "`lastIndexOf` busca desde el final: `for (i in size - 1 downTo 0)`. La primera coincidencia que encuentra es la última de la lista."
+
+  - id: list-and-map-internals-remove
+    slug: remove
+    title: Quitar, y mover el resto
+    text: |
+      Cuando una lista quita un elemento, cierra el hueco: cada elemento posterior se mueve un sitio hacia el frente, y su índice baja en uno. Tu propia lista tiene que hacer ese trabajo ella sola.
+
+      ### ¿Por qué no simplemente null?
+
+      Poner el sitio quitado a `null` dejaría un agujero en medio de la lista. Las canciones posteriores conservarían sus índices viejos, `get` devolvería `null` desde el agujero, e `indexOf` no encontraría nada después de él. Una lista no tiene agujeros: sus canciones están siempre en los índices 0 a `size - 1`.
+
+      Así que las canciones posteriores a la quitada se mueven cada una un sitio a la izquierda. Aquí se quita la canción del índice 1 (B) de una lista de cinco, en un array de 8 (una raya es un sitio vacío):
+
+      ```text
+      index:     0  1  2  3  4  5
+      before:    A  B  C  D  E  -    size 5
+      move C:    A  C  C  D  E  -
+      move D:    A  C  D  D  E  -
+      move E:    A  C  D  E  E  -
+      clear 4:   A  C  D  E  -  -    size 4
+      ```
+
+      Cada movimiento copia una canción del sitio siguiente, del frente hacia el final. Tras el último movimiento, el último sitio viejo sigue conteniendo una copia de E, así que se pone a `null` antes de que baje el tamaño. De todos modos nadie lee los sitios después del tamaño, pero una referencia olvidada ahí podría mantener un objeto en memoria después de que la lista lo haya soltado: quita la última canción, y la referencia de su sitio sería la única que quedara. Las listas propias de Kotlin limpian también ese sitio.
+
+      ### remove en código
+
+      Playlist recibe un `removeAt` por índice, que devuelve la canción quitada, y un `remove` por valor, que devuelve si encontró la canción. (Las listas propias de Kotlin hacen la misma división, para que `remove(1)` en una lista de Strings signifique el valor 1, no el índice 1.)
+
+      ```java run
+      fun main() {
+          val playlist = Playlist()
+          playlist.add("Morning Rain")
+          playlist.add("Night Train")
+          playlist.add("Paper Boats")
+          playlist.add("Slow River")
+          playlist.add("Copper Sky")
+          println(playlist)
+
+          val removed = playlist.removeAt(1)
+          println("Removed $removed: $playlist")
+          println("${playlist.remove("Copper Sky")} ${playlist.remove("Lantern Light")}")
+          println("$playlist, size ${playlist.size()}")
+      }
+      // ==== Playlist.kt ====
+      class Playlist {
+          private var songs: Array<String?> = arrayOfNulls(4)
+          private var size = 0
+
+          fun add(song: String) {
+              if (size == songs.size) {
+                  grow()
+              }
+              songs[size] = song
+              size++
+          }
+
+          private fun grow() {
+              val bigger = arrayOfNulls<String>(songs.size * 2)
+              for (i in 0 until size) {
+                  bigger[i] = songs[i]
+              }
+              songs = bigger
+          }
+
+          fun size() = size
+
+          fun get(index: Int): String {
+              if (index < 0 || index >= size) {
+                  throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
+              }
+              return songs[index]!!
+          }
+
+          fun indexOf(song: String): Int {
+              for (i in 0 until size) {
+                  if (songs[i] == song) {
+                      return i
+                  }
+              }
+              return -1
+          }
+
+          fun removeAt(index: Int): String {
+              val removed = get(index)
+              for (i in index until size - 1) {
+                  songs[i] = songs[i + 1]
+              }
+              songs[size - 1] = null
+              size--
+              return removed
+          }
+
+          fun remove(song: String): Boolean {
+              val index = indexOf(song)
+              if (index < 0) {
+                  return false
+              }
+              removeAt(index)
+              return true
+          }
+
+          override fun toString(): String {
+              var text = "["
+              for (i in 0 until size) {
+                  if (i > 0) {
+                      text += ", "
+                  }
+                  text += songs[i]
+              }
+              return text + "]"
+          }
+      }
+      ```
+
+      ```output
+      [Morning Rain, Night Train, Paper Boats, Slow River, Copper Sky]
+      Removed Night Train: [Morning Rain, Paper Boats, Slow River, Copper Sky]
+      true false
+      [Morning Rain, Paper Boats, Slow River], size 3
+      ```
+
+      - `removeAt(index)` llama primero a `get(index)`. Eso comprueba el índice, lanzando una excepción para uno malo, y da la canción a devolver.
+      - El bucle va desde el sitio quitado hasta la penúltima canción: cada sitio toma la canción del sitio siguiente. El orden importa. Yendo del final hacia el frente, E se copiaría en el sitio de D, y desde ahí al de C, y así, y cada sitio acabaría conteniendo E.
+      - `remove(song)` deja que `indexOf` encuentre la canción, y luego `removeAt` hace el movimiento. En Kotlin las dos funciones tienen nombres distintos, así que la llamada dice cuál se quiere decir. (El ArrayList de Java tiene ambas bajo el nombre `remove`, y elige por el tipo del argumento, como mostró el módulo 14.)
+
+      ### Listas largas, esperas largas
+
+      Quitar en el índice `i` de una lista de `n` canciones mueve las `n - 1 - i` canciones posteriores. Quitar la última canción no mueve nada; quitar la primera mueve todas las demás. Para verlo, esta Playlist más pequeña, solo con lo que el experimento necesita, cuenta sus movimientos:
+
+      ```java run
+      fun main() {
+          val sizes = intArrayOf(10, 1000, 100000)
+          for (size in sizes) {
+              val playlist = Playlist()
+              for (i in 1..size) {
+                  playlist.add("Song $i")
+              }
+              playlist.removeAt(0)
+              val first = playlist.getMoves()
+              playlist.removeAt(playlist.size() - 1)
+              val last = playlist.getMoves() - first
+              println("$size songs: removing the first moved $first, removing the last moved $last")
+          }
+      }
+      // ==== Playlist.kt ====
+      class Playlist {
+          private var songs: Array<String?> = arrayOfNulls(4)
+          private var size = 0
+          private var moves = 0
+
+          fun add(song: String) {
+              if (size == songs.size) {
+                  val bigger = arrayOfNulls<String>(songs.size * 2)
+                  for (i in 0 until size) {
+                      bigger[i] = songs[i]
+                  }
+                  songs = bigger
+              }
+              songs[size] = song
+              size++
+          }
+
+          fun size() = size
+
+          fun getMoves() = moves
+
+          fun removeAt(index: Int): String {
+              val removed = songs[index]!!
+              for (i in index until size - 1) {
+                  songs[i] = songs[i + 1]
+                  moves++
+              }
+              songs[size - 1] = null
+              size--
+              return removed
+          }
+      }
+      ```
+
+      ```output
+      10 songs: removing the first moved 9, removing the last moved 0
+      1000 songs: removing the first moved 999, removing the last moved 0
+      100000 songs: removing the first moved 99999, removing the last moved 0
+      ```
+
+      Quitar del medio mueve más o menos la mitad de la lista. Las listas propias de Kotlin mueven sus elementos igual. Usan una función de copia rápida de la propia plataforma, pero el trabajo sigue creciendo con el número de elementos después del hueco. Así que un programa que quita una y otra vez el primer elemento de una lista larga, como una cola de la que la gente se va por el frente, mueve mucho; quitar al final no cuesta nada extra. Añadir al final tampoco mueve nada (aparte del `grow` ocasional), pero añadir en medio, con el `add(index, value)` de una lista, mueve todo lo posterior un sitio en la otra dirección. El último reto de este paso construye eso.
+
+      **Tu turno:** un planificador de viaje por carretera guarda sus paradas en una lista propia. Rellena los tres huecos de `removeAt` en `Itinerary.kt`: hasta dónde llega el bucle, el índice del que cada sitio toma su parada, y la última instrucción, que actualiza el tamaño. El programa imprime:
+
+      ```
+      Turin is off the trip
+      Rome is off the trip
+      [Lyon, Genoa, Pisa, Siena], 4 stops
+      ```
+    hints:
+      - "Cada sitio toma la parada del sitio siguiente. El último sitio que toma una parada es el penúltimo: una vuelta más leería pasado la última parada, fuera de un array lleno. Y al final la lista tiene una parada menos."
+      - "El bucle va mientras `i < size - 1`, y cada vuelta lee `stops[i + 1]`. Con `i < size`, la última vuelta leería `stops[size]`. La última instrucción es `size--`."
+    more:
+      - task: |
+          Este bucle debería quitar toda canción cuyo título empiece por B, pero quita mientras avanza hacia delante por la lista. `Playlist.kt` tiene las funciones de este paso. ¿Qué imprime el programa?
+        hints:
+          - "Cuando `i` vale 1, se quita Ballad, y toda canción posterior se mueve un sitio a la izquierda: Blues queda en el índice 1. El bucle mira entonces `i` = 2, que es Carol."
+          - "Escribe la lista tras cada eliminación y sigue a `i`: sube en uno cada vuelta, mientras cada eliminación acorta la lista en uno. Blues nunca se mira, y el bucle se detiene cuando `i` alcanza el nuevo tamaño."
+      - task: |
+          El `add(index, element)` de una lista de Kotlin inserta un elemento en un índice, y mueve los que están desde ese índice un sitio a la derecha. Añade lo mismo a `Itinerary.kt`: escribe `add(index: Int, stop: String)`.
+
+          - El índice puede ir de 0 al tamaño; en el tamaño, la parada va al final. Cualquier otro índice se rechaza con una IndexOutOfBoundsException con el mensaje `Index 5 out of bounds for size 3` (con el índice y el tamaño dentro), como hace `removeAt`.
+          - Cuando el array está lleno, primero crece, igual que el otro `add`.
+          - Luego cada parada desde el índice se mueve un sitio a la derecha, la parada nueva entra en el índice, y el tamaño sube en uno.
+
+          ¿Hacia qué lado debe ir el bucle esta vez? La comprobación ejecuta:
+
+          ```java fragment
+          val trip = Itinerary()
+          trip.add("Lyon")
+          trip.add("Genoa")
+          trip.add("Siena")
+          trip.add(1, "Turin")
+          trip.add(0, "Geneva")
+          trip.add(5, "Rome")
+          println("$trip, ${trip.size()} stops")
+          ```
+
+          y espera:
+
+          ```
+          [Geneva, Lyon, Turin, Genoa, Siena, Rome], 6 stops
+          ```
+        hints:
+          - "Comprueba el índice primero: recházalo cuando `index < 0 || index > size` (el propio tamaño aquí sí se permite). Luego crece si `size == stops.size`."
+          - "Mueve las paradas desde el final: `for (i in size downTo index + 1) { stops[i] = stops[i - 1] }`. Desde el frente, el primer movimiento sobrescribiría la parada siguiente antes de moverla. Luego `stops[index] = stop` y `size++`."
+
+  - id: list-and-map-internals-generic-list
+    slug: generic-list
+    title: "Cualquier tipo: una lista genérica"
+    text: |
+      Playlist contiene Strings, y nada más. Una lista de números enteros, o de objetos de tu propia clase, sería la misma clase otra vez con otro tipo dentro. Los parámetros de tipo del módulo 44 se hicieron para esto: escribe la clase una vez, como `SimpleList<T>`, con T en todos los sitios donde Playlist decía String.
+
+      ### El array es el escollo
+
+      La propiedad se vuelve `private var values: Array<T?>`, un array de T. Pero crearla, por la vía obvia, no compila:
+
+      ```java error
+      fun main() {
+          val songs = SimpleList<String>()
+          println("A new list")
+      }
+      // ==== SimpleList.kt ====
+      class SimpleList<T> {
+          private var values: Array<T?> = arrayOfNulls<T>(4)
+          private var size = 0
+      }
+      ```
+
+      ```javac
+      SimpleList.kt:2:50: error: cannot use 'T' as reified type parameter. Use a class instead.
+          private var values: Array<T?> = arrayOfNulls<T>(4)
+                                                       ^
+      ```
+
+      Un array conoce el tipo de sus elementos mientras el programa se ejecuta: un array creado como `arrayOfNulls<String>(4)` sigue siendo un array de Strings. Así que para crear un array, Kotlin debe conocer el tipo de los elementos en ese momento. Los parámetros de tipo no duran tanto. El compilador de Kotlin usa T para comprobar el código, y después el argumento de tipo desaparece: el programa en marcha no sabe si una SimpleList se hizo para Strings o para Ints. `arrayOfNulls<T>(4)` pide exactamente ese conocimiento ausente, porque `arrayOfNulls` es una función con un parámetro de tipo reificado, un tipo sobre el que puede actuar mientras el programa se ejecuta. T no puede reificarse, así que no puede usarse ahí.
+
+      La vuelta al problema es un array de `Any`, que puede contener cualquier objeto. Hazle un cast a `Array<T?>`, y el resto de la clase puede tratarlo como un array de T:
+
+      ```java fragment
+      private var values: Array<T?> = arrayOfNulls<Any>(4) as Array<T?>
+      ```
+
+      Las listas propias de Kotlin también guardan dentro un `Array<Any?>`.
+
+      ### El compilador avisa del cast
+
+      Con esa línea, la clase compila y funciona, pero el compilador de Kotlin imprime un aviso:
+
+      ```text
+      warning: unchecked cast: kotlin.Array<kotlin.Any?> to kotlin.Array<T>
+      ```
+
+      Es un aviso, no un error. "Unchecked" significa que el compilador no puede comprobar este cast: no sabe qué será T, así que no puede prometer que el array encaja de verdad. Aquí el cast es seguro, por una razón que el compilador no puede ver: el array nunca sale de la clase, y los únicos valores que entran en él pasan por `add(value: T)`, que no recibe más que T.
+
+      Para decirle al compilador que lo has comprobado, pon la anotación `@Suppress("UNCHECKED_CAST")` sobre cada función que tenga tal cast. Como `@JvmStatic` y las demás anotaciones que has visto, es una nota para el compilador. Apaga el aviso en esa única función, y no cambia nada más. El código de este curso la usa, para que el compilador se quede callado. Si la omites, verás el aviso, y el programa funciona igual.
+
+      ### SimpleList
+
+      Aquí está la clase entera: Playlist con T en lugar de String, y un cast en el inicializador de la propiedad y en `grow`, los dos sitios que crean un array:
+
+      ```java run
+      fun main() {
+          val songs = SimpleList<String>()
+          songs.add("Night Train")
+          songs.add("Paper Boats")
+          println("$songs ${songs.contains("Paper Boats")}")
+
+          val minutes = SimpleList<Int>()
+          val lengths = intArrayOf(4, 3, 5, 6, 2)
+          for (length in lengths) {
+              minutes.add(length)
+          }
+          var total = 0
+          for (i in 0 until minutes.size()) {
+              total += minutes.get(i)
+          }
+          println("$minutes, $total minutes in all")
+
+          minutes.removeAt(1)
+          minutes.remove(6)
+          println(minutes)
+      }
+      // ==== SimpleList.kt ====
+      class SimpleList<T> {
+          @Suppress("UNCHECKED_CAST")
+          private var values: Array<T?> = arrayOfNulls<Any>(4) as Array<T?>
+          private var size = 0
+
+          fun add(value: T) {
+              if (size == values.size) {
+                  grow()
+              }
+              values[size] = value
+              size++
+          }
+
+          @Suppress("UNCHECKED_CAST")
+          private fun grow() {
+              val bigger = arrayOfNulls<Any>(values.size * 2) as Array<T?>
+              for (i in 0 until size) {
+                  bigger[i] = values[i]
+              }
+              values = bigger
+          }
+
+          fun size() = size
+
+          fun get(index: Int): T {
+              if (index < 0 || index >= size) {
+                  throw IndexOutOfBoundsException("Index $index out of bounds for size $size")
+              }
+              return values[index]!!
+          }
+
+          fun indexOf(value: T): Int {
+              for (i in 0 until size) {
+                  if (values[i] == value) {
+                      return i
+                  }
+              }
+              return -1
+          }
+
+          fun contains(value: T) = indexOf(value) >= 0
+
+          fun removeAt(index: Int): T {
+              val removed = get(index)
+              for (i in index until size - 1) {
+                  values[i] = values[i + 1]
+              }
+              values[size - 1] = null
+              size--
+              return removed
+          }
+
+          fun remove(value: T): Boolean {
+              val index = indexOf(value)
+              if (index < 0) {
+                  return false
+              }
+              removeAt(index)
+              return true
+          }
+
+          override fun toString(): String {
+              var text = "["
+              for (i in 0 until size) {
+                  if (i > 0) {
+                      text += ", "
+                  }
+                  text += "${values[i]}"
+              }
+              return text + "]"
+          }
+      }
+      ```
+
+      ```output
+      [Night Train, Paper Boats] true
+      [4, 3, 5, 6, 2], 20 minutes in all
+      [4, 5, 2]
+      ```
+
+      - Una clase, dos listas: `SimpleList<String>` y `SimpleList<Int>`. Para cada una, el compilador lee cada T como el argumento de tipo, así que `minutes.get(i)` da un Int, y `total += minutes.get(i)` no necesita cast.
+      - `indexOf` compara con `==`, que llama a `equals` en los objetos, así que la búsqueda funciona con cualquier tipo. El `equals` de Int compara los números. Para una clase tuya, escribe un `equals` (módulo 32): sin él, `equals` solo es cierto para el mismísimo objeto, y `contains` no puede encontrar una copia igual.
+      - `toString` añade cada valor al texto, lo que llama al `toString` del propio valor.
+      - Kotlin no tiene tipos primitivos en su propio sistema de tipos, así que `SimpleList<Int>` va bien, sin ninguna clase wrapper `Integer` de la que ocuparse (el módulo 34 mostró cómo la JVM encapsula un Int entre bastidores cuando tiene que hacerlo).
+      - En una `SimpleList<Int>`, `remove(1)` quita el primer valor 1, y `removeAt(1)` quita el valor del índice 1. Las dos funciones tienen nombres distintos, así que la llamada dice cuál se quiere decir, sea cual sea T. (El ArrayList de Java tiene ambas bajo el nombre `remove` y elige por el tipo del argumento, como mostró el módulo 14, razón por la que Kotlin llamó a la de índice `removeAt`.)
+
+      **Tu turno:** un puesto de mercado guarda sus productos y sus precios en dos listas de una única clase genérica. Rellena los tres huecos de `SimpleList.kt`: el parámetro de tipo en la cabecera de la clase, el argumento de tipo del array que se crea, y el tipo de retorno de `get`. El programa imprime:
+
+      ```
+      pears: 6.5 in all
+      ```
+    hints:
+      - "El resto de la clase ya dice T: `Array<T?>` y `add(value: T)`."
+      - "La cabecera de la clase es `class SimpleList<T>`, y `get` devuelve una T. `arrayOfNulls<T>(4)` no está permitido, así que el array creado es un array de `Any`, con cast a `Array<T?>`, como hace `grow`."
+    more:
+      - task: |
+          `SimpleList.kt` es la clase de este paso. Una lista de Ints tiene un `removeAt` que funciona por índice y un `remove` que funciona por valor. ¿Qué imprime este programa?
+        hints:
+          - "`scores.removeAt(1)` quita el valor del índice 1, sea cual sea ese valor. Aquí ese valor casualmente también es 1."
+          - "`scores.remove(1)` quita el primer valor que iguale a 1. El valor 9 no está, así que ese `remove` devuelve false. Cuenta los índices otra vez después de las eliminaciones."
+      - task: |
+          Un juego de cartas guarda un montón de descartes: cada carta va encima, y un jugador puede tomar la carta de encima, la última que se puso. En `Pile.kt`, escribe la clase genérica `Pile<T>`, sobre un array propio, con:
+
+          - una propiedad `values`, un `Array<T?>` creado como `arrayOfNulls<Any>(4) as Array<T?>`, y un `size` que empieza en 0
+          - `put(value: T)`, que pone un valor encima; cuando el array está lleno, primero pasa los valores a un array el doble de largo
+          - `take()`, que quita el valor de encima del montón y lo devuelve. Sobre un montón vacío, lanza una IllegalStateException con el mensaje `The pile is empty`.
+          - `size()`, que devuelve el número de valores del montón
+
+          Sin listas de las de Kotlin: la cima del montón es simplemente el último sitio usado del array. La comprobación ejecuta:
+
+          ```java fragment
+          val discards = Pile<String>()
+          discards.put("7 of hearts")
+          discards.put("queen of spades")
+          discards.put("2 of clubs")
+          println(discards.take())
+          println("${discards.take()}, ${discards.size()} left")
+          ```
+
+          y espera:
+
+          ```
+          2 of clubs
+          queen of spades, 1 left
+          ```
+        hints:
+          - 'Dos propiedades, como en SimpleList: `private var values: Array<T?>` y `private var size = 0`. El inicializador es `arrayOfNulls<Any>(4) as Array<T?>`, con `@Suppress("UNCHECKED_CAST")` encima si quieres que el compilador se quede callado.'
+          - "`put` funciona como el `add` de SimpleList. `take` comprueba primero `size == 0` y lanza la excepción; si no, guarda `values[size - 1]` en una variable, pone ese sitio a `null`, baja el tamaño, y devuelve el valor. Nada tiene que moverse: la cima está al final."
+
+  - id: list-and-map-internals-own-map
+    slug: own-hash-map
+    title: Un mapa hash propio
+    text: |
+      Una lista encuentra un valor por su índice. Un mapa lo encuentra por su clave, y el módulo 32 contó cómo lo hace un mapa hash: guarda sus entradas en muchos grupos pequeños llamados **cubos** (buckets), y el código hash de la clave elige el cubo. Este paso construye uno, `SimpleMap<K, V>`, con K para el tipo de las claves y V para los valores, los nombres que los mapas propios de Kotlin usan también.
+
+      ### Una clave y su valor
+
+      Cada entrada del mapa es una clave con su valor, un objeto de una pequeña clase genérica con dos parámetros de tipo, como el Duo del módulo 44:
+
+      ```java fragment
+      class KeyValue<K, V>(private val key: K, private var value: V) {
+          fun getKey() = key
+
+          fun getValue() = value
+
+          fun setValue(value: V) {
+              this.value = value
+          }
+      }
+      ```
+
+      El valor puede cambiar, que es lo que el paso 7 necesita. La clave no: el cubo donde vive una pareja depende de su clave.
+
+      ### Un array de cubos
+
+      Cada cubo es una lista de parejas, y el mapa guarda un array de cubos:
+
+      ```java fragment
+      private var buckets: Array<MutableList<KeyValue<K, V>>>
+      ```
+
+      Lee el tipo de dentro hacia fuera: `KeyValue<K, V>` es una pareja, `MutableList<KeyValue<K, V>>` es una lista de parejas, ese es un cubo, y el `Array<...>` que lo envuelve lo convierte en un array de cubos. (Los cubos podrían ser SimpleLists del paso 5 igual de bien; `mutableListOf` mantiene el código más corto.)
+
+      Crear el array choca contra el muro del paso 5: `arrayOfNulls<MutableList<KeyValue<K, V>>>(8)` pide un parámetro de tipo reificado, y el compilador lo rechaza. La vuelta al problema es un array de un tipo genérico, con cast al que se quiere, como en SimpleList. El inicializador recibe `@Suppress("UNCHECKED_CAST")`, y pone una lista vacía en cada sitio del array:
+
+      ```java fragment
+      @Suppress("UNCHECKED_CAST")
+      private var buckets: Array<MutableList<KeyValue<K, V>>> =
+          arrayOfNulls<MutableList<*>>(8) as Array<MutableList<KeyValue<K, V>>>
+
+      init {
+          for (i in buckets.indices) {
+              buckets[i] = mutableListOf()
+          }
+      }
+      ```
+
+      El cast funciona esta vez porque `arrayOfNulls<MutableList<*>>` de verdad crea un array cuyos sitios pueden contener cualquier lista: el asterisco dice "alguna lista, no me importa cuál", que es exactamente lo que el array de cubos necesita.
+
+      ### Elegir el cubo
+
+      El cubo de una clave es el resto de dividir su código hash entre el número de cubos, como el `bucketOf` del módulo 32:
+
+      ```java fragment
+      private fun bucketFor(key: K): MutableList<KeyValue<K, V>> {
+          val index = kotlin.math.abs(key.hashCode() % buckets.size)
+          return buckets[index]
+      }
+      ```
+
+      - `key.hashCode()` funciona con cualquier K, ya que todo objeto tiene un `hashCode` (módulo 32).
+      - Un código hash puede ser negativo, y entonces el resto también: con 8 cubos es cualquier valor de -7 a 7. `abs` lo convierte en 0 a 7, siempre un índice que el array tiene. (La forma de Kotlin al estilo de `Math.floorDiv` es `floorMod(key.hashCode(), buckets.size)`, otra manera de obtener un resto que nunca es negativo. Puede elegir otros cubos para códigos hash negativos, lo que funciona igual de bien, siempre que el mapa use siempre la misma forma.)
+      - Las claves iguales tienen códigos hash iguales, así que una clave lleva siempre al mismo cubo. Así es como `put` y `get` se encuentran: `get` mira en el cubo donde `put` dejó la pareja.
+
+      ### put y get
+
+      Aquí está el mapa entero, una primera versión, como una agenda con los números de extensión de la oficina. Para mostrar dónde va cada nombre, `main` calcula los cubos él mismo, igual que hace `bucketFor`:
+
+      ```java run
+      fun main() {
+          val extensions = SimpleMap<String, Int>()
+          val names = arrayOf("Amara", "Bo", "Carmen", "Dev", "Elif")
+          val numbers = intArrayOf(214, 102, 305, 118, 240)
+          for (i in names.indices) {
+              extensions.put(names[i], numbers[i])
+              println("${names[i]} goes to bucket ${kotlin.math.abs(names[i].hashCode() % 8)}")
+          }
+          println("Dev: ${extensions.get("Dev")}")
+          println("Frank: ${extensions.get("Frank")}")
+          println("${extensions.size()} extensions")
+      }
+      // ==== SimpleMap.kt ====
+      class SimpleMap<K, V> {
+          @Suppress("UNCHECKED_CAST")
+          private var buckets: Array<MutableList<KeyValue<K, V>>> =
+              arrayOfNulls<MutableList<*>>(8) as Array<MutableList<KeyValue<K, V>>>
+          private var size = 0
+
+          init {
+              for (i in buckets.indices) {
+                  buckets[i] = mutableListOf()
+              }
+          }
+
+          private fun bucketFor(key: K): MutableList<KeyValue<K, V>> {
+              val index = kotlin.math.abs(key.hashCode() % buckets.size)
+              return buckets[index]
+          }
+
+          fun put(key: K, value: V) {
+              bucketFor(key).add(KeyValue(key, value))
+              size++
+          }
+
+          fun get(key: K): V? {
+              for (pair in bucketFor(key)) {
+                  if (pair.getKey() == key) {
+                      return pair.getValue()
+                  }
+              }
+              return null
+          }
+
+          fun size() = size
+      }
+      // ==== KeyValue.kt ====
+      class KeyValue<K, V>(private val key: K, private var value: V) {
+          fun getKey() = key
+
+          fun getValue() = value
+
+          fun setValue(value: V) {
+              this.value = value
+          }
+      }
+      ```
+
+      ```output
+      Amara goes to bucket 4
+      Bo goes to bucket 5
+      Carmen goes to bucket 2
+      Dev goes to bucket 5
+      Elif goes to bucket 4
+      Dev: 118
+      Frank: null
+      5 extensions
+      ```
+
+      Después de las cinco llamadas a `put`, los cubos quedan así:
+
+      ```text
+      bucket 0:  -
+      bucket 1:  -
+      bucket 2:  Carmen=305
+      bucket 3:  -
+      bucket 4:  Amara=214, Elif=240
+      bucket 5:  Bo=102, Dev=118
+      bucket 6:  -
+      bucket 7:  -
+      ```
+
+      - `put` añade una pareja nueva al final del cubo de su clave, y la cuenta.
+      - `get("Dev")` calcula el cubo de Dev, el 5, y mira solo ahí: compara Dev con Bo, luego con Dev, y devuelve 118. Los otros tres nombres ni se miran.
+      - `get("Frank")` va al cubo 2, encuentra solo a Carmen, y devuelve `null`, como hace el `get` de un mapa de Kotlin para una clave ausente. Para descubrir que Frank no está, miró una clave, no cinco.
+      - Las claves se comparan con `==`, que llama a `equals` y nunca compara referencias de objetos solas: un nombre que el usuario escribe es un objeto String propio (módulo 32).
+      - Cinco claves en 8 cubos, pero solo tres cubos se usan. Los códigos hash no reparten las claves perfectamente, y algunas claves comparten cubo. Eso es lo esperado, y el paso 7 lo mira más de cerca.
+
+      Este `put` tiene un defecto: nunca comprueba si la clave ya está en el mapa. El paso 7 lo arregla.
+
+      **Tu turno:** `SimpleMap.kt` es el mapa de este paso, sin su `get`. Escribe `get(key: K)`: devuelve el valor de la clave, o `null` cuando el mapa no tiene la clave. Mira solo en el cubo propio de la clave. La comprobación ejecuta:
+
+      ```java fragment
+      val extensions = SimpleMap<String, Int>()
+      extensions.put("Amara", 214)
+      extensions.put("Bo", 102)
+      extensions.put("Carmen", 305)
+      println(extensions.get("Bo"))
+      println(extensions.get("Frank"))
+      ```
+
+      y espera:
+
+      ```
+      102
+      null
+      ```
+    hints:
+      - "`bucketFor(key)` da el cubo de la clave, una lista de parejas KeyValue. Recórrela con `for (pair in bucketFor(key))`."
+      - "Compara con `pair.getKey() == key`, y devuelve `pair.getValue()` cuando sean iguales. Después del bucle, devuelve `null`."
+    more:
+      - task: |
+          El mapa de números de ticket a clientes de una tintorería es el SimpleMap de este paso, con 8 cubos. El código hash de un Int es su propio valor. ¿Qué imprime este programa?
+        hints:
+          - "El cubo es el resto de dividir entre 8, sin su signo menos: 14 % 8 es 6, y -3 % 8 es -3, que `abs` convierte en 3."
+          - "Tres de los tickets comparten el cubo 6. `get(22)` mira en el cubo 6 y encuentra ahí el 22. `get(30)` mira también en el cubo 6, pero ninguna de sus claves iguala a 30."
+      - task: |
+          Dos funciones más para `SimpleMap.kt`, como las de un mapa de Kotlin:
+
+          - `containsKey(key: K)`, que devuelve `true` si el mapa tiene la clave. El valor de una clave puede ser `null`, así que busca la clave misma, no su valor.
+          - `keys()`, que devuelve una `MutableList<K>` nueva con todas las claves, cubo a cubo: primero las claves del cubo 0, en el orden en que se pusieron, luego las del cubo 1, y así.
+
+          También por eso los mapas de Kotlin listan sus claves en un orden que parece aleatorio: ellos también recorren sus cubos. La comprobación ejecuta:
+
+          ```java fragment
+          val extensions = SimpleMap<String, Int>()
+          val names = arrayOf("Amara", "Bo", "Carmen", "Dev", "Elif")
+          for (i in names.indices) {
+              extensions.put(names[i], 100 + i)
+          }
+          println(extensions.keys())
+          println("${extensions.containsKey("Elif")} ${extensions.containsKey("Frank")}")
+          ```
+
+          y espera:
+
+          ```
+          [Carmen, Amara, Elif, Bo, Dev]
+          true false
+          ```
+        hints:
+          - "`containsKey` mira en el cubo propio de la clave, como `get`, y devuelve `true` cuando la clave de una pareja iguala a la clave. ¿Por qué no `return get(key) != null`? Diría `false` para una clave cuyo valor es `null`."
+          - "`keys()` necesita dos bucles: uno sobre los cubos, `for (bucket in buckets)`, y dentro otro sobre las parejas de ese cubo, añadiendo cada `pair.getKey()` a un nuevo `mutableListOf<K>()`."
+
+  - id: list-and-map-internals-collisions-and-growing
+    slug: collisions-and-growing
+    title: Colisiones, actualizaciones, borrado y crecimiento
+    text: |
+      El mapa del paso 6 sabe hacer put y get. Este paso lo convierte en un mapa de verdad utilizable: uno que maneja claves que comparten cubo, da a cada clave un único valor, quita claves, y crece según se llena.
+
+      ### Dos claves, un cubo
+
+      En el paso 6, Amara y Elif fueron las dos al cubo 4. Sus códigos hash son distintos, 63372932 y 2162724, pero los restos de dividirlos entre 8 son iguales. Dos claves distintas pueden incluso tener exactamente el mismo código hash: el módulo 32 mostró que `"Aa"` y `"BB"` tienen ambos 2112. Cuando dos claves caen en un cubo, eso se llama **colisión**.
+
+      Las colisiones son la razón de que cada cubo sea una lista y no un sitio único. Una colisión no cuesta datos: las dos parejas están en el cubo, y `get` compara las claves con `==` (que llama a `equals`) para encontrar la correcta. Solo cuesta tiempo, ya que `get` puede tener que mirar más de una pareja.
+
+      ### La misma clave dos veces
+
+      El `put` del paso 6 siempre añade una pareja nueva. Pon otra vez la extensión de Bo, como 109, y el cubo 5 acaba con dos parejas para Bo: `size()` dice 6 para cinco personas, y `get("Bo")` sigue encontrando primero la pareja vieja y devolviendo 102. Un mapa tiene un valor por clave, y un `put` nuevo reemplaza el valor viejo (módulo 31).
+
+      Así que `put` busca primero la clave en su cubo. Si está, la pareja recibe el valor nuevo, con el `setValue` de KeyValue, y ya está. Solo una clave nueva añade pareja y hace crecer el tamaño:
+
+      ```java fragment
+      fun put(key: K, value: V) {
+          val bucket = bucketFor(key)
+          for (pair in bucket) {
+              if (pair.getKey() == key) {
+                  pair.setValue(value)
+                  return
+              }
+          }
+          bucket.add(KeyValue(key, value))
+          size++
+      }
+      ```
+
+      ### Quitar una clave
+
+      `remove` encuentra la pareja de la clave en su cubo, la saca del cubo, y devuelve su valor, o `null` cuando la clave no está, como hace el `remove` de un mapa de Kotlin:
+
+      ```java fragment
+      fun remove(key: K): V? {
+          val bucket = bucketFor(key)
+          for (i in bucket.indices) {
+              if (bucket[i].getKey() == key) {
+                  size--
+                  return bucket.removeAt(i).getValue()
+              }
+          }
+          return null
+      }
+      ```
+
+      - El bucle va por índice, para que `bucket.removeAt(i)` pueda quitar la pareja de ese índice. Devuelve la pareja quitada, y `getValue()` da su valor.
+      - El `removeAt` del propio cubo mueve las parejas posteriores a la quitada, como en el paso 4. Un cubo contiene solo unas pocas parejas, así que eso es rápido.
+
+      ### Crecer
+
+      El mapa tiene 8 cubos. Con 800 claves dentro, cada cubo contendría unas 100 parejas, y `get` compararía con hasta 100 claves: otra búsqueda lineal, solo un poco más corta. Un mapa solo se mantiene rápido mientras sus cubos se mantienen cortos, así que añade cubos según se llena.
+
+      La regla aquí: cuando el mapa tiene más de 0,75 parejas por cubo, es decir cuando `size > 0.75 * buckets.size`, el array de cubos se vuelve el doble de largo. Los mapas propios de Kotlin usan el mismo límite, 0,75, salvo que les des otro, y también duplican sus cubos.
+
+      Crecer no puede limitarse a copiar el cubo 5 al cubo 5 del array nuevo. El cubo de una clave depende del número de cubos: el código hash de Bo es 2157, y 2157 % 8 es 5, pero 2157 % 16 es 13. Tras crecer, `get("Bo")` mira en el cubo 13, así que la pareja de Bo debe estar ahí. Así que cada pareja se pone otra vez, en el cubo que su código hash elige en el array nuevo:
+
+      ```java fragment
+      @Suppress("UNCHECKED_CAST")
+      private fun grow() {
+          val old = buckets
+          buckets = arrayOfNulls<MutableList<*>>(old.size * 2) as Array<MutableList<KeyValue<K, V>>>
+          for (i in buckets.indices) {
+              buckets[i] = mutableListOf()
+          }
+          for (bucket in old) {
+              for (pair in bucket) {
+                  bucketFor(pair.getKey()).add(pair)
+              }
+          }
+      }
+      ```
+
+      - `old` conserva el array viejo mientras `buckets` recibe el nuevo, con una lista vacía en cada sitio.
+      - `bucketFor` divide entre `buckets.size`, que ahora es 16, así que elige el cubo en el array nuevo.
+      - Las parejas mismas se mueven, no copias de ellas, y el tamaño se queda igual.
+
+      Como el `grow` de la lista, esto lleva tiempo, un paso por pareja. Pero duplica los cubos cada vez, así que ocurre rara vez, y `put` se mantiene rápido por término medio.
+
+      ### El mapa entero en marcha
+
+      Aquí está el mapa con todo esto, contando las palabras de un poema corto. `bucketCount()` está solo para ver crecer el mapa:
+
+      ```java run
+      fun main() {
+          val poem = arrayOf(
+              "the rain on the roof",
+              "the rain in the street",
+              "a song for the rain",
+              "and a song for the feet"
+          )
+          val counts = SimpleMap<String, Int>()
+          for (line in poem) {
+              for (word in line.split(" ")) {
+                  val count = counts.get(word)
+                  if (count == null) {
+                      counts.put(word, 1)
+                  } else {
+                      counts.put(word, count + 1)
+                  }
+              }
+          }
+          println("${counts.size()} different words in ${counts.bucketCount()} buckets")
+          val wanted = arrayOf("the", "rain", "song", "feet", "sun")
+          for (word in wanted) {
+              println("$word: ${counts.get(word)}")
+          }
+          println("removed the: ${counts.remove("the")}, ${counts.size()} words left")
+      }
+      // ==== SimpleMap.kt ====
+      class SimpleMap<K, V> {
+          @Suppress("UNCHECKED_CAST")
+          private var buckets: Array<MutableList<KeyValue<K, V>>> =
+              arrayOfNulls<MutableList<*>>(8) as Array<MutableList<KeyValue<K, V>>>
+          private var size = 0
+
+          init {
+              for (i in buckets.indices) {
+                  buckets[i] = mutableListOf()
+              }
+          }
+
+          private fun bucketFor(key: K): MutableList<KeyValue<K, V>> {
+              val index = kotlin.math.abs(key.hashCode() % buckets.size)
+              return buckets[index]
+          }
+
+          fun put(key: K, value: V) {
+              val bucket = bucketFor(key)
+              for (pair in bucket) {
+                  if (pair.getKey() == key) {
+                      pair.setValue(value)
+                      return
+                  }
+              }
+              bucket.add(KeyValue(key, value))
+              size++
+              if (size > 0.75 * buckets.size) {
+                  grow()
+              }
+          }
+
+          fun get(key: K): V? {
+              for (pair in bucketFor(key)) {
+                  if (pair.getKey() == key) {
+                      return pair.getValue()
+                  }
+              }
+              return null
+          }
+
+          fun remove(key: K): V? {
+              val bucket = bucketFor(key)
+              for (i in bucket.indices) {
+                  if (bucket[i].getKey() == key) {
+                      size--
+                      return bucket.removeAt(i).getValue()
+                  }
+              }
+              return null
+          }
+
+          @Suppress("UNCHECKED_CAST")
+          private fun grow() {
+              val old = buckets
+              buckets = arrayOfNulls<MutableList<*>>(old.size * 2) as Array<MutableList<KeyValue<K, V>>>
+              for (i in buckets.indices) {
+                  buckets[i] = mutableListOf()
+              }
+              for (bucket in old) {
+                  for (pair in bucket) {
+                      bucketFor(pair.getKey()).add(pair)
+                  }
+              }
+          }
+
+          fun size() = size
+
+          fun bucketCount() = buckets.size
+      }
+      // ==== KeyValue.kt ====
+      class KeyValue<K, V>(private val key: K, private var value: V) {
+          fun getKey() = key
+
+          fun getValue() = value
+
+          fun setValue(value: V) {
+              this.value = value
+          }
+      }
+      ```
+
+      ```output
+      11 different words in 16 buckets
+      the: 6
+      rain: 3
+      song: 2
+      feet: 1
+      sun: null
+      removed the: 6, 10 words left
+      ```
+
+      - El poema tiene 21 palabras, pero 11 distintas. Cada palabra después de la primera vez solo cambia su recuento, así que el tamaño cuenta cada palabra una vez.
+      - La séptima palabra nueva llevó el tamaño a 7, más que 0.75 * 8 = 6, y el mapa creció a 16 cubos. Con 11 palabras sigue por debajo de 0.75 * 16 = 12.
+      - `counts.get(word)` devuelve un `Int?`, que es `null` para una palabra aún sin contar. Por eso `count` es un `Int?`, no un `Int`.
+
+      **Tu turno:** una oficina de aparcamiento guarda sus permisos en un SimpleMap, de la matrícula del coche al nombre del titular. El `put` de un mapa de Kotlin devuelve el valor que tenía la clave antes, o `null` para una clave nueva, así que un programa distingue una renovación de un permiso nuevo. `SimpleMap.kt` tiene el `put` del paso 6, que no devuelve nada. Reescríbelo para devolver una `V?`:
+
+      - cuando la clave ya está en su cubo, dale a su pareja el valor nuevo, y devuelve el viejo
+      - si no, añade una pareja nueva, cuéntala, y devuelve `null`
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val permits = SimpleMap<String, String>()
+      println(permits.put("KX-482", "Ines"))
+      println(permits.put("BT-907", "Theo"))
+      println(permits.put("KX-482", "Rafael"))
+      println("${permits.get("KX-482")}, ${permits.size()} permits")
+      ```
+
+      y espera:
+
+      ```
+      null
+      null
+      Ines
+      Rafael, 2 permits
+      ```
+    hints:
+      - "La cabecera se vuelve `fun put(key: K, value: V): V?`. Recorre primero `bucketFor(key)`, como hace el `put` de la lección."
+      - "Cuando la clave de una pareja iguala a la clave, guarda `pair.getValue()` en una variable `val old`, llama a `pair.setValue(value)`, y `return old`. Después del bucle, añade la pareja nueva, cuéntala, y `return null`."
+    more:
+      - task: |
+          El mapa de números de casilla a las personas que las usan en la sala de correo de una oficina es el SimpleMap de este paso, con un cambio: su constructor recibe el número de cubos con el que empezar. El código hash de un Int es su propio valor. ¿Qué imprime este programa?
+        hints:
+          - "Con 4 cubos, el mapa crece cuando el tamaño pasa de 0.75 * 4 = 3. Tres personas no lo hacen crecer; la cuarta sí, y entonces hay 8 cubos."
+          - "Poner otra vez la casilla 12 cambia a la persona que la usa, pero no el tamaño. `remove` devuelve el valor quitado, o `null` para una casilla que no está en el mapa."
+      - task: |
+          `SimpleMap.kt` tiene todo lo de este paso excepto el cuerpo de `grow`, así que el mapa nunca pasa de sus 8 cubos. `put` ya llama a `grow` cuando el tamaño pasa de 0,75 veces el número de cubos. Escribe `grow`: hace el array de cubos el doble de largo, con una lista vacía en cada sitio, y pone cada pareja en su cubo del array nuevo. La comprobación ejecuta:
+
+          ```java fragment
+          val map = SimpleMap<Int, String>()
+          for (i in 1..7) {
+              map.put(i * 5, "value $i")
+          }
+          println("${map.size()} keys in ${map.bucketCount()} buckets")
+          println("${map.get(5)}, ${map.get(10)}, ${map.get(35)}, ${map.get(40)}")
+          ```
+
+          y espera:
+
+          ```
+          7 keys in 16 buckets
+          value 1, value 2, value 7, null
+          ```
+        hints:
+          - "Guarda el array viejo en una variable, `val old = buckets`, luego fija `buckets = arrayOfNulls<MutableList<*>>(old.size * 2) as Array<MutableList<KeyValue<K, V>>>` y llénalo de listas vacías, como hace el bloque `init`."
+          - "Luego recorre cada cubo de `old`, y cada pareja en él, y añade la pareja a `bucketFor(pair.getKey())`. Eso elige su cubo en el array nuevo, ya que `bucketFor` divide entre `buckets.size`. Copiar el cubo viejo 2 al cubo nuevo 2 perdería claves: 10 % 8 es 2, pero 10 % 16 es 10."
+
+  - id: list-and-map-internals-fast-lookups
+    slug: why-lookups-are-fast
+    title: Por qué las búsquedas siguen siendo rápidas
+    text: |
+      El módulo 33 contó las comparaciones del `contains` de una lista y del `containsKey` de un mapa, contando las llamadas al `equals` de una clave. Ahora que la lista y el mapa son tuyos, el conteo puede entrar dentro de ellos. Solo para este experimento, SimpleList y SimpleMap cuentan cada comparación que hacen, `contains` en la lista y `get` en el mapa. Ambas clases conservan solo las funciones que el experimento necesita:
+
+      ```java run
+      fun main() {
+          val sizes = intArrayOf(100, 1000, 10000, 100000)
+          for (size in sizes) {
+              val list = SimpleList<Int>()
+              val map = SimpleMap<Int, Int>()
+              for (i in 1..size) {
+                  list.add(i)
+                  map.put(i, i)
+              }
+              list.contains(size)
+              map.get(size)
+              println("$size values: list ${list.getComparisons()}, map ${map.getComparisons()}")
+          }
+      }
+      // ==== SimpleList.kt ====
+      class SimpleList<T> {
+          @Suppress("UNCHECKED_CAST")
+          private var values: Array<T?> = arrayOfNulls<Any>(4) as Array<T?>
+          private var size = 0
+          private var comparisons = 0
+
+          @Suppress("UNCHECKED_CAST")
+          fun add(value: T) {
+              if (size == values.size) {
+                  val bigger = arrayOfNulls<Any>(values.size * 2) as Array<T?>
+                  for (i in 0 until size) {
+                      bigger[i] = values[i]
+                  }
+                  values = bigger
+              }
+              values[size] = value
+              size++
+          }
+
+          fun contains(value: T): Boolean {
+              for (i in 0 until size) {
+                  comparisons++
+                  if (values[i] == value) {
+                      return true
+                  }
+              }
+              return false
+          }
+
+          fun getComparisons() = comparisons
+      }
+      // ==== SimpleMap.kt ====
+      class SimpleMap<K, V> {
+          @Suppress("UNCHECKED_CAST")
+          private var buckets: Array<MutableList<KeyValue<K, V>>> =
+              arrayOfNulls<MutableList<*>>(8) as Array<MutableList<KeyValue<K, V>>>
+          private var size = 0
+          private var comparisons = 0
+
+          init {
+              for (i in buckets.indices) {
+                  buckets[i] = mutableListOf()
+              }
+          }
+
+          private fun bucketFor(key: K): MutableList<KeyValue<K, V>> {
+              val index = kotlin.math.abs(key.hashCode() % buckets.size)
+              return buckets[index]
+          }
+
+          fun put(key: K, value: V) {
+              val bucket = bucketFor(key)
+              for (pair in bucket) {
+                  if (pair.getKey() == key) {
+                      pair.setValue(value)
+                      return
+                  }
+              }
+              bucket.add(KeyValue(key, value))
+              size++
+              if (size > 0.75 * buckets.size) {
+                  grow()
+              }
+          }
+
+          fun get(key: K): V? {
+              for (pair in bucketFor(key)) {
+                  comparisons++
+                  if (pair.getKey() == key) {
+                      return pair.getValue()
+                  }
+              }
+              return null
+          }
+
+          @Suppress("UNCHECKED_CAST")
+          private fun grow() {
+              val old = buckets
+              buckets = arrayOfNulls<MutableList<*>>(old.size * 2) as Array<MutableList<KeyValue<K, V>>>
+              for (i in buckets.indices) {
+                  buckets[i] = mutableListOf()
+              }
+              for (bucket in old) {
+                  for (pair in bucket) {
+                      bucketFor(pair.getKey()).add(pair)
+                  }
+              }
+          }
+
+          fun getComparisons() = comparisons
+      }
+      // ==== KeyValue.kt ====
+      class KeyValue<K, V>(private val key: K, private var value: V) {
+          fun getKey() = key
+
+          fun getValue() = value
+
+          fun setValue(value: V) {
+              this.value = value
+          }
+      }
+      ```
+
+      ```output
+      100 values: list 100, map 1
+      1000 values: list 1000, map 1
+      10000 values: list 10000, map 1
+      100000 values: list 100000, map 1
+      ```
+
+      - El `contains` de la lista comparó el valor buscado con todos los valores antes de encontrarlo al final. Diez veces los valores, diez veces las comparaciones.
+      - El `get` del mapa fue directo al cubo de su clave, y comparó una vez, con cualquier tamaño. El mapa había crecido junto con sus claves, así que ese cubo contenía solo esa clave.
+      - Un valor que no está es el peor caso para la lista: `contains` compara con todos los valores antes de poder decir `false`. El mapa mira un cubo y termina.
+
+      Las comparaciones no son todo el coste. Calcular un código hash también lleva un momento (el de un String recorre todos sus caracteres, módulo 32), pero ese trabajo depende de la clave, no de cuántas claves tenga el mapa.
+
+      ### Qué mantiene el mapa rápido
+
+      Tres cosas que construiste trabajan juntas:
+
+      1. **El código hash elige el cubo.** `get` no mira en absoluto los demás cubos.
+      2. **Crecer mantiene los cubos cortos.** Nunca hay más de 0,75 parejas por cubo por término medio, por muchas claves que entren. Sin `grow`, 100.000 claves en 8 cubos significarían unas 12.500 por cubo.
+      3. **Los buenos códigos hash reparten las claves.** Si todas las claves tuvieran el mismo código hash, compartirían todas un cubo, y `get` compararía clave tras clave: una lista otra vez, en forma más lenta. Por eso el `hashCode` del módulo 32 combinaba todos los valores que `equals` compara, multiplicando por 31 por el camino. El String y el Int de Kotlin ya tienen códigos hash que reparten bien.
+
+      El mapa paga su velocidad por otros lados. Necesita más memoria: un array de cubos, una lista por cubo y un objeto por pareja. De vez en cuando un `put` tiene que hacer crecer el mapa y poner cada pareja otra vez. Y sus claves salen cubo a cubo, no en el orden en que entraron.
+
+      ### Los dos, lado a lado
+
+      | | Tu lista, y la lista de Kotlin | Tu mapa, y el mapa de Kotlin |
+      | --- | --- | --- |
+      | Añadir | al final, rápido; de vez en cuando el array se copia a uno más grande | rápido; de vez en cuando cada pareja se pone otra vez en el doble de cubos |
+      | Por posición | `get(index)` va directo al sitio del array | sin posiciones |
+      | Buscar | `contains` e `indexOf` comparan elemento tras elemento | `get` y `containsKey` miran un cubo corto |
+      | Quitar | mueve cada elemento posterior al quitado | quita de un cubo corto |
+      | Orden | el orden de añadir | cubo a cubo |
+
+      Las listas y los mapas propios de Kotlin se construyen sobre estas mismas ideas, con refinamientos. En la JVM son el ArrayList y el HashMap de Java por debajo: un mapa de Kotlin empieza con 16 cubos por defecto. En OpenJDK, el array de ArrayList crece en la mitad de su longitud en lugar de duplicarse, y HashMap mezcla los bits de cada código hash antes de elegir un cubo, para que las claves se repartan mejor, y convierte en un árbol un cubo que se hace muy largo, que es más rápido de buscar. Estos son detalles de implementación, no promesas: otra implementación podría hacerlos distinto. Seguirás usando las versiones de Kotlin; ahora ya sabes qué hacen cuando llamas a `add`, `get` y `put`.
+
+      **Tu turno:** esta vez cuentas tú las comparaciones. `SimpleList` y `SimpleMap` son las versiones contadoras de este paso, salvo que este mapa no tiene `grow`: conserva sus 8 cubos. El código hash de un Int es su propio valor. Los conteos se van sumando: cada `getComparisons()` da todas las comparaciones hechas hasta entonces. ¿Qué imprime este programa?
+    hints:
+      - "La lista compara desde el principio: ash es el tercer valor, así que encontrarlo cuesta 3 comparaciones. Pine no está, así que `contains` compara con los 5 valores. El conteo sigue desde 3."
+      - "Solo `get` cuenta en el mapa. 3, 11 y 19 van todos al cubo 3, en ese orden, así que `get(19)` compara 3 veces. 27 va también al cubo 3, y no está. 5 va al cubo 5, que está vacío: ninguna comparación."
+    more:
+      - task: |
+          Una biblioteca de semillas guarda sus sobres en cajones. Un cajón se nombra por su armario, una letra, y su número, como C-117, y la biblioteca encuentra sobres con un SimpleMap de Drawer a sobre. `Drawer.kt` tiene un `equals` que compara ambos, pero su `hashCode` usa solo el armario, así que todos los cajones de un armario comparten un cubo, por muchos cubos que tenga el mapa.
+
+          `SimpleMap.kt` es el mapa contador de este paso. `Main.kt` mete los 300 cajones del armario C en el mapa, encuentra cada uno una vez, e imprime `fast` si eso costó menos de 600 comparaciones, o `slow` y el conteo. Ahora mismo imprime `slow: 45150 comparisons`. Escribe un `hashCode` mejor en `Drawer.kt`, uno que use tanto el armario como el número, de modo que cajones iguales sigan teniendo códigos hash iguales. Entonces el programa imprime:
+
+          ```
+          fast
+          C-117: tomatoes
+          ```
+        hints:
+          - "Combina los dos valores como hizo el Seat del módulo 32, usando exactamente los dos valores que `equals` compara."
+          - "`return 31 * cabinet.hashCode() + number` (o `return Objects.hash(cabinet, number)`, con `import java.util.Objects`). Sumar los dos no basta: entonces A-12 y B-11 compartirían código hash, ya que el código de B es uno más que el de A. Y el código hash no debe depender de nada que `equals` deje fuera, o cajones iguales podrían recibir códigos hash distintos."
+      - task: |
+          Para terminar el módulo: un conjunto guarda cada valor una sola vez, y lo encuentra rápido. Construye el tuyo, como funciona SimpleMap, solo con valores y sin parejas. Un juego de palabras lo usa para las palabras ya jugadas: cada palabra puede jugarse solo una vez.
+
+          En `SimpleSet.kt`, escribe la clase genérica `SimpleSet<T>`, con un array de cubos que son listas `MutableList<T>`:
+
+          - un inicializador: 8 cubos, cada uno una lista vacía
+          - `add(value: T)`: si el conjunto ya tiene el valor, devuelve `false` y no cambia nada. Si no, pone el valor en su cubo y devuelve `true`. Tras añadir, cuando el tamaño pasa de 0,75 veces el número de cubos, los cubos se vuelven el doble, con cada valor puesto otra vez en su cubo nuevo.
+          - `contains(value: T)`, que devuelve si el conjunto tiene el valor
+          - `remove(value: T)`, que quita el valor y devuelve `true`, o devuelve `false` cuando el conjunto no lo tiene
+          - `size()`, el número de valores del conjunto
+          - `bucketCount()`, el número de cubos, para que la comprobación pueda ver crecer el conjunto
+
+          Elige el cubo de un valor como hace SimpleMap, con su código hash. La comprobación ejecuta:
+
+          ```java fragment
+          val played = SimpleSet<String>()
+          println("${played.add("maple")} ${played.add("otter")} ${played.add("maple")}")
+          println("${played.contains("otter")} ${played.contains("cedar")} ${played.size()}")
+          ```
+
+          y espera:
+
+          ```
+          true true false
+          true false 2
+          ```
+        hints:
+          - "Parte de SimpleMap: `private var buckets: Array<MutableList<T>>` creado con el cast, un tamaño, el mismo bloque `init`, y un `bucketFor(value: T)` que elige el cubo desde `value.hashCode()`. Un cubo es una MutableList corta, así que su propio `contains` y `remove` pueden hacer la búsqueda dentro de él."
+          - "`add` devuelve `false` cuando el cubo ya tiene el valor (`value in bucket`). Si no, añade, cuenta, crece cuando `size > 0.75 * buckets.size`, y devuelve `true`. `grow` es el de SimpleMap, con valores en lugar de parejas. En `remove`, el `remove(value)` del cubo devuelve si quitó algo."

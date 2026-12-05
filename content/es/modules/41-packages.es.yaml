@@ -1,0 +1,1159 @@
+id: packages
+summary: Los paquetes, los grupos con nombre y las carpetas donde Kotlin guarda sus clases. La línea package y las carpetas que la acompañan, el paquete por defecto, los nombres completos, las líneas import (una clase, o un paquete entero con *), internal frente a public entre paquetes y protected visto otra vez, y un programa partido en paquetes domain, logic y ui. Por último, cómo organizan sus paquetes los proyectos reales. Sección 11.2 del MOOC.
+steps:
+  - id: packages-package-line
+    slug: package-line
+    title: "Paquetes: clases en carpetas"
+    text: |
+      Todos los programas hasta ahora guardaban sus archivos uno junto a otro: `Main.kt`, `Heater.kt`, `BankAccount.kt`, todos arriba. Con cinco clases va bien. Un programa real puede tener cientos, y Kotlin las ordena en **paquetes**: grupos con nombre de clases que van juntas, cada paquete en una carpeta propia.
+
+      Llevas usando paquetes desde el principio, cada vez que un archivo empezaba con `import java.util.Scanner`. Esa línea nombra la clase `Scanner` del paquete `java.util`, que guarda Scanner, las listas, los mapas y muchas otras herramientas de la librería de Java, que los programas Kotlin sobre la JVM también pueden usar. Este módulo mete tus propias clases en paquetes.
+
+      ### La línea package
+
+      Una app de trivial tiene preguntas, y cada pregunta comprueba la respuesta del jugador. Aquí está el principio de la clase `Question`, en el paquete `quiz.domain`:
+
+      ```java fragment
+      package quiz.domain
+
+      class Question {
+          ...
+      }
+      ```
+
+      - La primera línea de código dice en qué paquete está la clase: `package quiz.domain`. Solo los comentarios pueden ir antes.
+      - Las carpetas del archivo siguen al paquete. Cada parte del nombre es una carpeta, y el punto baja una carpeta: `Question.kt` está en la carpeta `domain`, que está en la carpeta `quiz`. La ruta del archivo en el programa es `quiz/domain/Question.kt`.
+      - Los nombres de paquete se escriben en minúsculas, por costumbre en todas partes, y esta web lo exige. En esta web, un nombre de carpeta es un nombre de Kotlin que empieza con minúscula, seguida de minúsculas, dígitos o `_`, y no puede ser una palabra reservada de Kotlin, como `class` o `object`.
+      - La palabra *domain* se usa a menudo para las clases de las cosas de las que va un programa, aquí las preguntas. El paso 4 vuelve a ella.
+
+      ### El nombre completo de una clase
+
+      Aquí está el programa entero. `Main.kt` se queda donde ha estado siempre, arriba, sin línea package:
+
+      ```java run
+      fun main() {
+          val question = quiz.domain.Question("Which planet is the largest?", "Jupiter", 2)
+          println(question)
+          println(question.isRight(" jupiter"))
+          println(question.isRight("Saturn"))
+          println(question::class.qualifiedName)
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          fun getPoints(): Int {
+              return this.points
+          }
+
+          override fun toString(): String {
+              return "$prompt ($points points)"
+          }
+      }
+      ```
+
+      ```output
+      Which planet is the largest? (2 points)
+      true
+      false
+      quiz.domain.Question
+      ```
+
+      - El **nombre completo** de una clase es su paquete, un punto y su propio nombre: `quiz.domain.Question`. Main está en otro paquete, así que aquí escribe el nombre completo, tanto como el tipo de lo que crea como en la llamada al constructor. El paso 2 muestra una forma más corta.
+      - `::class.qualifiedName` da la clase del objeto por su nombre completo. (Kotlin también tiene `javaClass.name`, que en la JVM da la misma cadena.)
+      - Dentro de su paquete, Question se escribe como cualquier clase que hayas escrito: un constructor primario con sus propiedades, y funciones. Solo la primera línea es nueva.
+      - `isRight` quita los espacios de alrededor de la respuesta con `trim()` e ignora las mayúsculas, así que ` jupiter` cuenta.
+      - Question, su constructor y sus funciones son `public` (lo por defecto en Kotlin), así que Main, en otro paquete, puede usarlos. El paso 3 explica por qué importa.
+
+      Un nombre completo distingue clases que comparten nombre simple. Una app de encuestas podría tener su propia clase `Question` en un paquete `survey`: `survey.Question` y `quiz.domain.Question` son dos clases distintas, y un programa puede usar ambas. La propia librería de Java tiene dos tipos llamados `List`, por ejemplo: la interfaz `java.util.List` que viste en el módulo 35, y la clase `java.awt.List`, una lista que se muestra en una ventana.
+
+      ### El paquete por defecto
+
+      Todas las clases que escribiste antes de este módulo no tenían línea package. Una clase sin ella está en el **paquete por defecto**, un paquete sin nombre, y su nombre completo es solo su propio nombre: `Heater`, `Main`. En esta web, `Main` se queda siempre ahí, arriba del programa, porque la web arranca cada programa desde la función `main` de `Main.kt`.
+
+      Las clases del mismo paquete se usan entre sí por sus nombres simples, sin nada más. Por eso tus clases pudieron usarse siempre unas a otras: estaban todas en el paquete por defecto. Dentro de `quiz.domain` es igual: una clase `Round` en ese paquete podría escribir simplemente `Question`.
+
+      ### Archivos en carpetas en esta web
+
+      En un desafío, cada archivo tiene su propia pestaña, y un archivo en una carpeta muestra sus carpetas encima de su nombre, en minúsculas: `quiz/domain/` sobre `Question.kt`. Los mensajes del compilador nombran un archivo por su ruta, como `quiz/domain/Question.kt`.
+
+      **Tu turno:** el programa de una zapatería guarda sus clases en el paquete `shoestore.domain`. `Main.kt` ya está: importa la clase `Shoe` y la usa. En `shoestore/domain/Shoe.kt`, empieza con la línea package, y después escribe la clase `Shoe`, con:
+
+      - un constructor primario `Shoe(model: String, size: Int)`
+      - `getSize()`, que devuelve la talla
+      - `toString()`, que devuelve el modelo y la talla, como `Trail runner, size 42`
+
+      El programa imprime:
+
+      ```
+      Trail runner, size 42
+      42
+      shoestore.domain.Shoe
+      ```
+    hints:
+      - "El archivo está en la carpeta `shoestore/domain/`, así que su primera línea es `package shoestore.domain`. Después viene la clase, escrita como siempre: `class Shoe(...) {`."
+      - "Dale a Shoe dos propiedades en su constructor primario, el modelo y la talla. `toString` devuelve `\"$model, size $size\"`."
+    more:
+      - task: |
+          Un colegio tiene taquillas en sus pasillos y en su gimnasio, y su programa tiene dos clases llamadas `Locker`: una en el paquete por defecto, junto a `Main`, y otra en el paquete `school.gym`. ¿Qué imprime este programa?
+        hints:
+          - "`Locker` a secas, sin paquete, significa el Locker del propio paquete de Main: el por defecto, en `Locker.kt` arriba. El nombre completo `school.gym.Locker` significa la otra clase."
+          - "`qualifiedName` da el nombre completo de la clase del objeto: con su paquete para la taquilla del gimnasio, y solo `Locker` para la clase del paquete por defecto."
+      - task: |
+          El programa de un apicultor guarda sus clases en la carpeta `apiary/domain/`, para el paquete `apiary.domain`, pero no compila: las líneas package de ambos archivos están mal. `Hive.kt` no tiene ninguna, y `Harvest.kt` nombra solo parte del paquete. El nombre completo de una clase sale de su línea package, así que con una línea mal el compilador no encuentra `apiary.domain.Hive`: busca una clase con ese nombre completo, y la del archivo tiene otro (o ninguno).
+
+          Arregla la primera línea de código de cada archivo para que encaje con la carpeta del archivo. En `Hive.kt`, la línea package va primero, antes del import. No cambies `Main.kt`. El programa debería imprimir:
+
+          ```
+          Linden: 2 harvests, 7300 grams
+          apiary.domain.Hive
+          ```
+        hints:
+          - "Ambos archivos están en la carpeta `apiary/domain/`, así que ambos empiezan con la misma línea: `package apiary.domain`. `package apiary;` solo sería correcto para un archivo en la carpeta `apiary/` misma."
+          - "En `Hive.kt`, pon `package apiary.domain` en la primera línea de todas, encima de `import java.util.ArrayList`. Hive usa Harvest sin import: en cuanto ambos están en `apiary.domain`, están en el mismo paquete."
+
+  - id: packages-import
+    slug: import
+    title: "import: nombres cortos para clases de otros paquetes"
+    text: |
+      Escribir `quiz.domain.Question` cada vez se hace largo. Una línea de **import** arriba del archivo deja que el código del archivo use una clase de otro paquete por su nombre simple.
+
+      ### import
+
+      El trivial gana un segundo paquete, `quiz.logic`, con una clase `Scorer` que suma los puntos de las respuestas correctas. Main usa ambas clases, e importa ambas:
+
+      ```java run
+      import quiz.domain.Question
+      import quiz.logic.Scorer
+
+      fun main() {
+          val planet = Question("Which planet is the largest?", "Jupiter", 2)
+          val gold = Question("What is the chemical symbol for gold?", "Au", 3)
+          val scorer = Scorer()
+          println(scorer.answer(planet, "Jupiter"))
+          println(scorer.answer(gold, "Ag"))
+          println("Score: ${scorer.getScore()}")
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          fun getPoints(): Int {
+              return this.points
+          }
+
+          override fun toString(): String {
+              return "$prompt ($points points)"
+          }
+      }
+      // ==== quiz/logic/Scorer.kt ====
+      package quiz.logic
+
+      import quiz.domain.Question
+
+      class Scorer {
+          private var score = 0
+
+          fun answer(question: Question, reply: String): Boolean {
+              if (question.isRight(reply)) {
+                  this.score += question.getPoints()
+                  return true
+              }
+              return false
+          }
+
+          fun getScore(): Int {
+              return this.score
+          }
+      }
+      ```
+
+      ```output
+      true
+      false
+      Score: 2
+      ```
+
+      - `import quiz.domain.Question` nombra una clase por su nombre completo. A partir de ahí, el código del archivo dice simplemente `Question`.
+      - Un import solo cuenta en su propio archivo. Main importa Question para sí, y `Scorer.kt` la importa otra vez, porque Scorer también la usa. Cada archivo lista lo que usa de otros paquetes.
+      - En un archivo con línea package, el orden es fijo: la línea package, luego los imports, luego el código.
+      - Un import no copia nada al programa ni lo hace más grande. Solo le dice al compilador qué clase significa un nombre simple.
+      - Una clase del propio paquete del archivo no necesita import.
+
+      ### Un import olvidado
+
+      Sin `import quiz.logic.Scorer`, el compilador busca un Scorer en el propio paquete de Main y en los imports, y no encuentra ninguno:
+
+      ```java error
+      import quiz.domain.Question
+
+      fun main() {
+          val planet = Question("Which planet is the largest?", "Jupiter", 2)
+          val scorer = Scorer()
+          println(scorer.answer(planet, "Jupiter"))
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          fun getPoints(): Int {
+              return this.points
+          }
+      }
+      // ==== quiz/logic/Scorer.kt ====
+      package quiz.logic
+
+      import quiz.domain.Question
+
+      class Scorer {
+          private var score = 0
+
+          fun answer(question: Question, reply: String): Boolean {
+              if (question.isRight(reply)) {
+                  this.score += question.getPoints()
+                  return true
+              }
+              return false
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:5:18: error: unresolved reference 'Scorer'.
+          val scorer = Scorer()
+                       ^^^^^^
+      ```
+
+      `unresolved reference` con el nombre `Scorer` es el mensaje para un nombre que el compilador no conoce en ese archivo. Para una clase de tu propio programa, la solución suele ser un import (o el nombre completo).
+
+      ### Un paquete entero con *
+
+      `import quiz.domain.*` importa todas las clases del paquete `quiz.domain` de golpe: el archivo puede entonces usar cualquiera por su nombre simple. Dos cosas que conviene saber:
+
+      - El `*` cubre las clases de ese paquete, no los paquetes de sus carpetas. `import quiz.*` no importa `quiz.domain.Question`. El trivial no tiene clases en el paquete `quiz` mismo, así que el compilador hasta dice `unresolved reference: quiz`.
+      - Muchos programadores prefieren un import por clase, para que la parte de arriba del archivo liste exactamente lo que usa. Los editores de programación escriben estas líneas por ti. Ambas formas funcionan igual.
+
+      ### java.util era un paquete desde el principio
+
+      `import java.util.Scanner` e `import java.util.ArrayList` son imports de clases del paquete `java.util` de Java, igual que los imports de arriba. `import java.util.*` también funciona. La propia librería de Kotlin funciona igual: las listas y mapas que has usado, `listOf`, `mutableListOf`, `mapOf` y demás, viven en el paquete `kotlin.collections`, y todo archivo Kotlin importa automáticamente los paquetes de la propia librería de Kotlin: `kotlin.*` y algunos más, como `kotlin.collections.*` y, en la JVM, `java.lang.*`. Por eso `String`, `Int` y `System` nunca necesitaron import.
+
+      ### Nombres completos en lugar de import
+
+      Un nombre completo funciona sin import alguno, también para las clases de Java:
+
+      ```java run
+      fun main() {
+          val planets = java.util.ArrayList<String>()
+          planets.add("Saturn")
+          planets.add("Jupiter")
+          planets.add("Mars")
+          java.util.Collections.sort(planets)
+          println(planets)
+      }
+      ```
+
+      ```output
+      [Jupiter, Mars, Saturn]
+      ```
+
+      Con imports esto se lee mejor, así que los nombres completos se usan sobre todo cuando dos clases comparten nombre simple. Un archivo no puede importar ambas: tras `import quiz.domain.Question`, el nombre `Question` está ocupado, y `import survey.Question` no compila. El compilador dice `conflicting import`. La solución es importar una y escribir el nombre completo de la otra:
+
+      ```java fragment
+      import quiz.domain.Question
+
+      ...
+      val planet = Question("Which planet is the largest?", "Jupiter", 2)
+      val opinion = survey.Question("Did you like the quiz?")
+      ```
+
+      **Tu turno:** el programa de la zapatería ha crecido un segundo paquete, `shoestore.logic`, con una clase `Stock`, que usa `Shoe` de `shoestore.domain`. `Shoe.kt` y `Stock.kt` ya están, pero `Main.kt` no compila: usa ambas clases por sus nombres simples sin importarlas. Añade las líneas import arriba de `Main.kt`, una por clase (o una por paquete con `*`), y no cambies el resto. El programa imprime:
+
+      ```
+      3 pairs
+      2 pairs in size 42
+      ```
+    hints:
+      - "El compilador dice `unresolved reference` para `Stock` y `Shoe`: Main está en el paquete por defecto, y las dos clases están en otros paquetes."
+      - "Las primeras líneas de `Main.kt` pasan a ser `import shoestore.domain.Shoe` e `import shoestore.logic.Stock`, encima de `fun main`."
+    more:
+      - task: |
+          El programa de horarios de un colegio tiene dos clases en el paquete `school.domain`: `Period`, una clase del día con su asignatura y su número, y `Teacher`. Main importa el paquete entero. ¿Qué imprime este programa?
+        hints:
+          - "`import school.domain.*` deja a Main usar tanto Teacher como Period por sus nombres simples. Teacher usa Period sin import, porque están en el mismo paquete."
+          - "`subjects()` construye una lista nueva cada vez que se la llama, así que añadir Music a esa lista no le da una tercera clase al profesor. La lista es un `java.util.ArrayList` por debajo, y el nombre completo de Teacher empieza por su paquete."
+      - task: |
+          `Period.kt` de la tarea anterior ya está en `school/domain/`. En `school/logic/SchoolDay.kt`, escribe la clase `SchoolDay` en el paquete `school.logic`, con las líneas import que necesite, y:
+
+          - un constructor que crea un día sin clases todavía
+          - `add(period: Period)`, que añade una clase al día
+          - `subjectAt(number: Int)`, que devuelve la asignatura de la clase con ese número, o `free` si el día no tiene ninguna con ese número
+          - `count(subject: String)`, que devuelve cuántas clases de esa asignatura tiene el día
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val monday = SchoolDay()
+          monday.add(Period("Math", 1))
+          monday.add(Period("Biology", 2))
+          monday.add(Period("Math", 4))
+          println(monday.subjectAt(2))
+          println(monday.subjectAt(3))
+          println(monday.count("Math"))
+          ```
+
+          y espera:
+
+          ```
+          Biology
+          free
+          2
+          ```
+        hints:
+          - "El archivo empieza con `package school.logic`, luego un import: `school.domain.Period`, que está en otro paquete. Después viene `class SchoolDay {`. La lista no necesita import: `mutableListOf` es parte de la propia librería de Kotlin."
+          - "Guarda las clases en una `mutableListOf<Period>()`. `subjectAt` las recorre y devuelve la asignatura de la cuyo `number` sea el número; tras el bucle, devuelve `\"free\"`. `count` compara asignaturas con `==`."
+
+  - id: packages-access
+    slug: access
+    title: Acceso entre paquetes
+    text: |
+      El módulo 34 listó los niveles de acceso de Kotlin: `private`, `protected`, `internal` y `public`. Mientras todas las clases estaban en el paquete por defecto, y todo archivo de este curso es un solo programa, los niveles tenían poco que enseñar. Con paquetes y programas de varios archivos, empiezan a importar.
+
+      ### public y private
+
+      Lo por defecto en Kotlin es `public`: una clase, o un constructor, función o propiedad de una clase sin palabra delante puede usarlo cualquiera. `private`, ya lo conoces: solo el código de la misma clase (y, en el nivel superior, solo el mismo archivo). Un constructor privado es un error fácil de cometer, y hasta ahora toda clase estaba en `Main.kt`, así que casi nunca se veía:
+
+      ```java error
+      import quiz.domain.Question
+
+      fun main() {
+          val planet = Question("Which planet is the largest?", "Jupiter", 2)
+          println(planet)
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question private constructor(private val prompt: String, private val answer: String, private val points: Int) {
+          override fun toString(): String {
+              return "$prompt ($points points)"
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:4:18: error: cannot access 'constructor(prompt: String, answer: String, points: Int): Question': it is private in 'quiz.domain.Question'.
+          val planet = Question("Which planet is the largest?", "Jupiter", 2)
+                       ^^^^^^^^
+      ```
+
+      El mensaje nombra el constructor por su firma completa, y la solución es quitar `private`, para que el constructor sea público como el resto. La misma regla vale para una función privada:
+
+      - Un `private fun getPoints()` en Question da, desde `Main.kt`, `cannot access 'fun getPoints(): Int': it is private in 'quiz.domain.Question'.`
+
+      Así que una clase que otros archivos usan es `public`, y también los constructores y las funciones que llaman. Las propiedades se quedan `private`, como siempre.
+
+      Java tiene un nivel más, entre `private` y `public`: *package-private*, un miembro sin palabra delante que solo podían usar las clases del mismo paquete. El principio de este módulo se apoyaba en él, ya que lo por defecto en Java es package-private, no public. Kotlin no tiene package-private en absoluto; lo más parecido es la siguiente palabra.
+
+      ### internal
+
+      La otra palabra de Kotlin para un grupo de archivos es `internal`: una clase o miembro que solo puede usar el resto del **mismo módulo**. Un módulo es un conjunto de archivos compilados juntos, como una app o una librería. En esta web un programa entero es un módulo, así que `internal` nunca bloquea nada de lo que escribas aquí; importa cuando tu código se convierte en una librería que otros programas importan. El package-private de Java iba de un paquete; el `internal` de Kotlin va de un programa o librería enteros.
+
+      A veces una clase es solo para su propio programa. El Scorer del trivial ahora también encuentra la mejor racha, las respuestas correctas seguidas más largas. Deja el conteo a una pequeña clase auxiliar, `Streak`, que es `internal`:
+
+      ```java run
+      import quiz.domain.Question
+      import quiz.logic.Scorer
+
+      fun main() {
+          val planet = Question("Which planet is the largest?", "Jupiter", 2)
+          val gold = Question("What is the chemical symbol for gold?", "Au", 3)
+          val spider = Question("How many legs does a spider have?", "8", 2)
+          val scorer = Scorer()
+          scorer.answer(planet, "Jupiter")
+          scorer.answer(gold, "Au")
+          scorer.answer(spider, "6")
+          scorer.answer(planet, "jupiter")
+          println("Score: ${scorer.getScore()}")
+          println("Best streak: ${scorer.getBestStreak()}")
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          fun getPoints(): Int {
+              return this.points
+          }
+      }
+      // ==== quiz/logic/Scorer.kt ====
+      package quiz.logic
+
+      import quiz.domain.Question
+
+      class Scorer {
+          private var score = 0
+          private val streak = Streak()
+
+          fun answer(question: Question, reply: String): Boolean {
+              if (question.isRight(reply)) {
+                  this.score += question.getPoints()
+                  this.streak.right()
+                  return true
+              }
+              this.streak.wrong()
+              return false
+          }
+
+          fun getScore(): Int {
+              return this.score
+          }
+
+          fun getBestStreak(): Int {
+              return this.streak.getBest()
+          }
+      }
+      // ==== quiz/logic/Streak.kt ====
+      package quiz.logic
+
+      internal class Streak {
+          private var current = 0
+          private var best = 0
+
+          internal fun right() {
+              this.current++
+              if (this.current > this.best) {
+                  this.best = this.current
+              }
+          }
+
+          internal fun wrong() {
+              this.current = 0
+          }
+
+          internal fun getBest(): Int {
+              return this.best
+          }
+      }
+      ```
+
+      ```output
+      Score: 7
+      Best streak: 2
+      ```
+
+      - Scorer y Streak están en el mismo módulo, así que Scorer usa todo lo que tiene Streak.
+      - Otro programa, uno que tomara `quiz` como librería, no podría importar Streak ni escribir `quiz.logic.Streak`: el compilador diría que `Streak` es internal. Tal programa trabaja a través de las funciones públicas de Scorer.
+      - Las clases públicas de un módulo son lo que usa el resto del mundo. Sus clases internas son detalles: el módulo puede cambiarlas o quitarlas, y ningún otro programa se rompe, porque ningún otro programa puede usarlas. Es la idea de `private`, un nivel arriba: de una clase a un programa o librería enteros.
+
+      ### protected entre paquetes
+
+      `protected` deja entrar a las subclases, estén donde estén. Digamos que el `getAnswer()` de una pregunta es `protected`: la mayoría de las clases no debería asomarse a la respuesta, pero una subclase puede necesitarla. Una pregunta con pista, en un paquete `quiz.hints` propio, da la primera letra de la respuesta:
+
+      ```java run
+      import quiz.hints.HintedQuestion
+
+      fun main() {
+          val planet = HintedQuestion("Which planet is the largest?", "Jupiter", 2)
+          println(planet.hint())
+          println(planet.isRight("jupiter"))
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      open class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          protected fun getAnswer(): String {
+              return this.answer
+          }
+      }
+      // ==== quiz/hints/HintedQuestion.kt ====
+      package quiz.hints
+
+      import quiz.domain.Question
+
+      class HintedQuestion(prompt: String, answer: String, points: Int) : Question(prompt, answer, points) {
+          fun hint(): String {
+              return "It starts with ${this.getAnswer()[0]}"
+          }
+      }
+      ```
+
+      ```output
+      It starts with J
+      true
+      ```
+
+      HintedQuestion está en otro paquete, pero es una subclase de Question, así que puede llamar a `getAnswer()`. Main no es subclase: si llamara a `planet.getAnswer()`, el compilador diría `cannot access 'getAnswer': it is protected in 'Question'`. Las subclases en otros paquetes son habituales: una clase tuya que extiende una clase de una librería es una.
+
+      Hay un límite. Desde otra clase, una subclase solo puede usar un miembro protected a través de su propio tipo: por ejemplo en `this`, o en una variable cuyo tipo sea `HintedQuestion` (o una clase que la extienda). En una variable de tipo `Question`, como un parámetro `other: Question`, el compilador da el mismo `cannot access 'getAnswer'` que Main, aunque el objeto dentro sea un HintedQuestion.
+
+      ### Los cuatro niveles, con paquetes
+
+      | Escrito delante | Su propia clase | Sus subclases | El resto de su módulo | Los demás |
+      | --- | --- | --- | --- | --- |
+      | `private` | sí | no | no | no |
+      | `protected` | sí | sí, a través de su propio tipo | no | no |
+      | `internal` | sí | sí | sí | no |
+      | nada (`public`) | sí | sí | sí | sí |
+
+      La tabla vale para las clases y sus miembros. Lo por defecto en Kotlin es `public`, así que la mayor parte del código de este curso no ha necesitado palabra alguna.
+
+      Una cosa más: `quiz` y `quiz.domain` son dos paquetes separados. La carpeta `domain` está dentro de la carpeta `quiz`, pero eso no significa nada para los imports ni para los nombres: una clase del paquete `quiz` necesita un import para usar las clases de `quiz.domain`, como cualquier otro paquete.
+
+      **Tu turno:** el programa de una máquina de vending guarda sus aperitivos en el paquete `vending.domain`, pero `Main.kt` no compila: Snack se guarda demasiado para sí. Haz públicos exactamente lo que Main usa, y nada más. `refill` es solo para las clases de servicio de la máquina, así que se queda `internal`, para el código de servicio del propio programa. No cambies `Main.kt`. El programa debería imprimir:
+
+      ```
+      true
+      false
+      Pretzels: 0 left, 150 cents
+      ```
+    hints:
+      - "El primer mensaje del compilador va del constructor: `cannot access 'constructor(name: String, price: Int, count: Int): Snack': it is private in 'vending.domain.Snack'.` Quita `private` del constructor y vuelve a ejecutar: entonces llega a `getName`."
+      - "Quita también `private` de `getName`. Deja `refill` como está, `internal`: Main no la llama."
+    more:
+      - task: |
+          Las máquinas de la empresa de vending reciben pantallas que hacen rodar anuncios, y las pantallas de anuncios reciben un paquete propio, `vending.ads`. `Screen`, en `vending.domain`, ya está: guarda en `text` lo que muestra, que es protected, para sus subclases. Una Screen nueva muestra un texto vacío, `currentText()` devuelve el texto, y `clear()` lo vacía.
+
+          En `vending/ads/AdScreen.kt`, escribe la clase `AdScreen`, que extiende `Screen` (impórtala). Tiene:
+
+          - un constructor `AdScreen(text: String)`, que pone el texto en la pantalla
+          - `scroll(): String`, que mueve el primer carácter del texto al final y devuelve el texto nuevo. Un texto vacío se queda vacío.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val screen = AdScreen("Cold drinks! ")
+          println(screen.scroll())
+          println(screen.scroll())
+          println("Screen: ${screen.currentText()}")
+          ```
+
+          y espera:
+
+          ```
+          old drinks! C
+          ld drinks! Co
+          Screen: ld drinks! Co
+          ```
+        hints:
+          - "Tras la línea package viene `import vending.domain.Screen`, y luego `class AdScreen(text: String) : Screen() {`. `text` es la propiedad protected de Screen: AdScreen puede leerla y cambiarla aunque esté en otro paquete, porque es una subclase. El constructor pone ahí el texto."
+          - "En `scroll()`, `this.text.substring(1)` es el texto sin su primer carácter, y `this.text[0]` es ese carácter. Únelos en el otro orden, guarda el resultado en `this.text` y devuélvelo. Comprueba `this.text.isEmpty()` primero: un texto vacío no tiene primer carácter."
+      - task: |
+          El programa de una lavandería tiene tres clases que usan `Machine`, que está en el paquete `laundromat.domain`:
+
+          - `Technician`, en el mismo paquete, llama a `stopNow()`, para parar una máquina en mitad de un ciclo
+          - `Dryer`, una subclase de Machine en el paquete `laundromat.dryers`, cambia `minutesLeft` directamente, para añadir tiempo a un ciclo en marcha
+          - `Main`, en el paquete por defecto, crea máquinas y llama a `start` y `pass`
+
+          En `Machine.kt`, la clase y `toString` están como deben estar (`Machine` es `open`, porque Dryer la extiende), pero el resto no tiene aún palabras de acceso. Dale a cada propiedad, al constructor y a cada función el nivel más restrictivo que encaje con la historia: `private` para lo que solo Machine misma usa, `protected` para lo que necesita una subclase, `internal` para lo que solo necesita el código de servicio del propio programa, y `public` (nada escrito) para lo que usa Main. Cambia solo `Machine.kt`. El programa debería imprimir:
+
+          ```
+          Machine 4: 25 minutes left
+          Machine 9: 25 minutes left
+          Machine 4: free
+          ```
+        hints:
+          - "Recorre las partes de Machine una a una y pregunta quién usa cada una. `number` aparece solo en el código propio de Machine. `minutesLeft` también la usa Dryer, una subclase en otro paquete. Main llama al constructor, `start` y `pass`. El código de servicio del programa, Technician, llama a `stopNow`."
+          - "Así que: `private val number`, `protected var minutesLeft`, el constructor, `start` y `pass` sin nada delante (públicos), y `stopNow` pasa a `internal fun stopNow()`."
+
+  - id: packages-layers
+    slug: layers
+    title: Paquetes por responsabilidad
+    text: |
+      El módulo 25 partió un programa en una interfaz de usuario y su lógica, cada una en una clase propia. Los paquetes hacen visible esa división en las carpetas. Una organización habitual tiene tres paquetes, cada uno con una responsabilidad, dentro de un paquete con el nombre del programa:
+
+      - `quiz.domain`: las clases de las cosas de las que va el programa, como una pregunta. Guardan sus datos y las reglas sobre sí mismas, como si una respuesta es correcta.
+      - `quiz.logic`: lo que el programa hace con ellas. Aquí, una clase `Quiz` guarda las preguntas, comprueba las respuestas y cuenta la puntuación. La lógica no lee entrada y no imprime.
+      - `quiz.ui`: la interfaz de usuario. `TextUI` lee lo que escribe el usuario, le pide el trabajo a la lógica, e imprime los resultados.
+
+      `Main` se queda arriba y junta las piezas:
+
+      ```java run
+      import java.util.Scanner
+      import quiz.domain.Question
+      import quiz.logic.Quiz
+      import quiz.ui.TextUI
+
+      fun main() {
+          val quiz = Quiz()
+          quiz.add(Question("Which planet is the largest?", "Jupiter", 2))
+          quiz.add(Question("What is the chemical symbol for gold?", "Au", 3))
+          quiz.add(Question("How many legs does a spider have?", "8", 2))
+          val ui = TextUI(Scanner(System.`in`), quiz)
+          ui.start()
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          fun getPoints(): Int {
+              return this.points
+          }
+
+          override fun toString(): String {
+              return "$prompt ($points points)"
+          }
+      }
+      // ==== quiz/logic/Quiz.kt ====
+      package quiz.logic
+
+      import quiz.domain.Question
+
+      class Quiz {
+          private val questions = mutableListOf<Question>()
+          private var score = 0
+
+          fun add(question: Question) {
+              questions.add(question)
+          }
+
+          fun getQuestions(): MutableList<Question> {
+              return questions
+          }
+
+          fun answer(question: Question, reply: String): Boolean {
+              if (question.isRight(reply)) {
+                  this.score += question.getPoints()
+                  return true
+              }
+              return false
+          }
+
+          fun getScore(): Int {
+              return score
+          }
+      }
+      // ==== quiz/ui/TextUI.kt ====
+      package quiz.ui
+
+      import java.util.Scanner
+      import quiz.domain.Question
+      import quiz.logic.Quiz
+
+      class TextUI(private val scanner: Scanner, private val quiz: Quiz) {
+          fun start() {
+              for (question in quiz.getQuestions()) {
+                  println(question)
+                  print("> ")
+                  val reply = scanner.nextLine()
+                  if (quiz.answer(question, reply)) {
+                      println("Right!")
+                  } else {
+                      println("Not quite.")
+                  }
+              }
+              println("Your score: ${quiz.getScore()}")
+          }
+      }
+      ```
+
+      ```input
+      jupiter
+      Ag
+      8
+      ```
+
+      ```output
+      Which planet is the largest? (2 points)
+      > Right!
+      What is the chemical symbol for gold? (3 points)
+      > Not quite.
+      How many legs does a spider have? (2 points)
+      > Right!
+      Your score: 4
+      ```
+
+      Quiz nunca imprime: `answer` devuelve `true` o `false`, y TextUI decide qué mostrar. TextUI nunca cuenta puntos: le pregunta a Quiz. Y Question no sabe nada de las otras dos.
+
+      ### Cuál puede usar cuál
+
+      Los tres paquetes se usan entre sí en una sola dirección:
+
+      - `ui` usa `logic`, y también `domain`: TextUI muestra las preguntas.
+      - `logic` usa `domain`.
+      - `domain` no usa ninguno de los otros.
+
+      Los imports de arriba de cada archivo lo muestran de un vistazo. TextUI importa de `quiz.logic` y `quiz.domain`, Quiz de `quiz.domain`, y Question de nada del programa. Un import de `quiz.ui` en un archivo de `quiz.logic` o `quiz.domain` significaría que la dirección está mal.
+
+      ¿Por qué una sola dirección?
+
+      - La lógica y el dominio funcionan con cualquier interfaz de usuario. El mismo Quiz podría recibir una gráfica, como los programas con ventanas más adelante en este curso, o ser ejecutado por pruebas, sin cambiar una línea de su código.
+      - Un cambio en el aspecto del programa toca solo `ui`, y un cambio en sus reglas toca solo `logic` o `domain`.
+      - Cada paquete es lo bastante pequeño para leerlo solo. Para ver cómo se cuenta la puntuación, abre `logic`.
+
+      ### ¿Dónde va un cambio?
+
+      | El cambio | El paquete, y dónde en él |
+      | --- | --- |
+      | Una pregunta recibe una categoría, como Science | `domain`: una propiedad y un getter en Question |
+      | Una respuesta errónea cuesta un punto | `logic`: la función `answer` de Quiz |
+      | La puntuación se muestra tras cada pregunta | `ui`: el bucle del `start` de TextUI |
+
+      **Tu turno:** el programa de un food truck tiene el paquete `foodtruck.domain`, con la clase `Dish`, lista: un plato tiene un nombre y un precio en dólares enteros, con `getName()`, `getPrice()` y un `toString()` como `Taco (4 dollars)`. En `foodtruck/logic/Order.kt`, escribe la clase de lógica `Order`, en el paquete `foodtruck.logic`:
+
+      - un constructor que crea un pedido vacío
+      - `add(dish: Dish)`, que añade un plato al pedido (el mismo plato puede pedirse varias veces)
+      - `count()`, que devuelve el número de platos del pedido
+      - `total()`, que devuelve el precio total del pedido
+      - `mostExpensive()`, que devuelve el plato más caro del pedido (el primero pedido, si varios cuestan lo mismo), o `null` para un pedido vacío
+
+      Order es lógica: devuelve valores y no imprime nada. La comprobación ejecuta:
+
+      ```java fragment
+      val order = Order()
+      order.add(Dish("Taco", 4))
+      order.add(Dish("Burrito", 9))
+      order.add(Dish("Taco", 4))
+      println("${order.count()} dishes, ${order.total()} dollars")
+      println("Most expensive: ${order.mostExpensive()}")
+      ```
+
+      y espera:
+
+      ```
+      3 dishes, 17 dollars
+      Most expensive: Burrito (9 dollars)
+      ```
+    hints:
+      - "El archivo empieza con `package foodtruck.logic` e importa `foodtruck.domain.Dish`. El pedido guarda sus platos en una `mutableListOf<Dish>()`, creada al construir el objeto."
+      - "Para `mostExpensive`, empieza con `var most: Dish? = null` y recorre los platos: un plato sustituye a `most` cuando `most` sigue siendo `null` o el plato cuesta más. Usa `>`, no `>=`, para que el primero de dos precios iguales se quede."
+    more:
+      - task: |
+          El programa de una residencia de gatos funciona, pero su lógica imprime: `checkIn` y `checkOut` en `Cattery` imprimen sus propios mensajes. Ninguna otra interfaz de usuario podría usarlos, y nada puede preguntarles si funcionaron.
+
+          Cambia las dos funciones de `Cattery.kt` para que no impriman nada y devuelvan un `Boolean`: `checkIn` devuelve si el gato consiguió jaula, y `checkOut` si había un gato con ese nombre para irse a casa. Después haz que `TextUI.kt` imprima los mensajes, que se quedan exactamente igual. Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Mochi checked in
+          > Bella checked in
+          > No free pen for Max
+          > Cats: 2
+          > No cat called Max
+          > Mochi went home
+          > Cats: 1
+          > Bye!
+          ```
+        hints:
+          - "En Cattery, las cabeceras pasan a ser `fun checkIn(cat: Cat): Boolean` y `fun checkOut(name: String): Boolean`. Cada `println` se convierte en `return true` o `return false`: el gato consiguió jaula o no, el gato se encontró o no."
+          - "En TextUI, usa lo que devuelve la función: `if (cattery.checkIn(Cat(name)))` imprime `\"$name checked in\"`, y su `else` imprime el mensaje sobre la residencia llena. `out` funciona igual."
+      - task: |
+          El food truck recibe su interfaz de usuario. `Dish.kt` y `Order.kt` son los de la primera tarea, y `Menu.kt`, en `foodtruck.logic`, ya está: `add(dish: Dish)` pone un plato en el menú, y `find(name: String)` devuelve el plato con ese nombre, con mayúsculas o no, o `null` si el menú no lo tiene. `Main.kt` también está listo.
+
+          En `foodtruck/ui/TextUI.kt`, escribe la clase `TextUI`, en el paquete `foodtruck.ui`, con los imports que necesite. Su constructor recibe un `Scanner`, un `Menu` y un `Order`, y su función `start()` lee comandos, con el prompt `> ` antes de cada uno:
+
+          - `order`: la línea siguiente es el nombre de un plato. Si el menú lo tiene, añádelo al pedido e imprime `Added ` y el plato, como `Added Taco (4 dollars)`. Si no, imprime `Not on the menu: ` y el nombre.
+          - `total`: imprime el número de platos y el total, como `3 dishes, 17 dollars`.
+          - `done`: imprime `Thank you! You pay ` y el total y ` dollars`, y devuelve.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Added Taco (4 dollars)
+          > Added Burrito (9 dollars)
+          > Not on the menu: Pizza
+          > Added Taco (4 dollars)
+          > 3 dishes, 17 dollars
+          > Thank you! You pay 17 dollars
+          ```
+        hints:
+          - "TextUI usa cuatro clases de otros paquetes: `java.util.Scanner`, `foodtruck.domain.Dish`, `foodtruck.logic.Menu` y `foodtruck.logic.Order`. Importa cada una, y guarda los tres parámetros del constructor en propiedades."
+          - "Para `order`, pregunta primero al menú: `val dish = menu.find(name)`. Si `dish` es `null`, imprime el mensaje del menú; si no, añádelo con `order.add(dish)` e imprime `\"Added $dish\"`."
+
+  - id: packages-larger-program
+    slug: larger-program
+    title: Un programa mayor entre paquetes
+    text: |
+      El trivial del paso 4 preguntaba una lista fija de preguntas una vez. El trivial de este paso es una pequeña aplicación entera: el usuario añade preguntas, los jugadores juegan por turnos, y el programa recuerda quién lo hizo mejor. Tiene cuatro clases en tres paquetes, y Main:
+
+      - `quiz.domain`: Question, como antes, y una clase nueva Player, con nombre y puntos.
+      - `quiz.logic`: Quiz, que guarda las preguntas y los jugadores, comprueba las respuestas y encuentra al mejor jugador.
+      - `quiz.ui`: TextUI, que lee los comandos.
+
+      Los comandos, cada uno en su propia línea:
+
+      - `add`, luego tres líneas: la pregunta, su respuesta y sus puntos; imprime cuántas preguntas hay
+      - `play`, luego el nombre del jugador, luego una respuesta a cada pregunta por turno
+      - `best`, para el jugador con más puntos hasta entonces
+      - `quit`
+
+      ```java run
+      import java.util.Scanner
+      import quiz.logic.Quiz
+      import quiz.ui.TextUI
+
+      fun main() {
+          val ui = TextUI(Scanner(System.`in`), Quiz())
+          ui.start()
+      }
+      // ==== quiz/ui/TextUI.kt ====
+      package quiz.ui
+
+      import java.util.Scanner
+      import quiz.domain.Player
+      import quiz.domain.Question
+      import quiz.logic.Quiz
+
+      class TextUI(private val scanner: Scanner, private val quiz: Quiz) {
+          fun start() {
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Bye!")
+                      break
+                  }
+                  if (command == "add") {
+                      addQuestion()
+                  } else if (command == "play") {
+                      play()
+                  } else if (command == "best") {
+                      printBest()
+                  } else {
+                      println("Unknown command: $command")
+                  }
+              }
+          }
+
+          private fun addQuestion() {
+              val prompt = scanner.nextLine()
+              val answer = scanner.nextLine()
+              val points = scanner.nextLine().toInt()
+              quiz.addQuestion(Question(prompt, answer, points))
+              println("Questions: ${quiz.getQuestions().size}")
+          }
+
+          private fun play() {
+              val name = scanner.nextLine()
+              val player = quiz.newPlayer(name)
+              for (question in quiz.getQuestions()) {
+                  println(question)
+                  val reply = scanner.nextLine()
+                  if (quiz.answer(player, question, reply)) {
+                      println("Right!")
+                  } else {
+                      println("Not quite.")
+                  }
+              }
+              println(player)
+          }
+
+          private fun printBest() {
+              val best = quiz.best()
+              if (best == null) {
+                  println("No one has played yet")
+              } else {
+                  println("Best: $best")
+              }
+          }
+      }
+      // ==== quiz/logic/Quiz.kt ====
+      package quiz.logic
+
+      import quiz.domain.Player
+      import quiz.domain.Question
+
+      class Quiz {
+          private val questions = mutableListOf<Question>()
+          private val players = mutableListOf<Player>()
+
+          fun addQuestion(question: Question) {
+              questions.add(question)
+          }
+
+          fun getQuestions(): MutableList<Question> {
+              return questions
+          }
+
+          fun newPlayer(name: String): Player {
+              val player = Player(name)
+              players.add(player)
+              return player
+          }
+
+          fun answer(player: Player, question: Question, reply: String): Boolean {
+              if (question.isRight(reply)) {
+                  player.addPoints(question.getPoints())
+                  return true
+              }
+              return false
+          }
+
+          fun best(): Player? {
+              var best: Player? = null
+              for (player in players) {
+                  if (best == null || player.getPoints() > best.getPoints()) {
+                      best = player
+                  }
+              }
+              return best
+          }
+      }
+      // ==== quiz/domain/Question.kt ====
+      package quiz.domain
+
+      class Question(private val prompt: String, private val answer: String, private val points: Int) {
+          fun isRight(reply: String): Boolean {
+              return reply.trim().equals(this.answer, ignoreCase = true)
+          }
+
+          fun getPoints(): Int {
+              return this.points
+          }
+
+          override fun toString(): String {
+              return "$prompt ($points points)"
+          }
+      }
+      // ==== quiz/domain/Player.kt ====
+      package quiz.domain
+
+      class Player(private val name: String) {
+          private var points = 0
+
+          fun addPoints(points: Int) {
+              this.points += points
+          }
+
+          fun getPoints(): Int {
+              return points
+          }
+
+          override fun toString(): String {
+              return "$name, $points points"
+          }
+      }
+      ```
+
+      ```input
+      best
+      add
+      Which planet is the largest?
+      Jupiter
+      2
+      add
+      What is the chemical symbol for gold?
+      Au
+      3
+      play
+      Ada
+      jupiter
+      Au
+      play
+      Ben
+      Saturn
+      au
+      best
+      quit
+      ```
+
+      ```output
+      > No one has played yet
+      > Questions: 1
+      > Questions: 2
+      > Which planet is the largest? (2 points)
+      Right!
+      What is the chemical symbol for gold? (3 points)
+      Right!
+      Ada, 5 points
+      > Which planet is the largest? (2 points)
+      Not quite.
+      What is the chemical symbol for gold? (3 points)
+      Right!
+      Ben, 3 points
+      > Best: Ada, 5 points
+      > Bye!
+      ```
+
+      ### Siguiendo un comando por los paquetes
+
+      Esto es lo que pasa con `play`, paquete a paquete:
+
+      1. TextUI lee el nombre y le pide a la lógica un jugador nuevo: `quiz.newPlayer(name)`. Quiz crea el Player, un objeto del dominio, lo guarda en su lista de jugadores, y lo devuelve.
+      2. Por cada pregunta, TextUI imprime la pregunta y lee la respuesta. `quiz.answer(player, question, reply)` decide: Quiz le pregunta a la Question si la respuesta es correcta, y si lo es, le da los puntos al Player.
+      3. TextUI imprime `Right!` o `Not quite.`, y al final el jugador.
+
+      Cada paquete hace su parte. La ui habla con el usuario, la lógica decide, y el dominio guarda los datos y conoce sus propias reglas. TextUI usa los objetos del dominio solo para mostrarlos y pasarlos: nunca suma puntos por su cuenta.
+
+      Main vuelve a ser corto. Solo crea los objetos que los demás necesitan y arranca la interfaz de usuario. Importa solo lo que nombra él mismo: Scanner, Quiz y TextUI. Question y Player no aparecen en ningún sitio de `Main.kt`, así que no necesitan import allí.
+
+      ### Funciones auxiliares privadas
+
+      En TextUI, `start()` solo lee un comando y elige qué hacer. El trabajo de cada comando está en una función propia: `addQuestion()`, `play()` y `printBest()`. Son `private`, porque nada fuera de TextUI las necesita, y mantienen `start()` lo bastante corto para leerlo de un vistazo, por muchos comandos que reciba el programa.
+
+      ### Hacer crecer el programa: primero, el paquete
+
+      Antes de escribir una función nueva, decide dónde pertenece cada parte. Digamos que el trivial debe listar todos los jugadores. Los jugadores ya los guarda Quiz, así que entregarlos es cosa de la lógica. Imprimirlos es cosa de la interfaz de usuario. Esa es tu tarea.
+
+      **Tu turno:** añade el comando `players` al trivial. Imprime cada jugador que haya jugado, en el orden en que jugaron, uno por línea, como `Ada, 5 points`, o `No one has played yet` si no ha jugado nadie. Reparte el trabajo entre los paquetes:
+
+      - en `Quiz.kt`, la función `getPlayers()`, que devuelve la lista de jugadores
+      - en `TextUI.kt`, el comando, que usa `getPlayers()` e imprime
+
+      Para la entrada mostrada, el programa imprime:
+
+      ```
+      > No one has played yet
+      > Questions: 1
+      > How many legs does a spider have? (2 points)
+      Right!
+      Ada, 2 points
+      > How many legs does a spider have? (2 points)
+      Not quite.
+      Ben, 0 points
+      > Ada, 2 points
+      Ben, 0 points
+      > Bye!
+      ```
+    hints:
+      - "En Quiz, `getPlayers()` devuelve `players`, una `MutableList<Player>`, igual que `getQuestions()` devuelve las preguntas."
+      - "En TextUI, añade `else if (command == \"players\")` a la cadena de `start()`, y pon el trabajo en una función privada como `printBest()`. Si `quiz.getPlayers().isEmpty()`, imprime el mensaje; si no, imprime cada jugador con un bucle for."
+    more:
+      - task: |
+          Una sastrería recibe ropa para arreglar, y su programa está en tres paquetes: `tailor.domain` con la clase Garment, `tailor.logic` con la clase Workroom, y `tailor.ui` con una TextUI. Main le da a la interfaz de usuario un Scanner que lee un String, como en el módulo 25, así que el programa funciona sin que nadie escriba. ¿Qué imprime?
+        hints:
+          - "Sigue la entrada línea a línea: `drop` lee un nombre y una prenda e imprime el número de pedido que devuelve Workroom, y `pickup` lee un número de pedido. `nextNumber` solo crece: una prenda que se recoge no devuelve su número."
+          - "El segundo `pickup` del pedido 1 no encuentra nada, porque los pantalones de Nadia salieron de la lista la primera vez. Al `quit`, la chaqueta de Hugo y la falda de Greta siguen esperando."
+      - task: |
+          El programa de la zapatería recibe su interfaz de usuario. `Shoe.kt` ahora también tiene `getModel()`, y `Stock.kt` es el del paso 2. `Main.kt` está listo. Dos partes son tuyas:
+
+          - En `Stock.kt`, añade `sell(model: String, size: Int)`: si el stock tiene un par de ese modelo (exactamente como está escrito) y esa talla, quita un par así y devuelve `true`; si no, devuelve `false`. Stock no imprime nada.
+          - En `shoestore/ui/TextUI.kt`, escribe la clase `TextUI`, en el paquete `shoestore.ui`. Su constructor recibe un `Scanner` y un `Stock`, y `start()` lee comandos, con el prompt `> ` antes de cada uno:
+            - `add`: las dos líneas siguientes son un modelo y una talla. Añade el par al stock, e imprime `Added ` y el zapato, como `Added Loafer, size 42`.
+            - `sell`: las dos líneas siguientes son un modelo y una talla. Vende un par e imprime `Sold Loafer, size 42`, o imprime `Not in stock: Loafer, size 42` si el stock no lo tiene.
+            - `size`: la línea siguiente es una talla. Imprime `Pairs in size 42: ` y el número de pares de esa talla.
+            - `quit`: imprime `Pairs left: ` y el número de pares del stock, y devuelve.
+            - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Added Trail runner, size 42
+          > Added Loafer, size 42
+          > Added Trail runner, size 39
+          > Pairs in size 42: 2
+          > Not in stock: Loafer, size 40
+          > Sold Loafer, size 42
+          > Pairs in size 42: 1
+          > Pairs left: 2
+          ```
+        hints:
+          - "`sell` recorre los zapatos y compara tanto el modelo, con `==`, como la talla. Al primer encaje quita ese zapato con `shoes.remove(shoe)` y devuelve `true` enseguida; tras el bucle, devuelve `false`."
+          - "TextUI importa `java.util.Scanner`, `shoestore.domain.Shoe` y `shoestore.logic.Stock`. Lee una talla con `scanner.nextLine().toInt()`. Funciones privadas como `add()` y `sell()` mantienen `start()` corto, como en el trivial de la lección."
+
+  - id: packages-in-practice
+    slug: in-practice
+    title: Paquetes en la práctica
+    text: |
+      Este último paso mira los paquetes fuera de esta web: cómo organizan sus carpetas los proyectos reales, cómo se nombran los paquetes, y los mensajes que da el compilador cuando algo de paquetes va mal.
+
+      ### Las carpetas de un proyecto real
+
+      En esta web, las carpetas de paquete de un programa empiezan arriba, junto a `Main.kt`. Un proyecto en tu propio ordenador tiene unas cuantas carpetas más alrededor. Muchos proyectos Kotlin se construyen con una herramienta de build como Maven o Gradle (un módulo posterior de este curso monta Maven), y ambas esperan una organización así:
+
+      - `src/main/kotlin/quiz/domain/Question.kt`
+      - `src/main/kotlin/quiz/logic/Quiz.kt`
+      - `src/main/kotlin/quiz/ui/TextUI.kt`
+      - `src/test/kotlin/quiz/logic/QuizTest.kt`
+
+      Lo que dice esta organización:
+
+      - `src/main/kotlin` guarda las clases propias del programa, y las carpetas de paquete empiezan dentro. `Question.kt` sigue en `quiz/domain/`, y su línea package sigue siendo `package quiz.domain`.
+      - `src/test/kotlin` guarda las pruebas, en un árbol de carpetas propio. Una clase de prueba está en el mismo paquete que la clase que prueba: QuizTest está en `quiz.logic` también, así que no necesita import para Quiz, y puede probar también las partes `internal` de Quiz, porque las pruebas se compilan en el mismo módulo.
+      - En un programa real todo archivo está en un paquete, también el de `main`, a menudo en el paquete superior del programa: `quiz.MainKt` o una clase `Main` en `quiz`. El paquete por defecto va bien para programas pequeños, como los de esta web.
+      - Un editor de programación, como IntelliJ IDEA o VS Code, muestra los paquetes como un árbol, y crea las carpetas y la línea package cuando haces una clase en un paquete.
+
+      ### Nombrar paquetes
+
+      - Los nombres de paquete son todo en minúsculas, una palabra corta por parte: `quiz.logic`, no `Quiz.Logic` ni `quiz.gameLogic`.
+      - Muchos empiezan por el dominio de internet de la organización que escribe el código, del revés, para que los paquetes de dos organizaciones nunca compartan nombre. Las clases de JUnit, que el módulo 26 importó, están en `org.junit`, y una empresa con el dominio `example.com` usaría paquetes como `com.example.quiz.logic`. Los nombres que empiezan por `kotlin` pertenecen a la propia librería de Kotlin, y los que empiezan por `java` a la propia librería de Java, que los programas Kotlin sobre la JVM también usan.
+      - Un paquete se nombra por lo que hacen juntas sus clases. Un programa pequeño se parte en `domain`, `logic` y `ui`, como en este módulo. Los programas más grandes suelen tener un paquete por función, como `quiz.players` y `quiz.questions`. De una forma u otra, cada paquete tiene un trabajo claro.
+
+      ### Mensajes que te encontrarás
+
+      | El compilador dice | Suele significar |
+      | --- | --- |
+      | `unresolved reference: domian` | un error tipográfico en un import o un nombre completo |
+      | `unresolved reference: Question` | falta un import |
+      | `cannot access 'Question': it is internal in '...'` | la clase o el miembro es `internal`: solo su propio módulo puede usarlo |
+      | `cannot access 'getAnswer': it is protected in 'Question'` | solo la clase misma y sus subclases pueden usarlo (una subclase solo a través de su propio tipo) |
+      | `unresolved reference: Hive`, para una clase que sabes que existe | la línea package de la clase no encaja con las carpetas: su nombre completo no es el que dicen el import o el nombre completo |
+
+      El último es el silencioso: Kotlin no comprueba que la carpeta de un archivo encaje con su línea package, así que el programa hasta puede compilar, pero bajo un nombre completo distinto del que sugiere la carpeta. Los proyectos reales dejan que la herramienta de build y el editor los mantengan en paso, y esta web exige el encaje.
+
+      ### Este módulo en corto
+
+      - Una línea package mete una clase en un paquete, y las carpetas del archivo la siguen. El nombre completo de una clase es su paquete y su propio nombre. Una clase sin línea package está en el paquete por defecto.
+      - Un import deja a un archivo usar una clase de otro paquete por su nombre simple, y `*` importa un paquete entero. La propia librería de Kotlin se importa en todo archivo.
+      - Los niveles de acceso de Kotlin son `private`, `protected`, `internal` y `public`, y lo por defecto es `public`. `internal` guarda una clase o miembro para su propio módulo.
+      - Un programa se parte en paquetes por responsabilidad, como `domain`, `logic` y `ui`, que se usan entre sí en una dirección.
+
+      **Tu turno:** el programa de un planetario tiene sus clases en dos paquetes, `planetarium.domain` y `planetarium.logic`, pero tiene cuatro errores de paquetes: una línea package mal, un import que falta y dos miembros guardados como `private` que otros archivos usan. Lee los mensajes del compilador, arregla un error cada vez, y vuelve a ejecutar tras cada arreglo. No cambies lo que hace el programa. Debería imprimir:
+
+      ```
+      100 minutes of shows
+      Longest: Black Holes (40 minutes)
+      ```
+    hints:
+      - "Empieza por `Show.kt`: está en la carpeta `planetarium/domain/`, así que su línea package es `package planetarium.domain`. Hasta entonces, su nombre completo es `planetarium.Show`, y el import de Schedule no encuentra `planetarium.domain.Show`."
+      - "Después: Main usa `Show` sin importarla (`import planetarium.domain.Show`), Main llama al constructor de Schedule, que es privado, y Schedule tampoco puede llamar al `getMinutes` privado de Show. Quita `private` de ambos: sin palabra delante son públicos."
+    more:
+      - task: |
+          En un proyecto real, las pruebas de una clase están en el mismo paquete que la clase, así que no necesitan importarla, y también pueden probar sus funciones `internal`, porque las pruebas se compilan en el mismo módulo. Aquí la clase de prueba es simplemente un archivo más en la carpeta del paquete.
+
+          `DeskFee.kt`, en el paquete `cowork.logic`, calcula cuánto cuesta un escritorio en un espacio de coworking. `price(minutes: Int)` es pública, y usa el helper interno `startedHours(minutes: Int)`, que cuenta cada hora empezada: de 1 a 60 minutos es 1 hora, de 61 a 120 minutos son 2 horas, y así. El precio son las horas empezadas por el precio de una hora, pero nunca más que el máximo diario.
+
+          `DeskFeeTest.kt` está en el mismo paquete y tiene una prueba. Añade dos más, con `assertEquals`:
+
+          - una prueba de `startedHours`: 1 minuto es 1 hora, 60 minutos son 1 hora, y 61 minutos son 2 horas
+          - una prueba del máximo diario: con 4 dólares la hora y un máximo de 25 dólares, 600 minutos cuestan 25 dólares
+
+          Las comprobaciones ejecutan tus pruebas sobre el DeskFee tal como está, donde toda prueba debería pasar, y sobre versiones de DeskFee con un bug, donde al menos una de tus pruebas debería fallar.
+        hints:
+          - "Copia la forma de `priceIsPerStartedHour`: `@Test`, luego `fun` y un nombre que diga qué comprueba la prueba. DeskFeeTest también está en `cowork.logic`, y las pruebas son parte del mismo módulo, así que puede llamar a `fee.startedHours(61)` aunque la función sea interna."
+          - "Una prueba tiene tres líneas como `assertEquals(2, fee.startedHours(61))`, con el valor esperado primero. La otra crea `DeskFee(4, 25)` y comprueba `assertEquals(25, fee.price(600))`."
+      - task: |
+          Para cerrar el módulo, un programa entero se va a paquetes. El programa de un alquiler de kayaks funciona, pero está todo en `Main.kt`: tras `main` vienen tres clases más. Pártelo en paquetes:
+
+          - `Kayak` se va a `kayak/domain/Kayak.kt`, en el paquete `kayak.domain`
+          - `Dock` se va a `kayak/logic/Dock.kt`, en el paquete `kayak.logic`
+          - `TextUI` se va a `kayak/ui/TextUI.kt`, en el paquete `kayak.ui`
+
+          `Main.kt` queda entonces solo con `main`. Cada archivo necesita su línea package y los imports de lo que usa. El programa sigue imprimiendo exactamente lo que imprime ahora. Para la entrada mostrada:
+
+          ```
+          > Take kayak 1
+          > Take kayak 2
+          > Free kayaks: 1
+          > Kayak 1 is back
+          > Kayak 1 isn't out
+          > Take kayak 1
+          > Take kayak 3
+          > All kayaks are out
+          > Free kayaks: 0
+          > Bye!
+          ```
+        hints:
+          - "Empieza por Kayak: `package kayak.domain` en la primera línea, luego la clase. Dock, en otro paquete, usa todas las funciones de Kayak, y en Kotlin son públicas sin palabra delante. Después Dock, que importa `kayak.domain.Kayak`, y TextUI, que importa Scanner, Kayak y Dock."
+          - "Al final, `Main.kt` solo guarda `main`, con los imports `java.util.Scanner`, `kayak.logic.Dock` y `kayak.ui.TextUI`."

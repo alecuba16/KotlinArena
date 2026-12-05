@@ -1,0 +1,1535 @@
+id: charts
+summary: Gráficos con JavaFX. Leer filas de datos de archivos CSV y separados por tabuladores para convertirlas en números, listas y mapas, gráficos de líneas con ejes numéricos, series y puntos de datos, varias series a partir de un mapa, series calculadas con una fórmula, un slider que redibuja un gráfico, gráficos de barras con un eje de categorías, y gráficos que son honestos con sus números. Sección 14.1 del MOOC.
+steps:
+  - id: charts-rows-to-numbers
+    slug: rows-to-numbers
+    title: De filas de texto a números
+    text: |
+      La parte 14 empieza con la **visualización de datos**: enseñar números como una imagen. Una tabla de 50 números cuesta de leer, mientras que una línea que sube y luego baja cuenta su historia de un vistazo. JavaFX, la librería de la parte 13, tiene clases para gráficos, y este módulo las usa: gráficos de líneas, gráficos de barras y gráficos que cambian cuando el usuario mueve un slider.
+
+      ### Los gráficos en Kotlin Arena
+
+      Igual que con las ventanas de la parte 13 (lo explicó el módulo 48), el JavaFX de Kotlin Arena es una versión de práctica escrita para esta web, y la página dibuja cada gráfico a partir de lo que tu programa le dijo a JavaFX que mostrara: el tipo de gráfico, su título, sus ejes y cada punto de datos. El dibujo es aproximado, como lo eran las ventanas: el JavaFX de verdad elige sus propios colores, tipografías y marcas de graduación. Debajo de cada gráfico, "The window as text" lista cada punto de datos, y eso es lo que comparan las comprobaciones. La comprobación que ejecuta cada solución modelo en el JavaFX real (módulo 48) también cubre los gráficos: confirma que el JavaFX real recibe el mismo tipo de gráfico, título, leyenda, ejes y puntos, y los mismos valores del slider. No comprueba cómo se dibuja el gráfico. (El módulo 52 dibuja en un canvas y trabaja con imágenes, que se leen y escriben píxel a píxel con exactitud; también explica por qué el sonido no puede reproducirse en esta página.)
+
+      Un gráfico necesita números, y los números suelen venir de un archivo. Así que este primer paso lee archivos de datos, y el paso 2 dibuja el primer gráfico. Los números de los archivos de este módulo están inventados para los ejercicios: parecen mediciones, pero nadie las midió.
+
+      ### Filas y columnas
+
+      Una estación meteorológica en una colina mide la lluvia de cada mes. Su archivo, `rain.csv`:
+
+      ```file rain.csv
+      month,mm
+      1,52
+      2,41
+      3,-
+      4,38
+      5,45
+      6,60
+      ```
+
+      Esto es un archivo **CSV** (valores separados por comas): una **fila** por línea, y los valores de una fila separados por comas, de modo que forman **columnas**. La primera línea es un **encabezado**: da nombre a las columnas, y no son datos. El `-` de marzo significa que no hay medición de ese mes (el pluviómetro estaba roto). Los archivos de datos suelen marcar así un valor que falta, así que un programa debe esperárselo.
+
+      El programa lee las líneas (el módulo 48 también usó `File(...).readLines()`), se salta el encabezado y parte cada fila en sus valores con `split`:
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          val lines = File("rain.csv").readLines()
+          var total = 0
+          var months = 0
+          for (i in 1 until lines.size) {
+              val parts = lines[i].split(",")
+              if (parts[1] == "-") {
+                  println("Month ${parts[0]}: no measurement")
+              } else {
+                  total += parts[1].toInt()
+                  months++
+              }
+          }
+          println("Months measured: $months")
+          println("Rain in them: $total mm")
+      }
+      ```
+
+      ```output
+      Month 3: no measurement
+      Months measured: 5
+      Rain in them: 236 mm
+      ```
+
+      - El bucle empieza en el índice 1, así que la línea del encabezado queda fuera. `"mm".toInt()` lanzaría una NumberFormatException.
+      - `"4,38".split(",")` da la lista `["4", "38"]`: texto, todavía. `parts[1].toInt()` convierte el texto en un número. Un valor con punto decimal, como `12.5`, necesita `toDouble`.
+      - La comprobación del `-` va **antes** de la conversión, porque `"-".toInt()` también lanza. Un valor que falta se salta: no se cuenta como 0, que sería una medición de que no llovió nada, y por tanto una mentira.
+
+      Dos cosas más que hacen los archivos de datos:
+
+      - **Tabuladores.** Un archivo **separado por tabuladores** (a menudo con extensión `.tsv`) lleva un tabulador entre sus valores en vez de una coma: `split("\t")`. Los tabuladores son útiles cuando los propios valores pueden contener comas, como `Smith, Ann`.
+      - **Valores vacíos al final.** El `split` de Kotlin conserva los valores vacíos, al contrario que el de Java: `"5,".split(",")` da `["5", ""]`, una lista de tamaño 2, y `parts[1].toInt()` lanza una NumberFormatException. Los archivos siguen marcando un valor que falta con un `-` en vez de con nada, porque `""` y `5` se parecen cuando una persona lee el archivo, y porque un programa puede distinguir `-` de un número sin toparse primero con una excepción.
+
+      ### Guardar los números
+
+      Una suma vale para un informe, pero un gráfico necesita cada valor, y a qué mes pertenece. Un **mapa** del mes a la lluvia guarda ambas cosas, y un mes sin medificación simplemente no está en él. Pon la lectura en una clase aparte, y el resto del programa le pide el mapa. El mismo archivo otra vez:
+
+      ```file rain.csv
+      month,mm
+      1,52
+      2,41
+      3,-
+      4,38
+      5,45
+      6,60
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          val rain = RainFile.read("rain.csv")
+          println("${rain.size} months")
+          println("April: ${rain[4]} mm")
+          println("March measured: ${3 in rain}")
+      }
+      // ==== RainFile.kt ====
+      import java.io.File
+
+      class RainFile {
+
+          companion object {
+              fun read(fileName: String): Map<Int, Int> {
+                  val rain = mutableMapOf<Int, Int>()
+                  val lines = File(fileName).readLines()
+                  for (i in 1 until lines.size) {
+                      val parts = lines[i].split(",")
+                      if (parts[1] != "-") {
+                          rain[parts[0].toInt()] = parts[1].toInt()
+                      }
+                  }
+                  return rain
+              }
+          }
+      }
+      ```
+
+      ```output
+      5 months
+      April: 38 mm
+      March measured: false
+      ```
+
+      `rain[4]` lee un valor por su clave, y `3 in rain` pregunta si el mapa tiene una clave 3. El módulo 20 mostró que leer un archivo puede fallar, así que `File(...).readLines()` puede lanzar; un programa que quiera manejarlo sigue usando `try` y `catch`. Cuando los valores son solo una secuencia, como las tazas de café de cada día de una semana en orden, una **lista** basta: la posición en la lista dice a dónde pertenece cada valor.
+
+      **Tu turno:** la biblioteca del colegio cuenta sus préstamos cada mes, en el archivo separado por tabuladores `loans.tsv`. La biblioteca estuvo cerrada un mes, así que ese mes lleva un `-`. Rellena los huecos para que el programa imprima cada mes con sus préstamos (o `closed`), y después el mes con más actividad:
+
+      ```text
+      month	loans
+      Jan	412
+      Feb	388
+      Mar	455
+      Apr	-
+      May	301
+      ```
+
+      El programa debe imprimir:
+
+      ```
+      Jan: 412
+      Feb: 388
+      Mar: 455
+      Apr: closed
+      May: 301
+      Busiest month: Mar
+      ```
+    hints:
+      - "La primera línea del archivo es el encabezado. ¿Desde qué índice debe empezar el bucle para saltárselo? ¿Qué carácter separa los valores en un archivo `.tsv`, y qué función convierte texto en número?"
+      - "El bucle empieza en el índice 1, después del encabezado. Los valores van separados por un tabulador, escrito `\t` dentro de una cadena. `toInt()` convierte un texto de dígitos en un número."
+    more:
+      - task: |
+          Un club de atletismo apunta los kilómetros que su grupo entrenó cada semana en `weeks.csv`. Una semana sin entrenamiento lleva un `-`:
+
+          ```text
+          week,km
+          1,24.5
+          2,-
+          3,31
+          4,28.5
+          ```
+
+          Escribe la clase `DistanceLog` en `DistanceLog.kt`, con el método de companion object `fun read(fileName: String): Map<Int, Double>`. Lee el archivo (primero el encabezado, luego una fila por semana) y devuelve un mapa del número de cada semana a sus kilómetros, como double. Una semana con un `-` no está en el mapa.
+
+          `Main.kt` es una prueba. La comprobación ejecuta:
+
+          ```java fragment
+          val km = DistanceLog.read("weeks.csv")
+          println(km.size)
+          println(km[1])
+          println(km[3])
+          println(2 in km)
+          ```
+
+          y espera, para el archivo de arriba:
+
+          ```
+          3
+          24.5
+          31.0
+          false
+          ```
+        hints:
+          - "Lee las líneas con `File(fileName).readLines()` y recórrelas desde el índice 1, lo que se salta el encabezado. Parte cada fila con `split(\",\")`."
+          - "Cuando `parts[1]` no sea `\"-\"`, mete `parts[0].toInt()` y `parts[1].toDouble()` en el mapa. `\"31\".toDouble()` también vale: da 31.0."
+      - task: |
+          Una máquina de café de una oficina registra las tazas que hizo cada día. Algunas filas llevan un `-`, y una fila perdió su valor del todo. ¿Qué imprime este programa?
+        hints:
+          - "El bucle empieza en el índice 1, así que el encabezado `day,cups` no es una de las filas que lee. Una fila con `-` se salta."
+          - "El `split` de Kotlin conserva el valor vacío del final, así que `\"Thu,\"` se parte en dos trozos y el segundo es la cadena vacía, cuyo `toInt()` lanzaría. La comprobación `parts.size < 2 || parts[1] == \"\"` protege de las filas que son solo un nombre y de las que tienen el valor vacío, y la última línea parte el encabezado, que tiene dos valores."
+
+  - id: charts-line-chart
+    slug: line-chart
+    title: Un primer gráfico de líneas
+    text: |
+      Un **gráfico de líneas** muestra cómo cambia un valor: el eje x va en horizontal (a menudo el tiempo: días, semanas, meses), el eje y va hacia arriba (el valor), y una línea une los puntos. Una clase cultiva un brote de maíz en el alféizar y lo mide una vez por semana:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val weeks = NumberAxis()
+              val height = NumberAxis()
+              val chart = LineChart<Number, Number>(weeks, height)
+
+              val corn = XYChart.Series<Number, Number>()
+              corn.getData().add(XYChart.Data<Number, Number>(1, 3))
+              corn.getData().add(XYChart.Data<Number, Number>(2, 7))
+              corn.getData().add(XYChart.Data<Number, Number>(3, 14))
+              corn.getData().add(XYChart.Data<Number, Number>(4, 26))
+              corn.getData().add(XYChart.Data<Number, Number>(5, 41))
+              chart.getData().add(corn)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Corn")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Las clases están en el paquete `javafx.scene.chart`. Parte por parte:
+
+      - `NumberAxis` es un **eje** para números. Un gráfico tiene dos: el primero que se le da es el eje x, el segundo el eje y.
+      - `LineChart<Number, Number>` es un gráfico de líneas cuyos valores x y valores y son ambos números. Igual que las clases del módulo 44, el gráfico tiene parámetros de tipo: el tipo de sus valores x, luego el de sus valores y. **Number** es una clase que Int y Double extienden ambas, así que un gráfico de Numbers acepta igual números enteros que decimales. `LineChart(weeks, height)` le da al gráfico sus dos ejes.
+      - `XYChart.Series` es una **serie**: un conjunto de puntos que el gráfico une con una línea. Su nombre lleva un punto porque Series es una clase escrita dentro de la clase XYChart (la clase que todo gráfico con eje x y eje y extiende). El import de `javafx.scene.chart.XYChart` la cubre.
+      - `XYChart.Data(1, 3)` es un **punto de datos**: x es 1 (semana 1) e y es 3 (cm). `corn.getData()` es la lista de puntos de la serie, y `add` añade uno al final. Kotlin exige escribir aquí los argumentos de tipo (`XYChart.Data<Number, Number>`), porque dicen qué x y qué y admite el punto.
+      - `getXValue()` y `getYValue()` leen los valores de un punto, `setYValue(...)` cambia uno, y la serie guarda los propios objetos punto, así que un cambio en un punto que conservaste se muestra en la serie.
+      - `chart.getData()` es la lista de series del gráfico. Una serie solo se muestra una vez añadida al gráfico.
+      - Un gráfico es un nodo, como una etiqueta o un VBox: aquí es la raíz de la escena, y podría estar igual de bien en un layout.
+
+      Un `NumberAxis()` es de **rango automático**: elige su rango a partir de los datos, de modo que todos los puntos caben. Por defecto incluye también el 0, así que aquí el eje y empieza en 0. La página dibuja un eje de rango automático con un rango que calcula como lo hace JavaFX, aproximadamente.
+
+      ### Títulos, etiquetas y límites fijos
+
+      Un gráfico que nadie puede leer no sirve de nada. El mismo gráfico con un título, etiquetas en sus ejes y un rango fijo para las semanas:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val weeks = NumberAxis("Week", 1.0, 6.0, 1.0)
+              val height = NumberAxis()
+              height.setLabel("Height (cm)")
+              val chart = LineChart<Number, Number>(weeks, height)
+              chart.setTitle("A corn plant grows")
+              chart.setLegendVisible(false)
+
+              val corn = XYChart.Series<Number, Number>()
+              corn.setName("Corn")
+              corn.getData().add(XYChart.Data<Number, Number>(1, 3))
+              corn.getData().add(XYChart.Data<Number, Number>(2, 7))
+              corn.getData().add(XYChart.Data<Number, Number>(3, 14))
+              corn.getData().add(XYChart.Data<Number, Number>(4, 26))
+              corn.getData().add(XYChart.Data<Number, Number>(5, 41))
+              corn.getData().add(XYChart.Data<Number, Number>(6, 58.5))
+              chart.getData().add(corn)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Corn")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `NumberAxis("Week", 1.0, 6.0, 1.0)` es un eje con la etiqueta `Week` que va de 1.0 (su **límite inferior**) a 6.0 (su **límite superior**), con una marca de graduación y un número cada 1.0 (su **unidad de graduación**). Los límites y la unidad de graduación son doubles, así que los números enteros llevan un `.0`. Un eje con límites no es de rango automático: muestra exactamente ese rango, aunque un punto quede fuera. `NumberAxis(1.0, 6.0, 1.0)` es lo mismo sin etiqueta. `getLowerBound()`, `getUpperBound()` y `getTickUnit()` los devuelven como doubles, e `isAutoRanging()` dice si el eje elige su propio rango.
+      - `height.setLabel("Height (cm)")` pone etiqueta a un eje que sigue de rango automático. Una etiqueta debería decir la unidad: 58,5 ¿de qué?
+      - `chart.setTitle(...)` es el título encima del gráfico (y `stage.setTitle(...)` sigue siendo el título de la propia ventana).
+      - `corn.setName("Corn")` da nombre a la serie. La **leyenda** del gráfico, debajo, muestra el nombre de cada serie junto a su color. Con una serie la leyenda dice poco, así que `chart.setLegendVisible(false)` la esconde.
+      - La semana 6 es `58.5`, un Double, en la misma serie que los Int: ambos son Numbers.
+
+      ### Qué dibuja la página, y qué se comprueba
+
+      El dibujo de arriba es de la propia página, hecho con lo que el programa le dijo al gráfico: aproximado, como las ventanas de la parte 13. Lo que el programa decidió está listado exactamente debajo, en "The window as text":
+
+      ```text
+      Window "Corn"
+        LineChart "A corn plant grows" (no legend)
+          x axis NumberAxis "Week" 1 to 6 by 1
+          y axis NumberAxis "Height (cm)"
+          series "Corn": (1, 3) (2, 7) (3, 14) (4, 26) (5, 41) (6, 58.5)
+      ```
+
+      Esas líneas son lo que comparan las comprobaciones de los desafíos: el tipo de gráfico, su título, si la leyenda se muestra, cada eje (su clase y etiqueta, y sus límites y unidad de graduación cuando los estableces), y cada serie, con su nombre y sus puntos en el orden en que se añadieron. Así que una tarea dice todo esto con exactitud, y cuando dice que un eje es de rango automático, su línea no muestra límites. Los colores, los tamaños y el rango que elige un eje de rango automático no se comparan. Los números se escriben sin el `.0` del final, así que 58.5 es `58.5` y 41.0 sería `41`.
+
+      ### Desde un archivo
+
+      La clase guarda las alturas en un archivo, con un `-` para una semana en que nadie midió:
+
+      ```file corn.csv
+      week,cm
+      1,3
+      2,7
+      3,-
+      4,26
+      5,41
+      6,58.5
+      ```
+
+      `start` lo lee como en el paso 1:
+
+      ```java window
+      import java.io.File
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val weeks = NumberAxis("Week", 1.0, 6.0, 1.0)
+              val height = NumberAxis()
+              height.setLabel("Height (cm)")
+              val chart = LineChart<Number, Number>(weeks, height)
+              chart.setTitle("A corn plant grows")
+              chart.setLegendVisible(false)
+
+              val corn = XYChart.Series<Number, Number>()
+              corn.setName("Corn")
+              val lines = File("corn.csv").readLines()
+              for (i in 1 until lines.size) {
+                  val parts = lines[i].split(",")
+                  if (parts[1] != "-") {
+                      val week = parts[0].toInt()
+                      val cm = parts[1].toDouble()
+                      corn.getData().add(XYChart.Data<Number, Number>(week, cm))
+                  }
+              }
+              chart.getData().add(corn)
+              println(corn)
+              println("${corn.getData().size} points")
+              println(corn.getData()[2])
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Corn")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      Series[Corn]
+      5 points
+      Data[4,26.0,null]
+      ```
+
+      - La semana 3 no tiene punto, así que la línea va directa de la semana 2 a la semana 4. Un lector puede pasar fácilmente por alto que falta una semana: solo lo muestra la marca que falta en la semana 3, mientras que la ventana como texto y el `5 points` de arriba lo dicen claramente.
+      - Imprimir una serie muestra su nombre, e imprimir un punto muestra su x y su y. El tercer valor, `null`, es un valor extra que JavaFX permite que un punto lleve; este curso no lo usa. El tercer punto es el de la semana 4: el índice cuenta los puntos de la serie, no las filas del archivo.
+      - `cm` es un double, así que hasta el `26` del archivo se convirtió en `26.0`. En la ventana como texto es `26`, porque ahí se omite el `.0`.
+
+      **Tu turno:** la biblioteca del colegio quiere sus préstamos en un gráfico de líneas. `loans.csv` tiene el número del mes y los préstamos:
+
+      ```text
+      month,loans
+      1,412
+      2,388
+      3,455
+      4,390
+      5,301
+      6,120
+      ```
+
+      Rellena los huecos. El título del gráfico es `School library loans`, su eje x tiene la etiqueta `Month` y va de 1 a 12 con una graduación cada 1, su eje y tiene la etiqueta `Loans` y es de rango automático, y su única serie, `Loans`, tiene un punto por cada fila del archivo. La leyenda está escondida.
+    hints:
+      - "El constructor de NumberAxis con cuatro argumentos toma la etiqueta, el límite inferior, el límite superior y la unidad de graduación, todos menos la etiqueta como doubles: ¿a cuánto están las graduaciones de los meses? ¿Qué clase de gráfico dibuja puntos unidos por una línea, qué clase es un punto, y cómo entra una serie en la lista del gráfico?"
+      - "`NumberAxis(\"Month\", 1.0, 12.0, 1.0)` tiene una graduación cada 1. El gráfico es un `LineChart`, hecho con sus dos ejes. Un punto es un `XYChart.Data`, y la serie solo se muestra una vez añadida a la lista del gráfico: `chart.getData().add(series)`."
+    more:
+      - task: |
+          Una estación meteorológica envía su lluvia del año en `rain.csv`. Su primera línea es el nombre de la estación, luego vienen el encabezado y una fila por mes, con un `-` para un mes sin medición:
+
+          ```text
+          Hilltop
+          month,mm
+          1,52
+          2,41
+          3,-
+          4,38
+          5,45
+          6,60
+          7,72
+          8,81
+          9,64
+          10,77
+          11,69
+          12,58
+          ```
+
+          Escribe `start` para que la ventana, con título `Rain`, muestre un gráfico de líneas (la raíz de la escena) con:
+
+          - el título `Rain at Hilltop`: `Rain at ` y el nombre de la primera línea
+          - un eje x con la etiqueta `Month`, de 1 a 12 con una graduación cada 1
+          - un eje y con la etiqueta `Rain (mm)`, de rango automático
+          - una serie llamada `Rain`, con un punto (mes, mm) por cada mes que tenga medición, en el orden del archivo
+          - sin leyenda
+
+          Lee la lluvia como números enteros. La tarjeta de la tarea muestra la ventana para el archivo de arriba.
+        hints:
+          - "El nombre es `lines[0]`, y la línea 1 es el encabezado, así que las filas de datos empiezan en el índice 2."
+          - "Haz primero los ejes: `NumberAxis(\"Month\", 1.0, 12.0, 1.0)`, y un `NumberAxis()` con `setLabel(\"Rain (mm)\")`. Dáselos a `LineChart(...)`, y sáltate una fila cuyo `parts[1]` sea `\"-\"`."
+      - task: |
+          La albahaca de un huerto de hierbas consigue una serie propia. ¿Qué imprime este programa?
+        hints:
+          - "La serie guarda los propios objetos punto, así que `first.setYValue(5)` cambia el primer punto de la serie. `getXValue()` y `getYValue()` dan la x y la y de un punto."
+          - "Imprimir un punto da `Data[x,y,null]`, e imprimir una serie da `Series[`, su nombre y luego `]`."
+
+  - id: charts-several-series
+    slug: several-series
+    title: Varias series desde un mapa
+    text: |
+      Un gráfico puede albergar varias series. Cada una recibe una línea propia, de un color propio, y la leyenda dice qué línea es cuál: eso es lo que hace fácil comparar líneas. Una panadería cuenta lo que vende de tres productos cada semana, una columna por producto:
+
+      ```file bakery.csv
+      week,bread,buns,pies
+      1,120,80,15
+      2,115,95,-
+      3,130,90,18
+      4,125,-,22
+      5,140,105,20
+      ```
+
+      Los nombres de las series salen del encabezado, así que el programa no necesita cambio cuando la panadería añade un cuarto producto:
+
+      ```java window
+      import java.io.File
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val weeks = NumberAxis("Week", 1.0, 5.0, 1.0)
+              val sold = NumberAxis()
+              sold.setLabel("Sold")
+              val chart = LineChart<Number, Number>(weeks, sold)
+              chart.setTitle("Bakery sales")
+
+              val lines = File("bakery.csv").readLines()
+              val names = lines[0].split(",")
+              val products = mutableListOf<XYChart.Series<Number, Number>>()
+              for (c in 1 until names.size) {
+                  val series = XYChart.Series<Number, Number>()
+                  series.setName(names[c])
+                  products.add(series)
+              }
+              for (i in 1 until lines.size) {
+                  val parts = lines[i].split(",")
+                  val week = parts[0].toInt()
+                  for (c in 1 until parts.size) {
+                      if (parts[c] != "-") {
+                          products[c - 1].getData().add(XYChart.Data<Number, Number>(week, parts[c].toInt()))
+                      }
+                  }
+              }
+              chart.getData().addAll(products)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Bakery")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - La columna `c` del archivo es la serie del índice `c - 1` de la lista, porque la columna 0 es la semana.
+      - Un `-` deja esa semana fuera solo de esa serie: los demás productos de la semana siguen recibiendo sus puntos.
+      - `chart.getData().addAll(products)` añade todas las series de la lista, en su orden. Ese orden es el orden de la leyenda, y el orden en que el gráfico reparte sus colores.
+      - La leyenda es visible, como la tienen los gráficos por defecto. Con tres líneas, hace falta.
+
+      ### Una serie por clave
+
+      Un archivo también puede llevar una fila por medición. Un huerto escolar mide tres plantas cada semana, y escribe una fila por planta:
+
+      ```file garden.csv
+      week,plant,cm
+      1,tomato,12
+      1,bean,8
+      1,pea,5
+      2,tomato,15
+      2,bean,13
+      2,pea,-
+      3,tomato,19
+      3,bean,20
+      3,pea,9
+      ```
+
+      Ahora los nombres están en las filas, y el programa no los conoce antes de leer el archivo. Un mapa de cada nombre a su serie recoge los puntos: la primera fila de una planta crea su serie, y cada fila añade un punto a la serie de su planta:
+
+      ```java window
+      import java.io.File
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val weeks = NumberAxis("Week", 1.0, 3.0, 1.0)
+              val height = NumberAxis()
+              height.setLabel("Height (cm)")
+              val chart = LineChart<Number, Number>(weeks, height)
+              chart.setTitle("School garden")
+
+              val byPlant = mutableMapOf<String, XYChart.Series<Number, Number>>()
+              val lines = File("garden.csv").readLines()
+              for (i in 1 until lines.size) {
+                  val parts = lines[i].split(",")
+                  if (parts[2] != "-") {
+                      val plant = parts[1]
+                      var series = byPlant[plant]
+                      if (series == null) {
+                          series = XYChart.Series<Number, Number>()
+                          series.setName(plant)
+                          byPlant[plant] = series
+                      }
+                      series.getData().add(XYChart.Data<Number, Number>(parts[0].toInt(), parts[2].toInt()))
+                  }
+              }
+
+              val plants = byPlant.keys.toMutableList()
+              plants.sort()
+              for (plant in plants) {
+                  chart.getData().add(byPlant[plant])
+              }
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Garden")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - Los valores del mapa son series. `byPlant[plant]` devuelve `null` para una planta que aún no tiene serie, y entonces el programa crea una, la nombra y la mete en el mapa. Kotlin quiere que digas que un valor puede ser null (el módulo 30 explicó los tipos nullable): `var series = byPlant[plant]` da una serie nullable, y después de que el `if` haya creado una, el smart cast de Kotlin sabe que no es null, así que basta `series`. El módulo 33 daba a cada clave nueva su propia lista igual ("Una lista como valor").
+      - Las series van al gráfico en el orden **ordenado** de sus nombres. El orden de un HashMap no es uno que elijas tú (módulo 31), así que un programa que las añadiera en el orden del mapa tendría una leyenda en un orden que nadie decidió, y las comprobaciones comparan las series en orden. Nombres ordenados dan un orden fijo: bean, pea, tomato.
+      - Cada serie recibe sus puntos en el orden de las filas, y el archivo va semana a semana, así que toda serie va del x más pequeño hacia arriba. Consérvalo así: la ventana como texto lista los puntos en el orden en que se añadieron, y las comprobaciones igual. Si un archivo no está en orden, ordena primero las filas.
+
+      **Tu turno:** un club de atletismo apunta cuánto corrió cada corredor en el entrenamiento de cada semana, una fila por corredor y semana, con un `-` cuando un corredor faltó al entrenamiento:
+
+      ```text
+      week,runner,km
+      1,Mia,5.5
+      1,Leo,7
+      1,Ava,4
+      2,Mia,6
+      2,Leo,-
+      2,Ava,4.5
+      3,Mia,6.5
+      3,Leo,8
+      3,Ava,5
+      ```
+
+      La ventana, su gráfico de líneas y los ejes ya están. Lee `runs.csv` y añade una serie por corredor, con el nombre del corredor, con un punto (semana, km) por cada fila del corredor que tenga número, en el orden del archivo. Lee los km como doubles. Añade las series al gráfico en el orden alfabético de los nombres (aquí Ava, Leo, Mia). Un corredor cuya todas las filas llevan `-` no recibe serie. La tarjeta de la tarea muestra la ventana para el archivo de arriba.
+    hints:
+      - "Lleva un `MutableMap<String, XYChart.Series<Number, Number>>` del nombre de cada corredor a la serie del corredor. Para una fila con número, saca la serie del corredor del mapa, y créala (con nombre, y métela en el mapa) cuando sea `null`. Una serie sacada del mapa es nullable, pero después de que el `if` haya creado una, el smart cast de Kotlin sabe que no es null, así que basta `series`."
+      - "Después del bucle, copia los nombres en una lista, `byRunner.keys.toMutableList()`, ordénala con `sort()`, y añade la serie de cada corredor a `chart.getData()` en ese orden."
+    more:
+      - task: |
+          Un parque mide sus árboles jóvenes en centímetros. ¿Qué imprime este programa?
+        hints:
+          - "Este programa crea la serie de un árbol antes de comprobar el `-`, así que todo árbol que tiene una fila recibe una serie, incluso sin un solo número."
+          - "Los nombres se ordenan antes de imprimirse: ash, elm, oak. Cuenta las filas con número de cada árbol."
+      - task: |
+          Un pueblo tiene tres piscinas, y cuenta los visitantes de cada piscina por semana en el archivo separado por tabuladores `pools.tsv`, una columna por piscina. Una piscina que estuvo cerrada una semana lleva un `-`:
+
+          ```text
+          week	North	Lake	Park
+          1	310	520	-
+          2	295	610	140
+          3	-	700	180
+          4	350	655	210
+          ```
+
+          Escribe `start` para que la ventana, con título `Pools`, muestre un gráfico de líneas (la raíz de la escena) con el título `Swimming pool visitors`, un eje x de rango automático con la etiqueta `Week`, un eje y de rango automático con la etiqueta `Visitors` y la leyenda visible. Tiene una serie por piscina, con el nombre del encabezado y en el orden del encabezado, con un punto (semana, visitantes) por cada semana en que la piscina estuvo abierta, en el orden del archivo. El archivo puede tener cualquier número de piscinas. La tarjeta de la tarea muestra la ventana para el archivo de arriba.
+        hints:
+          - "Parte el encabezado con `split(\"\\t\")`: sus valores desde el índice 1 son los nombres de las piscinas. Crea una serie por cada una, en una lista, antes de leer las filas."
+          - "En cada fila, la columna `c` (desde 1) pertenece a la serie del índice `c - 1`. Sáltate un `-`, y añade las series al gráfico con `chart.getData().addAll(...)` al final."
+
+  - id: charts-formula-series
+    slug: series-from-formula
+    title: Series a partir de una fórmula
+    text: |
+      No todo gráfico muestra mediciones. Un gráfico puede mostrar lo que calcula una fórmula, y entonces los puntos salen de un bucle. El módulo 50 guardaba la lógica de una aplicación en una clase normal sin JavaFX, que puede comprobarse sin ventana; los puntos calculados pertenecen también a una clase así, y la ventana solo los dibuja.
+
+      ### Calcular los puntos
+
+      Una taza de té se enfría. Un modelo sencillo de ella (un modelo, no una ley exacta de la naturaleza): cada minuto, el té pierde una décima parte de lo que le sobra respecto a la habitación. La clase `Cooling` calcula la temperatura en cada minuto:
+
+      ```java run
+      fun main() {
+          val tea = Cooling.temperatures(90.0, 20.0, 5)
+          println(tea)
+          println("After 5 minutes: ${tea[5]}")
+      }
+      // ==== Cooling.kt ====
+      class Cooling {
+
+          companion object {
+              fun temperatures(start: Double, room: Double, minutes: Int): List<Double> {
+                  val temps = mutableListOf<Double>()
+                  var tea = start
+                  for (minute in 0..minutes) {
+                      temps.add(Math.round(tea * 10) / 10.0)
+                      tea = room + (tea - room) * 0.9
+                  }
+                  return temps
+              }
+          }
+      }
+      ```
+
+      ```output
+      [90.0, 83.0, 76.7, 71.0, 65.9, 61.3]
+      After 5 minutes: 61.3
+      ```
+
+      - La lista guarda la temperatura en el minuto 0, 1, 2 y así sucesivamente: el índice es el minuto. Así que la x de cada punto es su índice, y la lista no necesita valores x propios.
+      - `Math.round(x)` redondea un double al número entero más cercano y lo devuelve como `Long` (2.5 sube a 3). Así que `Math.round(tea * 10) / 10.0` conserva un decimal: 65.927 se convierte en 659.27, luego 659, luego 65.9. Dividir entre `10.0`, un double, es lo que conserva el decimal. Calcular con doubles deja errores diminutos (`0.1 + 0.2` es `0.30000000000000004`), y la ventana como texto los mostraría. Redondear lo que entra en el gráfico mantiene los números legibles.
+      - El programa imprime los números antes de que exista ningún gráfico. Comprobarlos primero es más fácil que leerlos de un dibujo.
+
+      ### Graficarlos
+
+      La ventana hace una serie de cada lista. El té en una cocina de 20 °C, y el mismo té sacado a un balcón de 5 °C:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val minutes = NumberAxis("Minutes", 0.0, 30.0, 5.0)
+              val degrees = NumberAxis()
+              degrees.setLabel("Temperature (°C)")
+              val chart = LineChart<Number, Number>(minutes, degrees)
+              chart.setTitle("A cup of tea cools down")
+              chart.setCreateSymbols(false)
+
+              chart.getData().add(series("In the kitchen", Cooling.temperatures(90.0, 20.0, 30)))
+              chart.getData().add(series("On the balcony", Cooling.temperatures(90.0, 5.0, 30)))
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Tea")
+              stage.show()
+          }
+
+          private fun series(name: String, values: List<Double>): XYChart.Series<Number, Number> {
+              val series = XYChart.Series<Number, Number>()
+              series.setName(name)
+              for (x in values.indices) {
+                  series.getData().add(XYChart.Data<Number, Number>(x, values[x]))
+              }
+              return series
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+
+      // ==== Cooling.kt ====
+      class Cooling {
+
+          companion object {
+              fun temperatures(start: Double, room: Double, minutes: Int): List<Double> {
+                  val temps = mutableListOf<Double>()
+                  var tea = start
+                  for (minute in 0..minutes) {
+                      temps.add(Math.round(tea * 10) / 10.0)
+                      tea = room + (tea - room) * 0.9
+                  }
+                  return temps
+              }
+          }
+      }
+      ```
+
+      - La función `series` convierte un nombre y una lista de valores en una serie, así que ambas líneas se hacen igual. Es una función miembro de Main, como lo es `start`.
+      - `chart.setCreateSymbols(false)` omite las marcas que un gráfico de líneas pone en cada punto. Con 31 puntos por línea, las marcas solo ensuciarían. La ventana como texto dice `(no symbols)`.
+      - Ambas series comparten los ejes, así que las líneas pueden compararse: el té del balcón se enfría más deprisa, y hacia una temperatura más baja.
+
+      ### Puntos sin línea: ScatterChart
+
+      Un **ScatterChart** dibuja los puntos y ninguna línea. Le va bien a puntos sin orden, donde una línea de uno al siguiente no significaría nada. Quince gotas de lluvia caen en una losa de 50 por 50 cm. Dónde cae cada una es aleatorio, así que el programa usa un `Random` con semilla (módulo 46): las gotas caen en los mismos sitios en cada ejecución, y la ventana es la misma en cada ejecución, como debe serlo la ventana de una comprobación.
+
+      ```java window
+      import java.util.Random
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.ScatterChart
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val chart = ScatterChart<Number, Number>(NumberAxis("cm", 0.0, 50.0, 10.0), NumberAxis("cm", 0.0, 50.0, 10.0))
+              chart.setTitle("Raindrops on a paving stone")
+              chart.setLegendVisible(false)
+
+              val random = Random(14)
+              val drops = XYChart.Series<Number, Number>()
+              drops.setName("Drops")
+              repeat(15) {
+                  val x = random.nextInt(51)
+                  val y = random.nextInt(51)
+                  drops.getData().add(XYChart.Data<Number, Number>(x, y))
+              }
+              chart.getData().add(drops)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Rain")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Un ScatterChart se crea y se llena exactamente igual que un LineChart: ejes, series, puntos de datos.
+
+      **Tu turno:** un café apila tazas de papel en forma de pirámide para su escaparate: una taza arriba, dos debajo, tres debajo de esas, y así. Escribe la clase `CupPyramid` en `CupPyramid.kt`, con el método de companion object `fun cups(maxRows: Int): List<Int>`. Devuelve una lista de `maxRows + 1` números: en el índice `r`, el número de tazas que una pirámide de `r` filas necesita (0 en el índice 0, luego 1, luego 1 + 2, luego 1 + 2 + 3, ...). Sin JavaFX en ella: un gráfico podrá usarla después.
+
+      La comprobación ejecuta `println(CupPyramid.cups(5))` y espera:
+
+      ```
+      [0, 1, 3, 6, 10, 15]
+      ```
+    hints:
+      - "Lleva un total acumulado. Una pirámide de `r` filas tiene las tazas de `r - 1` filas más una fila inferior de `r` tazas."
+      - "Añade primero el 0 a la lista (una pirámide de ninguna fila), luego recorre `row` de 1 a `maxRows`: suma `row` al total, y el total a la lista."
+    more:
+      - task: |
+          Se lanza una pelota hacia arriba. Con la atracción de la gravedad redondeada a 10 m/s² y sin aire que la frene, su altura en metros tras `t` segundos es `start + speed * t - 5 * t * t`, donde `start` es la altura a la que sale de la mano y `speed` su velocidad hacia arriba en m/s. El archivo `throw.txt` guarda ambas, separadas por una coma, como `2,14`. `Main` ya las lee y tiene el método `height`.
+
+          Termina `start`: la ventana, con título `Ball`, muestra un gráfico de líneas (la raíz de la escena) con el título `A thrown ball`, un eje x de rango automático con la etiqueta `Seconds`, un eje y de rango automático con la etiqueta `Height (m)`, sin marcas y sin leyenda. Su única serie, `Ball`, tiene un punto (t, altura) para t = 0, 0.25, 0.5, 0.75 y así sucesivamente, mientras la altura sea al menos 0: el primer punto cuya altura quede por debajo de 0 no se añade, y la serie termina ahí. La tarjeta de la tarea muestra la ventana para `2,14`.
+        hints:
+          - "Un bucle `while` encaja: empieza con `var t = 0.0`, y mientras `height(t) >= 0`, añade el punto `(t, height(t))` y súmale 0.25 a `t`."
+          - "`setCreateSymbols(false)` y `setLegendVisible(false)` son métodos del gráfico; las etiquetas se ponen en los dos objetos `NumberAxis`."
+      - task: |
+          Un programa debería poner puntos en x = 0, 0.5, 1, 1.5 y 2, pero su autor escribió `i / 2`. ¿Qué imprime?
+        hints:
+          - "`i` es un Int y `2` también, así que `i / 2` es división entera: 0, 0, 1, 1, 2. El bucle sigue añadiendo cinco puntos."
+          - "El punto del índice 3 se creó cuando `i` valía 3: x es `3 / 2`, e y es `3 * 3`. Imprimir un punto da `Data[x,y,null]`."
+
+  - id: charts-slider
+    slug: slider
+    title: Un slider que redibuja un gráfico
+    text: |
+      Un gráfico puede responder a preguntas del tipo "¿y si...?": ¿y si pagara más cada mes, ¿y si el precio fuera más bajo? Un **slider** deja al usuario elegir un número arrastrando, y el programa redibuja el gráfico con él.
+
+      ### Un slider y su valor
+
+      Ana pide prestados 1200 euros a una amiga, sin intereses, y devuelve la misma cantidad cada mes. Un slider elige la cantidad:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.Slider
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val payment = Slider(50.0, 300.0, 100.0)
+              payment.setShowTickLabels(true)
+              payment.setShowTickMarks(true)
+              payment.setMajorTickUnit(50.0)
+              val amount = Label("Pay 100 euros a month")
+              val months = Label("Paid back in 12 months")
+              payment.valueProperty().addListener { observable, oldValue, newValue ->
+                  val euros = newValue.toInt()
+                  amount.setText("Pay $euros euros a month")
+                  months.setText("Paid back in ${monthsToPay(1200, euros)} months")
+              }
+
+              stage.setScene(Scene(VBox(10.0, payment, amount, months)))
+              stage.setTitle("Paying back")
+              stage.show()
+          }
+
+          private fun monthsToPay(debt: Int, perMonth: Int): Int {
+              return (debt + perMonth - 1) / perMonth
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      set Slider 1 150
+      ```
+
+      La ventana se dibuja después del evento del bloque bajo el código, `set Slider 1 150`: el primer slider de la ventana, movido a 150. Las comprobaciones de los desafíos mueven sliders con líneas así. Cuando ejecutas un programa tú mismo ("Run with my input" en un desafío, o el Playground), puedes arrastrar su slider: al soltarlo, el programa se ejecuta otra vez desde el principio con el slider movido a donde lo soltaste, igual que un clic en un botón en la parte 13.
+
+      - `Slider(50.0, 300.0, 100.0)` va de 50 (su **mínimo**) a 300 (su **máximo**) y empieza en 100. `getValue()` devuelve el valor, un double, y `setValue(...)` mueve el slider. Un valor fuera del rango se queda dentro: `setValue(500.0)` mueve este slider a 300.
+      - `setShowTickMarks(true)` dibuja marcas de graduación a lo largo del slider y `setShowTickLabels(true)` números debajo, un número cada `setMajorTickUnit(50.0)`, contando desde el mínimo.
+      - `payment.valueProperty()` es el valor como propiedad, como el `textProperty()` de un campo de texto en el módulo 49, y `addListener` le da un listener que se ejecuta en cada cambio real. El valor viejo y el nuevo son aquí **Numbers**, no doubles. En Kotlin, un Number tiene `toInt()` y `toDouble()` en vez de los métodos de Java: `newValue.toInt()` da la parte entera (137.8 da 137), y `newValue.toDouble()` el double. `newValue * 2` no compila, porque un Number no es un double: saca primero un double o un int.
+      - El listener solo se ejecuta cuando el valor cambia. Las etiquetas deben casar con el slider antes de que nadie lo mueva, así que `start` les pone los textos para 100.
+      - `(debt + perMonth - 1) / perMonth` redondea la división hacia arriba: 1200 a 150 al mes tarda exactamente 8 meses, y 1200 a 250 tarda 5 (el último mes paga menos).
+
+      ### Engancharse a las graduaciones
+
+      Un pago de 137.4 euros es raro. Con `setSnapToTicks(true)`, un slider que se suelta se mueve a la **graduación** más cercana. Las graduaciones son las principales, más `setMinorTickCount(...)` graduaciones pequeñas entre cada dos de ellas (3 por defecto). Así, con unidad principal de 50 y recuento menor de 4, hay una graduación cada 10: 50, 60, 70 y así, y `set Slider 1 137` mueve el slider a 140. Con recuento menor de 0, solo quedan las graduaciones principales. Justo en medio de dos graduaciones sube.
+
+      En la ventana como texto, la línea de un slider dice su mínimo, su máximo y su valor, y luego lo que se estableció. Para el slider del pago de arriba, con `setMinorTickCount(4)` y `setSnapToTicks(true)` añadidos, tras `set Slider 1 137`, se lee `Slider 50 to 300, value 140, tick labels, tick marks, major tick 50, snaps` (el recuento menor no se lista, pero decide a dónde se engancha el slider).
+
+      ### Redibujar un gráfico
+
+      Ahora la deuda de Ana mes a mes, como gráfico de líneas que sigue al slider. Cuando el pago cambia, el programa **vacía** la serie y la vuelve a llenar con los puntos nuevos:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.LineChart
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.scene.control.Label
+      import javafx.scene.control.Slider
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val payment = Slider(50.0, 300.0, 100.0)
+              payment.setShowTickLabels(true)
+              payment.setMajorTickUnit(50.0)
+              payment.setMinorTickCount(4)
+              payment.setSnapToTicks(true)
+              val amount = Label("Pay 100 euros a month")
+
+              val months = NumberAxis("Month", 0.0, 24.0, 2.0)
+              val owed = NumberAxis("Still owed (euros)", 0.0, 1200.0, 200.0)
+              val chart = LineChart<Number, Number>(months, owed)
+              chart.setTitle("Paying back 1200 euros")
+              chart.setLegendVisible(false)
+              val debt = XYChart.Series<Number, Number>()
+              debt.setName("Debt")
+              fill(debt, 100)
+              chart.getData().add(debt)
+
+              payment.valueProperty().addListener { observable, oldValue, newValue ->
+                  val euros = newValue.toInt()
+                  amount.setText("Pay $euros euros a month")
+                  fill(debt, euros)
+              }
+
+              stage.setScene(Scene(VBox(10.0, payment, amount, chart)))
+              stage.setTitle("Paying back")
+              stage.show()
+          }
+
+          private fun fill(debt: XYChart.Series<Number, Number>, perMonth: Int) {
+              debt.getData().clear()
+              var owed = 1200
+              var month = 0
+              debt.getData().add(XYChart.Data<Number, Number>(month, owed))
+              while (owed > 0) {
+                  owed = maxOf(0, owed - perMonth)
+                  month++
+                  debt.getData().add(XYChart.Data<Number, Number>(month, owed))
+              }
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      set Slider 1 237
+      ```
+
+      - El slider se engancha: 237 se convierte en 240, así que la deuda desaparece en 5 meses.
+      - `fill` vacía la serie con `debt.getData().clear()`, luego añade los puntos del pago nuevo: la deuda en el mes 0, y tras cada mes hasta no deber nada. Sin el `clear()`, los puntos nuevos irían después de los viejos, y la línea saltaría de vuelta al principio.
+      - `fill` se ejecuta una vez en `start`, para el primer pago, y otra vez en el listener en cada cambio. Escribir el llenado una sola vez, en una función, mantiene ambas iguales.
+      - La serie se queda en el gráfico todo el tiempo, con su nombre y su color: solo cambian sus puntos.
+      - Ambos ejes tienen límites fijos. Un eje de rango automático elegiría un rango nuevo en cada movimiento, y la línea parecería quedarse quieta mientras los números debajo cambiaran. Los límites fijos hacen visibles los movimientos: un pago más grande hace caer la línea más deprisa.
+
+      **Tu turno:** una receta de tortitas necesita, por persona, 60 g de harina y 150 ml de leche. Rellena los huecos del escalador de recetas: su slider va de 1 a 8 personas, empieza en 4 y se engancha a números enteros (una graduación principal cada 1, sin graduaciones menores), y sus etiquetas siguen al slider. La tarjeta de la tarea muestra la ventana tras mover el slider a 6, donde las etiquetas dicen `Pancakes for 6`, `Flour: 360 g` y `Milk: 900 ml`.
+    hints:
+      - "¿Qué valor activa el enganche a las graduaciones? ¿Qué método del slider da su valor como propiedad a la que puede engancharse un listener, y qué función de un Number da un Int?"
+      - "Un slider se engancha a sus graduaciones cuando `setSnapToTicks` recibe `true`. El listener va sobre el valor del slider como propiedad, `valueProperty()`, y el valor nuevo es un Number: `toInt()` lo da como Int."
+    more:
+      - task: |
+          Una app de música tiene un slider de volumen. ¿Qué imprime este programa?
+        hints:
+          - "El valor es un double, y el listener recibe Numbers que se imprimen como se imprimen los doubles: `5.0`, no `5`. Un valor por encima del máximo se queda en el máximo."
+          - "Así que `setValue(12.0)` mueve el slider a 10. Entonces `setValue(10.0)` no cambia nada, y un listener solo se ejecuta en un cambio real."
+      - task: |
+          Una compañía de teléfono tiene dos tarifas. La **tarifa A** cuesta 10 euros al mes más 2 euros por GB de datos. La **tarifa B** no tiene cuota mensual, solo un precio por GB, y un slider prueba ese precio. La ventana está a medias: el slider, la etiqueta y el gráfico con la tarifa A. Añade la tarifa B:
+
+          - una segunda serie, `Plan B`, añadida al gráfico después de la tarifa A, con un punto (gb, precio * gb) por cada gb de 0 a 10, donde el precio es el valor del slider como int
+          - cuando el slider se mueve, la tarifa B recibe los puntos del precio nuevo (sigue siendo la segunda serie), y la etiqueta dice `Plan B: 4 euros per GB` con el precio nuevo
+
+          El slider va de 1 a 5, empieza en 3 y se engancha a números enteros. La tarjeta de la tarea muestra la ventana tras mover el slider a 4.
+        hints:
+          - "Escribe una función `fill(plan: XYChart.Series<Number, Number>, perGb: Int)` que vacíe la serie y añada los 11 puntos. Llámala en `start` con 3, antes de añadir la tarifa B al gráfico."
+          - "En el listener de `price.valueProperty()`, toma `newValue.toInt()`, pon el texto de la etiqueta y llama otra vez a `fill` con el precio nuevo."
+
+  - id: charts-bar-charts
+    slug: bar-charts
+    title: Gráficos de barras para categorías
+    text: |
+      Un gráfico de líneas tiene números en ambos ejes, y su línea dice que los valores cambian de una x a la siguiente. A menudo los valores x son nombres en su lugar: días de la semana, productos, tipos de libros. Esos valores son **categorías**, y un **gráfico de barras** las compara, con una barra por categoría cuya altura es su valor.
+
+      ### Un gráfico de barras
+
+      El servicio de bicicletas de una ciudad cuenta los viajes empezados cada día de una semana:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.BarChart
+      import javafx.scene.chart.CategoryAxis
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val days = CategoryAxis()
+              days.setLabel("Day")
+              val trips = NumberAxis()
+              trips.setLabel("Trips")
+              val chart = BarChart<String, Number>(days, trips)
+              chart.setTitle("Bike share trips in a week")
+              chart.setLegendVisible(false)
+
+              val week = XYChart.Series<String, Number>()
+              week.setName("Trips")
+              week.getData().add(XYChart.Data<String, Number>("Mon", 340))
+              week.getData().add(XYChart.Data<String, Number>("Tue", 310))
+              week.getData().add(XYChart.Data<String, Number>("Wed", 365))
+              week.getData().add(XYChart.Data<String, Number>("Thu", 330))
+              week.getData().add(XYChart.Data<String, Number>("Fri", 405))
+              week.getData().add(XYChart.Data<String, Number>("Sat", 520))
+              week.getData().add(XYChart.Data<String, Number>("Sun", 470))
+              chart.getData().add(week)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Bike share")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - Un **CategoryAxis** es un eje de valores de texto. Cada categoría recibe un sitio propio a lo largo del eje, en el orden en que las categorías aparecen primero en los datos: aquí Mon a Sun, tal como se añadieron.
+      - `BarChart<String, Number>`: los valores x son Strings y los valores y Numbers, así que las series y los puntos tienen los mismos dos tipos, `XYChart.Series<String, Number>` y `XYChart.Data("Mon", 340)`.
+      - Todo lo demás es como en un gráfico de líneas: títulos, etiquetas, series, leyenda. En la ventana como texto, una categoría va entre comillas: `("Mon", 340)`.
+      - Un gráfico de barras necesita un eje de categorías y un eje numérico. Con el eje numérico primero, `BarChart<Number, String>`, las barras se tumban, lo que le va bien a nombres de categoría largos.
+
+      ### Totales desde un archivo
+
+      El archivo del servicio de bicis lleva una fila por estación y día. Una estación que estuvo cerrada ese día (por reparaciones) lleva un `-`:
+
+      ```file trips.csv
+      day,station,trips
+      Mon,Harbor,180
+      Mon,Market,160
+      Tue,Harbor,150
+      Tue,Market,-
+      Wed,Harbor,170
+      Wed,Market,195
+      Thu,Harbor,165
+      Thu,Market,165
+      ```
+
+      El gráfico de los días necesita el **total** de cada día, así que el programa suma las filas en un mapa del día a su total, igual que el módulo 31 contaba cosas. También necesita los días en orden, y las claves de un HashMap no conservan ninguno, así que una lista guarda los días en el orden en que aparecen primero en el archivo:
+
+      ```java window
+      import java.io.File
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.BarChart
+      import javafx.scene.chart.CategoryAxis
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val totals = mutableMapOf<String, Int>()
+              val days = mutableListOf<String>()
+              val lines = File("trips.csv").readLines()
+              for (i in 1 until lines.size) {
+                  val parts = lines[i].split(",")
+                  val day = parts[0]
+                  if (day !in days) {
+                      days.add(day)
+                      totals[day] = 0
+                  }
+                  if (parts[2] != "-") {
+                      totals[day] = totals[day]!! + parts[2].toInt()
+                  }
+              }
+
+              val dayAxis = CategoryAxis()
+              dayAxis.setLabel("Day")
+              val tripAxis = NumberAxis()
+              tripAxis.setLabel("Trips")
+              val chart = BarChart<String, Number>(dayAxis, tripAxis)
+              chart.setTitle("Trips per day, all stations")
+              chart.setLegendVisible(false)
+              val series = XYChart.Series<String, Number>()
+              series.setName("Trips")
+              for (day in days) {
+                  series.getData().add(XYChart.Data<String, Number>(day, totals[day]))
+              }
+              chart.getData().add(series)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Bike share")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - Un día entra en la lista y en el mapa (con el total 0) en su primera fila, y cada fila con número suma al total de su día. Una estación cerrada no añade nada al total: allí no empezó ningún viaje.
+      - Las barras salen de la lista, en su orden, y el valor de cada barra del mapa.
+
+      ### Barras lado a lado
+
+      Para comparar las estaciones, cada estación recibe una serie propia, igual que cada planta en el paso 3. Un gráfico de barras pone las barras de una categoría lado a lado, una por serie, y la leyenda distingue las series:
+
+      ```file trips.csv
+      day,station,trips
+      Mon,Harbor,180
+      Mon,Market,160
+      Tue,Harbor,150
+      Tue,Market,-
+      Wed,Harbor,170
+      Wed,Market,195
+      Thu,Harbor,165
+      Thu,Market,165
+      ```
+
+      ```java window
+      import java.io.File
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.BarChart
+      import javafx.scene.chart.CategoryAxis
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val byStation = mutableMapOf<String, XYChart.Series<String, Number>>()
+              val lines = File("trips.csv").readLines()
+              for (i in 1 until lines.size) {
+                  val parts = lines[i].split(",")
+                  val station = parts[1]
+                  if (station !in byStation) {
+                      val series = XYChart.Series<String, Number>()
+                      series.setName(station)
+                      byStation[station] = series
+                  }
+                  var trips = 0
+                  if (parts[2] != "-") {
+                      trips = parts[2].toInt()
+                  }
+                  byStation[station]!!.getData().add(XYChart.Data<String, Number>(parts[0], trips))
+              }
+
+              val dayAxis = CategoryAxis()
+              dayAxis.setLabel("Day")
+              val tripAxis = NumberAxis()
+              tripAxis.setLabel("Trips")
+              val chart = BarChart<String, Number>(dayAxis, tripAxis)
+              chart.setTitle("Trips per station")
+              val stations = byStation.keys.toMutableList()
+              stations.sort()
+              for (station in stations) {
+                  chart.getData().add(byStation[station])
+              }
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Bike share")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - Aquí una estación cerrada recibe una barra de 0 ese día, a propósito: así toda serie tiene las mismas categorías en el mismo orden, y el hueco vacío junto a la barra del martes de Harbor muestra que Market no tuvo viajes. (Un `-` que significara "no medido" se dejaría fuera, como en el paso 1: entonces ninguna barra, en vez de una barra de 0.)
+      - Las estaciones van ordenadas por nombre, igual que las plantas, así que las series quedan en un orden fijo.
+
+      **Tu turno:** la biblioteca del colegio cuenta sus préstamos por género en `genres.csv`:
+
+      ```text
+      genre,loans
+      Fantasy,128
+      Mystery,96
+      Comics,152
+      Science,61
+      ```
+
+      Rellena los huecos de un gráfico de barras con un eje de categorías con la etiqueta `Genre`, un eje numérico de rango automático con la etiqueta `Loans`, el título `Loans by genre`, sin leyenda, y una serie, `Loans`, con una barra por fila, en el orden del archivo.
+    hints:
+      - "¿Qué tipo de eje guarda valores de texto, y qué clase de gráfico dibuja barras? El primer tipo del gráfico es el tipo de sus valores x."
+      - "El eje de valores de texto es un `CategoryAxis`, y el gráfico un `BarChart`. Los géneros son texto, así que el tipo de x es `String`."
+    more:
+      - task: |
+          Un puesto de un mercado de agricultores apunta cada venta como una fila, `apples,3`: el producto y los kilogramos (números enteros). Para un gráfico de barras del día, necesita los totales y los productos en orden. Escribe la clase `SalesLog` en `SalesLog.kt`, con dos métodos de companion object:
+
+          - `fun totals(rows: List<String>): Map<String, Int>`: un mapa de cada producto a la suma de sus kilogramos
+          - `fun products(rows: List<String>): List<String>`: cada producto una vez, en el orden en que aparece primero en las filas
+
+          Las filas no tienen encabezado. Sin JavaFX en ella. La comprobación ejecuta:
+
+          ```java fragment
+          val rows = mutableListOf("apples,3", "pears,2", "apples,5", "plums,1", "pears,4")
+          println(SalesLog.products(rows))
+          val totals = SalesLog.totals(rows)
+          println("${totals["apples"]} ${totals["pears"]} ${totals["plums"]}")
+          ```
+
+          y espera:
+
+          ```
+          [apples, pears, plums]
+          8 6 1
+          ```
+        hints:
+          - "En `totals`, parte cada fila y suma sus kilogramos al total del producto: `totals.getOrDefault(product, 0)` da 0 para un producto aún no visto."
+          - "En `products`, añade un producto a la lista solo cuando `product !in products`, así cada uno está una vez, en el orden de su primera fila."
+      - task: |
+          Un cine pequeño proyecta tres películas, cada una en sesión de tarde y de noche, y apunta las entradas vendidas en `tickets.csv`, una columna por sesión. Una sesión cancelada lleva un `-`:
+
+          ```text
+          film,Afternoon,Evening
+          Cartoon,64,22
+          Nature film,31,48
+          Comedy,40,-
+          ```
+
+          Escribe `start` para que la ventana, con título `Cinema`, muestre un gráfico de barras (la raíz de la escena) con el título `Tickets sold`, un eje de categorías con la etiqueta `Film`, un eje numérico de rango automático con la etiqueta `Tickets` y la leyenda visible. Tiene una serie por sesión, con el nombre del encabezado y en su orden, con una barra (película, entradas) por cada película, en el orden del archivo; una sesión cancelada no tiene barra para esa película. El archivo puede tener cualquier número de sesiones. La tarjeta de la tarea muestra la ventana para el archivo de arriba.
+        hints:
+          - "Esto es el gráfico de la panadería del paso 3 con categorías: una serie por columna del encabezado (desde el índice 1), y en cada fila, la columna `c` va a la serie del índice `c - 1`, como el punto `(parts[0], tickets)`."
+          - "El gráfico es un `BarChart<String, Number>` hecho con un `CategoryAxis` y un `NumberAxis`, y toda serie es `XYChart.Series<String, Number>`."
+
+  - id: charts-honest-charts
+    slug: honest-charts
+    title: Gráficos honestos
+    text: |
+      Un gráfico puede persuadir: una imagen hace un punto más rápido que una tabla de números. Por eso un gráfico debe mostrar sus números con justicia. Los mismos números pueden hacer que una diferencia pequeña parezca enorme, con una elección fácil de pasar por alto: dónde empieza el eje y.
+
+      ### Un eje truncado
+
+      Tres marcas de baterías recargables se comparan por cuántas veces puede cargarse una batería antes de gastarse. Las marcas y los números están inventados:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.BarChart
+      import javafx.scene.chart.CategoryAxis
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val brands = CategoryAxis()
+              val cycles = NumberAxis("Charge cycles", 970.0, 1015.0, 5.0)
+              val chart = BarChart<String, Number>(brands, cycles)
+              chart.setTitle("Brand C lasts longest!")
+              chart.setLegendVisible(false)
+
+              val series = XYChart.Series<String, Number>()
+              series.setName("Cycles")
+              series.getData().add(XYChart.Data<String, Number>("Brand A", 980))
+              series.getData().add(XYChart.Data<String, Number>("Brand B", 1000))
+              series.getData().add(XYChart.Data<String, Number>("Brand C", 1010))
+              chart.getData().add(series)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Batteries")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      La barra de la marca C es cuatro veces más alta que la de la marca A, y sin embargo su número es solo un 3 por ciento mayor (1010 contra 980). El eje y empieza en 970: está **truncado**. Cada barra pierde los mismos 970 por abajo, lo que se lleva casi toda la altura de las barras cortas y deja solo las diferencias.
+
+      La longitud de una barra es lo que el ojo compara, así que la longitud debe representar el valor: una barra dos veces más larga debe significar el doble. Eso solo se cumple cuando las barras empiezan en 0. El gráfico justo es el mismo programa con otro eje:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.BarChart
+      import javafx.scene.chart.CategoryAxis
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val brands = CategoryAxis()
+              val cycles = NumberAxis("Charge cycles", 0.0, 1200.0, 200.0)
+              val chart = BarChart<String, Number>(brands, cycles)
+              chart.setTitle("Charge cycles per battery")
+              chart.setLegendVisible(false)
+
+              val series = XYChart.Series<String, Number>()
+              series.setName("Cycles")
+              series.getData().add(XYChart.Data<String, Number>("Brand A", 980))
+              series.getData().add(XYChart.Data<String, Number>("Brand B", 1000))
+              series.getData().add(XYChart.Data<String, Number>("Brand C", 1010))
+              chart.getData().add(series)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Batteries")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Ahora las barras son casi iguales, como los números. El título también cambió: dice qué se muestra, y deja el juicio al lector.
+
+      ### Reglas prácticas
+
+      - **Las barras empiezan en 0.** Un NumberAxis de rango automático ya incluye el 0, porque su `forceZeroInRange` es `true` por defecto. `setForceZeroInRange(false)` le permite empezar cerca del valor más pequeño, y lo mismo hacen los límites que tú des. No hagas ninguna de las dos con barras.
+      - **Las líneas pueden acercarse, a la vista.** Un gráfico de líneas muestra cómo cambia un valor, y un eje y de 15 a 25 °C puede ser la elección correcta para las temperaturas de un día. Los números del eje dicen dónde empieza, así que un lector puede ver que se acerca.
+      - **Los gráficos que se comparan comparten su escala.** Dos gráficos lado a lado con ejes y distintos parecen iguales cuando sus números no lo son.
+      - **Las etiquetas dicen qué y en qué unidad**, y un título dice qué se muestra, no qué pensar de ello.
+
+      En las tareas de este módulo, los límites honestos se ponen con números (la ventana como texto muestra los límites que se establecen, y no `forceZeroInRange`).
+
+      ### Límites honestos, calculados
+
+      Cuando los datos vienen de un archivo, el programa no conoce de antemano el valor más grande, así que calcula los límites: 0 abajo, y arriba la primera graduación igual o por encima del valor más grande. Una clase sin JavaFX lo hace:
+
+      ```java run
+      fun main() {
+          val cycles = mutableListOf(980, 1000, 1010)
+          println(Bounds.upperBound(cycles, 200))
+          println(Bounds.upperBound(cycles, 10))
+          println(Bounds.upperBound(mutableListOf(), 50))
+      }
+      // ==== Bounds.kt ====
+      class Bounds {
+
+          companion object {
+              fun upperBound(values: List<Int>, tick: Int): Int {
+                  var max = 0
+                  for (value in values) {
+                      max = maxOf(max, value)
+                  }
+                  var upper = tick
+                  while (upper < max) {
+                      upper += tick
+                  }
+                  return upper
+              }
+          }
+      }
+      ```
+
+      ```output
+      1200
+      1010
+      50
+      ```
+
+      El límite superior es un número entero de graduaciones, así que lo alto del eje tiene número, y es al menos una graduación, así que un eje para datos de solo ceros sigue teniendo rango. El gráfico entonces usa `NumberAxis("Charge cycles", 0.0, Bounds.upperBound(cycles, 200).toDouble(), 200.0)`.
+
+      **Tu turno:** el informe semanal de un equipo de reparto compara tres servicios de paquetería inventados por el porcentaje de paquetes que entregan a tiempo, leído de `ontime.csv`. Su eje y está truncado: empieza en 95, así que una diferencia de 3 puntos parece enorme, y su título no dice qué muestran las barras. Cambia el eje y para que vaya de 0 a 100 con una graduación cada 10 (conserva su etiqueta `On time (%)`), y el título del gráfico a `Parcels delivered on time`. Todo lo demás se queda como está. La tarjeta de la tarea muestra la ventana para este archivo:
+
+      ```text
+      service,percent
+      Service A,96
+      Service B,97
+      Service C,99
+      ```
+    hints:
+      - "El eje y lo crea `NumberAxis(\"On time (%)\", 95.0, 100.0, 1.0)`: los números son el límite inferior, el límite superior y la unidad de graduación."
+      - "Un porcentaje va de 0 a 100, así que el eje honesto es `NumberAxis(\"On time (%)\", 0.0, 100.0, 10.0)`. Luego cambia el texto del `setTitle`."
+    more:
+      - task: |
+          ¿Qué unidad de graduación usar? Un eje de rango automático elige una "bonita", y `Bounds` también puede. Añade el método de companion object `fun niceTick(max: Int): Int` a `Bounds` (en `Bounds.kt`, junto a `upperBound`). Devuelve el primer número de la secuencia 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, ... (cada paso multiplica por 2, luego por 2.5, luego por 2, mientras 1, 2, 5 se repiten con un cero más) para el que 10 graduaciones alcanzan el valor más grande: `tick * 10 >= max`. Así que `niceTick(1010)` es 200 (100 solo llega a 1000), `niceTick(47)` es 5 y `niceTick(0)` es 1.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          println(Bounds.niceTick(1010))
+          println(Bounds.niceTick(47))
+          println(Bounds.niceTick(0))
+          ```
+
+          y espera:
+
+          ```
+          200
+          5
+          1
+          ```
+        hints:
+          - "Recorre la secuencia por potencias de diez: 1, 10, 100, ... Para cada potencia, prueba la potencia misma, luego su doble, luego su quíntuple, y devuelve la primera cuyas 10 graduaciones alcancen `max`."
+          - "Un bucle `while (true)` puede sostener las tres comprobaciones, cada una con su `return`, y multiplicar la potencia por 10 al final."
+      - task: |
+          Un club juvenil vota a dónde va su excursión, y los votos están en `votes.csv`. `Bounds` (con `upperBound` y `niceTick`) ya está. Escribe `start`: la ventana, con título `Club trip`, muestra un gráfico de barras (la raíz de la escena) con el título `Where should the trip go?`, un eje de categorías con la etiqueta `Place`, sin leyenda, y una serie, `Votes`, con una barra (sitio, votos) por fila, en el orden del archivo. Su eje y tiene la etiqueta `Votes`, empieza en 0 y tiene límites calculados a partir de los datos: la unidad de graduación es `niceTick` del mayor número de votos, y el límite superior es `upperBound` de los votos con esa unidad. La tarjeta de la tarea muestra la ventana para este archivo, donde el eje va de 0 a 50 con una graduación cada 5:
+
+          ```text
+          place,votes
+          Lake camp,34
+          Science museum,21
+          Zoo,47
+          Climbing hall,12
+          ```
+        hints:
+          - "Lee primero las filas en dos listas, los sitios y los votos, para poder calcular los límites antes de crear el eje."
+          - "Encuentra el voto mayor, `val tick = Bounds.niceTick(max);`, luego `NumberAxis(\"Votes\", 0.0, Bounds.upperBound(votes, tick).toDouble(), tick.toDouble())`."
+
+  - id: charts-own-data
+    slug: own-data
+    title: Gráficos con tus propios datos
+    text: |
+      Este paso une el módulo: un archivo de filas, algo de cálculo, y un gráfico que muestra el resultado con honestidad. El último desafío es una herramienta pequeña que grafica cualquier dato escrito en su formato.
+
+      ### De un archivo a un gráfico, todo el camino
+
+      Un hogar apunta la lectura de su contador de electricidad a principios de cada mes. El contador solo cuenta hacia arriba, así que la electricidad usada en un mes es la diferencia entre dos lecturas seguidas:
+
+      ```file meter.csv
+      month,kWh
+      Jan,10250
+      Feb,10560
+      Mar,10830
+      Apr,11040
+      May,11190
+      ```
+
+      El cálculo va en una clase aparte, y la ventana grafica lo que devuelve:
+
+      ```java window
+      import java.io.File
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.chart.BarChart
+      import javafx.scene.chart.CategoryAxis
+      import javafx.scene.chart.NumberAxis
+      import javafx.scene.chart.XYChart
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val months = mutableListOf<String>()
+              val readings = mutableListOf<Int>()
+              val lines = File("meter.csv").readLines()
+              for (i in 1 until lines.size) {
+                  val parts = lines[i].split(",")
+                  months.add(parts[0])
+                  readings.add(parts[1].toInt())
+              }
+              val used = Meter.differences(readings)
+              println(used)
+
+              val monthAxis = CategoryAxis()
+              monthAxis.setLabel("Month")
+              val kwhAxis = NumberAxis()
+              kwhAxis.setLabel("Electricity used (kWh)")
+              val chart = BarChart<String, Number>(monthAxis, kwhAxis)
+              chart.setTitle("Electricity used per month")
+              chart.setLegendVisible(false)
+              val series = XYChart.Series<String, Number>()
+              series.setName("kWh")
+              for (i in used.indices) {
+                  series.getData().add(XYChart.Data<String, Number>(months[i], used[i]))
+              }
+              chart.getData().add(series)
+
+              stage.setScene(Scene(chart))
+              stage.setTitle("Electricity")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+
+      // ==== Meter.kt ====
+      class Meter {
+
+          companion object {
+              fun differences(readings: List<Int>): List<Int> {
+                  val used = mutableListOf<Int>()
+                  for (i in 1 until readings.size) {
+                      used.add(readings[i] - readings[i - 1])
+                  }
+                  return used
+              }
+          }
+      }
+      ```
+
+      ```output
+      [310, 270, 210, 150]
+      ```
+
+      Cinco lecturas dan cuatro diferencias: la lectura de febrero menos la de enero es lo que enero usó, así que las barras van de enero a abril. `months[i]` empareja la diferencia `i` con el mes en que se usó.
+
+      Aquí tienes las decisiones que tomó todo gráfico de este módulo, como lista para recorrer en un gráfico propio:
+
+      1. **Leer las filas**: sáltate el encabezado, `split` por el separador, convierte el texto en números con `toInt()` o `toDouble()`, y decide qué significa un valor que falta (`-`): fuera, o 0 porque no pasó nada.
+      2. **Calcula** lo que muestra el gráfico (totales, diferencias, una fórmula) en una clase normal, e imprímelo para comprobarlo antes de que exista ningún gráfico.
+      3. **Elige el gráfico**: uno de líneas cuando x es un número y los valores cambian a lo largo de él, uno de barras para comparar categorías, uno de dispersión para puntos sin orden.
+      4. **Ejes**: etiquetas con unidades, barras desde 0, límites fijos cuando un slider cambia los datos, y la misma escala para gráficos que se comparan.
+      5. **Series**: un nombre para cada una, la leyenda cuando hay varias, los puntos del x más pequeño hacia arriba, y las series en un orden que tú elijas (el del archivo, o nombres ordenados), nunca el de un HashMap.
+
+      ### El final de la sección 14.1
+
+      Este módulo siguió la sección 14.1 del MOOC, sobre visualización de datos. Leíste filas de datos y las convertiste en números, listas y mapas, dibujaste gráficos de líneas con NumberAxis, XYChart.Series y XYChart.Data, hiciste varias series desde las columnas de un archivo o desde un mapa, calculaste series con una fórmula en una clase normal, redibujaste un gráfico con un Slider y su listener de `valueProperty()`, comparaste categorías con un BarChart y un CategoryAxis, y mantuviste los gráficos honestos. El módulo 52 sigue la sección 14.2 del MOOC: dibuja en un canvas con colores y el ratón, trabaja con imágenes píxel a píxel, y explica el sonido.
+
+      **Tu turno:** un sensor fuera de una cabaña de montaña lee la temperatura tres veces al día, en grados enteros, y escribe `temps.csv`. Una lectura fallida lleva un `-` (ojo: `-3` sí es una lectura, 3 grados bajo cero):
+
+      ```text
+      day,hour,temp
+      1,6,4
+      1,12,11
+      1,18,8
+      2,6,-3
+      2,12,-
+      2,18,6
+      3,6,5
+      3,12,14
+      3,18,10
+      ```
+
+      Escribe `start` para que la ventana, con título `Mountain hut`, muestre un gráfico de líneas (la raíz de la escena) con el título `Coldest and warmest`, un eje x de rango automático con la etiqueta `Day`, un eje y de rango automático con la etiqueta `Temperature (°C)` y la leyenda visible. Tiene dos series, primero `Lowest`, luego `Highest`: por cada día con al menos una lectura, `Lowest` tiene el punto (día, la lectura más baja del día) y `Highest` el punto (día, la lectura más alta del día), del día más pequeño hacia arriba. Las filas pueden venir en cualquier orden. La tarjeta de la tarea muestra la ventana para el archivo de arriba.
+    hints:
+      - "Lleva dos mapas del día a su lectura más baja y más alta hasta el momento. Para cada fila cuya temperatura no sea exactamente `\"-\"`, actualiza la más baja de un día cuando el mapa aún no tiene valor para el día o la lectura es menor, y la más alta igual."
+      - "Luego copia los días de un mapa en una lista, ordénala con `sort()`, y añade un punto a ambas series por cada día en ese orden."
+    more:
+      - task: |
+          Un programa resume una semana de recogida de basura por días: las bolsas que llenó cada grupo de voluntarios. ¿Qué imprime esto?
+        hints:
+          - "La lista `days` guarda cada día una vez, en el orden en que aparece primero en las filas: Tue, Mon, Wed. El mapa solo guarda los totales."
+          - "El `-` del martes no añade nada, así que su total sigue en 4. Las filas del lunes suman 8."
+      - task: |
+          Una herramienta de gráficos para tus propios datos: lee `chart.csv`, cuya primera línea dice el tipo de gráfico y su título, separados por una coma (`bar,Books read` o `line,Books read`). La segunda línea es el encabezado, que da nombre a los valores x y a los valores y, y las filas siguen. Un `-` es un valor que falta:
+
+          ```text
+          bar,Books read in the club
+          month,books
+          Jan,3
+          Feb,5
+          Mar,-
+          Apr,4
+          ```
+
+          Escribe `start`. La ventana, con título `My chart`, muestra el gráfico (la raíz de la escena) con el título de la primera línea, sin leyenda y una serie, con el nombre del segundo valor del encabezado, con un punto (x, y) por cada fila cuya y no sea `-`, en el orden del archivo. Lee los valores y como doubles.
+
+          - Para `bar`, es un gráfico de barras con un eje de categorías con la etiqueta del primer valor del encabezado (aquí `month`) y un eje numérico de rango automático con la etiqueta del segundo (aquí `books`).
+          - Para `line`, es un gráfico de líneas con dos ejes numéricos de rango automático con las mismas etiquetas, y los valores x también son números (léelos como doubles).
+
+          La tarjeta de la tarea muestra la ventana para el archivo de arriba. La herramienta grafica cualquier archivo con esta forma, así que en tu propio ordenador, con JavaFX instalado (el módulo 48 dice dónde encontrar cómo), puedes darle datos tuyos.
+        hints:
+          - "Los dos tipos de gráfico tienen tipos distintos (`BarChart<String, Number>` y `LineChart<Number, Number>`), así que una función para cada uno los mantiene separados. Ambos son nodos que una Scene puede contener."
+          - "Las filas empiezan en el índice 2, después de la primera línea y del encabezado. En cada función, sáltate una fila cuyo `parts[1]` sea `\"-\"`."

@@ -1,0 +1,102 @@
+topic: charts
+drills:
+  - type: predict
+    after: rows-to-numbers
+    prompt: ¿Qué imprime esto?
+    why: "El `split` de Kotlin conserva los valores vacíos, tanto en medio como al final: `\"Fri,12,\"` da `Fri`, `12` y la cadena vacía, y `\"Sat,,7\"` da `Sat`, la cadena vacía y `7`. Los archivos siguen marcando un valor que falta con un `-`, porque `\"\"` y `12` se parecen para quien lee el archivo, y porque `\"\".toInt()` lanza."
+
+  - type: predict
+    after: rows-to-numbers
+    prompt: ¿Qué imprime esto?
+    why: "El bucle se salta la cabecera, y el `-` de la semana 2 nunca entra en el mapa, así que el mapa tiene 2 semanas. `\"6\".toDouble()` es el double `6.0`, y `km[2]` es `null` para una clave que no está en el mapa."
+
+  - type: predict
+    after: line-chart
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El `getData()` de una serie es una lista de sus puntos, y funciona como cualquier MutableList: `removeAt(0)` quita el punto de la semana 1, así que quedan 2 puntos y el primero es ya el de la semana 2. Imprimir un punto da `Data[x,y,null]`."
+
+  - type: predict
+    after: slider
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El listener imprime el valor nuevo como Int: `toInt()` corta 35.8 a 35. `setValue(-5.0)` queda por debajo del mínimo, así que el slider va a 0, y el listener oye ese cambio. `setValue(0.0)` no cambia nada, así que el listener no se ejecuta. `getValue()` es un double: `0.0`."
+
+  - type: predict
+    after: honest-charts
+    prompt: ¿Qué imprime esto?
+    why: "El valor más grande es 72, y el bucle sube marca a marca, 25, 50, 75, hasta alcanzarlo. Así que el eje iría de 0 a 75: un número entero de marcas, con sitio para la barra más alta."
+
+  - type: fill
+    after: line-chart
+    prompt: Este código se ejecuta dentro de `start`. Rellena la unidad de marca, para que el eje vaya de 2000 a 2020 con una marca cada 5 años. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`NumberAxis(label, lower, upper, tickUnit)` toma la etiqueta, el límite inferior, el superior y la unidad de marca, y los tres números son doubles. Un eje construido con límites no se autoajusta."
+
+  - type: fill
+    after: slider
+    prompt: Este código se ejecuta dentro de `start`. Rellena el método que devuelve el valor nuevo como Int. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "La propiedad value de un slider da a sus listeners Numbers. En Kotlin, `toInt()` convierte uno en Int (y `toDouble()` en double); un Number a secas no sirve para la aritmética."
+
+  - type: bug
+    after: rows-to-numbers
+    prompt: Esto debería imprimir el total de tazas, 10, pero peta con una NumberFormatException. ¿Qué línea lleva el bug?
+    why: "La fila 0 es la cabecera, `day,cups`, y `\"cups\".toInt()` lanza. Empezar el bucle en 1 se salta la cabecera."
+
+  - type: bug
+    after: slider
+    prompt: Este código se ejecuta dentro de `start`. Cada ronda debería sustituir los puntos de la línea por nuevos y dejar la línea en la gráfica, así que debería imprimir `1 series, 3 points`. Imprime `0 series, 6 points`. ¿Qué línea lleva el bug? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`chart.getData()` es la lista de series de la gráfica, así que vaciarla saca la línea de la gráfica, y los puntos viejos se quedan en la serie. Para redibujar, vacía la lista propia de puntos de la serie, `line.getData()`."
+
+  - type: compiles
+    after: bar-charts
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Una `LineChart<Number, Number>` necesita dos ejes de Numbers. Una CategoryAxis es un eje de Strings, así que no puede ser su eje x. Las categorías van con un `BarChart<String, Number>`."
+
+  - type: compiles
+    after: bar-charts
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Los valores y son Numbers, y tanto Int (12) como Double (7.5) extienden Number, así que una serie puede guardar los dos. Los valores x son Strings, las categorías de una gráfica de barras."
+
+  - type: choice
+    after: several-series
+    prompt: Un programa guarda sus series en un `HashMap` de cada nombre a su serie. ¿Por qué ordena los nombres antes de añadir las series a la gráfica?
+    choices:
+      - "Las claves de un HashMap vienen en un orden que el programa no eligió, y la leyenda y las comprobaciones siguen el orden de las series"
+      - "JavaFX lanza una excepción cuando las series se añaden en un orden sin ordenar"
+      - "Una gráfica solo puede mostrar series cuyos nombres van en orden alfabético"
+      - "Ordenar hace que la gráfica dibuje más rápido"
+    why: "El orden en que se añaden las series es el de la leyenda y el de la lista de series de la gráfica, que comparan las comprobaciones. El orden de un HashMap no es un orden que hayas decidido, así que el programa ordena los nombres (o conserva el orden del archivo) para dejarlo fijo. JavaFX en sí acepta cualquier orden."
+
+  - type: choice
+    after: honest-charts
+    prompt: "Tres productos inventados puntuaron 980, 1000 y 1010. ¿Qué eje y hace una gráfica de barras honesta de ellos?"
+    choices:
+      - "`NumberAxis(970.0, 1015.0, 5.0)`"
+      - "`NumberAxis(0.0, 1200.0, 200.0)`"
+      - "`NumberAxis(950.0, 1050.0, 10.0)`"
+    why: "La longitud de una barra tiene que representar su valor, así que las barras empiezan en 0. Un eje que empieza en 970 o 950 recorta lo mismo a todas las barras, lo que hace que la diferencia del 3 por ciento entre 980 y 1010 parezca varias veces mayor."
+
+  - type: boss
+    after: series-from-formula
+    prompt: |
+      Las respuestas de una encuesta son recuentos por opción, y una gráfica de porcentajes los quiere en tanto por ciento. Escribe la clase `Shares` con el método de companion object `fun percents(counts: List<Int>): List<Int>`: por cada recuento, su parte de la suma de todos, en porcentaje, redondeada a entero con `Math.round` (así que 1 de 3 es 33). Cuando la suma es 0, todas las partes son 0. La comprobación ejecuta:
+
+      ```java fragment
+      val counts = mutableListOf(1, 1, 2)
+      println(Shares.percents(counts))
+      ```
+
+      y espera `[25, 25, 50]`.
+    hints:
+      - "Suma primero los recuentos. Luego cada parte es `100.0 * count / sum`: el `100.0` hace la división en double, para que 1 de 3 no sea 0."
+      - "`Math.round` devuelve un Long, así que `.toInt()` lo convierte en Int para la lista. Comprueba `sum == 0` antes de dividir."
+
+  - type: boss
+    after: slider
+    prompt: |
+      Una tabla de multiplicar deslizable. Escribe `start`: la ventana, de título `Times tables`, guarda una VBox (separación 10) con un slider y una gráfica de líneas, en ese orden.
+
+      - El slider va de 1 a 10, empieza en 2, muestra etiquetas de marca, tiene una marca mayor cada 1 y ninguna menor, y se ajusta a las marcas.
+      - El título de la gráfica es `Times table of 2` (con el valor del slider como Int), su eje x se etiqueta `x` y va de 1 a 10 con una marca cada 1, su eje y se etiqueta `n times x` y va de 0 a 100 con una marca cada 10, y su leyenda está oculta. Su única serie, `Table`, lleva los puntos (x, n * x) para x de 1 a 10, donde n es el valor del slider como Int.
+      - Cuando el slider se mueve, el título y los puntos de la serie siguen al nuevo valor.
+    hints:
+      - "Escribe una función que ponga el título y rellene la serie para un n dado (vacía los puntos, luego añade los diez nuevos). Llámala una vez en `start` con 2, y en el listener del `valueProperty()` del slider con `newValue.toInt()`."
+      - "Los ejes son `NumberAxis(\"x\", 1.0, 10.0, 1.0)` y `NumberAxis(\"n times x\", 0.0, 100.0, 10.0)`, y la raíz de la escena es `VBox(10.0, slider, chart)`."

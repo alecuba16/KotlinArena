@@ -1,0 +1,910 @@
+id: sorting-objects
+summary: Poner en orden los objetos de tus propias clases. Comparable y compareTo dan a una clase un orden natural, que usan el `sort()` de una lista y el `sorted()` de una cadena; un Comparator, escrito como lambda o construido con compareBy y reversed, ordena por cualquier otra regla; thenBy ordena por varios criterios, en listas y en cadenas. Al final, dónde vive un orden, en la clase o donde se usa. Sección 10.2 del MOOC.
+steps:
+  - id: sorting-objects-comparable
+    slug: comparable
+    title: "Comparable: un orden natural para tu clase"
+    text: |
+      El módulo 28 ordenó listas de números y de Strings con `sort`, y dijo que una lista de tus propios objetos todavía no se puede ordenar así. Kotlin sabe que 3 va antes que 7 y que "Ada" va antes que "Ben". Pero una charla de conferencia: ¿va por su título, por su hora de inicio o por su sala? Kotlin no puede adivinarlo. Este módulo muestra cómo decírselo.
+
+      ### Kotlin no conoce el orden
+
+      Una app de conferencia guarda las charlas del día. Cada charla tiene un título y la hora a la que empieza. Ordenarlas no compila:
+
+      ```java error
+      class Talk(val title: String, val hour: Int) {
+          override fun toString(): String {
+              return "$hour:00 $title"
+          }
+      }
+
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Testing with JUnit", 14),
+              Talk("Opening keynote", 9)
+          )
+          talks.sort()
+          println(talks)
+      }
+      ```
+
+      ```javac
+      Main.kt:12:11: error: none of the following candidates is applicable:
+
+      fun <T> MutableList<T>.sort(comparator: Comparator<in T>): Unit:
+        No value passed for parameter 'comparator'.
+
+      fun <T> MutableList<T>.sort(comparison: (T, T) -> Int): Unit:
+        No value passed for parameter 'comparison'.
+          talks.sort()
+                ^^^^
+      ```
+
+      La palabra clave del mensaje es `Comparable`: `sort()` solo ordena elementos que son **Comparable**, y un Talk no lo es. El `sorted()` de una cadena del módulo 37 tiene la misma necesidad, con el mismo mensaje. (La otra forma de ordenar, con un comparator, es del paso 2.)
+
+      ### Comparable y compareTo
+
+      `Comparable` es una de las interfaces que Kotlin comparte con Java (módulo 35). Lista una función, y en corto se ve así:
+
+      ```java fragment
+      public interface Comparable<in T> {
+          fun compareTo(other: T): Int
+      }
+      ```
+
+      `T` representa un tipo, dado entre ángulos como en `List<Talk>`. Una clase que implementa `Comparable<Talk>` promete la función `compareTo(other: Talk)`. Compara el objeto sobre el que se llama, `this`, con `other`, y responde con un Int:
+
+      - un número **negativo**: `this` va antes que `other`
+      - **cero**: tienen el mismo sitio en el orden
+      - un número **positivo**: `this` va después de `other`
+
+      El orden que da `compareTo` se llama el **orden natural** de la clase. Las charlas, en el orden en que empiezan:
+
+      ```java run
+      class Talk(val title: String, val hour: Int) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              if (hour < other.hour) {
+                  return -1
+              }
+              if (hour > other.hour) {
+                  return 1
+              }
+              return 0
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $title"
+          }
+      }
+
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11),
+              Talk("Opening keynote", 9),
+              Talk("Testing with JUnit", 14),
+              Talk("Accessible web forms", 11),
+              Talk("Streams in depth", 10)
+          )
+          talks.sort()
+          for (talk in talks) {
+              println(talk)
+          }
+      }
+      ```
+
+      ```output
+      9:00 Opening keynote
+      10:00 Streams in depth
+      11:00 Clean code in practice
+      11:00 Accessible web forms
+      14:00 Testing with JUnit
+      ```
+
+      - `: Comparable<Talk>` detrás del nombre de la clase dice que un Talk se puede comparar con otro Talk. `override` va encima de `compareTo`, como encima de cualquier función que pida una interfaz.
+      - `compareTo` puede leer `other.hour`, una propiedad de otro Talk, porque el código está dentro de la clase Talk. El `equals` del módulo 32 hacía lo mismo.
+      - Aquí no llamas tú a `compareTo`. `sort()` lo llama sobre pares de charlas, tantas veces como necesita, y mueve las charlas a su sitio. (Java ordena con `Collections.sort(talks)`, que hace las mismas llamadas a `compareTo`.)
+      - Las dos charlas de las 11 empatan: `compareTo` dice 0. La ordenación de Kotlin nunca intercambia elementos que empatan, así que conservan el orden que tenían en la lista. Clean code se añadió primero, así que sigue primera.
+
+      ### Solo importa el signo
+
+      Una ordenación solo mira si la respuesta es negativa, cero o positiva, así que cualquier número negativo significa "antes", no solo -1. Kotlin tiene una función que compara dos Ints así, `compareValues(a, b)`, lista para usar sin import:
+
+      ```java main
+      println(compareValues(9, 14))
+      println(compareValues(14, 14))
+      println(compareValues(14, 9))
+      ```
+
+      ```output
+      -1
+      0
+      1
+      ```
+
+      Con ella, el `compareTo` de las charlas es una línea:
+
+      ```java fragment
+      override fun compareTo(other: Talk): Int {
+          return compareValues(hour, other.hour)
+      }
+      ```
+
+      Intercambia los dos valores, `compareValues(other.hour, hour)`, y el orden se da la vuelta: la charla más tardía va primera.
+
+      Para valores Double, `compareValues(a, b)` funciona igual.
+
+      En código de otras personas también verás `return hour - other.hour`. Para números pequeños como las horas, la diferencia tiene el signo correcto. Pero una resta puede desbordarse (módulo 4): cuando los números están muy separados, el resultado da la vuelta, y el signo sale mal:
+
+      ```java main
+      val big = 2000000000
+      val small = -2000000000
+      println(big - small)
+      println(compareValues(big, small))
+      ```
+
+      ```output
+      -294967296
+      1
+      ```
+
+      `big` es el número mayor, así que la respuesta debería ser positiva, pero la resta dice negativa. `compareValues` siempre acierta, así que este curso lo usa.
+
+      ### String ya tiene un compareTo
+
+      String implementa `Comparable<String>`, y su `compareTo` da el orden alfabético. Eso es lo que `sort()` usaba con Strings en el módulo 28:
+
+      ```java main
+      println("Ada".compareTo("Ben") < 0)
+      println("Ben".compareTo("Ada") < 0)
+      println("Ada".compareTo("Ada"))
+      println("Zoe".compareTo("adam") < 0)
+      ```
+
+      ```output
+      true
+      false
+      0
+      true
+      ```
+
+      La última línea sorprende: "Zoe" va antes que "adam". Los Strings se comparan letra a letra, por los códigos de las letras, y toda mayúscula de la A a la Z va antes que cualquier minúscula de la a a la z. Los nombres hechos de una mayúscula de la A a la Z seguida de minúsculas de la a a la z, como Ada y Ben, se ordenan como esperarías.
+
+      Una clase ordenada por un String, como las charlas por sus títulos, le pasa el trabajo al `compareTo` del String:
+
+      ```java fragment
+      override fun compareTo(other: Talk): Int {
+          return title.compareTo(other.title)
+      }
+      ```
+
+      ### sorted() en una cadena
+
+      El módulo 37 lo prometió: una vez que una clase es Comparable, el `sorted()` de una cadena también funciona con sus objetos. Usa el mismo `compareTo`, y deja la lista como estaba:
+
+      ```java run
+      class Talk(val title: String, val hour: Int) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              return compareValues(hour, other.hour)
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $title"
+          }
+      }
+
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11),
+              Talk("Opening keynote", 9),
+              Talk("Streams in depth", 10)
+          )
+          talks
+              .sorted()
+              .forEach(::println)
+          println("First in the list: ${talks[0]}")
+      }
+      ```
+
+      ```output
+      9:00 Opening keynote
+      10:00 Streams in depth
+      11:00 Clean code in practice
+      First in the list: 11:00 Clean code in practice
+      ```
+
+      **Tu turno:** una web de alquileres lista pisos, los más baratos primero. `Apartment.kt` tiene una calle y un alquiler mensual. Haz que Apartment implemente `Comparable<Apartment>`, con un `compareTo` que ordene los pisos por alquiler, los más baratos primero. Usa `compareValues`, y pon `override` encima de la función. Compara solo los alquileres: dos pisos con el mismo alquiler empatan, así que `compareTo` da 0 y la ordenación los conserva en el orden de la lista. La comprobación ejecuta:
+
+      ```java fragment
+      val listings = mutableListOf(
+          Apartment("12 Elm Street", 1450),
+          Apartment("3 Harbor Lane", 980),
+          Apartment("47 Hill Road", 1200)
+      )
+      listings.sort()
+      println(listings)
+      ```
+
+      y espera:
+
+      ```
+      [3 Harbor Lane (980), 47 Hill Road (1200), 12 Elm Street (1450)]
+      ```
+    hints:
+      - "Cambia la cabecera a `class Apartment(val street: String, val rent: Int) : Comparable<Apartment> {`. Entonces la clase debe tener la función `override fun compareTo(other: Apartment): Int`."
+      - "El más barato va primero, así que `this` va antes que `other` cuando su alquiler es menor: `return compareValues(rent, other.rent)`."
+    more:
+      - task: |
+          El marcador de un hackathon muestra los equipos con la puntuación más alta primero. Mira de cerca el orden de los dos valores en `compareTo`. ¿Qué imprime este programa?
+        hints:
+          - "`compareValues(other.score, score)` tiene los dos valores intercambiados: es negativo cuando `this` tiene la puntuación *más alta*. Así que una puntuación más alta va primero."
+          - "El orden es 95, 88, 72, 72. Byte Club y Stack Stars empatan a 72, y un empate conserva el orden de la lista. Al final, Stack Stars va después de Loop Troop, así que su `compareTo` es positivo."
+      - task: |
+          Un estante de especias se usa mejor en orden alfabético. `Spice.kt` tiene un nombre y los gramos que quedan. Escribe:
+
+          - en `Spice.kt`: haz que Spice implemente `Comparable<Spice>`, con un `compareTo` que ordene las especias por nombre, alfabéticamente. Compara solo los nombres: dos especias con el mismo nombre empatan, así que `compareTo` da 0 y conservan el orden de la lista.
+          - en `Main.kt`: la función `printRack(rack: List<Spice>)`, que imprime las especias una por línea en orden alfabético, sin cambiar la lista. Usa una cadena con `sorted()`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val rack = mutableListOf(
+              Spice("Paprika", 50),
+              Spice("Cumin", 40),
+              Spice("Saffron", 2),
+              Spice("Cardamom", 25)
+          )
+          printRack(rack)
+          println(rack[0])
+          ```
+
+          y espera:
+
+          ```
+          Cardamom (25 g)
+          Cumin (40 g)
+          Paprika (50 g)
+          Saffron (2 g)
+          Paprika (50 g)
+          ```
+        hints:
+          - "La cabecera pasa a ser `class Spice(val name: String, val grams: Int) : Comparable<Spice> {`. Un String ya conoce el orden alfabético, así que el `compareTo` de Spice puede pasarle el trabajo al `compareTo` de los propios nombres, como hacían las charlas con sus títulos."
+          - "`compareTo` es una línea, `return name.compareTo(other.name)`. `printRack` es `fun printRack(rack: List<Spice>)`, y su cuerpo es una cadena: `rack.sorted().forEach(::println)`. `sorted()` usa el `compareTo` de Spice."
+
+  - id: sorting-objects-comparator
+    slug: comparator
+    title: "Comparator: un orden entregado a la ordenación"
+    text: |
+      Una clase solo tiene un `compareTo`, así que solo tiene un orden natural. Pero un programa necesita a menudo los mismos objetos en varios órdenes. El panel de salidas de un aeropuerto lista los vuelos por hora, el personal en las puertas los quiere por puerta, y una app de viajes los lista por destino. Para eso, le entregas a la ordenación el orden que debe usar, como lambda.
+
+      ### Una lambda que compara dos objetos
+
+      Una lista tiene una función `sortWith` propia, que recibe la regla como una lambda con dos parámetros (el módulo 37 mostró que dos parámetros van antes de la flecha: `{ a, b -> ... }`). Los vuelos del panel, por puerta:
+
+      ```java run
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
+          }
+      }
+
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+
+          flights.sortWith { a, b -> compareValues(a.gate, b.gate) }
+          for (flight in flights) {
+              println(flight)
+          }
+      }
+      ```
+
+      ```output
+      18:20 Athens (gate 2)
+      13:10 Lisbon (gate 4)
+      09:30 Dublin (gate 7)
+      07:45 Oslo (gate 12)
+      09:05 Riga (gate 12)
+      ```
+
+      - Flight no tiene `compareTo`, y no implementa Comparable. La regla entera está en la lambda.
+      - La lambda recibe dos vuelos, `a` y `b`, y responde como lo hace `compareTo`: negativo cuando `a` va antes que `b`, cero para un empate, positivo cuando `a` va después de `b`. `compareValues(a.gate, b.gate)` pone la puerta menor primero.
+      - `a` y `b` son nombres como cualquier otro: `{ first, second -> ... }` funciona igual.
+      - `sortWith` cambia la propia lista, como lo hace `sort()`. Los empates conservan aquí también su orden: Oslo y Riga salen los dos de la puerta 12, y Oslo estaba primero en la lista.
+
+      ### El tipo Comparator
+
+      La lambda es un **Comparator**, la misma interfaz que usa Java. La única función que tienes que escribir para un comparator, la que escribe la lambda, es `compareValues(a, b)`, que responde como `compareTo`, pero para dos objetos que le dan desde fuera. Cada comparator viene además con funciones ya hechas, como `reversed()` y `thenBy()` más adelante en este módulo. Un comparator se puede guardar en una variable de tipo `Comparator<Flight>` y usarse tantas veces como quieras:
+
+      ```java run
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
+          }
+      }
+
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+
+          val byTime: Comparator<Flight> = { a, b -> a.departs.compareTo(b.departs) }
+          flights.sortWith(byTime)
+          for (flight in flights) {
+              println(flight)
+          }
+      }
+      ```
+
+      ```output
+      07:45 Oslo (gate 12)
+      09:05 Riga (gate 12)
+      09:30 Dublin (gate 7)
+      13:10 Lisbon (gate 4)
+      18:20 Athens (gate 2)
+      ```
+
+      - El tipo `Comparator<Flight>` escrito detrás del nombre de la variable le dice a Kotlin que el `a` y el `b` de la lambda son Flights.
+      - `flights.sortWith(byTime)` hace el trabajo que `flights.sort()` hacía con listas Comparable. Este módulo escribe sobre todo `sortWith`.
+      - Las horas son Strings, y los Strings se ordenan letra a letra. Aquí toda hora tiene dos dígitos para la hora, como `07:45`, así que el orden alfabético es el orden horario. Escrita como `7:45`, iría después de `13:10`, porque el carácter 7 va después de 1.
+
+      ### compareBy
+
+      La mayoría de los comparators comparan un valor de cada objeto, como la puerta o la hora. `compareBy` te construye ese comparator, a partir de una función que da el valor, normalmente una propiedad o un getter escritos como referencia a función (módulo 37). (Java construye el mismo comparator con `Comparator.comparing`, a partir de un getter como `Flight::getGate`; el `compareBy` de Kotlin recibe la propiedad misma.)
+
+      ```java run
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
+          }
+      }
+
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+
+          flights.sortWith(compareBy(Flight::destination))
+          for (flight in flights) {
+              println(flight)
+          }
+      }
+      ```
+
+      ```output
+      18:20 Athens (gate 2)
+      09:30 Dublin (gate 7)
+      13:10 Lisbon (gate 4)
+      07:45 Oslo (gate 12)
+      09:05 Riga (gate 12)
+      ```
+
+      `compareBy(Flight::destination)` se lee: para comparar dos vuelos, toma `destination` de cada uno, y compara esos valores. Así que los valores necesitan un orden propio: números, Strings, u objetos de una clase Comparable como el Talk del paso 1. Los dos comparators de arriba, construidos así:
+
+      - `compareBy(Flight::gate)` hace lo que hacía `{ a, b -> compareValues(a.gate, b.gate) }`.
+      - `compareBy(Flight::departs)` hace lo que hacía `byTime`.
+
+      ### reversed
+
+      `reversed()` le da la vuelta a un comparator: el mayor primero, o de Z a A. La vista de tarde del panel muestra los últimos vuelos primero:
+
+      ```java run
+      class Flight(val destination: String, val departs: String, val gate: Int) {
+          override fun toString(): String {
+              return "$departs $destination (gate $gate)"
+          }
+      }
+
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+
+          flights.sortWith(compareBy(Flight::departs).reversed())
+          for (flight in flights) {
+              println(flight)
+          }
+          println()
+
+          flights.sortWith(compareBy(Flight::gate).reversed())
+          for (flight in flights) {
+              println(flight)
+          }
+      }
+      ```
+
+      ```output
+      18:20 Athens (gate 2)
+      13:10 Lisbon (gate 4)
+      09:30 Dublin (gate 7)
+      09:05 Riga (gate 12)
+      07:45 Oslo (gate 12)
+
+      09:05 Riga (gate 12)
+      07:45 Oslo (gate 12)
+      09:30 Dublin (gate 7)
+      13:10 Lisbon (gate 4)
+      18:20 Athens (gate 2)
+      ```
+
+      Mira a Riga y Oslo en la segunda lista. `reversed()` da la vuelta a las respuestas del comparator, no a la lista: los vuelos que empatan siguen empatando, y un empate conserva el orden que tenía la lista. Después de la primera ordenación, Riga iba antes que Oslo, así que sigue antes que Oslo.
+
+      Una lambda que escribes tú se da la vuelta intercambiando los dos valores, `{ a, b -> compareValues(b.gate, a.gate) }`, igual que intercambiarlos en el `compareTo` del paso 1 ponía la charla más tardía primero.
+
+      ### Referencias a funciones en compareBy
+
+      `compareBy { flight -> flight.gate }` funciona en un sitio que le dice a Kotlin el tipo, como dentro de `sortWith(...)`, porque `sortWith` dice que su comparator es para vuelos. Pero sola, en una variable sin tipo, no compila:
+
+      ```java error
+      class Flight(val destination: String, val departs: String, val gate: Int)
+
+      fun main() {
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12)
+          )
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+          flights.sortWith(byGate)
+          println(flights)
+      }
+      ```
+
+      ```javac
+      Main.kt:8:18: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+                       ^^^^^^^^^
+      Main.kt:8:30: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+                                   ^^^^^^
+      Main.kt:8:47: error: unresolved reference 'gate'.
+          val byGate = compareBy { flight -> flight.gate }.reversed()
+                                                    ^^^^
+      Main.kt:9:13: error: cannot infer type for type parameter 'T'. Specify it explicitly.
+          flights.sortWith(byGate)
+                  ^^^^^^^^
+      ```
+
+      Kotlin deduce los tipos de los parámetros de una lambda a partir del sitio donde se usa. Aquí, `.reversed()` se llama sobre el comparator antes de que Kotlin tenga un sitio que diga que el comparator es para vuelos, así que no puede saber qué es `flight`. La referencia a función `Flight::gate` nombra la clase, así que Kotlin lo sabe. Escribe referencias a funciones en `compareBy`, como hace el resto de este módulo, o dale a la variable el tipo `Comparator<Flight>`.
+
+      **Tu turno:** una app de podcasts reproduce primero los episodios cortos. `Episode.kt` ya está listo: un episodio tiene un título y una duración en minutos, y ningún `compareTo`. Escribe la función `sortShortestFirst(episodes: MutableList<Episode>)`, que ordene la lista, el episodio más corto primero. Los episodios de la misma duración conservan el orden que tenían en la lista. Usa el propio `sortWith` de la lista con una lambda de dos episodios: `episodes.sortWith { a, b -> ... }`. La comprobación ejecuta:
+
+      ```java fragment
+      val queue = mutableListOf(
+          Episode("The deep sea", 48),
+          Episode("Tiny houses", 22),
+          Episode("Night trains", 35)
+      )
+      sortShortestFirst(queue)
+      println(queue)
+      ```
+
+      y espera:
+
+      ```
+      [Tiny houses (22 min), Night trains (35 min), The deep sea (48 min)]
+      ```
+    hints:
+      - "La cabecera es `fun sortShortestFirst(episodes: MutableList<Episode>)`. No devuelve nada: `sortWith` cambia la lista sobre la que se llama."
+      - "La lambda recibe dos episodios y compara sus duraciones: `episodes.sortWith { a, b -> compareValues(a.minutes, b.minutes) }`."
+    more:
+      - task: |
+          La app de una estación de esquí muestra sus pistas en varios órdenes. Cada pista tiene un nombre y los centímetros de nieve fresca que lleva. ¿Qué imprime este programa?
+        hints:
+          - "La primera ordenación pone la que más nieve tiene primero. Glacier y Eagle tienen las dos 25: `reversed()` da la vuelta a las respuestas del comparator, pero un empate sigue siendo un empate, así que conservan el orden de la lista, Glacier primero."
+          - "`byName` ordena de la A a la Z: Eagle, Glacier, Pine, Summit. `byName.reversed()` ordena de la Z a la A."
+      - task: |
+          La app de vídeo de un móvil ayuda a liberar espacio mostrando los vídeos más grandes primero. `Video.kt` ya está listo. Escribe la función `largestFirst(videos: List<Video>)`, que devuelve una lista **nueva** con los vídeos, el más grande primero, y deja la lista dada como estaba. Ordena con `sortedBy`, `compareBy` y `reversed()`. La comprobación ejecuta:
+
+          ```java fragment
+          val videos = mutableListOf(
+              Video("concert.mp4", 240),
+              Video("cat.mp4", 85),
+              Video("fireworks.mp4", 310)
+          )
+          println(largestFirst(videos))
+          println(videos[0])
+          ```
+
+          y espera:
+
+          ```
+          [fireworks.mp4 310 MB, concert.mp4 240 MB, cat.mp4 85 MB]
+          concert.mp4 240 MB
+          ```
+        hints:
+          - "La cabecera es `fun largestFirst(videos: List<Video>): List<Video>`. Devuelve una cadena, y por naturaleza es una lista nueva: `sortedWith` nunca cambia la lista que lee."
+          - "`compareBy(Video::megabytes)` pone el más pequeño primero, y `.reversed()` detrás pone el más grande primero: `return videos.sortedWith(compareBy(Video::megabytes).reversed())`."
+
+  - id: sorting-objects-several-criteria
+    slug: several-criteria
+    title: Varios criterios, y cadenas ordenadas
+    text: |
+      La conferencia ha crecido: ahora da charlas en tres salas a la vez, así que varias charlas empiezan a la misma hora. El programa impreso las lista por hora, y las charlas de la misma hora por sala, en orden alfabético. La sala es un **segundo criterio**: solo se pregunta cuando el primero, la hora, es un empate.
+
+      ### Dos criterios en compareTo
+
+      `compareTo` compara primero las horas. Cuando difieren, eso lo decide. Solo cuando son iguales pasa a las salas:
+
+      ```java run
+      class Talk(val title: String, val hour: Int, val room: String) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              val byHour = compareValues(hour, other.hour)
+              if (byHour != 0) {
+                  return byHour
+              }
+              return room.compareTo(other.room)
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $room: $title"
+          }
+      }
+
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11, "Room B"),
+              Talk("Opening keynote", 9, "Main hall"),
+              Talk("Testing with JUnit", 14, "Room A"),
+              Talk("Accessible web forms", 11, "Room A"),
+              Talk("Streams in depth", 14, "Main hall"),
+              Talk("Game jams for beginners", 11, "Main hall")
+          )
+          talks.sort()
+          for (talk in talks) {
+              println(talk)
+          }
+      }
+      ```
+
+      ```output
+      9:00 Main hall: Opening keynote
+      11:00 Main hall: Game jams for beginners
+      11:00 Room A: Accessible web forms
+      11:00 Room B: Clean code in practice
+      14:00 Main hall: Streams in depth
+      14:00 Room A: Testing with JUnit
+      ```
+
+      `byHour` no es 0 cuando las horas difieren, y entonces es la respuesta. Las salas solo se comparan para charlas de la misma hora. Un tercer criterio seguiría el mismo patrón: compara las salas a una variable, devuélvela si no es 0, y compara el tercer valor al final.
+
+      ### thenBy
+
+      Un comparator hace lo mismo con `thenBy`. `compareBy(Talk::hour).thenBy(Talk::room)` compara las horas, y ante un empate, las salas: el orden de arriba. (Java encadena su `Comparator.comparing` igual, con `thenComparing`.) La puerta de cada sala recibe un cartel con las charlas de esa sala, que es otro orden, primero por sala y luego por hora:
+
+      ```java run
+      class Talk(val title: String, val hour: Int, val room: String) : Comparable<Talk> {
+          override fun compareTo(other: Talk): Int {
+              val byHour = compareValues(hour, other.hour)
+              if (byHour != 0) {
+                  return byHour
+              }
+              return room.compareTo(other.room)
+          }
+
+          override fun toString(): String {
+              return "$hour:00 $room: $title"
+          }
+      }
+
+      fun main() {
+          val talks = mutableListOf(
+              Talk("Clean code in practice", 11, "Room B"),
+              Talk("Opening keynote", 9, "Main hall"),
+              Talk("Testing with JUnit", 14, "Room A"),
+              Talk("Accessible web forms", 11, "Room A"),
+              Talk("Streams in depth", 14, "Main hall"),
+              Talk("Game jams for beginners", 11, "Main hall")
+          )
+          talks.sortWith(compareBy(Talk::room).thenBy(Talk::hour))
+          for (talk in talks) {
+              println(talk)
+          }
+      }
+      ```
+
+      ```output
+      9:00 Main hall: Opening keynote
+      11:00 Main hall: Game jams for beginners
+      14:00 Main hall: Streams in depth
+      11:00 Room A: Accessible web forms
+      14:00 Room A: Testing with JUnit
+      11:00 Room B: Clean code in practice
+      ```
+
+      - Los criterios se leen de izquierda a derecha. A `thenBy` solo se le pregunta cuando todo lo anterior dice "empate".
+      - Más criterios son más `thenBy`: `.thenBy(Talk::title)` después de la hora ordenaría las charlas de la misma sala a la misma hora por título.
+      - Talk sigue teniendo su `compareTo`, pero una ordenación que recibe un comparator usa el comparator. El orden natural es para las ordenaciones que no reciben ninguno.
+
+      ### reversed en una cadena
+
+      El marcador del hackathon del segundo desafío del paso 1 recibe una regla para los empates: la puntuación más alta primero, y los equipos con la misma puntuación en orden alfabético. La puntuación va de alta a baja, pero los nombres van de la A a la Z, así que solo el primer criterio se invierte. Dónde está `reversed()` marca la diferencia:
+
+      ```java run
+      class Entry(val team: String, val score: Int) {
+          override fun toString(): String {
+              return "$team $score"
+          }
+      }
+
+      fun main() {
+          val entries = mutableListOf(
+              Entry("Byte Club", 72),
+              Entry("Null Pointers", 88),
+              Entry("Stack Stars", 72),
+              Entry("Loop Troop", 95),
+              Entry("Array Aces", 88)
+          )
+
+          entries.sortWith(compareBy(Entry::score).reversed().thenBy(Entry::team))
+          println(entries)
+
+          entries.sortWith(compareBy(Entry::score).thenBy(Entry::team).reversed())
+          println(entries)
+      }
+      ```
+
+      ```output
+      [Loop Troop 95, Array Aces 88, Null Pointers 88, Byte Club 72, Stack Stars 72]
+      [Loop Troop 95, Null Pointers 88, Array Aces 88, Stack Stars 72, Byte Club 72]
+      ```
+
+      `reversed()` da la vuelta al comparator entero sobre el que se llama, que es todo lo que hay a su izquierda. En la primera ordenación, eso es solo la puntuación, y el `thenBy` que va detrás añade los nombres, de la A a la Z. En la segunda, `reversed()` va al final y da la vuelta a ambos criterios, así que los nombres de un empate van de la Z a la A. La primera es la regla del marcador.
+
+      ### sortedWith en una cadena
+
+      El `sortedWith(...)` de una cadena también recibe un comparator. Un `sorted()` con los paréntesis vacíos usa el orden natural (paso 1), y `sortedWith(comparator)` usa el comparator. El top tres del marcador, como lista de nombres de equipo:
+
+      ```java run
+      class Entry(val team: String, val score: Int) {
+          override fun toString(): String {
+              return "$team $score"
+          }
+      }
+
+      fun main() {
+          val entries = mutableListOf(
+              Entry("Byte Club", 72),
+              Entry("Null Pointers", 88),
+              Entry("Stack Stars", 72),
+              Entry("Loop Troop", 95),
+              Entry("Array Aces", 88)
+          )
+
+          val ranking = compareBy(Entry::score).reversed()
+              .thenBy(Entry::team)
+          val podium = entries
+              .sortedWith(ranking)
+              .take(3)
+              .map { it.team }
+          println(podium)
+          println("First handed in: ${entries[0]}")
+      }
+      ```
+
+      ```output
+      [Loop Troop, Array Aces, Null Pointers]
+      First handed in: Byte Club 72
+      ```
+
+      - El comparator se guarda en una variable, `ranking`, que le da un nombre a la regla. Una cadena larga puede seguir en la línea siguiente, como los pasos de una cadena de funciones de colecciones.
+      - `sortedWith(ranking)` viene antes de `take(3)`, así que la cadena se queda con los tres mejores, no con los tres primeros entregados (el módulo 37 mostró que el orden de los pasos importa).
+      - La cadena solo ordena lo que pasa por ella. La lista `entries` conserva el orden en que los equipos entregaron sus proyectos.
+
+      **Tu turno:** una tienda de tés imprime su carta con los tés más baratos primero, y los tés del mismo precio en orden alfabético. `Tea.kt` ya está listo. Escribe la función `sortMenu(teas: MutableList<Tea>)`, que ordene la lista así. Usa `compareBy` y `thenBy`. La comprobación ejecuta:
+
+      ```java fragment
+      val menu = mutableListOf(
+          Tea("Sencha", 6),
+          Tea("Earl Grey", 4),
+          Tea("Oolong", 6),
+          Tea("Chai", 4),
+          Tea("Matcha", 9)
+      )
+      sortMenu(menu)
+      println(menu)
+      ```
+
+      y espera:
+
+      ```
+      [Chai $4, Earl Grey $4, Oolong $6, Sencha $6, Matcha $9]
+      ```
+    hints:
+      - "La cabecera es `fun sortMenu(teas: MutableList<Tea>)`, y su cuerpo es una llamada a `teas.sortWith(...)`."
+      - "El precio va primero y el nombre segundo: `teas.sortWith(compareBy(Tea::price).thenBy(Tea::name))`."
+    more:
+      - task: |
+          Un almacén lista sus cajas por peso, y las cajas del mismo peso por el código del puerto al que van. Los códigos de puerto son Strings, como `NLRTM` para Róterdam. ¿Qué imprime este programa?
+        hints:
+          - "La primera ordenación pone las cajas ligeras primero, y las dos de 500 kg por código de puerto, de la A a la Z: ESVLC antes que NLRTM."
+          - "En la segunda ordenación, `reversed()` solo da la vuelta al peso, así que las cajas pesadas van primero, y los códigos de puerto siguen de la A a la Z. En la tercera, `reversed()` al final da la vuelta a ambos: las pesadas primero, y los códigos de puerto de la Z a la A."
+      - task: |
+          La app del aeropuerto muestra las próximas salidas desde una hora dada. `Flight.kt` es el de la lección. Escribe la función `nextDepartures(flights: List<Flight>, time: String, count: Int)`, que devuelve una lista con los destinos de los primeros `count` vuelos que salen a `time` o más tarde, en el orden en que salen. No debe cambiar la lista que recibe. Usa una sola cadena con `filter`, `sortedWith` con un comparator, `take` y `map`.
+
+          Las horas son Strings como `09:05`. Un vuelo sale a `time` o más tarde cuando `flight.departs.compareTo(time) >= 0`. La comprobación ejecuta:
+
+          ```java fragment
+          val flights = mutableListOf(
+              Flight("Lisbon", "13:10", 4),
+              Flight("Oslo", "07:45", 12),
+              Flight("Dublin", "09:30", 7),
+              Flight("Athens", "18:20", 2),
+              Flight("Riga", "09:05", 12)
+          )
+          println(nextDepartures(flights, "09:00", 3))
+          println(nextDepartures(flights, "12:00", 5))
+          ```
+
+          y espera:
+
+          ```
+          [Riga, Dublin, Lisbon]
+          [Lisbon, Athens]
+          ```
+        hints:
+          - "La cabecera es `fun nextDepartures(flights: List<Flight>, time: String, count: Int): List<String>`. El filtro se queda con los vuelos con `it.departs.compareTo(time) >= 0`."
+          - "Luego `.sortedWith(compareBy(Flight::departs))`, `.take(count)` y `.map { it.destination }`. Ordena antes de `take`, para que los primeros vuelos sean los más tempranos."
+
+  - id: sorting-objects-choosing
+    slug: choosing
+    title: ¿Orden natural o comparator?
+    text: |
+      Un orden puede vivir en dos sitios: dentro de la clase, como su `compareTo`, o fuera de ella, como un comparator entregado a una ordenación. Este paso trata de elegir entre los dos, y cierra el módulo con un desafío que usa ambos.
+
+      ### Un orden que pertenece a la clase
+
+      Una tienda de apps guarda las versiones de una app. Cada versión tiene un número de dos partes, como 2.9 o 2.10, y un número de descargas. Guardados como texto, las versiones se ordenan mal:
+
+      ```java main
+      val versions = mutableListOf("2.9", "10.0", "2.10")
+      versions.sort()
+      println(versions)
+      ```
+
+      ```output
+      [10.0, 2.10, 2.9]
+      ```
+
+      El texto se compara carácter a carácter. El carácter 1 va antes que 2, así que "10.0" va primero, y "2.10" va antes que "2.9" porque 1 va antes que 9. Pero 2.10 es la versión posterior a 2.9, y 10.0 llegó después de ambas. Las versiones tienen un único orden correcto, el mismo en todas partes y para todo el mundo. Para eso es un orden natural:
+
+      ```java run
+      class Release(val major: Int, val minor: Int, val downloads: Int) : Comparable<Release> {
+          override fun compareTo(other: Release): Int {
+              val byMajor = compareValues(major, other.major)
+              if (byMajor != 0) {
+                  return byMajor
+              }
+              return compareValues(minor, other.minor)
+          }
+
+          override fun toString(): String {
+              return "$major.$minor"
+          }
+      }
+
+      fun main() {
+          val releases = mutableListOf(
+              Release(2, 9, 5400),
+              Release(10, 0, 820),
+              Release(2, 10, 7300),
+              Release(1, 4, 12000)
+          )
+
+          releases.sort()
+          println("History: $releases")
+
+          releases.sortWith(compareBy(Release::downloads).reversed())
+          println("Most downloaded: $releases")
+      }
+      ```
+
+      ```output
+      History: [1.4, 2.9, 2.10, 10.0]
+      Most downloaded: [1.4, 2.10, 2.9, 10.0]
+      ```
+
+      - Los números de versión son Ints, y `compareTo` los compara como hacía el paso 3: la primera parte, y ante un empate, la segunda.
+      - El ranking de descargas es el orden de una sola página de la tienda. Cambia cada día, y no es lo que nadie quiere decir con "el orden de las versiones". Así que es un comparator, escrito donde esa página ordena su lista.
+
+      ### Cómo elegir
+
+      - **En la clase, con Comparable**, cuando los objetos tienen un orden que todo el mundo espera, el mismo en todo el programa: versiones, horas del día, fechas, tamaños. Entonces `list.sort()` y `sorted()` funcionan sin nada más, y lo mismo cualquier otra cosa de Kotlin que necesite un orden. Una clase solo tiene un `compareTo`, así que dale el orden evidente, o ninguno.
+      - **Donde ordenas, con un Comparator**, para cualquier otro orden. Puede haber cualquier número de ellos, y la clase no cambia: los vuelos por puerta, las versiones por descargas, los tés por precio y luego nombre. Una regla que pertenece a una página o a un informe va junto al código de esa página.
+      - **Ningún orden natural** también vale. ¿Es una entrada de hackathon "menor" que otra cuando su puntuación es más baja, o cuando el nombre de su equipo va antes? Ninguna de las dos es evidente, y las reglas del concurso pueden cambiar. A esa clase le va mejor sin `compareTo`, y cada ordenación dice qué orden quiere. El desafío del hackathon del paso 1 le dio a Entry un `compareTo` solo para mostrar los dos valores intercambiados. El Entry del paso 3 no tiene ninguno, y ese es el mejor diseño.
+      - **Una clase que no es tuya** conserva su orden natural. El `compareTo` de String es alfabético, y no puedes cambiar la clase String. Un comparator puede ordenar Strings en cualquier otro orden, por ejemplo por longitud.
+      - **El orden natural al revés** es `reverseOrder()`, un comparator ya hecho para cualquier tipo Comparable. `releases.sortWith(reverseOrder())` pondría la versión más nueva primero.
+
+      Los dos últimos, con nombres:
+
+      ```java run
+      fun main() {
+          val names = mutableListOf("Priya", "Bo", "Alexander", "Ines")
+          names.sortWith(compareBy(String::length))
+          println(names)
+          names.sortWith(reverseOrder())
+          println(names)
+      }
+      ```
+
+      ```output
+      [Bo, Ines, Priya, Alexander]
+      [Priya, Ines, Bo, Alexander]
+      ```
+
+      `String::length` es una propiedad del propio valor, como el `String::uppercase` del módulo 37, así que `compareBy(String::length)` compara dos nombres por sus longitudes.
+
+      | Quieres | Usa | Ejemplos de este módulo |
+      | --- | --- | --- |
+      | El único orden que todo el mundo espera de la clase | `: Comparable<...>` y `compareTo` | charlas por hora de inicio, versiones por número |
+      | Otro orden, para una lista o una página | una lambda, o `compareBy(...)` | vuelos por puerta, versiones por descargas |
+      | Un segundo criterio para los empates | `thenBy`, o una segunda comparación en `compareTo` | charlas por hora, luego sala |
+      | El mayor primero | `reversed()`, o los dos valores intercambiados en `compareValues` | el marcador del hackathon |
+      | Una vista ordenada que deja la lista como está | `sorted()` o `sortedWith(...)` en una cadena | el podio, los vídeos más grandes |
+
+      ### Lo que cubrió este módulo
+
+      Una clase consigue un orden natural implementando `Comparable` y su `compareTo`, que responde negativo, cero o positivo, y `compareValues` y el propio `compareTo` de String hacen la mayor parte del trabajo. `list.sort()` y el `sorted()` de una cadena usan ese orden. Cualquier otro orden es un `Comparator`: una lambda de dos objetos, o uno construido con `compareBy` a partir de una propiedad, dado la vuelta con `reversed()` y con más criterios con `thenBy`, para `sortWith` y `sortedWith`. Estos son los temas de la sección 10.2 del MOOC. El módulo 39 cierra la parte 10 con StringBuilder, expresiones regulares, enums e iteradores.
+
+      **Tu turno:** la agenda de un estudiante lista los exámenes por fecha. `Exam.kt` tiene una asignatura, un mes y un día. Haz que Exam implemente `Comparable<Exam>`, con un `compareTo` que ponga los exámenes en orden de fecha: por mes, y los exámenes del mismo mes por día. Los exámenes del mismo día empatan, así que `compareTo` da 0 y la ordenación los conserva en el orden de la lista. Pon `override` encima de `compareTo`. La comprobación ejecuta:
+
+      ```java fragment
+      val exams = mutableListOf(
+          Exam("Statistics", 6, 12),
+          Exam("Algebra", 5, 28),
+          Exam("Biology", 6, 3),
+          Exam("History", 5, 30)
+      )
+      exams.sort()
+      println(exams)
+      ```
+
+      y espera:
+
+      ```
+      [Algebra 5/28, History 5/30, Biology 6/3, Statistics 6/12]
+      ```
+    hints:
+      - "La cabecera pasa a ser `class Exam(val course: String, val month: Int, val day: Int) : Comparable<Exam> {`, y la clase recibe `override fun compareTo(other: Exam): Int`."
+      - "Compara primero los meses: `val byMonth = compareValues(month, other.month)`. Si `byMonth` no es 0, devuélvelo. Si no, los meses son iguales, así que devuelve `compareValues(day, other.day)`."
+    more:
+      - task: |
+          Un vivero ordena los nombres de sus etiquetas en varios órdenes. El orden natural de un String es alfabético. ¿Qué imprime este programa?
+        hints:
+          - "La segunda ordenación compara solo las longitudes, así que elm y oak empatan, y también birch y maple. Un empate conserva el orden que tenía la lista, y tras la primera ordenación ese era alfabético."
+          - "`reverseOrder()` es el orden natural al revés: de la Z a la A, fuera el orden que tuviera la lista antes."
+      - task: |
+          Para cerrar el módulo, otra vez el panel de salidas, ahora con un orden natural. Un panel lista los vuelos por hora: ese es el orden que cualquiera espera de él, así que se convierte en el orden natural de Flight. El personal de las puertas quiere otro orden, así que ese es un comparator. Escribe:
+
+          - En `Flight.kt`: haz que Flight implemente `Comparable<Flight>`. Los vuelos van por hora de salida, y los que salen a la misma hora por destino, alfabéticamente.
+          - En `Board.kt`, la clase `Board`, que guarda sus vuelos en una lista:
+            - `add(flight: Flight)`, que añade un vuelo al panel
+            - `departures()`, que devuelve una lista nueva con todos los vuelos en su orden natural
+            - `atGate(gate: Int)`, que devuelve una lista nueva con los vuelos de esa puerta, en su orden natural
+            - `byGate()`, que devuelve una lista nueva con todos los vuelos ordenados por número de puerta, y los vuelos de la misma puerta por hora de salida
+
+          Las listas que devuelven las funciones son listas nuevas, no la del propio panel: los vuelos añadidos al panel después no aparecen en una lista que devolvió antes. `Main.kt` es una prueba, e imprime:
+
+          ```
+          [07:45 Oslo (gate 12), 09:05 Riga (gate 12), 09:30 Dublin (gate 4), 13:10 Athens (gate 2), 13:10 Lisbon (gate 4)]
+          [07:45 Oslo (gate 12), 09:05 Riga (gate 12)]
+          [13:10 Athens (gate 2), 09:30 Dublin (gate 4), 13:10 Lisbon (gate 4), 07:45 Oslo (gate 12), 09:05 Riga (gate 12)]
+          ```
+        hints:
+          - "El `compareTo` de Flight sigue el patrón de dos criterios del paso 3. Las horas son Strings, así que su propio `compareTo` las compara. En Board, guarda una `MutableList<Flight>` como propiedad, y deja que `add` añada a ella."
+          - "El `compareTo` de Flight empieza con `val byTime = departs.compareTo(other.departs)`, devuelve `byTime` cuando no es 0, y si no compara los destinos. En Board, cada función puede ser una cadena que termina en una lista ordenada, que siempre es nueva: `departures` usa `sorted()`, `atGate` pone un `filter` por la puerta antes del `sorted()`, y `byGate` usa `sortedWith(compareBy(Flight::gate).thenBy(Flight::departs))`."

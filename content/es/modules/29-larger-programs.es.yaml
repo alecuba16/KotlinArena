@@ -1,0 +1,835 @@
+id: larger-programs
+summary: Programas más grandes que una pantalla, construidos con todo lo aprendido. Convertir una descripción escrita en un plan de clases y construirlo pieza a pieza, estadísticas de una entrada con valores inválidos saltados, un programa de comandos que responde ante la mala entrada en vez de petar, preguntas respondidas sobre los registros de un archivo, y una mirada atrás a todo Kotlin Programming I. Secciones 7.3 y 7.4 del MOOC.
+steps:
+  - id: larger-programs-planning
+    slug: planning
+    title: De una descripción a un plan
+    text: |
+      La sección 7.3 del MOOC es un conjunto de ejercicios de programación más grandes. Más grande no significa herramientas nuevas: todos los programas de este módulo usan cosas que ya aprendiste. Lo que cambia es el tamaño. Un programa de cien líneas no se puede escribir de arriba abajo y ejecutarse por primera vez. Necesita un plan, y se construye en piezas pequeñas, con una ejecución tras cada pieza. Este módulo lo hace con tres tipos de programas que reaparecen una y otra vez, y luego mira atrás a todo Kotlin Programming I.
+
+      ### De una descripción a sus partes
+
+      Los programas suelen empezar como una descripción en palabras llanas. Aquí va una:
+
+      > Un club de juegos de mesa se reúne una vez por semana. Al final de la velada, alguien teclea los juegos que se jugaron, uno por línea, como `Azul,35`: el nombre del juego y cuántos minutos llevó. Una línea vacía termina la lista. El programa imprime entonces cuántos juegos se jugaron, cuántos minutos llevaron en total y el juego más largo.
+
+      Léela y busca tres tipos de cosas:
+
+      | Busca | En esta descripción | Se convierte en |
+      | --- | --- | --- |
+      | Una cosa con valores propios | un juego, con nombre y minutos | una clase para los datos: `Game` |
+      | Preguntas sobre todos juntos | cuántos, cuánto en total, el más largo | una clase para la lógica: `GameNight`, con una lista de juegos y una función por pregunta |
+      | Qué se teclea y qué se imprime | líneas como `Azul,35`, la línea vacía, los resultados | la parte que lee la entrada e imprime: aquí, `main` |
+
+      Este es el reparto del módulo 25. La clase de lógica no lee ni imprime nada: sus funciones reciben valores como parámetros y devuelven respuestas como valores de retorno, y solo la parte de entrada habla con el usuario. El módulo 25 puso esa parte en una clase `UserInterface`. Un programa que lee una vez y luego imprime una vez puede dejarla en `main`.
+
+      ### Una pieza cada vez
+
+      Construye las partes en el orden en que dependen entre sí: primero los datos, luego la lógica, y la lectura e impresión al final. Ejecuta el programa tras cada pieza.
+
+      1. `Game`: un constructor primario y un toString. Pruébalo con `println(Game("Azul", 35))`.
+      2. `GameNight`: primero la lista, `add` y `count`. Pruébalos con unas llamadas en `main`, luego añade `totalMinutes` y `longest`, uno cada vez.
+      3. La parte de entrada: un bucle que lee líneas hasta una vacía, parte cada línea y añade un Game.
+
+      Mientras se escribe `GameNight`, `main` es una **prueba de manejo**: unas llamadas cuyas respuestas puedes comprobar a mano.
+
+      ```java fragment
+      val night = GameNight()
+      night.add(Game("Azul", 35))
+      night.add(Game("Carcassonne", 50))
+      println("${night.count()} ${night.totalMinutes()}")
+      println(night.longest())
+      ```
+
+      Una función que aún no has escrito puede recibir un **marcador de posición**: un cuerpo que solo devuelve algo del tipo correcto, como `return 0` o `return null`. Así la clase compila, y las funciones que están listas se pueden probar. (Una función con tipo de retorno no puede quedar vacía: el compilador dice `expected a return value`. Una función `Unit`, que no devuelve nada, sí.) Vuelve luego a cada marcador, eso sí: su respuesta es errónea.
+
+      Cuando cada pieza funciona por su cuenta, `main` recibe su trabajo de verdad. Aquí va el programa terminado:
+
+      ```java run
+      // ==== Game.kt ====
+      class Game(val name: String, val minutes: Int) {
+          override fun toString(): String {
+              return "$name ($minutes min)"
+          }
+      }
+      // ==== GameNight.kt ====
+      class GameNight {
+          private val games = mutableListOf<Game>()
+
+          fun add(game: Game) {
+              games.add(game)
+          }
+
+          fun count(): Int {
+              return games.size
+          }
+
+          fun totalMinutes(): Int {
+              var total = 0
+              for (game in games) {
+                  total += game.minutes
+              }
+              return total
+          }
+
+          fun longest(): Game? {
+              var longest: Game? = null
+              for (game in games) {
+                  if (longest == null || game.minutes > longest.minutes) {
+                      longest = game
+                  }
+              }
+              return longest
+          }
+      }
+      // ==== Main.kt ====
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val night = GameNight()
+          while (true) {
+              val line = scanner.nextLine()
+              if (line.isEmpty()) {
+                  break
+              }
+              val parts = line.split(",")
+              night.add(Game(parts[0], parts[1].toInt()))
+          }
+          println("Games played: ${night.count()}")
+          println("Minutes in all: ${night.totalMinutes()}")
+          println("Longest: ${night.longest()}")
+      }
+      ```
+
+      ```input
+      Azul,35
+      Carcassonne,50
+      Hanabi,25
+      Codenames,20
+
+      ```
+
+      ```output
+      Games played: 4
+      Minutes in all: 130
+      Longest: Carcassonne (50 min)
+      ```
+
+      - Cada clase es pequeña, y cada una tiene un solo cometido. `Game` conoce un juego, `GameNight` responde preguntas sobre todos, y `main` lee e imprime.
+      - `longest` parte de `null`, que significa "aún ningún juego", así que el primer juego siempre pasa a ser el más largo hasta entonces. Sin juegos ninguno, devuelve `null`.
+      - Si el programa se porta mal ahora, las clases ya se sabe que funcionan de sus pruebas de manejo, así que el fallo está casi seguro en la parte escrita al final.
+
+      **Tu turno:** unas amigas planean un maratón de películas: películas vistas una tras otra. El plan es el mismo que el de la noche de juegos: `Film` para los datos (listo), `Marathon` para la lógica, y `main` para la entrada (el desafío siguiente). `Marathon.kt` tiene marcadores de posición que compilan pero dan respuestas equivocadas. Escribe sus cuatro funciones:
+
+      - `add(film: Film)` añade la película a la lista.
+      - `count()` devuelve cuántas películas hay.
+      - `totalMinutes()` devuelve los minutos de las películas sumados.
+      - `shortest()` devuelve la película más corta, o `null` cuando no hay películas. Si dos duran lo mismo, devuelve la añadida primero.
+
+      Marathon no imprime nada. `Main.kt` es una prueba de manejo, e imprime:
+
+      ```
+      0 0 null
+      3 315
+      Paper Moons (95 min)
+      ```
+    hints:
+      - "`add` pone la película en `films`, y `count` es el `size` de la lista. `totalMinutes` suma `film.minutes` en un bucle for."
+      - "Para `shortest`, empieza con `var shortest: Film? = null` y recorre la lista. Sustitúyela cuando sigue siendo `null`, o cuando la película tiene menos minutos (`<`, así la primera de dos iguales se queda). Devuélvela tras el bucle."
+    more:
+      - task: |
+          Ahora la parte de entrada del maratón de películas. `Film.kt` y `Marathon.kt` están listos. En `Main.kt`, lee películas hasta una línea vacía. Cada línea tiene un título y una duración en minutos, separados por una coma, como `Night Train,118`. Añade un Film al maratón por cada línea. Luego, con las funciones del maratón (`count()`, `totalMinutes()` y `shortest()`), imprime:
+
+          - `Films: ` y el número de películas,
+          - `Watching time: ` y el total en horas y minutos, como `5 h 15 min`: siempre ambos números, como `3 h 0 min`,
+          - `Shortest: ` y la película más corta.
+
+          Si no se tecleó ninguna película, imprime solo `No films`. Para la entrada mostrada, el programa imprime:
+
+          ```
+          Films: 3
+          Watching time: 5 h 15 min
+          Shortest: Paper Moons (95 min)
+          ```
+        hints:
+          - "El bucle del `main` de la noche de juegos: lee una línea, `break` cuando `isEmpty()`, pártela por la coma, y añade `Film(parts[0], parts[1].toInt())` al maratón."
+          - "Tras el bucle, comprueba primero `marathon.count() == 0`. Las horas son `total / 60`, y los minutos que sobran son `total % 60`."
+      - task: |
+          Un horario de autobuses se construye pieza a pieza. Las horas se escriben como números, así que 615 son las 6:15. `nextAfter` está escrito, y `count` sigue siendo un marcador de posición. ¿Qué imprime esta prueba de manejo?
+        hints:
+          - "`nextAfter` devuelve la primera salida posterior a la hora. ¿Es 640 posterior a 640?"
+          - "Cuando ninguna salida es posterior, el bucle termina y la función devuelve -1. `count` devuelve 0 contenga la lista lo que contenga: es un marcador de posición."
+
+  - id: larger-programs-statistics
+    slug: statistics-from-input
+    title: Estadísticas de la entrada
+    text: |
+      Un tipo común de programa lee una serie de números y luego informa sobre ellos: cuántos hubo, su media, el mayor, y qué parte superó cierto límite. Antes de escribir código, decide tres cosas:
+
+      1. **Qué termina la entrada.** Aquí, una línea con la palabra `end`.
+      2. **Qué valores cuentan.** La entrada real trae errores, así que escribe una regla de qué es válido y qué pasa con el resto. Aquí, una línea que rompe la regla se salta: solo se cuenta como saltada.
+      3. **Qué imprimir cuando nada cuenta.** La media de ningún valor dividiría entre cero, así que ese caso recibe un mensaje propio.
+
+      Una liga de bolos teclea las puntuaciones de las partidas de la velada, una por línea. Una partida de bolos puntúa de 0 a 300 puntos, así que cualquier otro número es un error de tecleo:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          var games = 0
+          var skipped = 0
+          var total = 0
+          var best = 0
+          var highGames = 0
+          while (true) {
+              val line = scanner.nextLine()
+              if (line == "end") {
+                  break
+              }
+              val score = line.toInt()
+              if (score < 0 || score > 300) {
+                  skipped++
+                  continue
+              }
+              games++
+              total += score
+              if (score > best) {
+                  best = score
+              }
+              if (score >= 200) {
+                  highGames++
+              }
+          }
+          println("Games: $games")
+          println("Skipped: $skipped")
+          if (games == 0) {
+              println("No games to report")
+          } else {
+              val average = total.toDouble() / games
+              val highShare = 100.0 * highGames / games
+              println("Average: $average")
+              println("Best: $best")
+              println("200 or more: $highShare%")
+          }
+      }
+      ```
+
+      ```input
+      156
+      212
+      310
+      247
+      131
+      161
+      end
+      ```
+
+      ```output
+      Games: 5
+      Skipped: 1
+      Average: 181.4
+      Best: 247
+      200 or more: 40.0%
+      ```
+
+      - El bucle lee cada línea como String, para poder compararla con `end` antes de convertirla en número. La palabra de parada se comprueba primero, así que nunca se convierte en puntuación.
+      - La regla es un solo `if` cerca del principio del bucle. Su `continue` salta el resto de la vuelta, así que un valor saltado no llega a ninguno de los recuentos de abajo: el 310 solo cuenta en `skipped`.
+      - Cada resultado tiene su propia variable, creada antes del bucle: el número de partidas, el total (para la media), la mejor puntuación, y el número de partidas de 200 o más (para la proporción).
+      - `best` empieza en 0. Eso funciona porque ninguna puntuación válida baja de 0. Para valores que pueden ser negativos, como temperaturas, el 0 podría ser mayor que todos. Entonces toma el primer valor válido como mejor hasta entonces: `if (games == 1 || score > best)`.
+      - Sin partidas válidas, `games` es 0, y el programa lo dice en vez de dividir por él.
+
+      ### Proporciones como porcentajes
+
+      Una proporción es la parte dividida por el todo, por 100. Con dos valores `Int`, la división recorta los decimales (módulo 4), así que el orden importa. Empieza con `100.0`, un Double, y el cálculo entero conserva sus decimales:
+
+      ```java main
+      val high = 2
+      val games = 5
+      println(high / games * 100)
+      println(100 * high / games)
+      println(100.0 * high / games)
+      ```
+
+      ```output
+      0
+      40
+      40.0
+      ```
+
+      `2 / 5` es 0 con valores `Int`, y 0 por 100 sigue siendo 0.
+
+      Un Double puede imprimir muchos decimales, y dos cálculos que en papel son iguales no siempre dan el mismo último dígito. Un Double guarda un valor como un tercio solo de forma aproximada. El resultado de cada paso se redondea al Double más cercano, así que hacer los mismos pasos en otro orden puede cambiar el último dígito:
+
+      ```java main
+      println(100.0 * 1 / 3)
+      println(1.0 / 3 * 100)
+      ```
+
+      ```output
+      33.333333333333336
+      33.33333333333333
+      ```
+
+      Ambos son un tercio de 100, y ambos son respuestas buenas. Pero una comprobación compara tu salida con la esperada carácter por carácter, así que las tareas de este módulo dicen exactamente qué cálculo usar. Usa ese, y tu salida coincide dígito a dígito.
+
+      ### El plan, para las estadísticas
+
+      El plan del paso 1 encaja aquí también, en versión más pequeña. Los datos son números sencillos, así que no hace falta clase de datos. La lógica podría ser una clase propia que recoja los números y responda las preguntas, como el `TripLog` del módulo 18, que guardaba el recuento, el total y el más largo de una serie de rutas en bici. Con pocas preguntas, las variables de `main` bastan, como arriba. Cuando las preguntas crecen, muévalas a una clase.
+
+      **Tu turno:** en una carrera benéfica se teclean los tiempos de llegada, en minutos enteros, uno por línea, hasta `end`. Un tiempo debe ir de 15 a 180 minutos: otros tiempos son errores de tecleo, y se saltan. `fastest` empieza en 180, el tiempo válido más lento, así que cualquier tiempo válido puede quitarle el sitio. Rellena los huecos. Para la entrada mostrada, el programa imprime:
+
+      ```
+      Runners: 4
+      Skipped: 2
+      Average: 32.5 min
+      Fastest: 25 min
+      Under 30 min: 50.0%
+      ```
+    hints:
+      - "El bucle se detiene en la palabra `end`. Un tiempo se salta cuando baja de 15 **o** sube de 180: ningún tiempo puede ser ambas cosas a la vez."
+      - "El tiempo más rápido es el más pequeño, así que un tiempo lo sustituye cuando es menor. La proporción divide entre el número de corredores válidos, no entre todas las líneas leídas."
+    more:
+      - task: |
+          En un concurso de pesca se teclea la longitud de cada pez capturado, en centímetros enteros, uno por línea. Un `0` termina la entrada. La regla: un pez de menos de 25 cm se devuelve al agua, así que no cuenta para la media ni para el más largo, pero cuenta como capturado y como devuelto. Imprime:
+
+          - `Fish caught: ` y el número de peces capturados, guardados y devueltos juntos.
+          - Si se capturó al menos un pez: `Released: `, la proporción de devueltos como porcentaje, calculada como `100.0 * released / caught`, y `%`.
+          - Si se guardó al menos un pez: `Average length: `, la longitud media de los guardados (calculada con `toDouble()`) y ` cm`, y luego `Longest: `, la longitud del pez más largo y ` cm`.
+
+          Para la entrada mostrada, el programa imprime:
+
+          ```
+          Fish caught: 5
+          Released: 40.0%
+          Average length: 41.0 cm
+          Longest: 52 cm
+          ```
+        hints:
+          - "Lleva cinco recuentos antes del bucle: capturados, devueltos, guardados, la longitud total de los guardados, y el más largo. Comprueba el `0` justo tras leer, antes de contar nada."
+          - "Cada pez suma uno a `caught`. Un pez de menos de 25 cm suma entonces uno a `released`, y `continue` salta el resto. Comprueba `caught > 0` y `kept > 0` antes de dividir entre ellos."
+      - task: |
+          Un registro de uso de pantalla lee los minutos de pantalla encendida cada día, un número por línea, hasta `end`. La regla: un día tiene 1440 minutos, así que un valor debe ir de 0 a 1440, y las otras líneas se saltan (una línea saltada no es un día en absoluto). La última línea del informe es la racha más larga de días seguidos con más de 2 horas (120 minutos). El programa tiene dos bugs. Para la entrada mostrada, imprime `Days: 5`, `Average: 484.0 min`, `Most: 2000 min` y `Days in a row over 2 hours: 3`. Arréglalo, para que imprima:
+
+          ```
+          Days: 4
+          Average: 105.25 min
+          Most: 150 min
+          Days in a row over 2 hours: 2
+          ```
+        hints:
+          - "El 2000 contó como día, y hasta alargó en uno la racha de días largos. ¿Puede un número estar por debajo de 0 **y** por encima de 1440 a la vez? El `if` de la regla debe ser cierto cuando cualquiera de las dos se cumple."
+          - "`total / days` divide dos valores `Int`, así que los decimales se pierden antes de guardar el resultado en el Double. Convierte primero: `total.toDouble() / days`."
+
+  - id: larger-programs-bad-input
+    slug: commands-and-bad-input
+    title: Comandos, y entrada que no encaja
+    text: |
+      Los programas de comandos del módulo 25 confiaban en sus usuarios. Los usuarios reales teclean mal un comando, piden algo que no existe, o escriben `five` donde iba un número. Un programa no debe petar entonces, ni hacer en silencio algo equivocado: debe decir qué falla y esperar el comando siguiente. Tres tipos de mala entrada aparecen en casi todo programa de comandos:
+
+      | Mala entrada | Ejemplo | La respuesta |
+      | --- | --- | --- |
+      | Un comando desconocido | `lend` | `Unknown command: lend` |
+      | Un nombre que no está | `log`, luego `Cleo`, que no es voluntaria | `No volunteer called Cleo` |
+      | Un número que no es válido | `five`, o `40` horas en un turno | `Hours must be a whole number from 1 to 12` |
+
+      Las voluntarias de un banco de alimentos registran las horas que ayudan. El plan es el del paso 1: `Volunteer` para los datos, `FoodBank` para la lógica, y `UserInterface` para los comandos, como en el módulo 25. Las voluntarias se añaden en `main`, y los comandos son:
+
+      - `log`, luego un nombre y un número de horas: añade las horas a esa voluntaria. Un turno va de 1 a 12 horas.
+      - `total`: imprime las horas de todas las voluntarias sumadas.
+      - `quit`: termina el programa.
+
+      ```java run
+      // ==== Volunteer.kt ====
+      class Volunteer(val name: String) {
+          var hours = 0
+              private set
+
+          fun addHours(hours: Int) {
+              this.hours += hours
+          }
+
+          override fun toString(): String {
+              return "$name: $hours hours"
+          }
+      }
+      // ==== FoodBank.kt ====
+      class FoodBank {
+          private val volunteers = mutableListOf<Volunteer>()
+
+          fun add(volunteer: Volunteer) {
+              volunteers.add(volunteer)
+          }
+
+          fun find(name: String): Volunteer? {
+              for (volunteer in volunteers) {
+                  if (volunteer.name == name) {
+                      return volunteer
+                  }
+              }
+              return null
+          }
+
+          fun totalHours(): Int {
+              var total = 0
+              for (volunteer in volunteers) {
+                  total += volunteer.hours
+              }
+              return total
+          }
+      }
+      // ==== UserInterface.kt ====
+      import java.util.Scanner
+
+      class UserInterface(private val scanner: Scanner, private val bank: FoodBank) {
+          fun start() {
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Thank you!")
+                      break
+                  }
+                  if (command == "log") {
+                      val name = scanner.nextLine()
+                      val hours = toNumber(scanner.nextLine())
+                      val volunteer = bank.find(name)
+                      if (volunteer == null) {
+                          println("No volunteer called $name")
+                      } else if (hours < 1 || hours > 12) {
+                          println("Hours must be a whole number from 1 to 12")
+                      } else {
+                          volunteer.addHours(hours)
+                          println(volunteer)
+                      }
+                  } else if (command == "total") {
+                      println("Total: ${bank.totalHours()} hours")
+                  } else {
+                      println("Unknown command: $command")
+                  }
+              }
+          }
+
+          private fun toNumber(text: String): Int {
+              try {
+                  return text.toInt()
+              } catch (e: Exception) {
+                  return -1
+              }
+          }
+      }
+      // ==== Main.kt ====
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val bank = FoodBank()
+          bank.add(Volunteer("Ada"))
+          bank.add(Volunteer("Ben"))
+          val ui = UserInterface(scanner, bank)
+          ui.start()
+      }
+      ```
+
+      ```input
+      log
+      Ada
+      4
+      log
+      Cleo
+      3
+      log
+      Ben
+      five
+      log
+      Ben
+      5
+      lend
+      total
+      quit
+      ```
+
+      ```output
+      > Ada: 4 hours
+      > No volunteer called Cleo
+      > Hours must be a whole number from 1 to 12
+      > Ben: 5 hours
+      > Unknown command: lend
+      > Total: 9 hours
+      > Thank you!
+      ```
+
+      Cada tipo de mala entrada tiene su sitio:
+
+      - **Un comando desconocido** cae por todos los `if` y `else if` hasta el último `else`. Sin ese `else`, un error de tecleo no recibe ninguna respuesta.
+      - **Un nombre que no está:** la clase de lógica lo dice con su valor de retorno. `find` devuelve `null`, y la interfaz de usuario lo convierte en mensaje. FoodBank sigue sin imprimir nada.
+      - **Un número que no es válido:** convertir texto tecleado en número es trabajo de la interfaz de usuario, así que ella comprueba también el número, antes de que llegue a la lógica.
+
+      ### Lee el comando entero primero
+
+      `log` toma tres líneas: el comando, el nombre y las horas. La interfaz de usuario las lee todas **antes** de comprobar nada. Imagina que comprobara primero el nombre y saltara el resto del comando cuando el nombre estuviera mal. Las horas, `3`, seguirían esperando en la entrada, y la vuelta siguiente las leería como comando: `Unknown command: 3`. Cada comando lee el mismo número de líneas, pase lo que pase con ellas.
+
+      ### ¿Es un número?
+
+      `"five".toInt()` lanza una NumberFormatException, y sin un `catch` el programa petaría. El `try` y `catch` del módulo 20 convierten el fallo en una respuesta. La función auxiliar `toNumber` devuelve el número, o `-1` cuando el texto no es un número entero:
+
+      ```java fragment
+      private fun toNumber(text: String): Int {
+          try {
+              return text.toInt()
+          } catch (e: Exception) {
+              return -1
+          }
+      }
+      ```
+
+      - Cuando `toInt` funciona, `return` entrega el número enseguida. Cuando lanza, Kotlin salta al bloque `catch`, y este devuelve `-1`.
+      - `-1` sirve de señal porque ninguna cantidad válida de horas es negativa. La comprobación de rango posterior caza el `-1` junto con el `0`, el `40` y cualquier otro número fuera de 1 a 12, así un mensaje los cubre todos.
+      - La función es `private` (módulo 18): es una auxiliar de la propia interfaz de usuario, y ninguna otra clase la necesita.
+
+      **Tu turno:** unos vecinos comparten herramientas en una biblioteca de herramientas. `Tool.kt`, `ToolLibrary.kt` y `Main.kt` están listos: la biblioteca tiene un taladro, una escalera y una sierra, `find` devuelve la herramienta con ese nombre o `null`, e `isAvailable()` dice si una herramienta está en la estantería. En `UserInterface.kt`, `return` ya comprueba su herramienta. `borrow` lee dos líneas, la herramienta y la persona, pero aún no tiene comprobaciones, y los comandos desconocidos no reciben respuesta. Añade:
+
+      - en `borrow`, cuando no hay herramienta con ese nombre: `No tool called ` y el nombre,
+      - en `borrow`, cuando la herramienta está prestada: `The `, el nombre y ` is lent out`,
+      - si no, préstala, como ahora,
+      - una respuesta a los comandos desconocidos: `Unknown command: ` y el comando.
+
+      Para la entrada mostrada, el programa imprime:
+
+      ```
+      > Ana borrowed the ladder
+      > The ladder is lent out
+      > No tool called hammer
+      > The ladder is back on the shelf
+      > Ben borrowed the ladder
+      > Unknown command: fix
+      > drill: on the shelf
+      ladder: lent to Ben
+      saw: on the shelf
+      > Bye
+      ```
+    hints:
+      - "Sigue el modelo de `return`: `if (tool == null)` va primero, porque llamar a una función de `null` peta. Luego `else if (!tool.isAvailable())`, y el préstamo va en el último `else`."
+      - "La respuesta a los comandos desconocidos es un `else` más al final de la cadena, tras la rama `tools`: `else { println(\"Unknown command: $command\") }`."
+    more:
+      - task: |
+          El mostrador de tartas de una cafetería vende tarta por porciones. `Cake.kt`, `CakeCounter.kt` y `Main.kt` están listos: el mostrador tiene una tarta de zanahoria de 8 porciones y una tarta de limón de 4, `find` devuelve la tarta con ese nombre o `null`, y una tarta tiene `name`, `slices` y `sell(slices: Int)`. En `UserInterface.kt`, escribe el comando `sell`. Lee dos líneas: el nombre de la tarta y cuántas porciones. Lee ambas líneas primero, y luego comprueba, en este orden:
+
+          1. No hay tarta con ese nombre: imprime `No cake called ` y el nombre.
+          2. Las porciones no son un número entero de al menos 1 (como `two`, `0` o `-3`): imprime `Slices must be a whole number, 1 or more`.
+          3. A la tarta le quedan menos porciones: imprime `Not enough `, el nombre, `: ` y las porciones que quedan, como `Not enough lemon tart: 4 left`.
+          4. Si no, véndelas e imprime `Sold `, las porciones, ` of `, el nombre, `, ` y las porciones restantes, como `Sold 2 of carrot cake, 6 left`.
+
+          Convierte el texto en número con `try` y `catch`, como en la lección, para que el texto que no es un número entero cuente como no válido. Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Sold 2 of carrot cake, 6 left
+          > No cake called banana bread
+          > Slices must be a whole number, 1 or more
+          > Slices must be a whole number, 1 or more
+          > Not enough lemon tart: 4 left
+          > Sold 4 of lemon tart, 0 left
+          > carrot cake: 6 slices
+          lemon tart: 0 slices
+          > Closed
+          ```
+        hints:
+          - "Lee el nombre y la línea del número al principio mismo de la rama, antes de cualquier `if`. Luego busca la tarta con `find`, y comprueba `cake == null` primero."
+          - "Copia la función `toNumber` de la lección en la clase, y llama `toNumber(scanner.nextLine())`. Devuelve `-1` para texto que no es número, así que `slices < 1` caza eso también. Compara `cake.slices < slices` antes de vender."
+      - task: |
+          Una escuela de música reserva sus salas de ensayo con comandos. `book` debería leer el nombre de una sala y luego un número de horas. ¿Qué imprime este programa? Sigue cada línea de la entrada: ¿qué parte del programa la lee?
+        hints:
+          - "No hay ninguna sala llamada `cellar`, así que `continue` arranca la vuelta siguiente antes de leer las horas. ¿Cuál es entonces la línea siguiente de la entrada?"
+          - "La vuelta siguiente lee `3` como comando. Por eso un comando debería leer todas sus líneas antes de comprobar ninguna."
+
+  - id: larger-programs-file-questions
+    slug: questions-about-a-file
+    title: Preguntas sobre un archivo de registros
+    text: |
+      Muchos programas parten de un archivo. Los datos se leen una vez, cada línea a un objeto, y luego el programa responde preguntas sobre ellos. El plan del paso 1 encaja aquí también: una clase para un registro, una clase para la lógica que guarda la lista y responde las preguntas, y la parte de entrada, que ahora lee un archivo además del teclado.
+
+      Una empresa de alquiler alquila cabañas, y su archivo tiene una cabaña por línea: el nombre, el número de camas y el precio por noche, separados por comas. La primera línea es una cabecera (módulo 20), y alguien dejó una línea a medias. El programa lee el tamaño de un grupo del teclado y responde tres preguntas: qué cabañas tienen camas de sobra, cuántas camas hay en total, y cuál es la cabaña más barata que sirve al grupo.
+
+      ```file cabins.csv
+      name,beds,price
+      Birch,4,90
+      Lakeside,6,140
+      Old Mill,2
+      Pine Hill,6,120
+      Fox Den,8,180
+      ```
+
+      ```java run
+      // ==== Cabin.kt ====
+      class Cabin(private val name: String, val beds: Int, val price: Int) {
+          override fun toString(): String {
+              return "$name ($beds beds, $price euros)"
+          }
+      }
+      // ==== CabinList.kt ====
+      class CabinList {
+          private val cabins = mutableListOf<Cabin>()
+
+          fun add(cabin: Cabin) {
+              cabins.add(cabin)
+          }
+
+          fun withBeds(people: Int): MutableList<Cabin> {
+              val fitting = mutableListOf<Cabin>()
+              for (cabin in cabins) {
+                  if (cabin.beds >= people) {
+                      fitting.add(cabin)
+                  }
+              }
+              return fitting
+          }
+
+          fun totalBeds(): Int {
+              var total = 0
+              for (cabin in cabins) {
+                  total += cabin.beds
+              }
+              return total
+          }
+
+          fun cheapestFor(people: Int): Cabin? {
+              var cheapest: Cabin? = null
+              for (cabin in cabins) {
+                  if (cabin.beds < people) {
+                      continue
+                  }
+                  if (cheapest == null || cabin.price < cheapest.price) {
+                      cheapest = cabin
+                  }
+              }
+              return cheapest
+          }
+      }
+      // ==== Main.kt ====
+      import java.nio.file.Paths
+      import java.util.Scanner
+
+      fun readCabins(fileName: String): CabinList {
+          val cabins = CabinList()
+          try {
+              val scanner = Scanner(Paths.get(fileName))
+              scanner.nextLine()
+              while (scanner.hasNextLine()) {
+                  val parts = scanner.nextLine().split(",")
+                  if (parts.size < 3) {
+                      continue
+                  }
+                  cabins.add(Cabin(parts[0], parts[1].toInt(), parts[2].toInt()))
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          return cabins
+      }
+
+      fun main() {
+          val cabins = readCabins("cabins.csv")
+          val scanner = Scanner(System.`in`)
+          val people = scanner.nextLine().toInt()
+          println("Cabins with $people beds or more:")
+          for (cabin in cabins.withBeds(people)) {
+              println(cabin)
+          }
+          println("Beds in all: ${cabins.totalBeds()}")
+          val cheapest = cabins.cheapestFor(people)
+          if (cheapest == null) {
+              println("No cabin fits $people")
+          } else {
+              println("Cheapest for $people: $cheapest")
+          }
+      }
+      ```
+
+      ```input
+      5
+      ```
+
+      ```output
+      Cabins with 5 beds or more:
+      Lakeside (6 beds, 140 euros)
+      Pine Hill (6 beds, 120 euros)
+      Fox Den (8 beds, 180 euros)
+      Beds in all: 24
+      Cheapest for 5: Pine Hill (6 beds, 120 euros)
+      ```
+
+      ### Leer: una línea, un objeto
+
+      `readCabins` es el bucle de lectura del módulo 20, con una comprobación añadida. `Old Mill,2` se parte en solo dos trozos, y `parts[2]` lanzaría una excepción. Dentro del `try`, eso cortaría la lectura en esa línea, y las cabañas posteriores se perderían. `parts.size < 3` caza la línea antes, y `continue` la salta, así que Pine Hill y Fox Den se leen igualmente. Por eso las camas suman 24: Old Mill no está en la lista.
+
+      Un registro por línea mantiene la lectura simple: cada línea se parte igual, y cada línea se convierte en un objeto. La función devuelve el CabinList entero, así que `main` arranca con una sola línea, y las preguntas nunca llegan a ver el archivo.
+
+      ### Tres tipos de preguntas
+
+      La mayoría de las preguntas sobre registros son de tres tipos, y cada una tiene su forma de bucle:
+
+      - **Un filtro:** los registros que cumplen una condición. `withBeds` los pone en una lista nueva y la devuelve, así quien llama decide qué hacer con ellos: imprimirlos, contarlos o hacerles más preguntas.
+      - **Un total:** sumar un valor de cada registro, como en `totalBeds`.
+      - **La mejor coincidencia:** de los registros que cumplen, el mejor en algún sentido. `cheapestFor` combina los otros dos. `continue` salta las cabañas demasiado pequeñas, y el resto compite como en el `longest` del paso 1: la mejor hasta ahora empieza como `null`, y una cabaña le quita el sitio cuando es más barata. Cuando ninguna cabaña vale, la función devuelve `null`, y `main` imprime `No cabin fits 9` para un grupo de 9.
+
+      **Tu turno:** las estaciones de carga de coches eléctricos de una ciudad están en el archivo `stations.csv`. Tras una línea de cabecera, cada línea trae el nombre de una estación, cuántos de sus cargadores están libres y cuántos cargadores tiene en total, como `Harbor,3,6`. Algunas líneas están rotas: una línea vacía, o una línea con menos de tres valores. `Station.kt` está listo, y `main` también, que hace las preguntas. En `Main.kt`, completa `readStations`: convierte cada línea en un `Station` y añádelo a la lista, y sáltate toda línea que se parta en menos de tres trozos. Para el archivo mostrado abajo, el programa imprime:
+
+      ```
+      Stations: 4
+      Nothing free at:
+      Market Square
+      Park Gate
+      Free chargers in all: 10
+      Most chargers: Market Square
+      ```
+    hints:
+      - "Parte la línea por las comas con `line.split(\",\")`. Una línea vacía se parte en un trozo, el texto vacío, así que la misma comprobación la salta también."
+      - "`if (parts.size < 3) { continue }` salta una línea rota. Luego `stations.add(Station(parts[0], parts[1].toInt(), parts[2].toInt()))`."
+    more:
+      - task: |
+          El día deportivo de un colegio guarda sus resultados en `results.csv`, uno por línea: el nombre de la atleta, la prueba y el resultado en centímetros, como `Ada,long jump,412`. `Result.kt` está listo, y `readResults` también, que lee el archivo a una lista. En `main`, lee el nombre de una prueba del teclado, y luego imprime:
+
+          - todos los resultados de esa prueba, en el orden del archivo,
+          - `Results: ` y cuántos resultados tiene la prueba,
+          - `Best: ` y el mejor resultado, el de más centímetros. Si dos son iguales, el primero.
+
+          Si la prueba no tiene resultados, imprime solo `No results for ` y el nombre de la prueba. Para la entrada `long jump` y el archivo mostrado abajo, el programa imprime:
+
+          ```
+          Ada (412 cm)
+          Cleo (388 cm)
+          Dev (431 cm)
+          Results: 3
+          Best: Dev (431 cm)
+          ```
+        hints:
+          - "Un solo bucle for responde las tres preguntas. Salta un resultado con `continue` cuando `result.event != event`, e imprime, cuenta y compara el resto."
+          - "Guarda `var best: Result? = null` antes del bucle, y sustitúyelo cuando es `null` o cuando el resultado tiene más centímetros (`>`, así el primero de dos iguales se queda). Tras el bucle, un recuento de 0 significa que no hay resultados."
+      - task: |
+          Un registro meteorológico tiene un día por línea en `weather.csv`: la fecha, la lluvia en milímetros y la temperatura máxima del día, como `May 1,0,17`. `Day.kt` y `Main.kt` están listos: `main` lee el archivo en un `WeatherLog` y le hace tres preguntas. En `WeatherLog.kt`, sustituye los marcadores de posición:
+
+          - `add(day: Day)` añade el día a la lista.
+          - `rainyDays()` devuelve cuántos días tuvieron algo de lluvia (más de 0 mm).
+          - `totalRain()` devuelve la lluvia de todos los días sumada.
+          - `warmestDryDay()` devuelve el día con la temperatura más alta entre los días sin lluvia, o `null` cuando no hay día seco. Si dos empatan en calor, el primero.
+
+          WeatherLog no imprime nada. Para el archivo mostrado abajo, el programa imprime:
+
+          ```
+          Rainy days: 3
+          Rain in all: 21 mm
+          Warmest dry day: May 4 (19 degrees, 0 mm)
+          ```
+        hints:
+          - "`rainyDays` es un recuento con condición, `day.rain > 0`, y `totalRain` suma `day.rain` de cada día."
+          - "`warmestDryDay` es una mejor coincidencia, como `cheapestFor` en la lección: sáltate los días de lluvia con `continue`, y guarda el más cálido del resto, partiendo de `null`. Usa `>`, así el primero de dos igual de cálidos se queda."
+
+  - id: larger-programs-end-of-course-one
+    slug: end-of-java-programming-1
+    title: El final de Kotlin Programming I
+    text: |
+      Este paso termina el material de la séptima parte del MOOC, y con ella Kotlin Programming I, la primera mitad del curso. Primero, este módulo en una lista. Cuando un programa es más grande que una pantalla:
+
+      1. Parte de una descripción, y busca sus piezas: una clase para los datos, una clase para la lógica, y la parte que lee la entrada e imprime.
+      2. Escribe las reglas de la entrada antes de escribir código: qué la termina, qué es válido, y qué imprimir cuando nada lo es.
+      3. Construye primero la clase de datos, luego la lógica, y la parte de entrada al final. Prueba cada pieza con una prueba de manejo, y usa marcadores de posición para las funciones que aún no están escritas.
+      4. Deja que la lógica responda con valores de retorno, `null` y `false` incluidos, y que la parte de entrada convierta esas respuestas en mensajes.
+      5. Lee todas las líneas de un comando antes de comprobar ninguna, y responde a la mala entrada en vez de petar.
+
+      ### Qué cubrió Kotlin Programming I
+
+      Todos los programas de este módulo se construyeron con herramientas de los anteriores. Aquí están, parte por parte:
+
+      - **Parte 1:** imprimir, leer entrada con un Scanner, variables y sus tipos, calcular, y elegir con `if`, `else if` y condiciones unidas con `&&`, `||` y `!`.
+      - **Parte 2:** repetir con `while` y `for`, `break` y `continue`, y dividir un programa en funciones con parámetros y valores de retorno.
+      - **Parte 3:** buscar bugs, listas y arrays, y desmontar texto con las funciones de String y `split`.
+      - **Parte 4:** clases y objetos, con constructores primarios, propiedades y `toString`, listas de objetos, y lectura de archivos.
+      - **Parte 5:** diseñar clases, sobrecargar, variables primitivas y de referencia, `null`, objetos que usan otros objetos, y la igualdad.
+      - **Parte 6:** listas dentro de objetos, una interfaz de usuario aparte de la lógica del programa, y pruebas unitarias con JUnit.
+      - **Parte 7:** programas procedurales y orientados a objetos lado a lado, ordenación y búsqueda, y los programas más grandes de este módulo.
+
+      ### Un programa final
+
+      Los desafíos de este paso meten muchas de esas herramientas en un solo programa. El club de juegos de mesa del paso 1 organiza una liga: tras cada partida, cada jugadora recibe de 0 a 10 puntos de liga, y el club los escribe en el archivo `league.csv`, una línea por jugadora y partida, como `Mia,8`. El programa lee el archivo (parte 4), guarda las jugadoras en una lista dentro de un objeto de lógica y los puntos de cada jugadora en una lista dentro de la jugadora (parte 6), encuentra jugadoras por nombre y elige a la líder (partes 3 y 5), ordena sus nombres (parte 7), y responde comandos, mala entrada incluida (parte 6 y este módulo). El plan:
+
+      | Parte | Clase | Su cometido |
+      | --- | --- | --- |
+      | Los datos | `Player` | el nombre de una jugadora y sus puntos de cada partida |
+      | La lógica | `League` | las jugadoras: encontrar una, añadir los puntos de una partida, la líder, los nombres en orden |
+      | Entrada y salida | `Main` y `UserInterface` | leer el archivo, luego responder los comandos |
+
+      Aquí va `Player`, lista para ambos desafíos:
+
+      ```java fragment
+      class Player(val name: String) {
+          private val games = mutableListOf<Int>()
+
+          fun addGame(points: Int) {
+              games.add(points)
+          }
+
+          fun total(): Int {
+              var total = 0
+              for (points in games) {
+                  total += points
+              }
+              return total
+          }
+
+          override fun toString(): String {
+              return "$name, total ${total()}, games $games"
+          }
+      }
+      ```
+
+      ### Qué viene después
+
+      Kotlin Programming II continúa a partir de la parte 8. Abre con un repaso corto de las partes 1 a 7, y luego trae el **hash map**: una colección que encuentra un valor por su clave, como un número de teléfono por el nombre de una persona. Después, sus partes siguen con la herencia y las interfaces, las lambdas y las secuencias, las excepciones, la escritura de archivos y las interfaces gráficas de usuario, entre otras cosas. Esta web añadirá esos módulos más adelante. La parte 7, y con ella Kotlin Programming I, se cierra con [la página de conclusión del MOOC](https://java-programming.mooc.fi/part-7/4-java-programming) en su propio sitio.
+
+      **Tu turno:** la lógica de la liga. `Player.kt` es la clase de arriba, y `Main.kt` está listo: lee `league.csv` y entrega cada línea a `add`, y luego prueba las demás funciones. En `League.kt`, sustituye los marcadores de posición:
+
+      - `find(name: String)` devuelve la jugadora con ese nombre, o `null`.
+      - `add(playerName: String, points: Int)` añade los puntos de una partida a la jugadora. Cuando aún no hay jugadora con ese nombre, primero crea una y la añade a la lista.
+      - `leader()` devuelve la jugadora con más puntos en total, o `null` cuando no hay jugadoras. Si dos empatan en total, la añadida primero.
+      - `playerNames()` devuelve una lista nueva con los nombres de las jugadoras en orden alfabético. Ordénala con `sort()`.
+
+      League no imprime nada. Para el archivo mostrado abajo, el programa imprime:
+
+      ```
+      Players: [Jonas, Mia, Priya]
+      Leader: Mia, total 23, games [8, 7, 8]
+      Priya, total 22, games [6, 9, 7]
+      null
+      ```
+    hints:
+      - "`find` es el bucle del `FoodBank.find` del paso 3. `add` llama primero a `find(playerName)`. Cuando devuelve `null`, crea `Player(playerName)`, lo añade a `players` y lo guarda en la variable, y luego llama `addGame(points)` sobre la jugadora en cualquier caso."
+      - "`leader` es una mejor coincidencia que parte de `null` y compara `player.total()`, con `>` así la primera de dos jugadoras empatadas se queda. `playerNames` añade el `name` de cada jugadora a un `mutableListOf<String>()` nuevo, y llama `names.sort()` antes de devolverlo."
+    more:
+      - task: |
+          La interfaz de usuario de la liga. `League.kt` (con las funciones del desafío anterior), `Player.kt` y `Main.kt` están listos: `main` lee `league.csv` en una League y arranca la interfaz de usuario. En `UserInterface.kt`, el bucle, `quit`, `leader`, la respuesta a los comandos desconocidos y el `toNumber` de la lección también están listos. Escribe las dos ramas vacías:
+
+          - `add`, luego el nombre de una jugadora y una línea con los puntos: los puntos deben ser un número entero de 0 a 10, y si no imprime `Points must be a whole number from 0 to 10`. Con puntos válidos, añade los puntos de la partida (un nombre nuevo crea una jugadora nueva) e imprime la jugadora.
+          - `compare`, luego dos líneas, cada una con el nombre de una jugadora. Lee ambas líneas primero. Si la primera jugadora no está en la liga, imprime `No player called ` y ese nombre, y si no lo mismo con la segunda. Cuando están ambas, imprime quién tiene más puntos en total, la de más puntos primero, como `Priya is ahead of Mia: 24 to 15`. Cuando sus totales empatan, imprime los dos nombres en el orden en que se teclearon, como `Mia and Jonas are tied at 15`.
+
+          Para la entrada mostrada y el archivo mostrado abajo, el programa imprime:
+
+          ```
+          > Points must be a whole number from 0 to 10
+          > Priya, total 24, games [6, 9, 9]
+          > Priya is ahead of Mia: 24 to 15
+          > No player called Pia
+          > Jonas, total 15, games [9, 5, 1]
+          > Mia and Jonas are tied at 15
+          > Leader: Priya, total 24, games [6, 9, 9]
+          > Unknown command: score
+          > Good night
+          ```
+        hints:
+          - "Cada rama lee todas sus líneas antes de cualquier comprobación, como el `log` de la lección. `add` necesita `toNumber`, luego el `add` y `find` de la liga; `compare` necesita `find` dos veces y el `total()` de cada jugadora."
+          - "En `add`, `toNumber(...)` da -1 para texto que no es número, así que `points < 0 || points > 10` lo caza; tras añadir, la jugadora está en la liga aunque sea nueva, así que `find` la devuelve para imprimirla. `compare` comprueba primero una jugadora contra `null`, luego la otra, y solo entonces compara los totales: la primera por delante, la segunda por delante, o empate."
+      - task: |
+          Un último repaso a las herramientas de Kotlin Programming I: una clase propia, una lista de objetos, `split`, bucles dentro de bucles, referencias y ordenación. ¿Qué imprime este programa? Mira con atención qué guarda `tallies`.
+        hints:
+          - "Solo hay dos objetos Tally, pero la lista guarda tres referencias: el tally de `yes` está dos veces (módulo 22). Así que cada voto `yes` lo encuentra dos veces."
+          - "Dos votos `yes`, contados dos veces cada uno, dan 4. `maybe` no coincide con nada. La lista de recuentos recibe un número por cada una de las tres referencias, antes de ordenarse."

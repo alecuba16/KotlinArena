@@ -1,0 +1,1083 @@
+id: text-ui
+summary: Programas que reciben comandos del usuario. Un bucle que lee comandos hasta que el usuario sale, recordar lo que necesitan los comandos siguientes, mover la lógica del programa a una clase propia, una clase de UI que recibe un Scanner, cambiar cómo funciona una clase por dentro sin cambiar el código que la usa, añadir una función nueva y planear un programa entero. Sección 6.2 del MOOC.
+steps:
+  - id: text-ui-command-loop
+    slug: command-loop
+    title: Un bucle que lee comandos
+    text: |
+      Muchos programas funcionan como una conversación: el usuario escribe un comando, el programa responde, y espera el siguiente comando, hasta que el usuario escribe el que lo termina. La lista de la compra del final del módulo 14 era uno de ellos. Este módulo va de escribir ese tipo de programas de forma que sigan siendo fáciles de leer y de cambiar a medida que crecen. Empieza con todo en `main`, y después divide el programa en una clase que hace el trabajo y una clase que habla con el usuario.
+
+      Este es el punto de partida, un mostrador de información en una piscina. Conoce dos comandos, y `quit`:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Bye!")
+                  break
+              }
+              if (command == "hours") {
+                  println("Open every day from 7 to 21")
+              } else if (command == "price") {
+                  println("A swim costs 6 euros")
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+      }
+      ```
+
+      ```input
+      hours
+      price
+      sauna
+      quit
+      ```
+
+      ```output
+      > Open every day from 7 to 21
+      > A swim costs 6 euros
+      > Unknown command: sauna
+      > Bye!
+      ```
+
+      - `while (true)` repite hasta que un `break` lo detiene. Cada vuelta lee un comando y lo responde.
+      - La comprobación de `quit` va justo después de leer. `break` termina el bucle, y como no queda nada después del bucle, el programa también termina.
+      - Cada comando tiene su `if` o `else if`. El último `else` responde a todo lo demás, así que un error de escritura como `hour` recibe un mensaje. Sin él, el programa no diría nada, y el usuario no podría saber si pasó algo.
+      - El comando se lee una sola vez en cada vuelta, en `command`, y todas las ramas comparan esa misma variable. En Kotlin, `==` sobre Strings compara el texto, carácter a carácter, así que `command == "quit"` es la comprobación.
+      - El Scanner se escribe `Scanner(System.`in`)`. Los backticks alrededor de `in` son necesarios porque `in` es una palabra clave en Kotlin: los backticks dicen "esto es un nombre, no la palabra clave".
+
+      ### El prompt, y lo que muestran las salidas
+
+      `print("> ")` imprime un **prompt**: una señal de que el programa espera un comando. Se imprime con `print`, no con `println`, para que lo que escriba el usuario quede en la misma línea. En una terminal, la conversación de arriba se ve así:
+
+      ```
+      > hours
+      Open every day from 7 to 21
+      > price
+      A swim costs 6 euros
+      > sauna
+      Unknown command: sauna
+      > quit
+      Bye!
+      ```
+
+      Como en el módulo 2, las comprobaciones de esta web le dan al programa toda su entrada al principio, y la salida no muestra lo que se escribió. Así que cada respuesta va justo después de su `> `, como en el bloque de salida de arriba. Todos los programas de este módulo funcionan así:
+
+      - Antes de leer un comando, imprime `> ` con `print`. Cada `> ` de una salida es un comando leído, y el resto de esa línea es la respuesta del programa.
+      - Un comando que necesita un valor, como un nombre o un número, lo lee de la línea siguiente, sin prompt propio.
+
+      **Tu turno:** un panel en una parada de tranvía responde comandos: `next` imprime `Tram 4 in 6 minutes`, `help` imprime `Commands: next, help, quit`, y `quit` imprime `Goodbye` y termina el programa. Cualquier otra cosa imprime `Unknown command: ` y el comando. Rellena los huecos. Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Tram 4 in 6 minutes
+      > Commands: next, help, quit
+      > Unknown command: bus
+      > Goodbye
+      ```
+    hints:
+      - "El bucle y la rama de `quit` tienen la misma forma que en el programa de la piscina de arriba. El prompt se queda en la línea donde se escribe el comando."
+      - "La condición es `true`, así que el bucle se ejecuta hasta que `break` lo detiene. El prompt se imprime con `print`, no con `println`, y la rama para todo lo demás empieza con `else`."
+    more:
+      - task: |
+          Un gato virtual responde comandos. Escribe el bucle de comandos. Antes de leer cada comando, imprime el prompt `> ` con `print`. Los comandos:
+
+          - `feed` imprime `The cat eats and purrs`
+          - `pet` imprime `The cat closes its eyes`
+          - `sleep` imprime `The cat curls up. Goodnight!` y termina el programa
+          - cualquier otra cosa imprime `The cat ignores "`, el comando y una `"` de cierre, como `The cat ignores "bath"`
+
+          Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > The cat eats and purrs
+          > The cat ignores "bath"
+          > The cat closes its eyes
+          > The cat curls up. Goodnight!
+          ```
+        hints:
+          - "Parte del programa de la piscina: `while (true)`, el prompt, un `nextLine()` en `command`, y la comprobación de `sleep` con un `break`."
+          - "Una comilla dentro de un String se escribe `\\\"`, así que la última respuesta es `\"The cat ignores \\\"$command\\\"\"`."
+      - task: |
+          Este programa debería responder a cada comando, pero para la entrada que se muestra solo imprime `> Unknown command` y `> Disconnected`. Con otra entrada incluso peta. Averigua por qué, y arréglalo, para que imprima:
+
+          ```
+          > pong
+          > Server 2.4
+          > pong
+          > Disconnected
+          ```
+        hints:
+          - "Cada `scanner.nextLine()` lee una línea nueva. ¿Cuántas líneas lee una vuelta del bucle, cuando el comando no es `quit`?"
+          - "Lee el comando una sola vez, al principio de la vuelta, en una variable: `val command = scanner.nextLine()`. Después compara esa variable en cada `if`."
+
+  - id: text-ui-remembering
+    slug: remembering
+    title: Recordar entre comandos
+    text: |
+      El mostrador responde a cada comando de la misma manera, haya venido antes lo que haya venido. La mayoría de los programas tienen que recordar algo de un comando al siguiente: una cuenta, un total, los nombres escritos hasta ahora. Eso lo hacen las variables, con una regla: una variable que tiene que durar de comando a comando se crea **antes** del bucle. Una variable creada dentro de las llaves del bucle se hace nueva en cada vuelta y se olvida al terminar.
+
+      Un músico registra sus sesiones de práctica. A `log` le sigue una línea con los minutos practicados, `total` suma todas las sesiones, y `longest` encuentra la más larga:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val sessions = mutableListOf<Int>()
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Keep practicing!")
+                  break
+              }
+              if (command == "log") {
+                  val minutes = scanner.nextLine().toInt()
+                  sessions.add(minutes)
+                  println("Logged $minutes minutes")
+              } else if (command == "total") {
+                  var total = 0
+                  for (minutes in sessions) {
+                      total += minutes
+                  }
+                  println("Total: $total minutes")
+              } else if (command == "longest") {
+                  var longest = 0
+                  for (minutes in sessions) {
+                      if (minutes > longest) {
+                          longest = minutes
+                      }
+                  }
+                  println("Longest: $longest minutes")
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+      }
+      ```
+
+      ```input
+      log
+      25
+      log
+      40
+      total
+      log
+      15
+      longest
+      quit
+      ```
+
+      ```output
+      > Logged 25 minutes
+      > Logged 40 minutes
+      > Total: 65 minutes
+      > Logged 15 minutes
+      > Longest: 40 minutes
+      > Keep practicing!
+      ```
+
+      - `sessions` se crea antes del bucle, así que cada vuelta añade a la misma lista, y `total` ve todas las sesiones registradas hasta entonces. Creada dentro del bucle, empezaría vacía en cada vuelta, y `total` diría siempre 0 minutos.
+      - `log` lee los minutos de la línea siguiente al comando, como describió el paso anterior: `scanner.nextLine().toInt()`.
+      - `total` y `longest` se crean dentro de sus propias ramas. Solo hacen falta mientras se elabora esa respuesta, así que se vuelven a calcular desde la lista cada vez.
+
+      ### Soluciones pequeñas, juntas
+
+      El programa parece largo, pero cada parte es algo que ya has escrito antes:
+
+      1. Leer comandos hasta `quit`, y responder a los desconocidos: el bucle del paso anterior.
+      2. Recordar cada sesión: añadirla a una lista.
+      3. Sumar los valores de una lista.
+      4. Encontrar el mayor valor de una lista.
+
+      Esa es una buena puerta a cualquier programa más grande: lista los problemas pequeños de los que está hecho, resuélvelos uno a uno, y prueba cada uno antes de seguir. Aquí podrías escribir primero el bucle solo con `quit` y la respuesta de comando desconocido, después `log` y `total`, y `longest` al final. Cada pieza se queda lo bastante pequeña para comprobarla de un vistazo.
+
+      ### Qué recordar
+
+      Recuerda lo que necesiten los comandos siguientes. Una lista de sesiones es una forma de hacerlo. Pero `total` y `longest` también se podrían responder con dos variables `Int`, actualizadas en cada `log`, sin guardar las sesiones en absoluto. Una lista hace falta cuando un comando vuelve a necesitar cada valor, por ejemplo para imprimir todas las sesiones. El paso 5 vuelve a esta decisión.
+
+      **Tu turno:** un camping pequeño tiene 3 parcelas de tienda. El programa recuerda cuántas parcelas están ocupadas, empezando desde 0. Crea esa variable antes del bucle, y añade los comandos:
+
+      - `arrive`: llega un grupo. Imprime `Welcome! Free spots: ` y el número de parcelas que siguen libres, o `Sorry, the campsite is full` cuando las 3 están ocupadas.
+      - `depart`: se va un grupo. Imprime `Safe travels! Free spots: ` y el número de parcelas libres, o `Nobody is camping` cuando no hay ninguna ocupada.
+      - `spots`: imprime `Free spots: ` y el número de parcelas libres.
+      - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+      `quit` ya está listo. Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Welcome! Free spots: 2
+      > Welcome! Free spots: 1
+      > Free spots: 1
+      > Welcome! Free spots: 0
+      > Sorry, the campsite is full
+      > Safe travels! Free spots: 1
+      > Lights out
+      ```
+    hints:
+      - "`var taken = 0` va antes del bucle, para que la cuenta dure de un comando al siguiente. Dentro del bucle, volvería a ser 0 en cada vuelta."
+      - "En la rama de `arrive`, comprueba `taken < 3` antes de sumar uno. En la rama de `depart`, comprueba `taken > 0` antes de restar. Las parcelas libres son `3 - taken`, en `${ }` cuando forman parte de una frase más larga."
+    more:
+      - task: |
+          Un observador de aves apunta cada ave que ve. Escribe el programa. Guarda los avistamientos en una lista de Strings, una entrada por cada ave vista, y crea la lista antes del bucle. Los comandos:
+
+          - `saw`: la línea siguiente es una especie. Añádela a la lista e imprime `Noted: ` y la especie.
+          - `count`: la línea siguiente es una especie. Imprime la especie, `: ` y cuántas veces se vio, escrita exactamente igual, mayúsculas incluidas, como `robin: 2`.
+          - `total`: imprime `Birds seen: ` y el número de avistamientos.
+          - `quit`: imprime `Happy birding!` y termina el programa.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Imprime el prompt `> ` antes de cada comando. Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Noted: robin
+          > Noted: heron
+          > Noted: robin
+          > robin: 2
+          > owl: 0
+          > Birds seen: 3
+          > Happy birding!
+          ```
+        hints:
+          - "Tres problemas pequeños: el bucle de comandos, añadir a una lista, y contar las entradas de una lista que igualan a un String dado. `total` es el `size` de la lista."
+          - "Para `count`, lee la especie con otro `scanner.nextLine()`, después recorre la lista con un bucle for y suma uno a un contador por cada entrada igual a la especie."
+      - task: |
+          En la charcutería, los clientes guardan su turno y se atienden en el orden en que llegaron. Escribe el programa. Guarda los nombres de los clientes que esperan en una lista, el primero de la cola el primero. Los comandos:
+
+          - `take`: la línea siguiente es un nombre. Añádelo al final de la cola, e imprime el nombre, `, you're number ` y su puesto en la cola, como `Ana, you're number 1`.
+          - `next`: imprime `Now serving ` y el primer nombre de la cola, y quítalo de la cola. Si no espera nadie, imprime `Nobody is waiting`.
+          - `queue`: imprime `In line: ` y la lista, como `In line: [Ben, Cleo]`.
+          - `close`: imprime `Closed for today` y termina el programa.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Imprime el prompt `> ` antes de cada comando. Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Ana, you're number 1
+          > Ben, you're number 2
+          > Now serving Ana
+          > Cleo, you're number 2
+          > In line: [Ben, Cleo]
+          > Now serving Ben
+          > Now serving Cleo
+          > Nobody is waiting
+          > Closed for today
+          ```
+        hints:
+          - "Justo después de `names.add(name)`, el cliente nuevo es el último de la cola, así que su puesto es `names.size`."
+          - "El primero de la cola está en el índice 0: imprime `names[0]`, después `names.removeAt(0)`. Comprueba `names.isEmpty()` primero. Imprimir la lista misma da la forma `[Ben, Cleo]`."
+
+  - id: text-ui-logic-class
+    slug: logic-class
+    title: La lógica del programa en una clase
+    text: |
+      El `main` del registro de práctica hace dos trabajos a la vez. Habla con el usuario: imprime el prompt, lee comandos e imprime respuestas. Y hace el trabajo: guarda las sesiones, las suma y encuentra la más larga. Los dos están entrelazados, y cada comando nuevo hace el nudo más grande. El primer paso para deshacerlo es mover el trabajo a una clase propia:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val log = PracticeLog()
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Keep practicing!")
+                  break
+              }
+              if (command == "log") {
+                  val minutes = scanner.nextLine().toInt()
+                  log.add(minutes)
+                  println("Logged $minutes minutes")
+              } else if (command == "total") {
+                  println("Total: ${log.total()} minutes")
+              } else if (command == "longest") {
+                  println("Longest: ${log.longest()} minutes")
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+      }
+      // ==== PracticeLog.kt ====
+      class PracticeLog {
+          private val sessions = mutableListOf<Int>()
+
+          fun add(minutes: Int) {
+              sessions.add(minutes)
+          }
+
+          fun total(): Int {
+              var total = 0
+              for (minutes in sessions) {
+                  total += minutes
+              }
+              return total
+          }
+
+          fun longest(): Int {
+              var longest = 0
+              for (minutes in sessions) {
+                  if (minutes > longest) {
+                      longest = minutes
+                  }
+              }
+              return longest
+          }
+      }
+      ```
+
+      ```input
+      log
+      25
+      log
+      40
+      total
+      log
+      15
+      longest
+      quit
+      ```
+
+      ```output
+      > Logged 25 minutes
+      > Logged 40 minutes
+      > Total: 65 minutes
+      > Logged 15 minutes
+      > Longest: 40 minutes
+      > Keep practicing!
+      ```
+
+      El programa hace exactamente lo mismo que antes, pero los trabajos quedan separados:
+
+      - `PracticeLog` es la **lógica** del programa: lo que el programa sabe y calcula. Guarda las sesiones y responde preguntas sobre ellas con valores de retorno. Nunca lee entrada y nunca imprime nada.
+      - `main` es la **UI**, la interfaz de usuario: la parte que habla con el usuario. Lee los comandos, llama a las funciones del registro, y convierte sus respuestas en frases.
+      - El bucle de `main` se lee ahora como una lista de los comandos. Cómo se suma el total ya no es asunto suyo: `log.total()` dice lo que necesita.
+
+      ### Por qué ayuda la separación
+
+      - Cada parte se puede leer y cambiar por separado. Para cambiar lo que dice un mensaje, mira la UI. Para cambiar cómo se busca la sesión más larga, mira `PracticeLog`, y a la UI le da igual.
+      - La lógica se puede usar sin que nadie escriba nada: `val log = PracticeLog(); log.add(30); println(log.total())`. Así es como las comprobaciones de esta web prueban tus clases, y el módulo 26 construye sobre ello.
+      - La misma clase podría servir a otro tipo de UI, como una app con botones, sin un solo cambio. Por eso devuelve números y no imprime frases: cómo se muestra una respuesta lo decide la UI.
+
+      Una prueba rápida para una clase de lógica: ¿podría usarla un programa sin teclado ni pantalla? Si la clase tiene un Scanner o un `println`, no.
+
+      **Tu turno:** aquí está el camping del paso anterior, dividido en dos. `Main.kt` es la UI, y ya está listo. Escribe la clase de lógica en `Campsite.kt`:
+
+      - `Campsite(spots: Int)`: un camping vacío con esa muchas parcelas de tienda.
+      - `checkIn()`: si hay parcela libre, queda una más ocupada y la función devuelve `true`. Si están todas ocupadas, no cambia nada y devuelve `false`.
+      - `checkOut()`: si hay una parcela ocupada, vuelve a quedar libre y la función devuelve `true`. Si no hay ninguna ocupada, no cambia nada y devuelve `false`.
+      - `freeSpots()`: devuelve el número de parcelas libres.
+
+      La clase no imprime nada: eso lo hace `main`. Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Welcome! Free spots: 2
+      > Welcome! Free spots: 1
+      > Free spots: 1
+      > Welcome! Free spots: 0
+      > Sorry, the campsite is full
+      > Safe travels! Free spots: 1
+      > Lights out
+      ```
+    hints:
+      - "El camping recuerda dos números: cuántas parcelas tiene, y cuántas están ocupadas, que empieza en 0. `freeSpots()` calcula su respuesta con esos dos. En Kotlin el número de parcelas puede ser una propiedad directamente en el constructor primario: `class Campsite(private val spots: Int)`."
+      - "En `checkIn()`, devuelve primero `false` cuando `taken >= spots`. Si no, suma uno y devuelve `true`. `checkOut()` funciona igual, con `taken == 0`. `freeSpots()` devuelve `spots - taken`."
+    more:
+      - task: |
+          La lógica de un termostato ya está lista en `Thermostat.kt`. `warmer()` y `cooler()` cambian la temperatura objetivo un grado y devuelven `true`. Si el objetivo ya está en su límite, 28 o 15 grados, no cambian nada y devuelven `false`. La propiedad `target` guarda el objetivo.
+
+          Escribe la UI en `Main.kt`: crea un Thermostat con el objetivo 21, y lee comandos, con el prompt `> ` antes de cada uno:
+
+          - `up`: súbelo un grado e imprime el nuevo objetivo como `Target: 22 degrees`, o `Already at the maximum` cuando no puede subir más.
+          - `down`: bájalo un grado e imprime el nuevo objetivo, o `Already at the minimum`.
+          - `show`: imprime el objetivo como `Target: 21 degrees`.
+          - `off`: imprime `Thermostat off` y termina el programa.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Target: 21 degrees
+          > Target: 22 degrees
+          > Target: 23 degrees
+          > Target: 22 degrees
+          > Unknown command: heat
+          > Thermostat off
+          ```
+        hints:
+          - "`val thermostat = Thermostat(21)` va antes del bucle. El bucle tiene la forma del camping, con `off` en el lugar de `quit`."
+          - "`if (thermostat.warmer()) { ... } else { ... }` cambia el objetivo y a la vez dice qué mensaje imprimir. Después, `thermostat.target` da el nuevo objetivo: en Kotlin un valor así es una propiedad, que se lee sin paréntesis."
+      - task: |
+          Aquí está la charcutería del paso anterior, con todo en `main`. Funciona, pero la lista y el trabajo sobre ella están enredados con la conversación. Mueve la lógica a `DeliLine.kt`, de modo que `main` conserve solo el prompt, la lectura y la impresión. La clase necesita:
+
+          - `DeliLine()`: una cola vacía.
+          - `take(name: String)`: añade el nombre al final de la cola y devuelve su puesto en ella, 1 para el primero.
+          - `isEmpty()`: devuelve `true` cuando no espera nadie.
+          - `next()`: quita el primer nombre de la cola y lo devuelve. `main` solo la llama cuando espera alguien.
+          - `toString()`: devuelve los nombres en la cola, como `[Ben, Cleo]`.
+
+          Después cambia `main` para usar un DeliLine en vez de la lista. El programa imprime exactamente lo mismo. Para la entrada que se muestra:
+
+          ```
+          > Ana, you're number 1
+          > Ben, you're number 2
+          > Now serving Ana
+          > Cleo, you're number 2
+          > In line: [Ben, Cleo]
+          > Now serving Ben
+          > Now serving Cleo
+          > Nobody is waiting
+          > Closed for today
+          ```
+        hints:
+          - "La lista pasa a ser una propiedad de DeliLine, creada justo donde se declara. Cada función hace lo que hacía `main` con la lista: `take` añade y devuelve `names.size`, `next` guarda `names[0]` en una variable, lo quita y lo devuelve."
+          - "`toString()` devuelve `names.toString()`, el texto propio de la lista. En `main`, crea `val line = DeliLine()` y reemplaza cada uso de la lista por una llamada, como `line.take(name)`."
+
+  - id: text-ui-ui-class
+    slug: user-interface-class
+    title: Una clase para la UI
+    text: |
+      La lógica del registro de práctica ya está en `PracticeLog`, pero `main` sigue teniendo la UI entera: el bucle, la lectura y la impresión. El siguiente movimiento le da a la UI una clase propia, llamada `UserInterface`. Su constructor recibe las dos cosas con las que trabaja, un Scanner y el objeto de lógica, y su función `start()` ejecuta el bucle de comandos. Lo que queda de `main` solo monta el programa:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val log = PracticeLog()
+          val ui = UserInterface(scanner, log)
+          ui.start()
+      }
+      // ==== UserInterface.kt ====
+      import java.util.Scanner
+
+      class UserInterface(private val scanner: Scanner, private val log: PracticeLog) {
+          fun start() {
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Keep practicing!")
+                      break
+                  }
+                  if (command == "log") {
+                      val minutes = scanner.nextLine().toInt()
+                      log.add(minutes)
+                      println("Logged $minutes minutes")
+                  } else if (command == "total") {
+                      println("Total: ${log.total()} minutes")
+                  } else if (command == "longest") {
+                      println("Longest: ${log.longest()} minutes")
+                  } else {
+                      println("Unknown command: $command")
+                  }
+              }
+          }
+      }
+      // ==== PracticeLog.kt ====
+      class PracticeLog {
+          private val sessions = mutableListOf<Int>()
+
+          fun add(minutes: Int) {
+              sessions.add(minutes)
+          }
+
+          fun total(): Int {
+              var total = 0
+              for (minutes in sessions) {
+                  total += minutes
+              }
+              return total
+          }
+
+          fun longest(): Int {
+              var longest = 0
+              for (minutes in sessions) {
+                  if (minutes > longest) {
+                      longest = minutes
+                  }
+              }
+              return longest
+          }
+      }
+      ```
+
+      ```input
+      log
+      25
+      log
+      40
+      total
+      log
+      15
+      longest
+      quit
+      ```
+
+      ```output
+      > Logged 25 minutes
+      > Logged 40 minutes
+      > Total: 65 minutes
+      > Logged 15 minutes
+      > Longest: 40 minutes
+      > Keep practicing!
+      ```
+
+      - `UserInterface` guarda el Scanner y el registro en propiedades. Kotlin las escribe directamente en el constructor primario: `private val scanner` y `private val log` son las propiedades, y a la vez los parámetros del constructor. Cada función de la clase puede usarlos como `scanner` y `log`.
+      - `start()` contiene el bucle que estaba en `main`. Devuelve cuando el usuario sale, y entonces `main` también termina.
+      - `main` crea los objetos, le da a la clase de UI lo que necesita, y la arranca. Mide tres líneas, y se queda así de corta por muchos comandos que reciba el programa.
+      - `PracticeLog` no cambió nada. Nunca supo quién la llamaba.
+
+      ### Por qué el Scanner es un parámetro
+
+      La clase de UI podría crear un Scanner propio. En su lugar recibe uno, por dos razones:
+
+      - Un programa debería tener un solo Scanner leyendo `System.in`. Un Scanner lee la entrada en bloques: para darte una línea, puede tomar más de lo que espera, y guardar el resto para sus siguientes llamadas. Un segundo Scanner sobre `System.in` nunca vería lo que se llevó el primero, así que podría perder líneas.
+      - Así la clase de UI funciona con cualquier Scanner. Como mostró el módulo 20, un Scanner puede leer un String, así que el programa entero se puede ejecutar desde comandos escritos en el código, sin que nadie escriba:
+
+      ```java fragment
+      val log = PracticeLog()
+      val ui = UserInterface(Scanner("log\n30\nlog\n45\nquit\n"), log)
+      ui.start()
+      println(log.total())
+      ```
+
+      Esto ejecuta `log` dos veces y después `quit`, así que imprime las tres respuestas, y después `75`. El registro se creó fuera de la clase de UI y se le entregó, así que el `log` de aquí y la propiedad `log` de la UI se refieren al mismo objeto PracticeLog. Por eso el código que lo creó puede seguir preguntándole el total después de que `start()` haya devuelto. Algunas de las comprobaciones ocultas de este módulo ejecutan tu clase de UI de esta forma.
+
+      **Tu turno:** un barril de lluvia en un jardín recoge el agua de lluvia, y se puede sacar agua de él para regar las plantas. La lógica ya está en `RainBarrel.kt`: `rain(liters: Int)` añade agua, pero nunca más de lo que cabe, `take(liters: Int)` devuelve `false` y no cambia nada si no hay agua suficiente, y la propiedad `liters` dice cuánta agua hay. `Main.kt` también está listo. Escribe `UserInterface.kt`: su constructor recibe un `Scanner` y un `RainBarrel`, y `start()` lee comandos, con el prompt `> ` antes de cada uno:
+
+      - `rain`: la línea siguiente es un número de litros. Añádelos al barril e imprime `Barrel: ` y los litros que hay, como `Barrel: 40 liters`.
+      - `water`: la línea siguiente es un número de litros. Sácalos del barril e imprime `Barrel: ` y los litros que quedan, o `Not enough water`.
+      - `level`: imprime `Barrel: ` y los litros.
+      - `quit`: imprime `Bye!` y devuelve.
+      - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+      Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Barrel: 40 liters
+      > Barrel: 25 liters
+      > Not enough water
+      > Barrel: 100 liters
+      > Barrel: 100 liters
+      > Bye!
+      ```
+    hints:
+      - "Las dos propiedades van directamente en el constructor primario: `class UserInterface(private val scanner: Scanner, private val barrel: RainBarrel)`. A partir de ahí, cada función de la clase puede usar `scanner` y `barrel`."
+      - "`start()` es una función con el bucle de comandos dentro, como el del registro de práctica. Lee con `scanner.nextLine()`, y los litros con `scanner.nextLine().toInt()`."
+    more:
+      - task: |
+          Aquí está el termostato del paso anterior, con su UI en `main`. Mueve la UI a `UserInterface.kt`: un constructor que recibe un `Scanner` y un `Thermostat`, y una función `start()` con el bucle de comandos. Entonces `main` solo crea el Scanner, el termostato con el objetivo 21, y la clase de UI, y llama a `start()`. El programa imprime exactamente lo mismo. Para la entrada que se muestra:
+
+          ```
+          > Target: 21 degrees
+          > Target: 22 degrees
+          > Target: 23 degrees
+          > Target: 22 degrees
+          > Unknown command: heat
+          > Thermostat off
+          ```
+        hints:
+          - "`UserInterface` recibe dos propiedades directamente en su constructor primario, el Scanner y el Thermostat. El bucle `while` entero se muda a `fun start()`."
+          - "`main` conserva sus dos primeras líneas y después hace `val ui = UserInterface(scanner, thermostat)` y `ui.start()`."
+      - task: |
+          Un puesto de limonada empieza el día con 10 vasos de limonada. `LemonadeStand.kt` ya está listo, y también la función `start()` de `UserInterface.kt`. Pero a la clase de UI aún le faltan las propiedades de constructor, así que no compila. Añádelas: el constructor recibe un `Scanner` y un `LemonadeStand`, y `start()` los usa como `scanner` y `stand`.
+
+          Después escribe `main`: crea el Scanner, un puesto con 10 vasos y la clase de UI, y arráncala. Cuando `start()` devuelva, imprime `Sold today: `, el número de vasos vendidos y ` cups`. El puesto lo sabe: pregúntaselo con `cupsSold()`. Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Sold 3 cups
+          > Sold 4 cups
+          > Cups left: 3
+          > Only 3 cups left
+          > Closing the stand
+          Sold today: 7 cups
+          ```
+        hints:
+          - "Los nombres salen de `start()`: usa `scanner` y `stand`, así que esas son las propiedades, un `Scanner` y un `LemonadeStand`, las dos escritas en el constructor primario."
+          - "`main` necesita `import java.util.Scanner` arriba. Guarda el puesto en una variable, dáselo a la clase de UI, y después de `ui.start()` pregúntale a ese mismo puesto por `cupsSold()`."
+
+  - id: text-ui-changing-inside
+    slug: changing-the-inside
+    title: Cambiar una clase sin cambiar a quien la usa
+    text: |
+      El registro de práctica solo responde dos preguntas: el total y la sesión más larga. Para eso no necesita guardar todas las sesiones. Dos variables `Int`, actualizadas en cada `add`, bastan, y ocupan tan poca memoria después de mil sesiones como después de una. Aquí está `PracticeLog` reescrito así, con `Main` y `UserInterface` exactamente como estaban:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val log = PracticeLog()
+          val ui = UserInterface(scanner, log)
+          ui.start()
+      }
+      // ==== PracticeLog.kt ====
+      class PracticeLog {
+          private var totalMinutes = 0
+          private var longestSession = 0
+
+          fun add(minutes: Int) {
+              totalMinutes += minutes
+              if (minutes > longestSession) {
+                  longestSession = minutes
+              }
+          }
+
+          fun total(): Int {
+              return totalMinutes
+          }
+
+          fun longest(): Int {
+              return longestSession
+          }
+      }
+      // ==== UserInterface.kt ====
+      import java.util.Scanner
+
+      class UserInterface(private val scanner: Scanner, private val log: PracticeLog) {
+          fun start() {
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Keep practicing!")
+                      break
+                  }
+                  if (command == "log") {
+                      val minutes = scanner.nextLine().toInt()
+                      log.add(minutes)
+                      println("Logged $minutes minutes")
+                  } else if (command == "total") {
+                      println("Total: ${log.total()} minutes")
+                  } else if (command == "longest") {
+                      println("Longest: ${log.longest()} minutes")
+                  } else {
+                      println("Unknown command: $command")
+                  }
+              }
+          }
+      }
+      ```
+
+      ```input
+      log
+      25
+      log
+      40
+      total
+      log
+      15
+      longest
+      quit
+      ```
+
+      ```output
+      > Logged 25 minutes
+      > Logged 40 minutes
+      > Total: 65 minutes
+      > Logged 15 minutes
+      > Longest: 40 minutes
+      > Keep practicing!
+      ```
+
+      - `PracticeLog` ya no tiene lista. `add` suma los minutos al total, y cuando la sesión nueva es más larga que la más larga hasta entonces, pasa a ser la más larga.
+      - Sus funciones públicas son las mismas de antes: `add(minutes: Int)`, `total()` y `longest()`, con los mismos parámetros, los mismos tipos de retorno y las mismas respuestas. Esas funciones son lo único que la UI usa, así que no necesitó un solo cambio, y el programa imprime lo mismo.
+      - Las propiedades son `private`, así que ninguna otra clase podía usar la lista antigua. Para eso está `private`: lo privado puede cambiar sin romper nada de fuera de la clase.
+
+      ### Qué tiene que quedarse igual
+
+      Las funciones públicas son una promesa al resto del programa: esto es lo que puedes llamar, esto es lo que recibe, y esto es lo que devuelve. Todo lo de dentro puede cambiar: las propiedades, cómo se calcula una respuesta, las funciones privadas. La promesa se rompe cuando cambian el nombre, los parámetros o el tipo de retorno de una función pública, o cuando sus respuestas cambian de significado, por ejemplo si `total()` de pronto devolviera horas en vez de minutos. Entonces toda clase que la use tiene que cambiar también.
+
+      Un cambio por dentro tiene que dar las mismas respuestas que antes en todos los casos, los raros incluidos. El nuevo `longestSession` empieza en 0, igual que hacía el bucle antiguo, así que incluso un registro sin sesiones responde lo mismo, 0. Eso es fácil de estropear, como muestra el último desafío de este paso.
+
+      Otro cambio de este tipo hace una clase más segura en vez de más pequeña. Una clase que guarda dos listas que deben ir en paso, como los nombres de las cosas en una lista y sus pesos en otra, es fácil de romper: quita de una lista y olvida la otra, y cada nombre a partir de ahí recibe el peso equivocado. Una lista de objetos, cada uno con su nombre y su peso, no puede quedar desfasada. Mientras las funciones públicas se queden igual, a quienes usan la clase tampoco les hace falta enterarse de ese cambio.
+
+      **Tu turno:** el programa de la caja de propinas de una cafetería funciona, pero `TipJar` guarda todas las propinas en una lista, solo para responder tres preguntas. Reescribe `TipJar` sin la lista: guarda el número de propinas, su total y la propina más grande en tres variables `Int`, y actualízalas en `add`. Mantén las funciones públicas tal cual, para que `UserInterface.kt` y `Main.kt` funcionen sin cambios. Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Thank you!
+      > Thank you!
+      > Thank you!
+      > 3 tips
+      > Total: 450 cents
+      > Biggest: 200 cents
+      > Closed
+      ```
+    hints:
+      - "Reemplaza la lista con `private var count = 0`, `private var total = 0` y `private var biggest = 0`. Una propiedad puede llamarse igual que una función: `count` es la propiedad, `count()` la función."
+      - "`add` hace todo el trabajo: `count++`, suma `cents` a `total`, y hace de `cents` el nuevo `biggest` cuando es mayor. Las otras tres funciones solo devuelven una propiedad."
+    more:
+      - task: |
+          Un programa de camping guarda una lista de equipaje. `PackingList` mantiene dos listas que deben ir en paso: los nombres de las cosas en una, y sus pesos en gramos en la otra. Reescríbela para guardar una sola `MutableList<Item>`, usando la clase `Item` que ya está lista. Mantén sus funciones públicas, `add(name: String, grams: Int)`, `totalGrams()` y `heaviest()`, tal cual: `Main.kt`, la UI, tiene que funcionar sin cambios. Cuando dos cosas pesan lo mismo, `heaviest()` devuelve la que se guardó primero, como hacía el código antiguo. Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Packed tent
+          > Packed stove
+          > Packed sleeping bag
+          > Total: 3800 grams
+          > Heaviest: tent
+          > Have a good trip!
+          ```
+        hints:
+          - "`add` sigue recibiendo un nombre y un peso, pero ahora hace con ellos un solo objeto: `items.add(Item(name, grams))`."
+          - "`totalGrams` suma `item.grams` con un bucle for. `heaviest` empieza en el primer item, guarda el más pesado encontrado hasta el momento, y devuelve su `name`. Una lista vacía sigue dando `nothing`. La clase `Item` no necesita getters en Kotlin: `class Item(val name: String, val grams: Int)` da a los dos valores propiedades públicas."
+      - task: |
+          El `Thermometer` de una estación meteorológica guardaba antes una lista con todas las lecturas. Alguien lo reescribió para guardar solo el número de lecturas y la más baja y la más alta. La UI no cambió, pero las respuestas sí: para la entrada que se muestra, el programa dice ahora que la lectura más baja es 0, aunque ninguna lectura fue 0. Arregla `Thermometer`, manteniendo sus funciones públicas, para que el programa responda como antes. Para la entrada que se muestra, imprime:
+
+          ```
+          > Recorded 12
+          > Recorded 17
+          > Recorded 9
+          > Lowest: 9
+          > Highest: 17
+          > Station off
+          ```
+        hints:
+          - "La lectura más baja empieza en 0, y una lectura de 9 no es menor que 0, así que nunca se guarda. Lo mismo le pasa a la más alta cuando todas las lecturas son negativas. Sea cual sea el valor inicial, la primera lectura tiene que convertirse en la más baja y en la más alta."
+          - "En `record`, antes de `count++`, la primera lectura es la que llega cuando `count == 0`. Añade eso a las dos condiciones: `if (count == 0 || degrees < lowest)`."
+
+  - id: text-ui-new-feature
+    slug: adding-a-feature
+    title: Añadir una función nueva
+    text: |
+      Los programas crecen. Un músico que usa el registro de práctica querría saber la duración media de una sesión, y alguien nuevo querría ver qué comandos hay. Con la lógica y la UI separadas, cada parte de una función nueva tiene su sitio claro:
+
+      - Lo que el programa debe saber o calcular va a la clase de lógica: propiedades nuevas, funciones nuevas.
+      - El comando nuevo, y la frase que imprime, van a la UI: un `else if` más.
+
+      Para `average`, el registro necesita el número de sesiones, que todavía no guarda. Así que gana una propiedad más, contada en `add`, y una función nueva que divide. Para `help` no hay nada que calcular, así que solo cambia la UI. Las líneas marcadas con `// new`, y la función `average` entera, son todo lo que cambió:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val log = PracticeLog()
+          val ui = UserInterface(scanner, log)
+          ui.start()
+      }
+      // ==== PracticeLog.kt ====
+      class PracticeLog {
+          private var totalMinutes = 0
+          private var longestSession = 0
+          private var sessions = 0 // new
+
+          fun add(minutes: Int) {
+              totalMinutes += minutes
+              if (minutes > longestSession) {
+                  longestSession = minutes
+              }
+              sessions++ // new
+          }
+
+          fun total(): Int {
+              return totalMinutes
+          }
+
+          fun longest(): Int {
+              return longestSession
+          }
+
+          fun average(): Double { // new
+              if (sessions == 0) {
+                  return 0.0
+              }
+              return totalMinutes.toDouble() / sessions
+          }
+      }
+      // ==== UserInterface.kt ====
+      import java.util.Scanner
+
+      class UserInterface(private val scanner: Scanner, private val log: PracticeLog) {
+          fun start() {
+              while (true) {
+                  print("> ")
+                  val command = scanner.nextLine()
+                  if (command == "quit") {
+                      println("Keep practicing!")
+                      break
+                  }
+                  if (command == "log") {
+                      val minutes = scanner.nextLine().toInt()
+                      log.add(minutes)
+                      println("Logged $minutes minutes")
+                  } else if (command == "total") {
+                      println("Total: ${log.total()} minutes")
+                  } else if (command == "longest") {
+                      println("Longest: ${log.longest()} minutes")
+                  } else if (command == "average") { // new
+                      println("Average: ${log.average()} minutes") // new
+                  } else if (command == "help") { // new
+                      println("Commands: log, total, longest, average, help, quit") // new
+                  } else {
+                      println("Unknown command: $command")
+                  }
+              }
+          }
+      }
+      ```
+
+      ```input
+      log
+      30
+      log
+      45
+      average
+      help
+      quit
+      ```
+
+      ```output
+      > Logged 30 minutes
+      > Logged 45 minutes
+      > Average: 37.5 minutes
+      > Commands: log, total, longest, average, help, quit
+      > Keep practicing!
+      ```
+
+      - `average()` devuelve un `Double`, y `totalMinutes.toDouble()` hace que la división conserve sus decimales, como mostró el módulo 4. Sin sesiones todavía, devuelve 0.0 en vez de dividir entre 0.
+      - `average()` devuelve un número, y nada más. Las palabras `Average:` y `minutes` son asunto de la UI, igual que las palabras alrededor del total.
+      - `help` solo cambió la UI. Una función que solo cambia lo que se muestra, como un mensaje nuevo o una lista de los comandos, se queda en la UI. `Main` no cambió nada.
+
+      ### Prueba primero la lógica
+
+      Cuando una función necesita lógica nueva, escribe primero la función, y pruébala con unas llamadas antes de que ningún comando la use: `log.add(30); log.add(45); println(log.average())` debería imprimir `37.5`. Cuando dé las respuestas correctas, a la UI solo le queda llamarla e imprimir el resultado. Si algo va mal entonces, ya sabes dónde mirar.
+
+      **Tu turno:** un registro de agua ayuda a una persona a beber lo suficiente durante el día, y la meta son 2000 ml. `WaterLog` y `UserInterface` conocen los comandos `drink`, `total` y `quit`. Añade una función nueva, el comando `goal`:
+
+      - En `WaterLog.kt`, añade la función `mlToGoal()`. Devuelve cuántos mililitros faltan, o 0 cuando ya se alcanzó la meta.
+      - En `UserInterface.kt`, añade el comando `goal`. Imprime `Goal reached!` cuando `mlToGoal()` es 0, y si no los mililitros que faltan, como `750 ml to go`.
+
+      Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Total: 500 ml
+      > 1500 ml to go
+      > Total: 1250 ml
+      > 750 ml to go
+      > Total: 2100 ml
+      > Goal reached!
+      > Cheers!
+      ```
+    hints:
+      - "`mlToGoal()` compara dos valores que WaterLog ya tiene, el total y la meta. Devuelve un número y no imprime nada: las palabras pertenecen a la UI, en un `else if` más."
+      - "`if (total >= goal) { return 0 }`, y si no `return goal - total`. En `start()`, añade `else if (command == \"goal\")` antes del último `else`, guarda `log.mlToGoal()` en una variable, e imprime uno de los dos mensajes según si es 0."
+    more:
+      - task: |
+          Un programa de tren en miniatura construye un tren detrás de la locomotora. `Train` y `UserInterface` conocen los comandos `attach`, al que sigue una línea con el tipo de vagón que se añade al final, `detach`, que quita el último vagón, y `quit`. Añade el comando `count`: la línea siguiente es un tipo de vagón, y el programa imprime cuántos vagones de ese tipo tiene el tren, como `sleeper cars: 2`. Un vagón cuenta cuando su tipo está escrito exactamente igual, mayúsculas incluidas.
+
+          - En `Train.kt`, añade la función `countOf(kind: String)`, que devuelve el número.
+          - En `UserInterface.kt`, añade el comando.
+
+          Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > [engine]-[seats]
+          > [engine]-[seats]-[sleeper]
+          > [engine]-[seats]-[sleeper]-[dining]
+          > [engine]-[seats]-[sleeper]-[dining]-[sleeper]
+          > sleeper cars: 2
+          > cargo cars: 0
+          > [engine]-[seats]-[sleeper]-[dining]
+          > sleeper cars: 1
+          > End of the line
+          ```
+        hints:
+          - "`countOf` recorre `cars` con un bucle for y cuenta los vagones iguales al tipo que le dieron. Devuelve el recuento y no imprime nada."
+          - "El comando `count` lee el tipo con `scanner.nextLine()`, lo guarda en una variable, e imprime `\" cars: \"` y `train.countOf(kind)`."
+      - task: |
+          Un ascensor se mueve entre las plantas 0 y 9. `Elevator` y `UserInterface` conocen los comandos `go`, al que sigue una línea con un número de planta, `where` y `quit`. Añade el comando `traveled`, que imprime cuántas plantas se ha movido el ascensor en total, como `Floors traveled: 8`. Ir de la planta 5 a la 2 son 3 plantas, y subir cuenta igual que bajar.
+
+          El ascensor todavía no lo recuerda, así que la función nueva necesita una propiedad en `Elevator`, actualizada cada vez que se mueve, y una propiedad `traveled` que lo guarda. Un viaje a una planta que no existe no mueve el ascensor. Después añade el comando a `UserInterface`. Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Floor 5
+          > Floor 2
+          > Floor 2
+          > No floor 12
+          > Floors traveled: 8
+          > Floor 0
+          > Floors traveled: 10
+          > Out of service
+          ```
+        hints:
+          - "Añade una propiedad `traveled`: `var traveled = 0` seguido de `private set` en la línea siguiente, para que otras clases puedan leerla pero solo Elevator la cambie. La distancia de un viaje es `kotlin.math.abs(target - floor)`: la diferencia sin el signo menos."
+          - "En `goTo`, suma la distancia después de la comprobación de planta inexistente, y antes de `floor = target`: después de esa línea, la planta antigua ya no está."
+
+  - id: text-ui-bigger-program
+    slug: bigger-program
+    title: Planear un programa entero
+    text: |
+      Ya has visto todas las piezas de un programa con una UI de texto. Cuando escribas uno desde cero, este orden mantiene pequeño cada paso:
+
+      1. Escribe los comandos y lo que imprime cada uno, mejor como una conversación de ejemplo corta.
+      2. Decide qué debe recordar el programa entre comandos. Eso son las propiedades de la clase de lógica.
+      3. Por cada comando, decide qué debe hacer o responder la lógica. Eso son sus funciones públicas: parámetros para lo que entra, valores de retorno para lo que sale, y nada de imprimir.
+      4. Escribe la clase de lógica, y pruébala con unas llamadas en `main`, antes de que exista ninguna UI.
+      5. Escribe la clase `UserInterface`: un constructor que recibe el Scanner y el objeto de lógica, y `start()` con el bucle de comandos, una rama por comando.
+      6. Haz que `main` cree los objetos y llame a `start()`.
+
+      Aquí están los cuatro primeros para un guardarropa de un teatro. Los invitados dejan su abrigo y reciben un ticket con el número de su percha, y el ticket les devuelve el abrigo:
+
+      | Comando | Lo que imprime |
+      | --- | --- |
+      | `leave`, y después un nombre | `Ana, your ticket is 1` |
+      | `collect`, y después un número de ticket | `Here's your coat, Ana`, o `No coat on hook 7` |
+      | `coats` | `Coats: 2` |
+      | `quit` | `Good night` |
+
+      El guardarropa recuerda de quién es el abrigo de cada percha. Una lista de nombres lo hace: el número de la percha es uno más que su índice, y una percha que vuelve a quedar libre guarda `null`. Un abrigo nuevo va a la primera percha libre, o a una percha nueva al final. Antes de escribir ninguna UI, `main` prueba la clase:
+
+      ```java run
+      fun main() {
+          val check = CoatCheck()
+          val ana = check.leave("Ana")
+          val ben = check.leave("Ben")
+          println("$ana $ben ${check.coats()}")
+          println(check.collect(ana))
+          println(check.collect(ana))
+          println("${check.leave("Cleo")} ${check.coats()}")
+      }
+      // ==== CoatCheck.kt ====
+      class CoatCheck {
+          private val hooks = mutableListOf<String?>()
+
+          fun leave(owner: String): Int {
+              for (i in hooks.indices) {
+                  if (hooks[i] == null) {
+                      hooks[i] = owner
+                      return i + 1
+                  }
+              }
+              hooks.add(owner)
+              return hooks.size
+          }
+
+          fun collect(ticket: Int): String? {
+              if (ticket < 1 || ticket > hooks.size) {
+                  return null
+              }
+              val owner = hooks[ticket - 1]
+              hooks[ticket - 1] = null
+              return owner
+          }
+
+          fun coats(): Int {
+              var count = 0
+              for (owner in hooks) {
+                  if (owner != null) {
+                      count++
+                  }
+              }
+              return count
+          }
+      }
+      ```
+
+      ```output
+      1 2 2
+      Ana
+      null
+      1 2
+      ```
+
+      - `leave` devuelve el número de ticket, y `collect` el nombre del dueño. La lógica responde con valores, y la UI los convertirá en frases.
+      - `collect` devuelve `null` cuando no hay abrigo en esa percha, o esa percha no existe. Su tipo de retorno es `String?`, la forma de Kotlin de decir "un String, o null". Es la forma que tiene la lógica de decir "ningún abrigo". Imprimir `No coat on hook 7` es cosa de la UI.
+      - Después de que Ana recoja su abrigo, su percha queda libre: el segundo `collect(ana)` la encuentra vacía y devuelve `null`. El abrigo de Cleo va entonces a la percha 1, la primera libre.
+      - Estas pocas líneas ya muestran que la lógica funciona. Si el programa entero se comporta mal después, el error está casi seguro en la UI.
+
+      Este paso termina la sección 6.2 del MOOC. El siguiente módulo va de pruebas: comprobar automáticamente que una clase de lógica como `CoatCheck` da las respuestas correctas.
+
+      **Tu turno:** los pasos 5 y 6 para el guardarropa. `CoatCheck.kt` es la clase de arriba, y `Main.kt` ya está listo. Escribe `UserInterface.kt`: su constructor recibe un `Scanner` y un `CoatCheck`, y `start()` ejecuta los comandos de la tabla, con el prompt `> ` antes de cada uno. Cualquier otra cosa imprime `Unknown command: ` y el comando. Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Ana, your ticket is 1
+      > Ben, your ticket is 2
+      > Coats: 2
+      > Here's your coat, Ana
+      > No coat on hook 1
+      > Cleo, your ticket is 1
+      > No coat on hook 7
+      > Coats: 2
+      > Good night
+      ```
+    hints:
+      - "La clase de UI guarda un `Scanner` y un `CoatCheck`, los dos escritos en el constructor primario. Para `leave`, lee el nombre, guarda el ticket que devuelve `leave`, e imprime los dos."
+      - "Para `collect`, lee el número con `scanner.nextLine().toInt()`, guarda lo que devuelve `collect` en una variable String, y comprueba `if (owner == null)` para elegir el mensaje."
+    more:
+      - task: |
+          Un programa de cuenta de ahorros. Escribe la clase de lógica, `Account.kt`, y la UI, `UserInterface.kt`. `Main.kt` ya está listo.
+
+          `Account` tiene un saldo, 0 al principio, y un historial de sus cambios, en una lista: un depósito añade un número positivo al historial, una retirada uno negativo. Sus miembros:
+
+          - `deposit(amount: Int)`: suma la cantidad al saldo, y al historial.
+          - `withdraw(amount: Int)`: si el saldo es insuficiente, no cambia nada y devuelve `false`. Si no, resta la cantidad del saldo, añade `-amount` al historial, y devuelve `true`.
+          - `balance`: el saldo, como propiedad.
+          - `history()`: devuelve el historial, un `MutableList<Int>`.
+
+          `UserInterface` recibe un `Scanner` y un `Account`, y `start()` lee comandos, con el prompt `> ` antes de cada uno:
+
+          - `deposit`, y después una línea con la cantidad: imprime `Balance: ` y el nuevo saldo.
+          - `withdraw`, y después una línea con la cantidad: imprime `Balance: ` y el nuevo saldo, o `Not enough money`.
+          - `history`: imprime `History: ` y la lista, como `History: [50, -20]`.
+          - `quit`: imprime `Goodbye` y devuelve.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Balance: 50
+          > Balance: 30
+          > Not enough money
+          > Balance: 45
+          > History: [50, -20, 15]
+          > Goodbye
+          ```
+        hints:
+          - "Escribe primero `Account`: `var balance = 0` con `private set` en la línea siguiente, y `private val history = mutableListOf<Int>()`. `private set` deja a la UI leer el saldo pero solo Account cambiarlo. `withdraw` devuelve primero `false` cuando `amount > balance`."
+          - "En `withdraw`, `history.add(-amount)` añade la cantidad como número negativo. La UI imprime la lista misma: `\"History: \" + account.history()` en una plantilla."
+      - task: |
+          Un programa de carné de biblioteca, entero: `LibraryCard.kt`, `UserInterface.kt` y `Main.kt`.
+
+          `LibraryCard` guarda los títulos de los libros prestados con el carné, y un límite de cuántos libros se pueden tener a la vez. Sus miembros:
+
+          - `LibraryCard(limit: Int)`: un carné sin libros, para `limit` libros como máximo a la vez.
+          - `has(title: String)`: devuelve `true` cuando ese libro está prestado con el carné.
+          - `isFull()`: devuelve `true` cuando hay `limit` libros prestados.
+          - `borrow(title: String)`: añade el libro al carné. La UI solo la llama cuando el carné no está completo y no tiene el libro.
+          - `giveBack(title: String)`: quita el libro y devuelve `true`, o devuelve `false` si no está en el carné.
+          - `books()`: devuelve los títulos, un `MutableList<String>`, en el orden en que se prestaron.
+
+          `UserInterface` recibe un `Scanner` y un `LibraryCard`, y `start()` lee comandos, con el prompt `> ` antes de cada uno:
+
+          - `borrow`, y después una línea con un título: imprime `You already have ` y el título cuando el carné ya lo tiene; si no, `Your card is full` cuando está completo; y si no, presta el libro e imprime `Borrowed ` y el título.
+          - `return`, y después una línea con un título: devuelve el libro e imprime `Returned ` y el título, o imprime el título y ` isn't on your card`.
+          - `books`: imprime `Books: ` y la lista de títulos.
+          - `quit`: imprime `See you soon` y devuelve.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          `main` crea un carné con límite 3 y arranca la UI. Para la entrada que se muestra, el programa imprime:
+
+          ```
+          > Borrowed Emma
+          > Borrowed Dune
+          > You already have Emma
+          > Borrowed Ivanhoe
+          > Your card is full
+          > Returned Dune
+          > Dune isn't on your card
+          > Borrowed Beloved
+          > Books: [Emma, Ivanhoe, Beloved]
+          > See you soon
+          ```
+        hints:
+          - "Sigue el plan: primero `LibraryCard`, con una lista de títulos y el límite escrito en el constructor primario. `has` es el `contains` de la lista, `isFull` compara el `size` de la lista con el límite, y `giveBack` comprueba `contains` antes de quitar."
+          - "El comando `borrow` es un `if`, `else if`, `else`: primero `card.has(title)`, después `card.isFull()`, y solo entonces `card.borrow(title)`. `main` son las mismas cuatro líneas que en los otros programas con clase UserInterface, con `LibraryCard(3)`."

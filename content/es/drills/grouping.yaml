@@ -1,0 +1,90 @@
+topic: grouping
+drills:
+  - type: predict
+    after: list-as-value
+    why: "No hay ningún North en el mapa, así que `getOrElse` ejecuta el código de `{ }` y devuelve la lista nueva que crea, y la col va a esa lista. Nadie mete nunca la lista en el mapa, así que el mapa queda vacío: su tamaño es 0, y el segundo `getOrElse` da otra lista nueva y vacía. Para conservar la col, la lista tiene que guardarse en el mapa."
+
+  - type: predict
+    after: list-as-value
+    why: "Las dos claves apuntan al mismo objeto lista: solo hay un `mutableListOf()`. Añadir a Amira a través de Debate la añade a esa única lista, así que Drama también la muestra. Cada clave necesita una lista propia, creada para esa clave."
+
+  - type: predict
+    after: counting-and-grouping
+    why: "El té se pidió 3 veces. El mapa tiene una clave por cada plato distinto: tea, soup y pie, así que su tamaño es 3. Pedir una clave que no está en el mapa da `null`, y un `null` dentro de una plantilla de cadena se imprime como `null`. `counts.getOrElse(\"cake\") { 0 }` habría dado 0."
+
+  - type: predict
+    after: counting-and-grouping
+    why: "Las claves son Strings, no números, así que se ordenan carácter a carácter (módulo 28). `\"12\"` empieza por `1`, que va antes que `3` y `7`. Con claves `Int`, `sorted()` daría `[3, 7, 12]`."
+
+  - type: predict
+    after: groups-in-a-class
+    why: "Este `members` devuelve una copia: `toMutableList()` crea una lista nueva con los mismos nombres, tomados en el momento de la llamada. Así que `debate` guarda a Amira y a Jonas, y la incorporación posterior de Leo no le llega, y a `copy` tampoco, tomada antes de que Leo entrara. La última línea vuelve a preguntar, y esta vez Leo está."
+
+  - type: fill
+    after: list-as-value
+    prompt: Rellena el hueco, para que cada club reciba una lista propia la primera vez que alguien se apunte.
+    why: "`club !in clubs` es true cuando el club aún no es clave. El `if` mete una lista nueva en el mapa solo para el primer miembro de un club, así que el segundo miembro de Debate va a la misma lista que el primero."
+
+  - type: fill
+    after: counting-and-grouping
+    prompt: "Rellena el hueco, una expresión, para que las plantas queden agrupadas por el bancal en el que crecen."
+    why: "La clave de cada grupo es el valor por el que se agrupan los objetos, aquí el bancal de la planta, `plant.bed`: en Kotlin una propiedad se lee por su nombre, sin `get`. La planta misma va a la lista de ese bancal."
+
+  - type: bug
+    after: list-as-value
+    prompt: "`join` debería añadir el nombre a la lista del club, y crear la lista la primera vez. En su lugar, el programa peta. ¿Qué línea está mal?"
+    why: "Sin el `!`, la lista nueva se crea solo cuando el club ya tiene una, lo que además tiraría a sus miembros. Para un club nuevo no se crea ninguna lista, `getValue` lanza por la clave que falta, y el programa peta."
+
+  - type: bug
+    after: counting-and-grouping
+    prompt: "El programa debería imprimir `2 1`. ¿Qué línea está mal?"
+    why: "El valor en `{ }` es el recuento de un plato que aún no ha aparecido, y eso es 0. Con 1, el primer pedido de cada plato ya cuenta como 2, así que el programa imprime `3 2`."
+
+  - type: compiles
+    after: list-as-value
+    why: "No. Los valores del mapa son listas, `MutableList<String>`, y `\"Amira\"` es un String: el compilador de Kotlin dice `type mismatch`. Mete en el mapa una lista para el club, y añade el nombre a esa lista: `clubs.getValue(\"Debate\").add(\"Amira\")`."
+
+  - type: compiles
+    after: counting-and-grouping
+    why: "No. `keys` da las claves del mapa como un conjunto, que no es una MutableList: el compilador de Kotlin dice `type mismatch`. Para ordenar las claves, usa `counts.keys.sorted()`, que crea una lista nueva y la ordena."
+
+  - type: choice
+    after: counting-and-grouping
+    prompt: Un programa imprime todos los grupos de un mapa recorriendo sus claves sin ordenarlas. ¿En qué orden salen los grupos?
+    choices:
+      - "En orden alfabético de las claves"
+      - "En el orden en que las claves se añadieron por primera vez, en el que se puede confiar pero no es un orden que el programa haya elegido"
+      - "En un orden marcado por los códigos hash de las claves, que no es el orden de inserción y en el que no se puede confiar"
+    why: "Los mapas que Kotlin crea con `mutableMapOf` conservan sus claves en el orden en que se añadieron por primera vez, y ese orden se mantiene en cada ejecución. Pero no es alfabético, así que cuando el orden importa, ordena las claves: `map.keys.sorted()`."
+
+  - type: choice
+    after: fast-lookups
+    prompt: ¿Por qué encontrar una clave en un hash map no se vuelve más lento cuando el mapa crece?
+    choices:
+      - "El código hash de la clave le dice al mapa dónde mirar, así que solo compara la clave con las pocas entradas guardadas ahí"
+      - "El mapa guarda sus claves ordenadas y hace una búsqueda binaria"
+      - "El mapa recorre todas sus claves, pero lo hace más rápido que una lista"
+      - "El mapa pone delante las claves más usadas"
+    why: "El código hash elige un cubo, y solo las entradas de ese cubo se comparan con la clave. Al crecer el mapa, añade cubos y reparte sus entradas, así que cada cubo se queda pequeño. Un hash map no guarda sus claves ordenadas, y solo mira en el cubo que elige el código hash."
+
+  - type: choice
+    after: fast-lookups
+    prompt: ¿Cuál de estos trabajos le va mejor a una lista que a un mapa?
+    choices:
+      - "Buscar a un estudiante por número de carné"
+      - "Guardar todas las tarjetas escaneadas en un mostrador, en el orden de escaneo, la misma tarjeta posiblemente muchas veces"
+      - "Contar cuántas veces se pidió cada plato"
+    why: "Una lista conserva sus valores en orden, y el mismo valor tantas veces como se añada. Un mapa guarda cada clave una sola vez, en un orden suyo, pero encuentra una clave rápido, lo que encaja con buscar un estudiante por carné y contar por plato."
+
+  - type: boss
+    after: counting-and-grouping
+    prompt: |
+      Lee palabras, una por línea, hasta una línea vacía. Agrúpalas por su primera letra, e imprime cada letra con sus palabras, como `m: [moon, mist]`: las letras en orden alfabético, y las palabras de cada letra en el orden en que se leyeron. Para la entrada `sun`, `moon`, `sea`, `mist`, `star` y una línea vacía, el programa imprime:
+
+      ```
+      m: [moon, mist]
+      s: [sun, sea, star]
+      ```
+    hints:
+      - "Guarda un `MutableMap<String, MutableList<String>>`. La clave de cada palabra es su primera letra, `word.substring(0, 1)`, y la palabra va a la lista de esa letra, que se crea la primera vez que aparece la letra."
+      - "Tras leer, recorre `byLetter.keys.sorted()`, e imprime cada letra con `byLetter[letter]`."

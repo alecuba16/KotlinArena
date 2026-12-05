@@ -1,0 +1,618 @@
+id: grouping
+summary: Listas como valores de un mapa. Añadir a la lista correcta y crearla la primera vez que aparece una clave, contar y agrupar por clave, una clase que guarda sus datos en grupos, y por qué encontrar una clave en un mapa sigue siendo rápido por muy grande que se haga el mapa. Secciones 8.4 y 8.5 del MOOC.
+steps:
+  - id: grouping-list-values
+    slug: list-as-value
+    title: Una lista como valor
+    text: |
+      En el módulo 31, cada clave de un mapa tenía un valor, y poner un valor con una clave que ya estaba ahí reemplazaba el valor antiguo. Pero a menudo una clave tiene muchas cosas: un club de colegio tiene muchos miembros, un álbum tiene muchas canciones, una mesa de restaurante pide muchos platos. Para eso, el valor puede ser una lista. Este módulo agrupa datos así, y luego cierra la parte 8 con una mirada a por qué un mapa encuentra sus claves tan rápido.
+
+      ### Un mapa cuyos valores son listas
+
+      Un colegio lleva la cuenta de sus clubes y sus miembros. El nombre del club es la clave, y el valor es la lista de sus miembros:
+
+      ```java main
+      val clubs = mutableMapOf<String, MutableList<String>>()
+      clubs["Debate"] = mutableListOf()
+      clubs["Robotics"] = mutableListOf()
+
+      clubs.getValue("Debate").add("Amira")
+      clubs.getValue("Debate").add("Jonas")
+      clubs.getValue("Robotics").add("Priya")
+
+      println(clubs["Debate"])
+      println(clubs["Robotics"]!!.size)
+      ```
+
+      ```output
+      [Amira, Jonas]
+      1
+      ```
+
+      - El tipo lo cuenta todo: `MutableMap<String, MutableList<String>>` mapea un String (el club) a una lista de Strings (sus miembros). `mutableMapOf()` crea uno vacío, y Kotlin deduce los tipos de lo que entra.
+      - `clubs["Debate"] = mutableListOf()` pone una lista nueva y vacía en el mapa bajo la clave `"Debate"`.
+      - `clubs.getValue("Debate")` devuelve la lista en sí, no una copia: una referencia al mismo objeto lista que está en el mapa (módulo 22). Así que `clubs.getValue("Debate").add("Amira")` añade a Amira a la lista del mapa, y no hace falta volver a guardar la lista. (`clubs["Debate"]` también daría la lista, pero como valor que puede ser `null`; `getValue` lanza una excepción si falta la clave, en vez de devolver `null`, lo que le viene bien a un código que sabe que la clave está.)
+
+      ### El primer miembro de un club
+
+      Antes de que un club reciba a su primer miembro, el mapa no tiene lista para él. `clubs["Drama"]` devuelve `null` para una clave que no está en el mapa, y `null` no tiene métodos:
+
+      ```java run crash
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          clubs["Drama"]!!.add("Leo")
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NullPointerException
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El `!!` después del `get` le dice a Kotlin "esto no es null, confía en mí". Para una clave que no está en el mapa sí es null, y el programa peta. Así que añadir tiene dos partes: crear la lista la primera vez que se ve la clave, y luego añadir a la lista que está en el mapa. Como función:
+
+      ```java run
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          join(clubs, "Debate", "Amira")
+          join(clubs, "Drama", "Leo")
+          join(clubs, "Debate", "Jonas")
+          join(clubs, "Drama", "Sofia")
+          join(clubs, "Debate", "Mei")
+          println(clubs["Debate"])
+          println(clubs["Drama"])
+      }
+
+      fun join(clubs: MutableMap<String, MutableList<String>>, club: String, name: String) {
+          if (club !in clubs) {
+              clubs[club] = mutableListOf()
+          }
+          clubs.getValue(club).add(name)
+      }
+      ```
+
+      ```output
+      [Amira, Jonas, Mei]
+      [Leo, Sofia]
+      ```
+
+      - El `if` solo se ejecuta para el primer miembro de un club, y pone en el mapa una lista nueva y vacía para ese club. Cada club tiene una lista propia.
+      - Después del `if`, el club siempre tiene lista, así que `clubs.getValue(club).add(name)` es seguro.
+      - Cada lista es una MutableList corriente, así que los miembros se quedan en el orden en que se apuntaron.
+      - `join` recibe una referencia al mapa del que llama, así que las listas que crea y rellena también están en el mapa del que llama.
+
+      Lo mismo se puede escribir con `getOrElse(key) { other }`, que devuelve el valor de la clave, o ejecuta el código de `{ }` cuando la clave no está en el mapa:
+
+      ```java fragment
+      val members = clubs.getOrElse(club) { mutableListOf() }
+      members.add(name)
+      clubs[club] = members
+      ```
+
+      Aquí importa la última línea. Para un club nuevo, la lista nueva solo está en la variable `members` hasta que se guarda en el mapa. Sin esa línea, el primer miembro del club se perdería. Para un club que ya tiene lista, volver a guardar la misma lista no cambia nada. Ambas formas valen. Para añadir, este módulo usa la de `in`.
+
+      ### Recuperar un grupo
+
+      Una función que da los miembros de un club devuelve la lista del club. Para un club al que nadie se ha apuntado, debe devolver una **lista vacía**, no `null`:
+
+      ```java run
+      fun main() {
+          val clubs = mutableMapOf<String, MutableList<String>>()
+          join(clubs, "Debate", "Amira")
+          join(clubs, "Debate", "Jonas")
+          for (name in membersOf(clubs, "Debate")) {
+              println("Debate: $name")
+          }
+          for (name in membersOf(clubs, "Astronomy")) {
+              println("Astronomy: $name")
+          }
+          println("${membersOf(clubs, "Astronomy").size} in Astronomy")
+      }
+
+      fun join(clubs: MutableMap<String, MutableList<String>>, club: String, name: String) {
+          if (club !in clubs) {
+              clubs[club] = mutableListOf()
+          }
+          clubs.getValue(club).add(name)
+      }
+
+      fun membersOf(clubs: Map<String, MutableList<String>>, club: String): List<String> {
+          return clubs.getOrElse(club) { mutableListOf() }
+      }
+      ```
+
+      ```output
+      Debate: Amira
+      Debate: Jonas
+      0 in Astronomy
+      ```
+
+      - Con una lista vacía, el código que pregunta no necesita ningún caso especial: el bucle for de Astronomy se ejecuta cero veces, y `size` es 0. Con `null`, ambos petarían, así que cada llamada tendría que comprobar `null` primero.
+      - La lista vacía de Astronomy es una lista nueva que no está en el mapa. Para leer, da igual. Para añadir un miembro, usa `join`.
+
+      **Tu turno:** un huerto comunitario lleva la lista de las plantas de cada bancal. Rellena los huecos de `plant(beds, bed, plant)`, que añade una planta a la lista del bancal y crea la lista para la primera planta de ese bancal. La comprobación ejecuta:
+
+      ```java fragment
+      val beds = mutableMapOf<String, MutableList<String>>()
+      plant(beds, "North", "kale")
+      plant(beds, "South", "beans")
+      plant(beds, "North", "leeks")
+      println(beds["North"])
+      println(beds["South"])
+      ```
+
+      y espera:
+
+      ```
+      [kale, leeks]
+      [beans]
+      ```
+    hints:
+      - "Funciona como el `join` de arriba. El `if` pregunta si el mapa ya tiene el bancal como clave, y `!in` hace que solo se ejecute cuando no lo tiene."
+      - "La primera planta del bancal necesita una lista nueva y vacía: `mutableListOf()`. Después del `if`, `beds.getValue(bed)` es la lista del bancal en el mapa, y `add` pone la planta en ella."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Lleva la cuenta de a qué lista se refiere cada variable.
+        hints:
+          - "`debate` y `clubs.getValue(\"Debate\")` se refieren al mismo objeto lista, el que está en el mapa. Se añadieron dos nombres, uno a través de cada uno."
+          - "No hay ningún club de Astronomy en el mapa, así que `getOrElse` ejecuta el código de `{ }` y devuelve la lista nueva que crea. Leo va a esa lista, pero nada la guarda nunca en el mapa."
+      - task: |
+          Una app de música guarda las canciones de cada álbum. Escribe dos funciones:
+
+          - `addSong(albums: MutableMap<String, MutableList<String>>, album: String, song: String)` añade la canción a la lista del álbum, y crea la lista para la primera canción del álbum.
+          - `songsOn(albums: Map<String, MutableList<String>>, album: String): List<String>` devuelve la lista de canciones del álbum, o una lista vacía para un álbum sin canciones.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val albums = mutableMapOf<String, MutableList<String>>()
+          addSong(albums, "Long Weekend", "Porch Swing")
+          addSong(albums, "Green Signal", "Crosswalk")
+          addSong(albums, "Long Weekend", "Cloud Shapes")
+          println(songsOn(albums, "Long Weekend"))
+          println(songsOn(albums, "Winter Tapes").size)
+          ```
+
+          y espera:
+
+          ```
+          [Porch Swing, Cloud Shapes]
+          0
+          ```
+        hints:
+          - "`addSong` es el `join` de este paso con nombres nuevos: crea la lista del álbum cuando `album !in albums` dice que no está, y luego añade la canción a `albums.getValue(album)`."
+          - "`songsOn` puede ser una línea: `return albums.getOrElse(album) { mutableListOf() };`. Para un álbum sin canciones, `albums[album]` devolvería `null`, y el `.size` de la comprobación petaría."
+
+  - id: grouping-counting
+    slug: counting-and-grouping
+    title: Contar y agrupar
+    text: |
+      El paso 1 añadía a las listas una llamada cada vez. A menudo los datos llegan todos juntos, en una lista, y un bucle los reparte en grupos. Este paso hace eso, primero con recuentos y luego con listas.
+
+      ### Contar con un mapa
+
+      El módulo 31 contaba con un mapa: un `MutableMap<String, Int>`, donde cada cosa suma uno a su recuento, con `getOrElse(key) { 0 }` para una clave que aún no ha salido. Aquí lo mismo cuenta cuántas palabras empiezan por cada letra:
+
+      ```java main
+      val words = listOf("sun", "moon", "sea", "star", "mist")
+      val counts = mutableMapOf<String, Int>()
+      for (word in words) {
+          val first = word.substring(0, 1)
+          counts[first] = counts.getOrElse(first) { 0 } + 1
+      }
+      println(counts["s"])
+      println(counts["m"])
+      println(counts.getOrElse("x") { 0 })
+      ```
+
+      ```output
+      3
+      2
+      0
+      ```
+
+      `word.substring(0, 1)` es la primera letra de la palabra, como String (módulo 16). Los recuentos dicen cuántas palabras empiezan por cada letra, pero no cuáles. (Para recorrer las claves después, `keys` del mapa, o `keySet()` de Java, las da.)
+
+      ### Agrupar: una lista para cada clave
+
+      En vez de contar las palabras de cada letra, el programa puede guardarlas. El valor pasa a ser una lista, y cada palabra va a la lista de su primera letra. Es el `join` del paso 1, dentro de un bucle:
+
+      ```java main
+      val words = listOf("sun", "moon", "sea", "star", "mist")
+      val byLetter = mutableMapOf<String, MutableList<String>>()
+      for (word in words) {
+          val first = word.substring(0, 1)
+          if (first !in byLetter) {
+              byLetter[first] = mutableListOf()
+          }
+          byLetter.getValue(first).add(word)
+      }
+      println(byLetter["s"])
+      println(byLetter["m"])
+      println(byLetter.getValue("s").size)
+      ```
+
+      ```output
+      [sun, sea, star]
+      [moon, mist]
+      3
+      ```
+
+      Contar y agrupar van juntos: el tamaño de un grupo es su recuento.
+
+      ### Todos los grupos, en un orden fijo
+
+      Para imprimir todos los grupos, recorre las claves. Los mapas que Kotlin crea con `mutableMapOf` guardan sus claves en el orden en que se añadieron, y ese orden se puede dar por bueno. Pero es el orden en que las claves aparecieron la primera vez, no un orden que el programa haya elegido. Cuando el orden importa, ordena las claves primero, como hizo el módulo 31: cópialas a una lista y ordena la lista con `sorted()`.
+
+      ```java main
+      val words = listOf("tulip", "iris", "rose", "tansy", "ivy", "rue", "aster")
+      val byLetter = mutableMapOf<String, MutableList<String>>()
+      for (word in words) {
+          val first = word.substring(0, 1)
+          if (first !in byLetter) {
+              byLetter[first] = mutableListOf()
+          }
+          byLetter.getValue(first).add(word)
+      }
+
+      val letters = byLetter.keys.sorted()
+      for (letter in letters) {
+          println("$letter: ${byLetter[letter]}")
+      }
+      ```
+
+      ```output
+      a: [aster]
+      i: [iris, ivy]
+      r: [rose, rue]
+      t: [tulip, tansy]
+      ```
+
+      - `byLetter.keys.sorted()` crea una lista nueva con las claves del mapa en orden alfabético. Es lo mismo que copiar las claves a una lista y ordenar esa lista.
+      - Ordenar la lista no cambia el mapa. El bucle recorre después las letras en orden alfabético y saca del mapa el grupo de cada letra.
+      - Dentro de cada grupo, las palabras conservan el orden en que se añadieron. Solo el orden de las claves necesitaba arreglo.
+
+      ### Agrupar objetos por uno de sus valores
+
+      El mismo patrón agrupa objetos. Cada Plant sabe su nombre y el bancal del huerto en que crece, y agrupar las plantas por bancal da un mapa de bancal a la lista de sus plantas:
+
+      ```java run
+      fun main() {
+          val plants = mutableListOf<Plant>()
+          plants.add(Plant("kale", "North"))
+          plants.add(Plant("basil", "Herb"))
+          plants.add(Plant("leeks", "North"))
+          plants.add(Plant("thyme", "Herb"))
+          plants.add(Plant("beans", "South"))
+
+          val byBed = groupByBed(plants)
+          for (bed in byBed.keys.sorted()) {
+              println("$bed: ${byBed[bed]}")
+          }
+      }
+
+      fun groupByBed(plants: List<Plant>): Map<String, List<Plant>> {
+          val byBed = mutableMapOf<String, MutableList<Plant>>()
+          for (plant in plants) {
+              val bed = plant.bed
+              if (bed !in byBed) {
+                  byBed[bed] = mutableListOf()
+              }
+              byBed.getValue(bed).add(plant)
+          }
+          return byBed
+      }
+      // ==== Plant.kt ====
+      class Plant(private val name: String, val bed: String) {
+          override fun toString(): String {
+              return name
+          }
+      }
+      ```
+
+      ```output
+      Herb: [basil, thyme]
+      North: [kale, leeks]
+      South: [beans]
+      ```
+
+      - Los valores son listas de objetos Plant, `MutableList<Plant>`. Imprimir una lista imprime cada planta con su `toString`.
+      - La clave es uno de los valores del objeto, `plant.bed`: en Kotlin una clase expone sus valores como propiedades, así que no hace falta ningún getter. Las listas guardan los objetos mismos, así que todo lo de cada planta sigue a mano, no solo su nombre.
+      - `groupByBed` construye un mapa nuevo y lo devuelve. La lista de plantas no cambia.
+
+      **Tu turno:** la cocina de un restaurante recibe los pedidos de una noche, uno por línea: un número de mesa y un plato, separados por una coma, como `4,soup`. Una línea vacía cierra la noche. Agrupa los pedidos por plato en un `MutableMap<String, MutableList<Int>>`: la lista de cada plato guarda la mesa de cada pedido suyo, en el orden de lectura. Después imprime cada plato con cuántas veces se pidió (el tamaño de su lista) y sus mesas, como `soup: 2, tables [4, 9]`, con los platos en orden alfabético. Ordena los nombres de los platos con `sorted()`. Para la entrada mostrada, el programa imprime:
+
+      ```
+      curry: 3, tables [9, 4, 4]
+      salad: 1, tables [2]
+      soup: 2, tables [4, 9]
+      ```
+    hints:
+      - "Lee en un bucle `while (true)` que se detiene con `break` en la línea vacía. `line.split(\",\")` da la mesa en `parts[0]`, para convertirla en número con `toInt()`, y el plato en `parts[1]`. Añade la mesa a la lista del plato, y crea la lista la primera vez que aparece el plato."
+      - "Después del bucle, recorre `tablesByDish.keys.sorted()`. Para cada plato, `tablesByDish.getValue(dish)` es su lista de mesas, y su `size` es el recuento."
+    more:
+      - task: |
+          Una lista de la compra se agrupa por la primera letra de cada elemento. ¿Qué imprime este programa? Fíjate bien en la primera letra de cada palabra.
+        hints:
+          - "Una lista puede guardar el mismo valor dos veces, así que las dos manzanas van a la lista de `a`. `Avocado` empieza por A mayúscula, y `\"A\"` es un String distinto de `\"a\"`, así que es una clave distinta."
+          - "Cuenta las claves: `a`, `b`, `A` y `c`. `groups.size` es el número de claves, no el de elementos."
+      - task: |
+          La app de música ahora guarda sus canciones como objetos. `Song.kt` ya está: una canción tiene un título, un álbum y una duración en segundos, como las propiedades `title`, `album` y `seconds`, y su `toString` da el título. En `Main.kt`, escribe la función `byAlbum(songs: List<Song>)`, que devuelve un `Map<String, List<Song>>` nuevo de cada álbum a la lista de sus canciones, en el orden en que están en `songs`. La comprobación ejecuta:
+
+          ```java fragment
+          val songs = mutableListOf<Song>()
+          songs.add(Song("Crosswalk", "Green Signal", 214))
+          songs.add(Song("Porch Swing", "Long Weekend", 187))
+          songs.add(Song("Rush Hour", "Green Signal", 243))
+          songs.add(Song("Cloud Shapes", "Long Weekend", 205))
+          songs.add(Song("Detour", "Green Signal", 198))
+          val albums = byAlbum(songs)
+          println(albums["Green Signal"])
+          println(albums["Long Weekend"])
+          ```
+
+          y espera:
+
+          ```
+          [Crosswalk, Rush Hour, Detour]
+          [Porch Swing, Cloud Shapes]
+          ```
+        hints:
+          - "Es el `groupByBed` de arriba, para canciones. Crea el mapa, recorre las canciones con un bucle for y usa `song.album` como clave."
+          - "Pon una lista nueva en el mapa cuando el álbum aún no sea clave, y luego añade el objeto Song mismo a `albums.getValue(album)`. Devuelve el mapa después del bucle."
+
+  - id: grouping-in-a-class
+    slug: groups-in-a-class
+    title: Grupos dentro de una clase
+    text: |
+      Hasta aquí, el mapa de listas se pasaba a las funciones como parámetro. En un programa real suele vivir dentro de una clase, como propiedad, igual que el módulo 24 guardaba una lista dentro de un objeto. Las funciones de la clase son entonces la única forma de cambiarlo. El resto del programa dice qué quiere que se haga, como `register.join("Debate", "Amira")`, y no necesita saber que dentro hay un mapa de listas.
+
+      Aquí tienes un registro de los clubes del colegio. `Main` es una prueba de manejo:
+
+      ```java run
+      fun main() {
+          val register = ClubRegister()
+          register.join("Robotics", "Priya")
+          register.join("Debate", "Amira")
+          register.join("Debate", "Jonas")
+          register.join("Art", "Leo")
+          println(register.clubNames())
+          println(register.members("Debate"))
+
+          register.leave("Debate", "Amira")
+          register.leave("Art", "Leo")
+          println(register.members("Debate"))
+          println(register.clubNames())
+          println(register.members("Art"))
+      }
+      // ==== ClubRegister.kt ====
+      class ClubRegister {
+          private val clubs = mutableMapOf<String, MutableList<String>>()
+
+          fun join(club: String, student: String) {
+              if (club !in clubs) {
+                  clubs[club] = mutableListOf()
+              }
+              clubs.getValue(club).add(student)
+          }
+
+          fun members(club: String): List<String> {
+              return clubs.getOrElse(club) { mutableListOf() }
+          }
+
+          fun leave(club: String, student: String) {
+              if (club in clubs) {
+                  val members = clubs.getValue(club)
+                  members.remove(student)
+                  if (members.isEmpty()) {
+                      clubs.remove(club)
+                  }
+              }
+          }
+
+          fun clubNames(): List<String> {
+              return clubs.keys.sorted()
+          }
+      }
+      ```
+
+      ```output
+      [Art, Debate, Robotics]
+      [Amira, Jonas]
+      [Jonas]
+      [Debate, Robotics]
+      []
+      ```
+
+      - La propiedad se crea donde se declara: `private val clubs = mutableMapOf(...)`. La propiedad empieza conteniendo un mapa vacío, y cada objeto ClubRegister tiene el suyo propio. Sin eso, `clubs` no tendría ningún mapa al que añadir, y el primer `join` petaría (módulo 22).
+      - `join` y `members` son el `join` y el `membersOf` del paso 1, con el `clubs` propio de la clase en lugar de un parámetro.
+      - `leave` usa el `remove(student)` de la lista, que quita la primera copia del estudiante y no hace nada si el estudiante no está (módulo 14). Cuando se va el último miembro, `clubs.remove(club)` quita también el club del mapa. Sin eso, un club con lista vacía se quedaría en el mapa, y en `clubNames`, para siempre.
+      - `clubNames` devuelve una lista nueva y ordenada de las claves. Ordenar esa lista no cambia el mapa. Los nombres salen en orden alfabético sea cual sea el orden en que aparecieron las claves.
+      - ClubRegister no imprime nada. Sus funciones devuelven sus respuestas, y `main` decide qué imprimir.
+
+      Una cosa que conviene saber: `members` devuelve la lista que está en el mapa, así que un código de fuera de la clase podría cambiarla, por ejemplo con `register.members("Debate").clear()`. Una clase que quiera proteger sus datos puede devolver una copia: `list.toList()` crea una lista nueva con los mismos elementos.
+
+      **Tu turno:** un restaurante guarda los platos que ha pedido cada mesa. Las mesas tienen números, así que las claves son `Int`: `MutableMap<Int, MutableList<String>>`. En `TableOrders.kt`, escribe:
+
+      - la clase, con el mapa como propiedad,
+      - `add(table: Int, dish: String)`, que añade el plato a la lista de la mesa, y crea la lista para el primer plato de la mesa,
+      - `dishesAt(table: Int)`, que devuelve la lista de platos de la mesa, o una lista vacía para una mesa sin pedidos,
+      - `tables()`, que devuelve una lista nueva con los números de las mesas que tienen pedidos, de la menor a la mayor.
+
+      `Main.kt` es una prueba de manejo, e imprime:
+
+      ```
+      [3, 12, 21]
+      [soup, salad]
+      []
+      ```
+    hints:
+      - "La propiedad es una línea: `private val orders = mutableMapOf<Int, MutableList<String>>()`. `add` y `dishesAt` son el `join` y el `members` de ClubRegister, con una mesa `Int` como clave. No hay constructor aparte: el mapa se crea donde se declara la propiedad."
+      - "Para `tables()`, devuelve `orders.keys.sorted()`: una lista nueva con las claves, ordenada. Los enteros se ordenan por su valor, así que el 3 va antes que el 12."
+    more:
+      - task: |
+          Un jardín guarda las plantas de cada bancal, y `plantsIn` devuelve la lista que está en el mapa, como hace el `members` de ClubRegister. ¿Qué imprime este programa?
+        hints:
+          - "`plantsIn(\"North\")` devuelve la lista del bancal North en sí, así que `north` se refiere a la lista del mapa, y las ortigas también entran en el jardín."
+          - "`herbs` y el segundo `plantsIn(\"Herb\")` son la misma lista, la del mapa, así que `clear()` la vacía para ambas. El bancal Herb sigue siendo clave, ahora con una lista vacía: nada en Garden lo quitó."
+      - task: |
+          El restaurante necesita dos funciones más en `TableOrders`. La clase de la primera tarea ya está. Añade:
+
+          - `countOf(dish: String)`, que devuelve cuántos platos de ese tipo se han pedido en todas las mesas juntas.
+          - `tablesWith(dish: String)`, que devuelve una lista nueva con las mesas que han pedido ese plato, del número menor al mayor. Una mesa que pidió el plato más de una vez aparece en la lista una sola vez.
+
+          `Main.kt` es una prueba de manejo, e imprime:
+
+          ```
+          4
+          [3, 12, 21]
+          [3] []
+          ```
+        hints:
+          - "`countOf` tiene que mirar todas las mesas. Recorre las listas con `for (dishes in orders.values)`, y cuenta en cada una los platos que son iguales al buscado. El orden de las mesas no importa para un recuento."
+          - "Para `tablesWith`, recorre `tables()`, que ya está ordenada, y añade a una lista nueva la mesa cuando `dish in orders.getValue(table)`. Así cada mesa se comprueba una vez, sale en la lista como mucho una vez, y la lista sale ordenada."
+
+  - id: grouping-fast-lookups
+    slug: fast-lookups
+    title: Búsquedas rápidas, y el final de la parte 8
+    text: |
+      Antes de la parte 8, encontrar un valor significaba buscar en una lista. La búsqueda lineal del módulo 28 mira los elementos de uno en uno, y lo mismo hacen `contains` e `indexOf` de una lista, que comparan el valor con cada elemento usando `equals`. Para encontrar un valor cerca del final de una lista de un millón de elementos, o para descubrir que no está, hacen alrededor de un millón de comparaciones. La búsqueda binaria necesita muchas menos, pero solo sobre datos que se mantienen ordenados. Un mapa hash no necesita ninguna de las dos cosas: el módulo 32 dijo que encuentra una clave casi igual de rápido entre un millón de claves que entre diez. Este paso lo muestra en acción, y luego cierra la parte 8.
+
+      ### Dónde mira el mapa
+
+      Como mostró el módulo 32, un mapa hash guarda sus entradas en muchos grupos pequeños, llamados **cubos**, y el código hash de la clave decide a qué cubo va cada entrada. Obtener un valor y comprobar `in` calculan el código hash de la clave que reciben, van directos a ese cubo y miran solo las claves que hay allí. Solo llaman a `equals` cuando dos códigos hash son iguales. Del resto del mapa no se mira nada.
+
+      Lo que mantiene esto rápido mientras el mapa crece es que el mapa añade más cubos según se llena, y vuelve a repartir sus entradas, de modo que cada cubo conserva solo unas pocas. El doble de claves significa alrededor del doble de cubos, no el doble de claves en cada cubo.
+
+      ### Ver la diferencia
+
+      Un experimento pequeño lo muestra. Un `Card` es un carné de estudiante con un número. Su `equals` compara los números, como lo escribieron los módulos 23 y 32, y su `hashCode` devuelve el número tal cual, como el Seat del módulo 32 usaba su número de asiento. Solo para este experimento, `equals` cuenta además cuántas veces lo llaman. El programa mete las mismas tarjetas en una lista y en un mapa, y luego busca la última tarjeta en ambos, cada vez con un objeto Card nuevo que tiene su número:
+
+      ```java run
+      fun main() {
+          experiment(100)
+          experiment(1000)
+          experiment(10000)
+      }
+
+      fun experiment(size: Int) {
+          val list = mutableListOf<Card>()
+          val map = mutableMapOf<Card, Int>()
+          for (i in 1..size) {
+              val card = Card(i)
+              list.add(card)
+              map[card] = i
+          }
+
+          val wanted = Card(size)
+          val again = Card(size)
+          if (wanted in list && again in map) {
+              println("$size cards: list ${wanted.comparisons}, map ${again.comparisons}")
+          }
+      }
+      // ==== Card.kt ====
+      class Card(private val number: Int) {
+          var comparisons = 0
+              private set
+
+          override fun equals(other: Any?): Boolean {
+              comparisons++
+              if (this === other) {
+                  return true
+              }
+              if (other !is Card) {
+                  return false
+              }
+              return number == other.number
+          }
+
+          override fun hashCode(): Int {
+              return number
+          }
+      }
+      ```
+
+      ```output
+      100 cards: list 100, map 1
+      1000 cards: list 1000, map 1
+      10000 cards: list 10000, map 1
+      ```
+
+      - ¿Por qué acaban los recuentos en `wanted` y `again`? El `in` sobre una lista y sobre un mapa llama a `equals` sobre la tarjeta que les das, con una tarjeta de la colección como parámetro. Así que cada comparación suma uno al recuento de la tarjeta buscada.
+      - `wanted in list` comparó la tarjeta con todas las de la lista antes de llegar a la última. Diez veces más tarjetas, diez veces más comparaciones.
+      - `again in map` fue directo al cubo correcto, y llamó a `again.equals(...)` una sola vez, con la tarjeta guardada que tiene el mismo número. Aquí eso es una comparación con cualquier tamaño.
+      - Las comparaciones no son todo el coste. Calcular un código hash también lleva un momento (el código hash de un String recorre todos sus caracteres), pero ese trabajo depende de la clave, no de cuántas claves guarda el mapa.
+
+      Esto funciona solo si los códigos hash son buenos. Si muchas claves tuvieran el mismo código hash, acabarían todas en el mismo cubo, y encontrar una de ellas significaría compararla con muchas de las otras: el mapa perdería gran parte de su velocidad. Por eso el Seat del módulo 32 multiplica el código hash de la fila por 31 antes de sumar el número: sin el 31, B7, C6 y D5 compartirían un código hash. El código hash de Card es su número, así que dos tarjetas con números distintos no comparten ninguno. El String y el Int propios de Kotlin ya tienen buenos códigos hash.
+
+      ### ¿Una lista o un mapa?
+
+      La velocidad no es lo único que importa. Cada colección es buena en cosas distintas:
+
+      | Lo que necesita el programa | Usar |
+      | --- | --- |
+      | Cosas en orden, y cada una por su posición: la primera, la última, la del índice 3 | una lista |
+      | El mismo valor más de una vez, como cada tarjeta leída en un mostrador durante un día | una lista |
+      | Una cosa encontrada por su clave, como un estudiante por número de carné | un mapa |
+      | Un valor para cada clave, donde un valor nuevo reemplaza al antiguo | un mapa |
+      | Recuentos o grupos por clave | un mapa, con valores Int o listas |
+
+      Un mapa paga su velocidad: guarda cada clave una sola vez, y recorre sus claves en un orden suyo.
+
+      A menudo un programa usa ambos. Una lista guarda los objetos en el orden en que llegaron, y un mapa los encuentra por clave. Construir el mapa cuesta un bucle sobre la lista. Después, cada búsqueda va directa a su clave, por muchas búsquedas que haya.
+
+      ### El final de la parte 8
+
+      Este paso cierra el material de la octava parte del MOOC, la primera del curso Java Programming II. Empezó con un repaso de las partes 1 a 7, y luego trajo el mapa hash, que encuentra un valor por su clave. El módulo 32 mostró cómo el compilador decide que dos objetos son el mismo, con `equals` y `hashCode`, para que los objetos de tus propias clases también puedan ser claves. Este módulo metió listas en un mapa para agrupar datos, y mostró por qué encontrar una clave sigue siendo rápido por muy grande que se haga el mapa. Lo siguiente: la parte 9 trae la herencia y las interfaces. La parte 8 se cierra con [la página del MOOC sobre recuperación rápida de datos y agrupación de información](https://java-programming.mooc.fi/part-8/5-fast-data-fetching-and-grouping-information) en su propio sitio, solo para leer.
+
+      **Tu turno:** el mostrador de la biblioteca de un colegio lee carnés de estudiante todo el día. `Student.kt` ya está: un estudiante tiene un número de carné y un nombre, como las propiedades `card` y `name`. En `Main.kt`, escribe la función `namesFor(students: List<Student>, scans: List<String>)`. Devuelve una lista nueva con el nombre del estudiante de cada carné leído, en el orden de las lecturas, y `unknown` para un carné que ningún estudiante tiene. Construye un `Map` de número de carné a estudiante una sola vez, y luego busca cada lectura en él. La comprobación ejecuta:
+
+      ```java fragment
+      val students = mutableListOf<Student>()
+      students.add(Student("S-104", "Amira"))
+      students.add(Student("S-231", "Jonas"))
+      students.add(Student("S-087", "Priya"))
+      val scans = mutableListOf<String>()
+      scans.add("S-231")
+      scans.add("S-500")
+      scans.add("S-104")
+      scans.add("S-231")
+      println(namesFor(students, scans))
+      ```
+
+      y espera:
+
+      ```
+      [Jonas, unknown, Amira, Jonas]
+      ```
+    hints:
+      - "Construye primero el mapa, con un bucle sobre los estudiantes: `val byCard = mutableMapOf<String, Student>()`, y `byCard[student.card] = student` para cada uno."
+      - "Después recorre las lecturas. `byCard[card]` da el estudiante, o `null` para un carné que ningún estudiante tiene: añade `\"unknown\"` entonces, y el `name` del estudiante si no. Devuelve la lista de nombres al final."
+    more:
+      - task: |
+          El mostrador de la biblioteca guarda cada lectura en una lista, cuenta las lecturas de cada carné en un mapa y recuerda, en un segundo mapa, el índice de la última lectura de cada carné. ¿Qué imprime este programa?
+        hints:
+          - "La lista guarda todas las lecturas, así que tiene 5 elementos. Cada mapa guarda cada carné una sola vez, como clave: hay 3 carnés distintos."
+          - "`indexOf` encuentra la primera lectura de S-104. En `lastScan`, cada lectura nueva de un carné reemplaza el índice guardado antes, así que el mapa conserva la última."
+      - task: |
+          Para cerrar la parte 8: una biblioteca de fotos. `Photo.kt` ya está: una foto tiene un nombre de archivo, un lugar y un año, como las propiedades `file`, `place` y `year`, y su `toString` da el nombre de archivo y el año. Los nombres de archivo son únicos. En `PhotoLibrary.kt`, escribe:
+
+          - la clase, con sus dos mapas como propiedades,
+          - `add(photo: Photo)`, que añade una foto a la biblioteca,
+          - `find(file: String)`, que devuelve la foto con ese nombre de archivo, o `null` si no hay ninguna,
+          - `photosAt(place: String)`, que devuelve una lista de las fotos tomadas en ese lugar, en el orden en que se añadieron, o una lista vacía para un lugar sin fotos,
+          - `places()`, que devuelve una lista nueva de los lugares que tienen fotos, en orden alfabético.
+
+          Guarda las fotos en dos mapas: uno de nombre de archivo a su foto, para que `find` vaya directa a ella, y otro de lugar a la lista de sus fotos. `add` mete cada foto en ambos. `Main.kt` es una prueba de manejo, e imprime:
+
+          ```
+          [Bergen, Hanoi, Namib]
+          [dunes.jpg (2023), sunset.jpg (2024)]
+          fjord.jpg (2022)
+          null
+          0
+          ```
+        hints:
+          - "Dos propiedades: `private val byFile = mutableMapOf<String, Photo>()` y `private val byPlace = mutableMapOf<String, MutableList<Photo>>()`, creadas donde se declaran. `find` es entonces una línea, `return byFile[file]`."
+          - "`add` mete la foto en `byFile` bajo `photo.file`, y en la lista del lugar en `byPlace`, creando la lista para la primera foto del lugar. `photosAt` y `places` funcionan como `dishesAt` y `tables` del paso 3."

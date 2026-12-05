@@ -1,0 +1,96 @@
+topic: randomness
+drills:
+  - type: predict
+    after: seeds
+    why: "`nextInt(4)` da 0, 1, 2 o 3. Por 2 eso es 0, 2, 4 o 6, y más 1 es 1, 3, 5 o 7: siempre impar, así que cuentan los 1000 valores, y el mayor de ellos es 7. Sea cual sea la semilla, 1000 tiradas dan de sobra para que salga el 7."
+
+  - type: predict
+    after: seeds
+    why: "Dos generadores con la misma semilla reparten la misma serie de números, siempre que se les haga las mismas preguntas en el mismo orden. Cada ronda pide a los dos `nextInt(100)`, así que todas las parejas son iguales."
+
+  - type: predict
+    after: decimals-and-chances
+    why: "`nextDouble()` va de 0.0 hasta 1.0 sin llegar a él, así que por 3 va de 0.0 hasta justo por debajo de 3.0. `toInt()` tira los decimales, lo que deja 0, 1 o 2. Para un 3 haría falta que `nextDouble()` devolviera 1.0, y nunca lo hace."
+
+  - type: predict
+    after: picking-and-shuffling
+    why: "`removeAt` saca de la gorra el nombre extraído y lo devuelve, así que un nombre no puede salir dos veces, y el tope `hat.size` se encoge con cada extracción. El bucle termina cuando la gorra está vacía, tras cuatro extracciones de cuatro nombres distintos."
+
+  - type: predict
+    after: picking-and-shuffling
+    why: "`toMutableList()` crea una lista aparte, y solo esa copia se baraja, así que `numbers` conserva su orden. Una barajada cambia el orden, nunca qué elementos hay, así que la copia sigue guardando el 3."
+
+  - type: fill
+    after: seeds
+    prompt: "Rellena el hueco, un número, para que `coins` (las monedas de un cofre del tesoro) sea un número entero del 10 al 20, ambos incluidos, y el programa imprima la salida que se muestra."
+    why: "Del 10 al 20 hay 20 - 10 + 1 = 11 números enteros, así que el tope es 11. `nextInt(11)` da del 0 al 10, y sumarle 10 lo lleva al 10 al 20. Con un tope de 10, el 20 nunca saldría."
+
+  - type: fill
+    after: picking-and-shuffling
+    prompt: "Rellena el hueco, el nombre de una función, para que las preguntas salgan en un orden aleatorio, el mismo en cada ejecución."
+    why: "`list.shuffle(random)` pone la lista en un orden aleatorio elegido por el Random que se le pasa. Con un Random con semilla, el orden es el mismo en cada ejecución."
+
+  - type: bug
+    after: seeds
+    prompt: "El programa tira un dado 6000 veces y debería imprimir la tirada menor y la mayor, 1 y 6. ¿Qué línea está mal?"
+    why: "`nextInt(6)` da seis números, pero del 0 al 5. Sumar 1 los lleva al 1 al 6, las caras de un dado. `nextInt(7)` también estaría mal: 0 a 6, siete números."
+
+  - type: bug
+    after: seeds
+    prompt: "`roll` debería tirar un dado con el Random que recibe, para que las 100 tiradas muestren todas las caras. ¿Qué línea está mal?"
+    why: "`Random(42)` arranca un generador nuevo con la misma semilla en cada llamada, y coge su primer número: el mismo número todas las veces, así que el conjunto guarda una sola cara. La función debería usar su parámetro, que va avanzando por su serie de llamada en llamada."
+
+  - type: bug
+    after: decimals-and-chances
+    prompt: "El programa debería tirar un dado 6000 veces con `Random.nextDouble()` e imprimir la tirada mayor, 6. ¿Qué línea está mal?"
+    why: "`toInt()` se aplica al valor que tiene justo detrás. `Random.nextDouble().toInt()` convierte un número menor que 1.0 en 0, así que cada tirada es 0 * 6 + 1 = 1. Con paréntesis, `Random.nextDouble() * 6` se calcula primero, de 0.0 hasta 6.0, y `toInt()` lo deja en 0 a 5."
+
+  - type: compiles
+    after: decimals-and-chances
+    why: "No. `random.nextDouble() * 100` es un `Double`, y Kotlin no mete por sí solo un Double en una variable `Int`, porque se perderían los decimales: `initializer type mismatch: expected 'Int', actual 'Double'.`. `toInt()` dice que es lo que quieres: `val percent = (random.nextDouble() * 100).toInt()`."
+
+  - type: compiles
+    after: picking-and-shuffling
+    why: "Sí, e imprime 2. `shuffle` también tiene una versión sin Random: entonces usa un generador propio, sin semilla. Para un juego vale, pero el orden no se puede repetir, así que un programa que deba probarse pasa su propio Random."
+
+  - type: choice
+    after: next-int
+    prompt: ¿Qué expresión da un número entero del 5 al 10, ambos incluidos, todos con la misma probabilidad?
+    choices:
+      - "`random.nextInt(10) + 5`"
+      - "`random.nextInt(6) + 5`"
+      - "`random.nextInt(5) + 5`"
+      - "`random.nextInt(11) - 5`"
+    why: "Del 5 al 10 hay seis números, así que el tope es 6: `nextInt(6)` da de 0 a 5, y sumarle 5 lo lleva al 5 al 10. `nextInt(10) + 5` llega hasta 14, `nextInt(5) + 5` para en 9, y `nextInt(11) - 5` da de -5 a 5."
+
+  - type: choice
+    after: decimals-and-chances
+    prompt: Una clase necesita números aleatorios, y sus pruebas deberían ver los mismos números en cada ejecución. ¿De dónde debería salir su Random?
+    choices:
+      - Cada función que necesite un número crea `Random.Default`
+      - La clase recibe un Random como parámetro del constructor, para que una prueba pase `Random(42)` y el juego `Random.Default`
+      - La clase usa `Random.nextDouble()`, que no necesita objeto
+      - Cada función que necesite un número crea `Random(42)`
+    why: "Recibir el Random como parámetro deja decidir a quien crea el objeto: semilla para una prueba, que así recibe los mismos números en cada ejecución, y sin semilla para la cosa real. A `Random.Default` y a `Random.nextDouble()` no se les puede dar semilla, y un `Random(42)` en cada función arranca la misma serie en cada llamada, así que devuelve el mismo número todas las veces."
+
+  - type: boss
+    after: simulations-and-checks
+    prompt: |
+      En algunos juegos de mesa, sacar dobles (dos dados con el mismo número) te saca de la cárcel. Escribe la función `rollsUntilDouble(random: Random)`, que tira dos dados una y otra vez hasta que muestran el mismo número, y devuelve cuántas veces tiró. Tira primero un dado y luego el otro, cada uno con `random.nextInt(6) + 1`, para que una semilla dé las mismas tiradas que las de la comprobación. La comprobación ejecuta:
+
+      ```java fragment
+      val random = Random(17)
+      for (i in 0 until 5) {
+          print("${rollsUntilDouble(random)} ")
+      }
+      println()
+      ```
+
+      y espera:
+
+      ```
+      6 7 1 3 1
+      ```
+    hints:
+      - "Cuenta las tiradas en una variable. En un bucle `while (true)`, tira los dos dados y súmale uno al contador."
+      - "Cuando `first == second`, devuelve el contador. Usa el Random del parámetro para los dos dados, primero el primero."

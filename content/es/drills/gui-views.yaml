@@ -1,0 +1,129 @@
+topic: gui-views
+drills:
+  - type: predict
+    after: form-and-result
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Tres espacios recortados son un texto vacío, así que el primer clic se rechaza con `Name first`. `appendText` añade `Rex ` detrás de los espacios, y el texto recortado es entonces `Rex`, así que el segundo clic consigue la habitación."
+
+  - type: predict
+    after: changing-center
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? `getParent()` devuelve el panel donde está un nodo, o `null`. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El centro guarda un nodo, así que el segundo `setCenter` saca `hall` y mete `tower`. La BorderPane guarda entonces dos nodos, el label del menú arriba y la torre, y `hall` no tiene parent hasta que se vuelva a colocar en algún sitio."
+
+  - type: predict
+    after: views-as-classes
+    prompt: Este código se ejecuta dentro de `start`. Dos clases de vista, cada una con un método `getView()`. ¿Qué imprime el programa? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "HoursView crea una VBox nueva en cada llamada, así que dos llamadas dan dos objetos distintos. ToursView crea su VBox una sola vez, en el constructor, y devuelve ese mismo objeto siempre, y por eso una vista construida así conserva lo que le pasa."
+
+  - type: predict
+    after: practice-app-logic
+    prompt: El turno recorre las tarjetas en un orden fijo, como en el entrenador de capitales. ¿Qué imprime esto?
+    why: "Tras Japan, la última tarjeta, `next` llega a 3 y vuelve a 0, así que Peru y Kenya vuelven a salir. Tras la quinta tarjeta, Kenya, `next` es 2: el siguiente sería Japan."
+
+  - type: predict
+    after: end-of-part-13
+    prompt: Este código se ejecuta dentro de `start`. El handler de cada botón cuenta sus propios clics en un array de dos dimensiones (módulo 47). ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Los bucles crean los botones fila a fila, así que el índice 1 es fila 0, columna 1, y el índice 2 es fila 1, columna 0. Cada lambda conserva sus propias copias `r` y `c`. Los lambdas pueden cambiar las celdas del array: `clicks` siempre apunta al mismo array, así que un lambda puede usarlo."
+
+  - type: fill
+    after: changing-center
+    prompt: Este código se ejecuta dentro de `start`. Rellena el hueco, el nombre de un método, para que el botón muestre la página de la torre en el centro del marco y deje el menú donde está.
+    why: "El centro de una BorderPane es su región central, y `setCenter` sustituye el nodo que está ahí. El menú de la región superior se queda."
+
+  - type: fill
+    after: end-of-part-13
+    prompt: "Clics en un tablero de tres celdas: un clic toma una celda libre (una que siga siendo `null`) para el jugador con el turno, y luego el turno cambia; un clic en una celda tomada se ignora. Rellena el hueco, un operador."
+    why: "Una celda está libre mientras sea `null`, así que el movimiento ocurre cuando `owners[cell] == null`. Rojo toma la celda 1, el segundo clic en la celda 1 se ignora, y Azul toma la celda 0, lo que deja el turno en Rojo."
+
+  - type: bug
+    after: changing-center
+    prompt: Este código se ejecuta dentro de `start`. El botón Tower debería mostrar la página de la torre en el centro del marco, con el botón quedándose arriba, así que el programa debería imprimir `true true`. ¿Qué línea está mal?
+    why: "`setTop` sustituye el nodo de la región superior, así que el clic sacó el botón del menú y puso la página ahí. La página va en el centro: `setCenter`."
+
+  - type: bug
+    after: practice-app-logic
+    prompt: Tras la última tarjeta debería volver la primera, así que esto debería imprimir `Peru Kenya Japan Peru`. ¿Qué línea está mal?
+    why: "La primera tarjeta está en el índice 0. Volver al 1 se salta Peru en cada ronda a partir de la primera."
+
+  - type: compiles
+    after: end-of-part-13
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Compila, e imprime `Point for Beavers`. La variable de un bucle for-each es una variable nueva en cada ronda, que no cambia tras recibir su valor, así que un lambda puede usarla. La `i` de un bucle contador es una sola variable que cambia, y un lambda no puede usarla sin una copia."
+
+  - type: compiles
+    after: views-as-classes
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "La raíz de una Scene tiene que ser un Parent, y `getView()` está declarado para devolver un Node, que es más general: no todo Node es un Parent. kotlinc se fía del tipo declarado, no de la VBox que hay dentro. Por eso las clases de vista devuelven `Parent`: encaja tanto con `Scene(...)` como con `setCenter(...)`."
+
+  - type: choice
+    after: changing-center
+    prompt: Una aplicación tiene un menú arriba que debería quedarse fijo mientras el resto de la ventana cambia de vista en vista. ¿Qué forma le encaja mejor?
+    choices:
+      - "Una escena por vista, cada una con su propia copia del menú, y `stage.setScene(...)` para cambiar"
+      - "Una BorderPane con el menú en su región superior, y `setCenter(...)` para cambiar de vista"
+      - "Una ventana nueva (un Stage nuevo) por cada vista"
+    why: "`setCenter` cambia solo la región central y deja el menú como está. Una escena por vista sustituye todo lo que hay en la ventana, y como un nodo solo puede estar en un sitio a la vez, cada escena necesitaría sus propios botones de menú."
+
+  - type: choice
+    after: logic-and-views
+    prompt: Una app de ahorros tiene una clase de lógica `SavingsJar` y una vista `DepositView` con un campo de texto y un botón. ¿Cuál de estos va en SavingsJar y no en la vista?
+    choices:
+      - "Leer el texto del campo de texto"
+      - "Convertir el texto del campo en un int con `Integer.valueOf`"
+      - "La regla de que una cantidad debe ser de al menos 1 euro"
+      - "Mostrar un mensaje en un label"
+    why: "La regla va de los datos, así que va en la clase de lógica, donde toda vista la cumple y una prueba la puede comprobar sin ventana. Los campos de texto, su texto y los labels son partes de la ventana, así que los maneja la vista, que pasa el número a la hucha."
+
+  - type: boss
+    after: end-of-part-13
+    prompt: |
+      Un tablero contador para llevar la cuenta de pájaros en un comedero. Escribe `start`: el título de la ventana es `Tally board`, y la raíz de la escena es una GridPane, sin huecos ni padding, con 2 filas de 3 botones. Cada botón empieza con el texto `0`, y un clic en un botón suma uno a su propio número: `1`, `2`, etc. Cada botón cuenta solo sus propios clics.
+
+      Tras dos clics en el botón central de la segunda fila y uno en el primer botón de la primera fila, la ventana en texto es:
+
+      ```text
+      Window "Tally board"
+        GridPane
+          (0, 0) Button "1"
+          (1, 0) Button "0"
+          (2, 0) Button "0"
+          (0, 1) Button "0"
+          (1, 1) Button "2"
+          (2, 1) Button "0"
+      ```
+    hints:
+      - "Dos bucles anidados crean los seis botones, y `board.add(cell, column, row)` coloca cada uno en su celda. Un lambda no puede usar las variables del bucle: cópialas primero, `val r = row` y `val c = column`."
+      - "El handler puede leer el número propio del botón, `cell.getText().toInt()`, y ponerlo uno más alto; o guardar los recuentos en un array `Array(2) { IntArray(3) }` y usar las copias `r` y `c` como índices."
+
+  - type: boss
+    after: logic-and-views
+    prompt: |
+      La lógica de una app que muestra una página cada vez, con botones Back y Next. En `Pages.java`, escribe la clase `Pages` (sin JavaFX dentro):
+
+      - un constructor `Pages()`, que empieza sin páginas
+      - `add(String name)`, que añade una página detrás de las demás
+      - `current()`, que devuelve el nombre de la página que se muestra, o `null` cuando no hay páginas. Al principio se muestra la primera página.
+      - `next()`, que avanza a la página siguiente y devuelve `true`; en la última página, o sin páginas, se queda donde está y devuelve `false`
+      - `back()`, que retrocede a la página anterior y devuelve `true`; en la primera página, o sin páginas, se queda y devuelve `false`
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val pages = Pages()
+      println("${pages.current()} ${pages.next()}")
+      pages.add("Welcome")
+      pages.add("Rules")
+      println("${pages.back()} ${pages.current()}")
+      println("${pages.next()} ${pages.next()} ${pages.current()}")
+      ```
+
+      y espera:
+
+      ```
+      null false
+      false Welcome
+      true false Rules
+      ```
+    hints:
+      - "Guarda los nombres en un `ArrayList<String>` y el índice de la página que se muestra en un int, que empieza en 0."
+      - "`next()` solo puede avanzar mientras `showing + 1` esté por debajo del tamaño de la lista, y `back()` solo mientras `showing` esté por encima de 0. `current()` devuelve `null` para una lista vacía, y si no, el nombre en `showing`."

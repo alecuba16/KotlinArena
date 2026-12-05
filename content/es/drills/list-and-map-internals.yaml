@@ -1,0 +1,109 @@
+topic: list-and-map-internals
+drills:
+  - type: predict
+    after: fixed-size
+    why: "`scores = bigger` hace que `scores` apunte al array nuevo de 6. El bucle copió 7, 9 y 4 a los índices 0 a 2, y el índice 3 recibió luego un 5. En el índice 4 nunca se puso nada, así que guarda el valor por defecto de un IntArray, 0."
+
+  - type: predict
+    after: own-list
+    why: "El array solo crece cuando llega una foto y todos los sitios están ocupados. La tercera foto encuentra 2 de 2 usados, y el array pasa a medir 4; la quinta encuentra 4 de 4, y pasa a 8. Así que 5 fotos viven en un array de 8."
+
+  - type: predict
+    after: get-and-search
+    why: "Este `get` no comprueba el índice contra el tamaño. El índice 2 está dentro del array de 4, pero nadie puso ahí un nombre, así que devuelve `null` sin decir nada. Por eso el `get` de la lección lanza una IndexOutOfBoundsException para cualquier índice igual o mayor que el tamaño."
+
+  - type: predict
+    after: remove
+    why: "Quitar la B del índice 1: C, D y E se mueven cada uno un sitio a la izquierda. El último sitio seguía con una copia de E, así que se pone a `null`, y el tamaño baja a 4."
+
+  - type: predict
+    after: own-hash-map
+    why: "El código hash de un Int es su propio valor. 21 % 8 y 13 % 8 son ambos 5, así que esas dos claves comparten cubo. -3 % 8 es -3, que `abs` convierte en 3, y 16 % 8 es 0."
+
+  - type: fill
+    after: fixed-size
+    prompt: "Rellena el hueco, una palabra, para que todos los valores se copien al array nuevo."
+    why: "El bucle recorre todos los índices del array viejo, `values.size`, y copia cada valor al mismo índice del nuevo. El array nuevo mide el doble, y sus sitios tras los valores copiados conservan el 0 por defecto."
+
+  - type: fill
+    after: generic-list
+    prompt: "Rellena el hueco, un nombre de tipo: `arrayOfNulls<T>(3)` no compila."
+    why: "Kotlin no puede crear un array de un parámetro de tipo, porque T desaparece cuando se ejecuta el programa. Crea un array de `Any`, que puede guardar cualquier objeto, y lo convierte con cast a `Array<T?>`. El compilador avisa de que no puede comprobar ese cast, y `@Suppress(\"UNCHECKED_CAST\")` dice que tú ya lo sabes."
+
+  - type: bug
+    after: get-and-search
+    prompt: El programa debería imprimir `true false`, pero peta con una NullPointerException. ¿Qué línea está mal? (La línea del `if` está bien como está.)
+    why: "El bucle llega hasta el final del array, pero solo los primeros `size` sitios guardan etiquetas. Buscando rock, llega al índice 2, que guarda `null`, y el `!!` sobre ese sitio nulo lanza. La búsqueda tiene que parar en `size`."
+
+  - type: bug
+    after: own-hash-map
+    prompt: Este mapa de números de mesa debería imprimir `14 27`, pero el segundo `put` peta con una ArrayIndexOutOfBoundsException. ¿Qué línea está mal? (La línea del `return` de `bucketFor` está bien como está.)
+    why: "El índice tiene que ir de 0 a 7, uno de los sitios del array. El código hash de Tuva es positivo, pero el de Hendrik es -1822988127, y el resto de un número negativo también es negativo: `-1822988127 % 8` es -7, y `buckets[-7]` lanza. El `abs` alrededor del resto convierte el -7 en 7, dentro de 0 a 7, como en el SimpleMap de este paso. (`floorMod(key.hashCode(), buckets.size)` también sirve.)"
+
+  - type: bug
+    after: collisions-and-growing
+    prompt: "Antes de añadir una pareja nueva, `put` busca la clave en su cubo. Esta búsqueda debería encontrar a Grace, en el índice 1, pero un nombre tecleado por el usuario no se encuentra nunca, y el mapa guarda la clave dos veces. ¿Qué línea está mal? (Las líneas de main están bien como están.)"
+    why: 'La cadena `"$typed ace"` es un objeto String nuevo, así que el `===`, que pregunta si dos variables apuntan al mismo objeto, dice false. Las claves se comparan con `==`, que llama a `equals` y compara los caracteres.'
+
+  - type: compiles
+    after: generic-list
+    why: "Sí. `arrayOfNulls<T>(5)` no compilaría, pero un array de `Any` con cast a `Array<T?>` sí. Sin `@Suppress(\"UNCHECKED_CAST\")`, el compilador también lo compilaría, con un aviso sobre el cast sin comprobar."
+
+  - type: compiles
+    after: own-hash-map
+    why: "No. El compilador dice `cannot use 'T' as reified type parameter. Use a class instead.` Crear un array necesita un tipo sobre el que actuar mientras se ejecuta el programa, y un parámetro de tipo ya no existe entonces. SimpleMap crea `arrayOfNulls<MutableList<*>>(8)` y hace el cast, con el aviso suprimido."
+
+  - type: choice
+    after: collisions-and-growing
+    prompt: ¿Por qué el `grow` de SimpleMap vuelve a meter cada pareja, en vez de copiar el cubo viejo 5 al cubo nuevo 5?
+    choices:
+      - "El cubo de una clave depende del número de cubos, así que tras crecer, el `get` busca muchas claves en otro cubo"
+      - "Crecer cambia los códigos hash de las claves"
+      - "Una lista no se puede copiar de un array a otro"
+      - "Las parejas tienen que quedar ordenadas por clave en el array nuevo"
+    why: "El cubo es el resto del código hash tras dividir por el número de cubos. Un código hash de 2157 da cubo 5 entre 8, pero cubo 13 entre 16. El código hash en sí nunca cambia; el número por el que se divide, sí."
+
+  - type: choice
+    after: why-lookups-are-fast
+    prompt: "El `hashCode` de una clase devuelve 42 para todos los objetos, y su `equals` funciona. ¿Qué pasa con 10.000 claves así en tu SimpleMap?"
+    choices:
+      - "Solo se guarda una clave, porque los códigos hash son todos iguales"
+      - "Comparten todas un cubo, así que el mapa sigue funcionando, pero el `get` compara clave tras clave"
+      - "El programa peta al meter la segunda clave"
+      - "El mapa crece hasta que cada clave tiene su propio cubo"
+    why: "Hash codes iguales no hacen iguales las claves: el `equals` las distingue, así que se guardan las 10.000. Pero caen todas en un cubo, y crecer no puede repartirlas, porque todas eligen el mismo cubo pase lo que pase. Una búsqueda se convierte en búsqueda lineal."
+
+  - type: boss
+    after: get-and-search
+    prompt: |
+      Un contador de pasos guarda los pasos de cada día. En `NumberList.kt`, escribe la clase `NumberList`, que guarda números enteros en un `IntArray` que empieza con sitio para 2 y duplica su tamaño cuando se llena. Sin listas propias de Kotlin. Tiene:
+
+      - `add(number: Int)`, que añade un número al final
+      - `get(index: Int)`, que devuelve el número de ese índice; un índice menor que 0, o igual o mayor que el tamaño, lanza una IndexOutOfBoundsException con el mensaje `Index 3 out of bounds for size 3` (con el índice y el tamaño dentro)
+      - `size()`, cuántos números se han añadido
+      - `sum()`, la suma de los números añadidos
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val steps = NumberList()
+      steps.add(4200)
+      steps.add(8100)
+      steps.add(6400)
+      println("${steps.size()} ${steps.get(1)} ${steps.sum()}")
+      try {
+          steps.get(3)
+      } catch (e: IndexOutOfBoundsException) {
+          println(e.message)
+      }
+      ```
+
+      y espera:
+
+      ```
+      3 8100 18700
+      Index 3 out of bounds for size 3
+      ```
+    hints:
+      - "Dos propiedades, `private var numbers = IntArray(2)` y `private var size = 0`. `add` hace crecer el array primero cuando `size == numbers.size`, como hace el `add` de Playlist."
+      - "`get` comprueba `index < 0 || index >= size` y lanza, antes de devolver `numbers[index]`. `sum` suma solo los primeros `size` números."

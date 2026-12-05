@@ -1,0 +1,906 @@
+id: reading-files
+summary: Leer datos de archivos. Leer entrada hasta que termina, archivos, carpetas y rutas, leer un archivo línea a línea, qué hacen try y catch cuando falta un archivo, dejar que el usuario elija el archivo, y buscar en archivos, sumar números, separar registros y crear objetos a partir de las líneas de un archivo. El final de la parte 4 del MOOC.
+steps:
+  - id: reading-files-keyboard
+    slug: reading-until-end
+    title: Leer hasta el final de la entrada
+    text: |
+      Este módulo va de leer datos de archivos. Un programa lee un archivo de una línea en una línea, igual que lee lo que escribe un usuario, así que empieza en el teclado.
+
+      El módulo 19 leía la entrada en un bucle `while (true)` que se detiene ante una señal, por ejemplo una línea vacía: leer una línea, hacer `break` si es la señal, y solo entonces usarla. Este paso añade una forma más de saber cuándo parar.
+
+      ### Hasta que la entrada termina
+
+      `readlnOrNull()` lee una línea, como `readln()`, pero cuando la entrada ya ha terminado devuelve `null` en vez de detenerse con un error. `null` significa *ningún valor en absoluto*, y `?: break` lo convierte en una parada:
+
+      ```java run
+      fun main() {
+          var count = 0
+          while (true) {
+              val line = readlnOrNull() ?: break
+              count++
+              println("$count: $line")
+          }
+          println("Lines: $count")
+      }
+      ```
+
+      ```input
+      red
+      green
+      blue
+      ```
+
+      ```output
+      1: red
+      2: green
+      3: blue
+      Lines: 3
+      ```
+
+      - `readlnOrNull()` devuelve la línea mientras quede alguna, y `null` cuando la entrada ya ha terminado. El bucle se detiene entonces, y la parte de `?:` (léela como *si no*) solo se ejecuta en ese caso. (El `Scanner` de Java cuenta lo mismo con `hasNextLine()`: su respuesta es `true` mientras quede una línea.)
+      - Una línea vacía también es una línea: `readlnOrNull()` devuelve `""` por ella, no `null`. Solo el final de la entrada da `null`.
+      - En las comprobaciones de esta web, la entrada termina después de su última línea. Una persona ante un teclado no tiene un final natural, y por eso los programas de teclado suelen esperar una señal de parada. (En un terminal, Ctrl+D termina la entrada, o Ctrl+Z y luego Enter en Windows.)
+
+      Un archivo sí tiene final, y este bucle es exactamente como lo leen los pasos siguientes.
+
+      ### Una palabra de parada en cualquier mayúscula
+
+      Una palabra de parada escrita por una persona puede llegar como `end`, `End` o `END`. `equals` con `ignoreCase = true`, del módulo 16, acepta las tres formas:
+
+      ```java fragment
+      val line = readln()
+      if (line.equals("end", ignoreCase = true)) {
+          break
+      }
+      ```
+
+      **Tu turno:** el programa lee una letra hasta que su entrada termina, e imprime cuántas líneas tiene y cuántas de ellas están vacías (los huecos entre párrafos). Rellena los huecos. Para la entrada que se muestra abajo, imprime:
+
+      ```
+      Lines: 5
+      Empty lines: 2
+      ```
+    hints:
+      - "El bucle se detiene cuando `readlnOrNull()` devuelve `null`: eso lo hace la parte de `?: break`."
+      - "El segundo hueco comprueba si la línea está vacía: `line.isEmpty()`."
+    more:
+      - task: |
+          Lee palabras hasta la palabra de parada `end`, que puede venir escrita con cualquier combinación de mayúsculas, como `End` o `END`. Imprime cada palabra en mayúsculas con un `!` detrás, y al final el número de palabras, sin contar la palabra de parada. Para la entrada `hello`, `world`, `End`, el programa imprime:
+
+          ```
+          HELLO!
+          WORLD!
+          Words: 2
+          ```
+        hints:
+          - "`word.equals(\"end\", ignoreCase = true)` es true para `end`, `End`, `END` y cualquier otra mezcla de mayúsculas."
+          - "`word.uppercase()` devuelve la palabra en mayúsculas. Comprueba la palabra de parada antes de imprimir o contar."
+      - task: |
+          Un contador de tráfico escribe una línea por cada vehículo que pasa: `car`, `bike` o `bus`. Lee las líneas hasta que la entrada termine, con `readlnOrNull()`, e imprime cuántos vehículos de cada tipo pasaron. Para la entrada que se muestra abajo, el programa imprime:
+
+          ```
+          Cars: 3
+          Bikes: 2
+          Buses: 1
+          ```
+        hints:
+          - "Un contador para cada tipo, todos creados antes del bucle y empezando en 0."
+          - "En el bucle, lee la línea con `readlnOrNull() ?: break` y compárala con `==`: `if (vehicle == \"car\") { cars++ } else if ...`."
+
+  - id: reading-files-files
+    slug: files-and-folders
+    title: Archivos y carpetas
+    text: |
+      Todo lo que un programa guarda en sus variables desaparece cuando termina. Los datos que deben durar, como los contactos, las mejores puntuaciones o un año de mediciones, se guardan en **archivos**.
+
+      - Un **archivo** es un trozo de datos guardado bajo un nombre: una foto, una canción, un documento, un programa. Este módulo lee **archivos de texto**, que contienen texto plano en líneas. Cualquier editor de texto puede abrirlos y cambiarlos, y tus archivos `.kt` también son archivos de texto.
+      - El final del nombre de un archivo, como `.txt`, `.csv` o `.kt`, es su **extensión**. Dice qué tipo de datos contiene, y forma parte del nombre: `scores` y `scores.txt` son dos nombres distintos. Windows y macOS pueden ocultar las extensiones al listar archivos, pero la extensión sigue ahí.
+      - Una **carpeta** (también llamada directorio) contiene archivos y otras carpetas. La **ruta** de un archivo nombra las carpetas del camino hasta él: `school/biology/cells.txt` es el archivo `cells.txt` dentro de la carpeta `biology`, que a su vez está dentro de la carpeta `school`. Windows escribe las rutas con `\` en lugar de `/`. (Java convierte una ruta en un identificador de archivo con su clase `Paths`, `Paths.get("cells.txt")`; el `File` de Kotlin toma la ruta directamente.)
+
+      ### ¿Dónde busca el programa?
+
+      Cuando un programa abre un archivo solo por su nombre, como `plants.txt`, lo busca en su **carpeta de trabajo** (o directorio de trabajo): la carpeta donde el programa se ejecuta.
+
+      - **En tu propio ordenador**, cuando ejecutas un proyecto desde un editor como IntelliJ IDEA o VS Code, la carpeta de trabajo suele ser la carpeta principal del proyecto, la que contiene la carpeta `src`. Un archivo que tu programa lee va ahí, junto a `src`, no dentro de ella.
+      - **En Kotlin Arena** no hay una carpeta de proyecto propia. En su lugar, cada desafío que lee archivos los proporciona: la tarea muestra cada archivo con su nombre y su contenido, y la comprobación coloca los archivos en la carpeta de trabajo de tu programa antes de ejecutarlo, igual que archivos junto a un programa en un ordenador. **Ejecutar con mi entrada** recibe los mismos archivos. Las pruebas ocultas dan archivos con otros contenidos, así que el programa tiene que leerlos de verdad.
+
+      ### Una primera mirada
+
+      Este programa lee el archivo `plants.txt` e imprime una línea por cada planta que contiene:
+
+      ```file plants.txt
+      basil
+      mint
+      rosemary
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          try {
+              File("plants.txt").forEachLine { line ->
+                  println("Water the $line")
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+      }
+      ```
+
+      ```output
+      Water the basil
+      Water the mint
+      Water the rosemary
+      ```
+
+      Los pasos siguientes recorren este programa parte por parte. Por ahora, localiza el nombre del archivo en `File("plants.txt")`: ahí es donde el programa dice qué archivo leer. Pon otro nombre, y el mismo programa lee otro archivo.
+
+      **Tu turno:** este desafío da el archivo `recipe.txt`, que se muestra abajo. Rellena su nombre, para que el programa imprima cada línea de la receta detrás de un guion. Para el archivo que se muestra, imprime:
+
+      ```
+      - 2 eggs
+      - 1 cup of milk
+      - 1 cup of flour
+      ```
+    hints:
+      - "La tarea muestra el nombre del archivo encima de su contenido."
+      - "El nombre entero va entre las comillas, extensión incluida: `recipe.txt`."
+    more:
+      - task: |
+          Este programa debería imprimir cada ave del archivo `birds.txt` después de `Seen: `, pero en su lugar imprime un mensaje de error con el nombre del archivo. Arréglalo. Para el archivo que se muestra abajo, imprime:
+
+          ```
+          Seen: robin
+          Seen: magpie
+          Seen: blue tit
+          ```
+        hints:
+          - "El mensaje de error empieza por `birds`: el programa buscó un archivo llamado `birds`, y no hay ningún archivo con exactamente ese nombre."
+          - "La extensión forma parte del nombre: `File(\"birds.txt\")`."
+      - task: |
+          Una ruta es texto, así que las funciones de String funcionan sobre ella. ¿Qué imprime este programa?
+        hints:
+          - "Partir por `/` da tres trozos: `school`, `biology` y `cells.txt`. El último trozo es el archivo, los demás son carpetas."
+          - "`parts[parts.size - 2]` es el trozo justo anterior al archivo: la carpeta donde está el archivo."
+
+  - id: reading-files-reading
+    slug: reading-a-file
+    title: Leer un archivo línea a línea
+    text: |
+      Aquí está otra vez el programa del paso anterior, esta vez imprimiendo cada línea tal cual:
+
+      ```file plants.txt
+      basil
+      mint
+      rosemary
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          try {
+              File("plants.txt").forEachLine { line ->
+                  println(line)
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+      }
+      ```
+
+      ```output
+      basil
+      mint
+      rosemary
+      ```
+
+      Sus partes:
+
+      - `File("plants.txt")` convierte el nombre del archivo en un **File**, la forma que tiene Kotlin de apuntar a un archivo. `File` necesita su propio import al principio: `import java.io.File;` (se escribe `import java.io.File`). (Java construye uno a partir de un objeto `Paths`, `Paths.get("plants.txt")`, y lo lee con un `Scanner`, preguntando `hasNextLine()` antes de cada `nextLine()`.)
+      - `forEachLine { line -> ... }` abre el archivo y ejecuta el bloque una vez por cada una de sus líneas: primero `basil`, luego `mint`, luego `rosemary`. Cada línea llega sin su salto de línea del final.
+      - Las líneas se leen en orden, y la lectura se detiene sola después de la última. No hace falta ninguna condición ni ningún `break`, porque un archivo siempre acaba.
+      - `forEachLine` **cierra** el archivo al terminar, haya ido bien la lectura o no. Un programa debería cerrar un archivo cuando termina con él, y `forEachLine` lo hace por ti. (Este es el trabajo que Java le da a un bloque try-with-resources, `try (Scanner s = ...)`: lo que se abre en los paréntesis se cierra al final. Los bloques `use` de Kotlin, módulo 42, hacen lo mismo.)
+      - `catch (e: Exception) { ... }` es lo que ocurre cuando la lectura falla, por ejemplo porque no existe tal archivo. El paso siguiente va de eso.
+
+      Cada vuelta del bloque recibe la línea siguiente por sí sola. Aquí no hay forma de olvidarse de leer una línea, al contrario que en un bucle que escribes a mano.
+
+      ### Guardar las líneas en una lista
+
+      `File(...).readLines()` lee el archivo entero de una vez y devuelve sus líneas como una lista. Cuando el programa necesita las líneas después, por ejemplo para saber cuántas hay o para usarlas en otro orden, esa es la herramienta:
+
+      ```file plants.txt
+      basil
+      mint
+      rosemary
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          val plants = mutableListOf<String>()
+          try {
+              plants.addAll(File("plants.txt").readLines())
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          println("Plants: ${plants.size}")
+          println("The last one: ${plants[plants.size - 1]}")
+      }
+      ```
+
+      ```output
+      Plants: 3
+      The last one: rosemary
+      ```
+
+      La lista se crea antes del `try`, así que sigue existiendo después del bloque. Una variable creada dentro de las llaves ya no existiría entonces.
+
+      ### Líneas también desde un String
+
+      `lines()` sobre un String lo parte en sus líneas, como si fuera un archivo. Dentro de las comillas, `\n` representa un salto de línea, así que el String de abajo contiene dos líneas. Un String no puede perderse, así que no hace falta ningún `try`. Es una forma rápida de probar un bucle, y algunas preguntas de práctica lo usan:
+
+      ```java main
+      val lines = "first line\nsecond line".lines()
+      for (line in lines) {
+          println("> $line")
+      }
+      ```
+
+      ```output
+      > first line
+      > second line
+      ```
+
+      **Tu turno:** rellena los huecos, para que el programa imprima cada línea de `todo.txt` con su número delante. Para el archivo que se muestra abajo, imprime:
+
+      ```
+      1. buy stamps
+      2. call the dentist
+      3. water the plants
+      ```
+    hints:
+      - "Dentro de `forEachLine`, cada línea llega en `task`, así que no hay nada que leer: solo sube el número."
+      - "`number++` cuenta las líneas, y `\"$number. $task\"` pone el número delante."
+    more:
+      - task: |
+          El archivo `queue.txt` lista a la gente de una cola, un nombre por línea, de delante a detrás. Imprime cuántas personas hay en la cola, quién va primero y quién último. El archivo tiene al menos un nombre. Para el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          In the queue: 4
+          First: Oona
+          Last: Tariq
+          ```
+        hints:
+          - "Lee todas las líneas en un `mutableListOf<String>()` creado antes del `try`, con `File(\"queue.txt\").readLines()`, como en el ejemplo de arriba."
+          - "Después del `try`, el primer nombre es `names[0]` y el último `names[names.size - 1]`."
+      - task: |
+          Este programa lee las líneas de un String. ¿Qué imprime? Mira bien el String: `\n` es un salto de línea.
+        hints:
+          - "Dos saltos de línea seguidos, `\\n\\n`, dejan una línea vacía entre ellos."
+          - "Una línea vacía también es una línea: se cuenta, y su longitud es 0."
+
+  - id: reading-files-errors
+    slug: when-the-file-is-missing
+    title: Cuando falta el archivo
+    text: |
+      Un programa que lee un archivo depende de algo fuera de sí mismo: puede que el archivo no esté, puede que tenga otro nombre, o puede que esté en otra carpeta. Sin un plan, el programa se detiene con un informe de error en el momento en que la lectura falla:
+
+      ```java run crash
+      import java.io.File
+
+      fun main() {
+          File("notes.txt").forEachLine { line ->
+              println(line)
+          }
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.io.FileNotFoundException: notes.txt (No such file or directory)
+      	at kotlin.io.FilesKt__FileReadWriteKt.forEachLine(FileReadWrite.kt:248)
+      	at kotlin.io.FilesKt__FileReadWriteKt.forEachLine$default(FileReadWrite.kt:246)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El informe nombra la excepción, una `FileNotFoundException`. Aquí se han omitido las líneas `at` más profundas: están dentro del propio código de apertura de archivos de Java. Las que se muestran pertenecen al programa, `Main.kt` línea 4, con el frame del punto de entrada del compilador debajo. Un `try` y un `catch` le dan al programa un plan propio: `try` es el código que puede fallar, `catch` es lo que ocurre entonces.
+
+      ### try y catch
+
+      El bloque `try` contiene el código que puede fallar. Si una línea de él lanza una excepción, el programa sale del bloque `try` en ese punto y ejecuta el bloque `catch`, en vez de petar. Después del bloque `catch`, el programa sigue como siempre. Aquí no hay ningún archivo `prices.txt`:
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          println("Reading the prices...")
+          try {
+              File("prices.txt").forEachLine { line ->
+                  println(line)
+              }
+              println("All prices read")
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          println("Bye!")
+      }
+      ```
+
+      ```output
+      Reading the prices...
+      Error: prices.txt (No such file or directory)
+      Bye!
+      ```
+
+      - `catch (e: Exception)` captura cualquier excepción. `e` es una variable que guarda la excepción, y `e.message` es su mensaje. Un archivo que falta lanza una `FileNotFoundException`, cuyo mensaje es el nombre del archivo con el motivo detrás: por eso el programa imprime `Error: prices.txt (No such file or directory)`. Tu propio texto en el bloque `catch`, como `Could not open prices.txt`, puede decir más.
+      - `All prices read` no se imprime: el resto del bloque `try` se salta.
+      - `Bye!` sí se imprime: después del bloque `catch`, el programa continúa.
+
+      ### Un mensaje en lugar de un pete
+
+      `catch (e: Exception)` captura toda excepción lanzada dentro de su bloque `try`, no solo la del archivo:
+
+      ```java main
+      try {
+          val number = "12a".toInt()
+          println("Got $number")
+      } catch (e: Exception) {
+          println("Error: ${e.message}")
+      }
+      println("Still running")
+      ```
+
+      ```output
+      Error: For input string: "12a"
+      Still running
+      ```
+
+      Sin el `try`, la misma línea detendría el programa con una `NumberFormatException`, como en el módulo 16: un informe de error, y nada después se ejecuta. Con `catch`, tu programa decide qué decir y sigue adelante.
+
+      **Tu turno:** rellena los huecos. El programa imprime las líneas de `menu.txt`. Cuando el archivo no se puede leer, imprime `Could not read the file: ` y el mensaje del error, así que sin el archivo imprime `Could not read the file: ` seguido del nombre del archivo (una de las pruebas no da ningún archivo). Para el archivo que se muestra abajo, imprime:
+
+      ```
+      tomato soup
+      pasta
+      apple pie
+      ```
+    hints:
+      - "El bloque que se ejecuta cuando algo va mal empieza con `catch`."
+      - "El mensaje de la excepción es `e.message`."
+    more:
+      - task: |
+          El archivo `visitors.txt` tiene una línea por cada visitante de un museo. Imprime cuántos visitantes hubo, como `Visitors: ` y el número. Si el archivo no se puede leer, imprime solo `No visitor data`. Para el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          Visitors: 4
+          ```
+        hints:
+          - "Cuenta dentro de `forEachLine`: `count++` se ejecuta una vez por línea, y la línea en sí no hace falta."
+          - "Imprime el contador al final del bloque `try`, no después del `catch`, y `No visitor data` en el bloque `catch`."
+      - task: |
+          ¿Qué imprime este programa? Síguelo hasta el bloque `catch`, y vuelve a salir.
+        hints:
+          - "`\"x\".toInt()` lanza una `NumberFormatException` con el mensaje `For input string: \"x\"`. El bucle y el resto del bloque `try` se detienen ahí."
+          - "`3` nunca se suma, y `All added` se salta. Después del bloque `catch`, la última línea imprime la suma tal como quedó."
+
+  - id: reading-files-name-from-user
+    slug: a-file-chosen-by-the-user
+    title: Un archivo elegido por el usuario
+    text: |
+      Un programa es más útil cuando el usuario puede elegir el archivo. El teclado se lee con `readln()`, y el archivo con `File(...)`, cada uno con su propio nombre:
+
+      ```file shopping.txt
+      apples
+      bread
+      coffee
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          println("Which file?")
+          val fileName = readln()
+
+          try {
+              File(fileName).forEachLine { line ->
+                  println(line)
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+      }
+      ```
+
+      ```input
+      shopping.txt
+      ```
+
+      ```output
+      Which file?
+      apples
+      bread
+      coffee
+      ```
+
+      - `readln()` lee el teclado, y `File(fileName)` abre el archivo. Confundirlos es un desliz fácil: un `readln()` dentro del bloque leería el teclado, no el archivo.
+      - `File(...)` acepta cualquier String, aquí el nombre que escribió el usuario.
+      - Un nombre que no existe, como `shoping.txt`, acaba en el bloque `catch`, y el programa imprime `Error: shoping.txt (No such file or directory)`.
+
+      **Tu turno:** el programa lee un nombre de archivo e imprime cuántas líneas tiene ese archivo. Rellena los huecos. Para la entrada `monday.txt` y los archivos que se muestran abajo, imprime:
+
+      ```
+      Which file?
+      monday.txt: 3 lines
+      ```
+    hints:
+      - "El archivo que hay que abrir es el que nombró el usuario: la variable `fileName`, sin comillas."
+      - "Dentro de `forEachLine`, `lines++` cuenta cada línea."
+    more:
+      - task: |
+          Lee un nombre de archivo y luego un número de línea. Imprime esa línea del archivo: la línea 1 es la primera. Si el archivo tiene menos líneas que esa, imprime `The file has only ` y su número de líneas, seguido de ` lines`. El programa no imprime preguntas. Para la entrada `poem.txt` y `2` y los archivos que se muestran abajo, imprime:
+
+          ```
+          the cat pretends to sleep
+          ```
+        hints:
+          - "Lee las líneas del archivo en una lista: `File(fileName).readLines()`."
+          - "La línea 1 está en el índice 0, así que la línea `number` es `lines[number - 1]`. Comprueba antes `number <= lines.size`."
+      - task: |
+          Escribe una función `countLines(fileName: String)` que devuelva cuántas líneas tiene el archivo, o `-1` si el archivo no se puede leer. La comprobación ejecuta `println(countLines("draft.txt"))` con el archivo que se muestra abajo, y espera:
+
+          ```
+          4
+          ```
+        hints:
+          - "La función abre `File(fileName)`, el nombre que le han dado. `readLines().size` ya es el número de líneas."
+          - "`return -1` en el bloque `catch`, y el número de líneas desde el bloque `try`."
+
+  - id: reading-files-searching
+    slug: searching-a-file
+    title: Buscar en un archivo
+    text: |
+      Muchas preguntas sobre un archivo se responden recorriendo sus líneas una vez y comprobando cada una. ¿Cuántas líneas mencionan algo? ¿Está ahí una línea concreta? Este programa cuenta e imprime las líneas de un registro que contienen la palabra `ERROR`:
+
+      ```file log.txt
+      08:00 start
+      08:15 ERROR disk almost full
+      09:30 backup done
+      10:05 ERROR connection lost
+      10:06 connection back
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          var errors = 0
+          try {
+              File("log.txt").forEachLine { line ->
+                  if (line.contains("ERROR")) {
+                      println(line)
+                      errors++
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          println("Errors: $errors")
+      }
+      ```
+
+      ```output
+      08:15 ERROR disk almost full
+      10:05 ERROR connection lost
+      Errors: 2
+      ```
+
+      Cualquier función de String puede hacer la comprobación: `contains` para una parte de la línea, `startsWith` para su principio, `==` para la línea entera, `equals(..., ignoreCase = true)` cuando las mayúsculas no deban importar.
+
+      ### ¿Está ahí una línea?
+
+      Para saber si algo está en el archivo, guarda un `Boolean` que empieza como `false` y pasa a `true` cuando una línea coincide. La respuesta solo se conoce después del archivo entero, cuando se ha comprobado cada línea. Aquí el usuario escribe un código de descuento, y el programa lo busca en el archivo de códigos válidos:
+
+      ```file codes.txt
+      WELCOME5
+      SPRING10
+      FRIEND20
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          val code = readln()
+          var found = false
+          try {
+              File("codes.txt").forEachLine { line ->
+                  if (line == code) {
+                      found = true
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          if (found) {
+              println("Code accepted")
+          } else {
+              println("Unknown code")
+          }
+      }
+      ```
+
+      ```input
+      SPRING10
+      ```
+
+      ```output
+      Code accepted
+      ```
+
+      - `==` compara líneas enteras. Con `contains`, el código `RING1` también se aceptaría, porque está dentro de `SPRING10`.
+      - La respuesta se imprime después de leer el archivo. Impresa dentro del bloque, habría una respuesta por cada línea del archivo.
+
+      **Tu turno:** el archivo `reviews.txt` guarda las reseñas de un restaurante, una por línea. El programa lee una palabra y cuenta las reseñas que la mencionan. Rellena los huecos. Para la entrada `pizza` y el archivo que se muestra abajo, imprime:
+
+      ```
+      Reviews that mention pizza: 3
+      ```
+    hints:
+      - "Una reseña menciona la palabra cuando la palabra está en algún sitio dentro de la línea: `contains`."
+      - "El segundo hueco suma uno al contador: `count++`."
+    more:
+      - task: |
+          Lee una palabra e imprime el número de la primera línea de `diary.txt` que la contiene, como `First on line ` y el número. Si ninguna línea la contiene, imprime `Not in the file`. Para la entrada `apple` y el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          First on line 2
+          ```
+        hints:
+          - "Cuenta las líneas mientras las lees. Guarda el número de la primera coincidencia en una variable que empieza en 0, que significa que todavía no se ha encontrado nada."
+          - "Asígnalo solo mientras siga en 0: `if (first == 0 && line.contains(word))`. Las coincidencias posteriores entonces no lo cambian."
+      - task: |
+          ¿Qué imprime este programa? Compara `==` y `contains` en cada línea.
+        hints:
+          - "Solo una línea es exactamente `tea`. `Tea cake` empieza con T mayúscula, así que ninguna de las dos comprobaciones la acepta."
+          - "Mira dentro de `steam`: s, t, e, a, m."
+
+  - id: reading-files-numbers
+    slug: numbers-from-a-file
+    title: Archivos de números
+    text: |
+      Las líneas de un archivo son Strings, igual que la entrada del teclado. En un archivo de números, cada línea se convierte en un número con `toInt()` (o `toDouble()` para decimales), y entonces funcionan las herramientas de siempre: una suma, un contador, el mayor. Este archivo tiene los milímetros de lluvia de cada día de una semana:
+
+      ```file rain.txt
+      0
+      12
+      3
+      0
+      25
+      0
+      0
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          var total = 0
+          var dryDays = 0
+          var wettest = 0
+          try {
+              File("rain.txt").forEachLine { line ->
+                  val rain = line.toInt()
+                  total += rain
+                  if (rain == 0) {
+                      dryDays++
+                  }
+                  if (rain > wettest) {
+                      wettest = rain
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          println("Total: $total mm")
+          println("Dry days: $dryDays")
+          println("Wettest day: $wettest mm")
+      }
+      ```
+
+      ```output
+      Total: 40 mm
+      Dry days: 4
+      Wettest day: 25 mm
+      ```
+
+      Empezar `wettest` en 0 funciona porque la lluvia nunca baja de cero. Para valores que pueden ser negativos, como las temperaturas, empieza por el primer valor: lee los números en una lista, y empieza por `numbers[0]`.
+
+      ### Líneas vacías
+
+      Los archivos tienen a veces líneas vacías, por ejemplo entre grupos de valores o al final del todo. Una línea vacía no es un número:
+
+      ```file steps.txt
+      5200
+
+      7400
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          var total = 0
+          try {
+              File("steps.txt").forEachLine { line ->
+                  total += line.toInt()
+              }
+              println("Steps: $total")
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+      }
+      ```
+
+      ```output
+      Error: For input string: ""
+      ```
+
+      `"".toInt()` lanzó una `NumberFormatException`, y el bloque `catch` la capturó, igual que captura cualquier excepción del bloque `try`. La lectura se detuvo en la línea vacía. Para saltarse las líneas vacías, comprueba cada línea antes de convertirla en número, y pasa a la vuelta siguiente con `continue`:
+
+      ```java fragment
+      if (line.isEmpty()) {
+          return@forEachLine
+      }
+      total += line.toInt()
+      ```
+
+      Dentro de `forEachLine`, `return@forEachLine` salta a la línea siguiente: significa *con esta línea ya está, a la siguiente*. Con esa comprobación, el programa imprime `Steps: 12600`.
+
+      **Tu turno:** el archivo `calls.txt` guarda la duración de cada llamada en minutos. Rellena los huecos, para que el programa imprima el total y la duración media. Para el archivo que se muestra abajo, imprime:
+
+      ```
+      Total: 57 minutes
+      Average: 14.25 minutes
+      ```
+    hints:
+      - "Una línea se convierte en un `Int` con `line.toInt()`."
+      - "La media es el total dividido por el número de llamadas, `calls`."
+    more:
+      - task: |
+          El archivo `temperatures.txt` tiene una temperatura en grados enteros por línea, y algunas están por debajo de cero. Imprime la temperatura más fría y la más cálida, y la diferencia entre ellas. El archivo tiene al menos una línea. Para el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          Coldest: -7
+          Warmest: 4
+          Difference: 11
+          ```
+        hints:
+          - "Empezar la más cálida en 0 sale mal cuando todas las temperaturas están bajo cero. Lee los números en una lista y empieza ambas por el primero, `temperatures[0]`."
+          - "La diferencia es `warmest - coldest`."
+      - task: |
+          El archivo `receipts.txt` tiene el total de cada ticket, como número decimal tal que `4.5`, uno por línea. Las líneas vacías separan los días, y puede haber una al final también. Salta las líneas vacías, e imprime cuántos tickets hay y su total. Para el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          Receipts: 4
+          Total: 23.75
+          ```
+        hints:
+          - "El total es un `Double`, y una línea se convierte en uno con `line.toDouble()`."
+          - "Comprueba antes `line.isEmpty()`, y con `return@forEachLine` salta la línea antes de contarla o convertirla."
+
+  - id: reading-files-records
+    slug: records-in-a-file
+    title: Registros en un archivo
+    text: |
+      La mayoría de los archivos de datos contienen **registros**: cada línea describe una cosa, con sus valores separados por comas. Este formato se llama CSV, abreviatura de comma-separated values (valores separados por comas), y los programas de hoja de cálculo pueden guardar una hoja en él. Cada línea se lee, se parte y se convierte, igual que en el módulo 16:
+
+      ```file rentals.txt
+      Ilona,3
+      Marek,1
+      Sofia,5
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          var total = 0
+          var longest = 0
+          var longestName = ""
+          try {
+              File("rentals.txt").forEachLine { line ->
+                  val parts = line.split(",")
+                  val name = parts[0]
+                  val hours = parts[1].toInt()
+                  println("$name: $hours h")
+                  total += hours
+                  if (hours > longest) {
+                      longest = hours
+                      longestName = name
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          println("Total: $total h")
+          println("Longest rental: $longestName")
+      }
+      ```
+
+      ```output
+      Ilona: 3 h
+      Marek: 1 h
+      Sofia: 5 h
+      Total: 9 h
+      Longest rental: Sofia
+      ```
+
+      `line.split(",")` parte la línea en sus trozos. Los trozos son Strings, así que las horas necesitan `toInt()` antes de poder sumarse.
+
+      No todos los archivos usan comas. El punto y coma también es habitual, sobre todo donde la coma es el separador decimal: entonces la línea se parte con `split(";")`. Mira el archivo antes de escribir el programa.
+
+      ### Una línea de cabecera
+
+      Un archivo CSV suele empezar con una **cabecera**: una primera línea que nombra las columnas, como `name,hours`. No es un dato, y `"hours".toInt()` fallaría. Léela primero, y no la uses:
+
+      ```java fragment
+      val lines = File("rentals.csv").readLines()
+      for (line in lines.drop(1)) {
+          val parts = line.split(",")
+          // ...
+      }
+      ```
+
+      `lines.drop(1)` devuelve la lista sin su primera línea: la cabecera se salta.
+
+      ### Líneas que no encajan
+
+      Una línea sin comas se parte en un solo trozo, y `parts[1]` lanza una excepción. Dentro del `try`, eso termina la lectura. Cuando un archivo puede tener líneas así, comprueba `parts.size` primero, y salta la línea con `return@forEachLine` si tiene demasiado pocos trozos.
+
+      **Tu turno:** el archivo `stock.txt` tiene líneas como `pens;40`: un artículo y cuántas unidades quedan en existencias, separados por punto y coma. Rellena los huecos, para que el programa imprima los artículos de los que quedan menos de 10. Para el archivo que se muestra abajo, imprime:
+
+      ```
+      Low on stock:
+      glue (4)
+      tape (0)
+      ```
+    hints:
+      - "Mira el archivo: el artículo y la cantidad van separados por `;`."
+      - "La cantidad es texto hasta que `parts[1].toInt()` la convierte en un `Int`."
+    more:
+      - task: |
+          El archivo `order.csv` empieza con la línea de cabecera `item,quantity,price`, y cada línea posterior es una fila de un pedido, como `notebook,3,4`: 3 libretas a 4 euros cada una. Imprime cada artículo con el total de su fila (cantidad por precio), y luego el total del pedido entero. Para el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          notebook: 12
+          pencil: 5
+          backpack: 25
+          Total: 42
+          ```
+        hints:
+          - "Salta la cabecera con `drop(1)`: devuelve la lista de líneas sin la primera."
+          - "Cada línea se parte en tres trozos: el artículo es `parts[0]`, la cantidad `parts[1]` y el precio `parts[2]`. Convierte los dos últimos con `toInt()`."
+      - task: |
+          ¿Qué imprime este programa? Cada línea se parte, y luego se suma cada uno de sus trozos.
+        hints:
+          - "El String contiene tres líneas: `7,8`, `10,5,1` y `4`."
+          - "Una línea sin comas se parte en un solo trozo: la línea entera."
+
+  - id: reading-files-objects
+    slug: objects-from-a-file
+    title: Objetos desde un archivo
+    text: |
+      En el paso anterior, los valores de cada línea se usaban en el momento y luego se olvidaban. Cuando el programa los necesita más adelante, cada línea se convierte en un **objeto**: una clase mantiene juntos los valores de un registro, y una lista mantiene los objetos. Leer el archivo lleva entonces un solo bucle, y después el programa responde a sus preguntas desde la lista:
+
+      ```file trails.txt
+      Coast Path,14
+      Pine Loop,6
+      Ridge Walk,9
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          val trails = mutableListOf<Trail>()
+          try {
+              File("trails.txt").forEachLine { line ->
+                  val parts = line.split(",")
+                  trails.add(Trail(parts[0], parts[1].toInt()))
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+
+          println("Trails: ${trails.size}")
+          println("Ten kilometers or less:")
+          for (trail in trails) {
+              if (trail.length <= 10) {
+                  println(trail)
+              }
+          }
+      }
+      // ==== Trail.kt ====
+      class Trail(val name: String, val length: Int) {
+          override fun toString(): String {
+              return "$name ($length km)"
+          }
+      }
+      ```
+
+      ```output
+      Trails: 3
+      Ten kilometers or less:
+      Pine Loop (6 km)
+      Ridge Walk (9 km)
+      ```
+
+      - Cada línea se parte, y sus trozos van al constructor en el orden de sus parámetros: `Trail(parts[0], parts[1].toInt())`. El objeto nuevo entra directamente en la lista.
+      - La lista se crea antes del `try`, así que sigue ahí después. Si el archivo no se puede leer, la lista simplemente queda vacía.
+      - Después del bucle, el archivo ya no hace falta. Las preguntas (cuántos, cuáles, el más largo) se responden desde la lista, con las herramientas del módulo 19.
+
+      ### Leer en una función
+
+      Una función que lee el archivo y devuelve la lista mantiene `main` corto, y puede leer cualquier archivo de rutas:
+
+      ```java fragment
+      fun readTrails(fileName: String): MutableList<Trail> {
+          val trails = mutableListOf<Trail>()
+          try {
+              File(fileName).forEachLine { line ->
+                  val parts = line.split(",")
+                  trails.add(Trail(parts[0], parts[1].toInt()))
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          return trails
+      }
+      ```
+
+      `main` entonces empieza con `val trails = readTrails("trails.txt")`.
+
+      ### El final de la parte 4
+
+      Este paso cierra el material de la cuarta parte del MOOC. La parte 4 fue el comienzo de la programación orientada a objetos: escribiste clases propias, creaste objetos a partir de ellas con constructores, les diste funciones y `toString`, y guardaste muchos objetos en una lista. Este módulo trajo después datos de fuera del programa: archivos, leídos línea a línea y convertidos en números, registros y objetos. Las clases y los archivos juntos permiten a un programa trabajar con todos los datos que le den. El MOOC cierra la parte con [una página de resumen](https://java-programming.mooc.fi/part-4/4-summary) en su propia web, solo para leer.
+
+      **Tu turno:** el archivo `plants.txt` tiene líneas como `fern,7`: una planta, y cuántos días pasan entre riegos. `Plant.kt` ya está listo. Completa `main`, para que cree un `Plant` a partir de cada línea, lo añada a la lista `plants`, y luego imprima todas las plantas. Para el archivo que se muestra abajo, imprime:
+
+      ```
+      fern: water every 7 days
+      cactus: water every 21 days
+      basil: water every 2 days
+      ```
+    hints:
+      - "En el bloque, parte la línea: `val parts = line.split(\",\")`. Luego `plants.add(Plant(parts[0], parts[1].toInt()))`."
+      - "Después del `try`/`catch`, imprime todas las plantas con un bucle for. Imprimir un `Plant` imprime lo que devuelve su `toString`."
+    more:
+      - task: |
+          `Recipe.kt` ya está listo. Escribe una función `readRecipes(fileName: String, recipes: MutableList<Recipe>)` que lea un archivo de líneas como `pancakes,20` (una receta y los minutos que lleva) y añada a la lista que le dan un `Recipe` por cada una. Algunas líneas son notas sin coma, como `ask Grandma about the pie`: saltalas. La función devuelve cuántas líneas se saltó. Si el archivo no se puede leer, imprime `Error: ` y el mensaje del error, y devuelve 0.
+
+          La comprobación crea una lista vacía y llama a `readRecipes("recipes.txt", recipes)` con el archivo que se muestra abajo. Imprime lo que devolvió la función, el tamaño de la lista y su primera receta:
+
+          ```
+          1
+          3
+          pancakes (20 min)
+          ```
+        hints:
+          - "La función empieza `fun readRecipes(fileName: String, recipes: MutableList<Recipe>): Int {`. Añade a la lista de quien la llama, como en el módulo 14, así que no crea una lista propia."
+          - "Una nota no tiene coma, así que se parte en un solo trozo: `if (parts.size < 2) { skipped++; return@forEachLine }`. Devuelve `skipped` después del `try`/`catch`, y 0 desde el bloque `catch`."
+      - task: |
+          El archivo `flights.txt` tiene una línea por cada vuelo del día, como `AY123,15`: el código del vuelo y cuántos minutos de retraso tuvo al salir. `Flight.kt` ya está listo. Lee los vuelos en una lista de objetos `Flight`, y luego imprime el número de vuelos, cuántos salieron con más de 30 minutos de retraso, y el vuelo que salió más tarde. El archivo tiene al menos un vuelo; si dos comparten el retraso mayor, imprime el primero de ellos. Para el archivo que se muestra abajo, el programa imprime:
+
+          ```
+          Flights: 4
+          Over 30 minutes late: 1
+          Latest: AY904 (45 min late)
+          ```
+        hints:
+          - "Primero lee el archivo en un `mutableListOf<Flight>()`, como en el ejemplo de arriba. Luego responde a las preguntas desde la lista, en un bucle for: cuenta los retrasos de más de 30, y guarda el vuelo con el retraso mayor hasta el momento, empezando por `flights[0]`."
+          - "Con `>` y no `>=`, el primero de dos retrasos iguales se mantiene. Imprimir un `Flight` imprime lo que devuelve su `toString`."

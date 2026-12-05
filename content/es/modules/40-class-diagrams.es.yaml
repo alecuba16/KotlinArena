@@ -1,0 +1,1528 @@
+id: class-diagrams
+summary: Los diagramas de clases UML, las cajas y líneas que muestran las clases de un programa de un vistazo. La caja de una clase con sus propiedades, constructores y funciones, la visibilidad con - y +, los tipos y los tipos de retorno, escribir una clase desde su caja y dibujar la caja de una clase, flechas para referencias con multiplicidades como 1, 0..1 y *, conexiones en una dirección y en ambas, herencia y clases abstractas, interfaces, y un programa entero construido a partir de un diagrama. Sección 11.1 del MOOC.
+steps:
+  - id: class-diagrams-boxes
+    slug: boxes
+    title: Una clase como caja
+    text: |
+      Un programa de dos o tres clases cabe en la cabeza. Un programa de diez clases, cada una con sus propiedades, constructores y funciones, no, y tampoco un programa que un equipo está a punto de escribir juntos. Así que los programadores dibujan sus clases: una caja por clase, y líneas entre las cajas para decir cómo se conectan. Tal dibujo es un **diagrama de clases**.
+
+      Los diagramas de clases tienen una forma estándar, parte de **UML**, el Lenguaje Unificado de Modelado, para que un diagrama dibujado por un programador pueda leerlo cualquiera que conozca UML. Este módulo te enseña a leerlos, a convertirlos en clases, y a dibujar las clases que escribes.
+
+      ### Una caja con campos
+
+      Un punto limpio tiene un contenedor por material: vidrio, papel, metal y demás. Su programa guarda cada contenedor en un objeto de esta clase:
+
+      ```java fragment
+      class Bin {
+          private val material: String
+          private val capacity: Int
+          private var load: Int
+      }
+      ```
+
+      En un diagrama de clases, la clase es una caja:
+
+      ```classes
+      class Bin
+      - material: String
+      - capacity: int
+      - load: int
+      ```
+
+      - El nombre de la clase va arriba, en negrita.
+      - Bajo una línea vienen las propiedades de la clase, una por línea. Los diagramas las llaman **campos** (o atributos).
+      - Cada campo se escribe como su nombre, dos puntos y su tipo: `capacity: Int`. Kotlin también escribe el tipo después del nombre, así que una línea de caja se lee casi como la declaración.
+      - El signo delante es la **visibilidad** del campo: `-` para `private` y `+` para público. Los miembros de Kotlin son públicos salvo que escribas `private`, así que casi todo campo que veas empieza por `-`. (También te puede aparecer `#` para `protected`, del módulo 34.)
+
+      Debajo de cada dibujo, "El diagrama como texto" dice lo mismo en palabras, que va bien cuando quieres comprobar qué significa un signo.
+
+      Un diagrama es un plano, no un programa: no se ejecuta, y puede omitir cosas. Las cajas de este paso muestran solo campos. El paso siguiente añade constructores y funciones.
+
+      ### De una caja a una clase
+
+      Una caja te dice qué escribir. Aquí va la caja de una recogida: una carga que el camión del centro recoge de una dirección.
+
+      ```classes
+      class Pickup
+      - address: String
+      - kilos: double
+      - done: boolean
+      ```
+
+      Cada línea se convierte en una propiedad, en el mismo orden:
+
+      - `-address: String` es `private val address: String`
+      - `-kilos: double` es `private val kilos: Double`
+      - `-done: boolean` es `private var done: Boolean`
+
+      Con un constructor y un `toString`, que esta caja no muestra, la clase ya se puede usar:
+
+      ```java run
+      fun main() {
+          val pickup = Pickup("12 Mill Road", 35.5)
+          println(pickup)
+      }
+      // ==== Pickup.kt ====
+      class Pickup(address: String, kilos: Double) {
+          private val address = address
+          private val kilos = kilos
+          private var done = false
+
+          override fun toString(): String {
+              return "$address: $kilos kg"
+          }
+      }
+      ```
+
+      ```output
+      12 Mill Road: 35.5 kg
+      ```
+
+      Los tipos de una caja son los del propio lenguaje: `Int`, `Double`, `Boolean`, `String`, o `MutableList<String>` para un campo que guarda una lista de Strings. Escríbelos exactamente como dice la caja. Una clase con un `Int` donde su caja dice `Double`, o un campo público donde la caja dice `-`, ya no encaja con el plano, y el código que otras personas escribieron del mismo plano puede no funcionar con ella.
+
+      **Tu turno:** una planta de hospital lleva la cuenta de sus pacientes. Aquí va la caja de un paciente:
+
+      ```classes
+      class Patient
+      - name: String
+      - room: int
+      - temperature: double
+      ```
+
+      Rellena los huecos de `Patient.kt`, para que sus propiedades encajen con la caja. El constructor y `toString` ya están.
+    hints:
+      - "Cada línea de la caja es una propiedad, con el nombre primero tanto en la caja como en Kotlin: `-room: int` es `private val room: Int`."
+      - "`-` significa `private`. Los huecos son la palabra clave `val`, el tipo `Int`, y el nombre `temperature`."
+    more:
+      - task: |
+          Las enfermeras de la planta también tienen clase. `Nurse.kt` tiene un constructor y dos funciones, pero le faltan sus propiedades, así que no compila. Añádelas, como muestra esta caja:
+
+          ```classes
+          class Nurse
+          - name: String
+          - nightShift: boolean
+          - patients: int
+          ```
+
+          Deja el constructor y las funciones como están. El programa debería imprimir:
+
+          ```
+          Tomas Berg (night shift): 2 patients
+          ```
+        hints:
+          - "Pon las tres propiedades arriba de la clase, una por línea de la caja, en el mismo orden. `patients` cambia, así que es `var`; las otras dos son `val`."
+          - "`-nightShift: boolean` es `private val nightShift = nightShift`. Haz lo mismo con `name`, y `private var patients = 0`."
+      - task: |
+          Un vivero planeó sus arbustos con esta caja:
+
+          ```classes
+          class Shrub
+          - species: String
+          - height: double
+          - potLiters: int
+          ```
+
+          En `Shrub.kt`, dos propiedades no encajan con la caja, y el programa imprime `Lilac: 19 cm, pot 10 liters`: los medios centímetros se pierden por el camino. Arregla esas dos líneas, y deja el constructor y las funciones como están. El programa debería imprimir:
+
+          ```
+          Lilac: 20.0 cm, pot 10 liters
+          ```
+        hints:
+          - "Compara cada línea de la caja con su propiedad: el signo (`-` es privado), el nombre y el tipo."
+          - "`species` debería ser `private`, y `height` un `Double`. Con un `Int`, el `+=` tira el medio centímetro de cada `grow`."
+
+  - id: class-diagrams-methods
+    slug: methods
+    title: Constructores y funciones en una caja
+    text: |
+      Una caja tiene sitio para más que campos. Bajo una segunda línea vienen los constructores y las funciones de la clase. Aquí va el contenedor del punto limpio con ellos:
+
+      ```classes
+      class Bin
+      - material: String
+      - capacity: int
+      - load: int
+      + Bin(material: String, capacity: int)
+      + getMaterial(): String
+      + add(kilos: int): boolean
+      + empty(): void
+      + toString(): String
+      ```
+
+      - Un **constructor** es el nombre de la clase con sus parámetros entre paréntesis, y nada detrás: un constructor no tiene tipo de retorno, en un diagrama igual que en Kotlin.
+      - Una **función** es su nombre, sus parámetros entre paréntesis, dos puntos y su **tipo de retorno**: `getMaterial(): String` devuelve un String. Una función que no devuelve nada lleva `Unit` (o `void`, como dice el diagrama con la palabra que usa Java).
+      - Cada **parámetro** se escribe como un campo, primero el nombre: `add(kilos: int)` recibe un Int llamado `kilos`. Los parámetros se separan por comas, y una función sin parámetros lleva paréntesis vacíos.
+      - El signo delante es otra vez la visibilidad. Los constructores y funciones que otras clases llaman son públicos, `+`. En Kotlin eso es lo por defecto; una función auxiliar privada lleva `-`, que es `private` en código.
+      - Primero los constructores, luego las funciones.
+
+      Así que cada línea te da una cabecera:
+
+      | En la caja | En Kotlin |
+      |---|---|
+      | `+Bin(material: String, capacity: int)` | `class Bin(material: String, capacity: Int)` |
+      | `+getMaterial(): String` | `fun getMaterial(): String` |
+      | `+add(kilos: int): boolean` | `fun add(kilos: Int): Boolean` |
+      | `+empty(): void` | `fun empty()` |
+
+      `toString` es una de las funciones de Bin, así que también tiene línea. `override` no se muestra: una caja muestra cabeceras, y nada por encima ni dentro de ellas.
+
+      ### Lo que una caja no dice
+
+      La caja da todas las cabeceras, pero no lo que hacen las funciones. ¿`add` rechaza una carga que no cabe? ¿Qué devuelve `toString`? Un diagrama deja eso al código, o, antes de que exista el código, a las palabras. El equipo que dibujó esta caja acordó que un contenedor nuevo está vacío, que `add` mete la carga y devuelve `true` solo si la carga del contenedor se queda dentro de su capacidad (si no, no cambia nada y devuelve `false`), y que `empty` pone la carga de vuelta a 0. Con esas palabras y la caja, la clase casi se escribe sola:
+
+      ```java run
+      fun main() {
+          val glass = Bin("glass", 500)
+          println(glass.add(300))
+          println(glass.add(250))
+          println(glass)
+          glass.empty()
+          println("${glass.add(250)} ${glass.getMaterial()}")
+      }
+      // ==== Bin.kt ====
+      class Bin(material: String, capacity: Int) {
+          private val material = material
+          private val capacity = capacity
+          private var load = 0
+
+          fun getMaterial(): String {
+              return material
+          }
+
+          fun add(kilos: Int): Boolean {
+              if (load + kilos > capacity) {
+                  return false
+              }
+              load += kilos
+              return true
+          }
+
+          fun empty() {
+              load = 0
+          }
+
+          override fun toString(): String {
+              return "$material: $load/$capacity kg"
+          }
+      }
+      ```
+
+      ```output
+      true
+      false
+      glass: 300/500 kg
+      true glass
+      ```
+
+      Los desafíos de este módulo funcionan igual: una caja, y palabras que dicen qué hacen las funciones. Sigue las cabeceras de la caja exactamente. Otras clases llaman a las funciones por esos nombres, con esos tipos, y una cabecera distinta puede hacer que sus llamadas no compilen, o cambiar en silencio lo que calculan.
+
+      **Tu turno:** la planta da a cada cama un objeto. Escribe la clase `Bed` en `Bed.kt`, como muestra esta caja:
+
+      ```classes
+      class Bed
+      - number: int
+      - patient: String
+      + Bed(number: int)
+      + isFree(): boolean
+      + assign(name: String): void
+      + release(): void
+      + toString(): String
+      ```
+
+      - Una cama nueva está libre: su paciente es `null`, así que el tipo de la propiedad es `String?`.
+      - `assign` pone el nombre del paciente en la cama, y `release` vuelve a dejar la cama libre.
+      - `isFree` dice si la cama está libre.
+      - `toString` devuelve `Bed 4: free` para una cama libre y `Bed 4: Ines Moreau` para una cama con paciente, con el número y el paciente de la propia cama.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val bed = Bed(4)
+      println("$bed ${bed.isFree()}")
+      bed.assign("Ines Moreau")
+      println("$bed ${bed.isFree()}")
+      bed.release()
+      println(bed)
+      ```
+
+      y espera:
+
+      ```
+      Bed 4: free true
+      Bed 4: Ines Moreau false
+      Bed 4: free
+      ```
+    hints:
+      - "Empieza con las dos propiedades de los campos de la caja, luego el parámetro `number` del constructor. Cada línea de función se convierte en una cabecera: `+assign(name: String): void` es `fun assign(name: String)`."
+      - "`isFree` devuelve `patient == null`, y `release` pone el paciente de vuelta a `null`. `toString` comprueba `isFree()` y devuelve un texto u otro."
+    more:
+      - task: |
+          Los invernaderos de un vivero abren sus ventilaciones cuando hace calor. El equipo dibujó esta caja, y `Main.kt` se escribió a partir de ella:
+
+          ```classes
+          class Greenhouse
+          - name: String
+          - degrees: double
+          - open: boolean
+          + Greenhouse(name: String, degrees: double)
+          + getName(): String
+          + getDegrees(): double
+          + isOpen(): boolean
+          + warm(by: double): void
+          + openVents(): void
+          ```
+
+          En `Greenhouse.kt`, tres cabeceras de función no encajan con la caja, así que el programa no compila. Arregla (y lo que haya dentro de esas funciones que tenga que cambiar con ellas), para que la clase encaje con la caja. Deja `Main.kt` como está. El programa debería imprimir:
+
+          ```
+          Palm house: true, 26.0 degrees
+          ```
+        hints:
+          - "Lee los mensajes del compilador, luego compara la cabecera de cada función con su línea en la caja: el signo delante, el tipo del parámetro, y el tipo de retorno tras los dos puntos."
+          - "`getDegrees(): double` devuelve un `Double`, `warm(by: double)` recibe un `Double`, y el `+` delante de `openVents` la hace pública: quita el `private`."
+      - task: |
+          Una cafetería de juegos de mesa presta juegos a sus clientes, y las fichas se pierden. Escribe la clase `GameBox` en `GameBox.kt`, como muestra esta caja:
+
+          ```classes
+          class GameBox
+          - title: String
+          - pieces: int
+          - missing: int
+          + GameBox(title: String, pieces: int)
+          + lose(count: int): void
+          + find(count: int): void
+          + isComplete(): boolean
+          + toString(): String
+          - present(): int
+          ```
+
+          - Una caja nueva tiene todas sus fichas: no falta ninguna.
+          - `lose` suma a las fichas que faltan. `find` quita fichas encontradas, pero nunca por debajo de 0.
+          - `isComplete` dice si no falta ninguna ficha.
+          - `present` es un helper privado que devuelve cuántas fichas hay en la caja. `toString` lo usa, y devuelve `Harbor Lights: 80 of 84 pieces`, con el título y los números de la propia caja.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val box = GameBox("Harbor Lights", 84)
+          box.lose(5)
+          box.find(1)
+          println("$box ${box.isComplete()}")
+          box.find(10)
+          println("$box ${box.isComplete()}")
+          ```
+
+          y espera:
+
+          ```
+          Harbor Lights: 80 of 84 pieces false
+          Harbor Lights: 84 of 84 pieces true
+          ```
+        hints:
+          - "Tres propiedades, un constructor que pone `missing` a 0, y una función por línea de la caja. El `-` delante de `present` la hace `private fun present(): Int`."
+          - "`find` resta, y luego pone `missing` de vuelta a 0 si bajó de 0. `present()` devuelve las fichas menos las que faltan, y `toString` llama a `present()`."
+
+  - id: class-diagrams-from-code
+    slug: from-code
+    title: De código a caja
+    text: |
+      Los dos pasos anteriores fueron de una caja al código. El otro sentido es igual de útil: cuando te unes a un proyecto, o vuelves a tu propio programa al mes, una caja muestra una clase de un vistazo, sin los cuerpos de las funciones en medio.
+
+      ### Dibujar la caja de una clase
+
+      Aquí va otra clase del programa del punto limpio. Una prensa compacta latas en bloques: recibe cargas de latas, y cada vez que se ejecuta, prensa todos los bloques completos que puede y guarda el resto de latas para la próxima vez.
+
+      ```java run
+      fun main() {
+          val compactor = Compactor(50)
+          compactor.load(120)
+          println(compactor.press())
+          compactor.load(35)
+          println(compactor.press())
+          println(compactor)
+      }
+      // ==== Compactor.kt ====
+      class Compactor(cansPerBlock: Int) {
+          private val cansPerBlock = cansPerBlock
+          private var cans = 0
+          private var blocks = 0
+
+          constructor() : this(50)
+
+          fun load(cans: Int) {
+              if (cans > 0) {
+                  this.cans += cans
+              }
+          }
+
+          fun press(): Int {
+              val made = blocksReady()
+              blocks += made
+              cans -= made * cansPerBlock
+              return made
+          }
+
+          fun getBlocks(): Int {
+              return blocks
+          }
+
+          override fun toString(): String {
+              return "$blocks blocks, $cans cans waiting"
+          }
+
+          private fun blocksReady(): Int {
+              return cans / cansPerBlock
+          }
+      }
+      ```
+
+      ```output
+      2
+      1
+      3 blocks, 5 cans waiting
+      ```
+
+      Recorre la clase desde arriba, y escribe una línea por cada parte suya:
+
+      ```classes
+      class Compactor
+      - cansPerBlock: int
+      - cans: int
+      - blocks: int
+      + Compactor()
+      + Compactor(cansPerBlock: int)
+      + load(cans: int): void
+      + press(): int
+      + getBlocks(): int
+      + toString(): String
+      - blocksReady(): int
+      ```
+
+      - Cada propiedad es una línea de campo: signo, nombre, dos puntos, tipo. Los valores que recibe al principio (`cans = 0`) no se muestran.
+      - Cada constructor tiene su propia línea, así que los dos constructores son dos líneas. El que no tiene parámetros lleva paréntesis vacíos.
+      - Cada función tiene una línea: `fun press(): Int` se convierte en `+press(): int`. `toString` es una de las funciones de la clase, así que también está.
+      - El helper privado `blocksReady` lleva `-`.
+      - Nada de lo que hay dentro de las llaves de una función se muestra: ni código, ni `if`. Tampoco `override`.
+      - Los diagramas de este curso muestran las clases de las que el programa crea objetos, y dejan `main` fuera.
+
+      ### Lo que una caja no cuenta
+
+      Desde la caja, sabes que `press()` devuelve un Int. No sabes qué significa el Int: los bloques que hizo, las latas que prensó, o las latas que sobraron. No sabes que 50 latas hacen un bloque salvo que alguien te lo diga, ni que `load` ignora un número negativo. Dos clases con la misma caja pueden comportarse de formas totalmente distintas. Una caja muestra la estructura de una clase: qué guardan sus objetos y qué se les puede preguntar. Lo que hacen está en el código, y en las palabras que acompañan a un diagrama.
+
+      ### Usar una clase a través de su caja
+
+      Una caja sigue siendo todo lo que necesitas para escribir código que *usa* la clase, en cuanto sabes qué hacen sus funciones. Da el nombre de cada función, qué pasarle y qué devuelve, así que te dice qué tipo de variable puede guardar cada respuesta:
+
+      ```java fragment
+      val compactor = Compactor()
+      compactor.load(80)
+      val made = compactor.press()
+      val total = compactor.getBlocks()
+      ```
+
+      - `+Compactor()` dice que `Compactor()` funciona sin parámetros.
+      - `+load(cans: int): void` recibe un Int y no devuelve nada, así que la llamada es una sentencia propia.
+      - `+press(): int` devuelve un Int, que guarda `val made`.
+      - `-blocksReady(): int` es privada, así que este código no puede llamarla. Solo las propias funciones de Compactor pueden.
+
+      **Tu turno:** las recogidas del paso 1 han crecido funciones. Aquí va su caja ahora:
+
+      ```classes
+      class Pickup
+      - address: String
+      - kilos: double
+      - done: boolean
+      + Pickup(address: String, kilos: double)
+      + getAddress(): String
+      + getKilos(): double
+      + isDone(): boolean
+      + markDone(): void
+      + toString(): String
+      ```
+
+      Rellena los huecos de `main` a partir de la caja: los tipos de los dos valores, y el nombre de la función que marca una recogida como hecha. El programa debería imprimir:
+
+      ```
+      35.5 true
+      ```
+    hints:
+      - "El tipo tras los dos puntos es lo que devuelve una función: `getKilos(): double` da un Double, así que el valor que lo guarda es un `Double`."
+      - "`isDone(): boolean` da un `Boolean`, y la función que marca la recogida es `markDone`, que no devuelve nada."
+    more:
+      - task: |
+          Otro equipo también escribió una prensa. Su caja es exactamente igual a la de la lección, pero es otra clase: este `load` rechaza una carga que llevara la prensa por encima de 150 latas, y este `press` hace como mucho un bloque por llamada y devuelve el número de latas que prensó. ¿Qué imprime este programa?
+        hints:
+          - "La primera carga de 90 cabe. La segunda haría 180 latas, más de 150, así que `load` la rechaza y la prensa se queda con 90."
+          - "Cada `press` hace un bloque de 40 latas y devuelve 40: 90 latas pasan a 50, luego a 10. La misma caja que la clase de la lección, y respuestas distintas."
+      - task: |
+          La conductora del camión del punto limpio quiere saber cuántos kilos quedan por recoger en una ruta. `Pickup.kt` ya está, y no necesitas leerlo: su caja dice todo lo que necesitas.
+
+          ```classes
+          class Pickup
+          - address: String
+          - kilos: double
+          - done: boolean
+          + Pickup(address: String, kilos: double)
+          + getAddress(): String
+          + getKilos(): double
+          + isDone(): boolean
+          + markDone(): void
+          + toString(): String
+          ```
+
+          En `Main.kt`, escribe la función `fun kilosLeft(pickups: List<Pickup>): Double`, que devuelve los kilos de las recogidas que aún no están hechas, sumados. La comprobación ejecuta:
+
+          ```java fragment
+          val route = mutableListOf(
+              Pickup("12 Mill Road", 35.5),
+              Pickup("4 Elm Street", 20.0),
+              Pickup("9 Quay Lane", 12.25)
+          )
+          route[1].markDone()
+          println(kilosLeft(route))
+          ```
+
+          y espera:
+
+          ```
+          47.75
+          ```
+        hints:
+          - "La caja te dice qué llamar: `isDone()` da un Boolean y `getKilos()` un Double. Empieza con `var total = 0.0` y recorre la lista con un bucle for."
+          - "Suma el `getKilos()` de una recogida al total solo `if (!pickup.isDone())`, y devuelve el total tras el bucle."
+
+  - id: class-diagrams-connections
+    slug: connections
+    title: Flechas entre clases
+    text: |
+      Hasta ahora cada caja iba sola. En un programa, los objetos guardan referencias a otros objetos, y un diagrama de clases lo muestra con líneas entre las cajas.
+
+      ### Un campo que refiere a otra clase
+
+      Un teatro monta obras, y cada obra tiene muchas funciones. El programa tiene una clase por cada cosa, y una Performance guarda una referencia a su Play:
+
+      ```java fragment
+      class Performance(play: Play, date: String) {
+          private val play = play
+          private val date = date
+          private var seatsSold = 0
+
+          // the functions
+      }
+      ```
+
+      En un diagrama, un campo cuyo tipo es otra clase del diagrama no se escribe en la caja. Se dibuja como una flecha, desde la caja de la clase que tiene el campo hacia la caja de la clase a la que refiere:
+
+      ```classes
+      class Play
+      - title: String
+      - minutes: int
+      + Play(title: String, minutes: int)
+      + getTitle(): String
+      + getMinutes(): int
+
+      class Performance
+      - date: String
+      - seatsSold: int
+      + Performance(play: Play, date: String)
+      + sell(seats: int): void
+      + toString(): String
+
+      Performance --> 1 Play : play
+      ```
+
+      - La flecha va **desde** Performance **hacia** Play: una Performance conoce su Play. Tiene un campo de tipo Play, así que sus funciones pueden llamar a las funciones de la obra.
+      - Una Play no conoce sus funciones. No tiene campo para ellas, y la flecha no apunta de vuelta: dado un objeto Play, no hay forma de llegar a sus funciones.
+      - El `1` en la punta de la flecha es la **multiplicidad**: cada Performance tiene exactamente una Play. Una flecha sin número en la punta también significa una.
+      - El nombre junto a la flecha, `play`, es el nombre del campo. Es opcional, y útil cuando una clase tiene dos campos del mismo tipo.
+      - `play: Play` en el constructor es un parámetro, así que se queda en la caja. Solo el campo se convierte en flecha.
+      - `date: String` se queda en la caja, aunque String también es una clase. Las flechas conectan las clases propias del programa, las dibujadas en el diagrama. Las clases del lenguaje, como String y List, se escriben como tipos.
+
+      Aquí está el código:
+
+      ```java run
+      fun main() {
+          val hamlet = Play("Hamlet", 190)
+          val friday = Performance(hamlet, "May 9")
+          val saturday = Performance(hamlet, "May 10")
+          friday.sell(120)
+          saturday.sell(95)
+          friday.sell(30)
+          println(friday)
+          println(saturday)
+      }
+      // ==== Play.kt ====
+      class Play(title: String, minutes: Int) {
+          private val title = title
+          private val minutes = minutes
+
+          fun getTitle(): String {
+              return title
+          }
+
+          fun getMinutes(): Int {
+              return minutes
+          }
+      }
+      // ==== Performance.kt ====
+      class Performance(play: Play, date: String) {
+          private val play = play
+          private val date = date
+          private var seatsSold = 0
+
+          fun sell(seats: Int) {
+              seatsSold += seats
+          }
+
+          override fun toString(): String {
+              return "${play.getTitle()} (${play.getMinutes()} min), $date: $seatsSold seats sold"
+          }
+      }
+      ```
+
+      ```output
+      Hamlet (190 min), May 9: 150 seats sold
+      Hamlet (190 min), May 10: 95 seats sold
+      ```
+
+      Ambas funciones refieren al mismo objeto Play. "Cada Performance tiene una Play" dice cuántas obras tiene una función, no que sus obras sean objetos distintos: muchas funciones pueden compartir una obra, como hacen `friday` y `saturday`.
+
+      ### Una, o ninguna
+
+      Una referencia también puede ser `null`. Una multiplicidad de `0..1` en la punta de la flecha significa como mucho una: cero o una. Digamos que un crítico puede reseñar una función, o no:
+
+      ```classes
+      class Performance
+      - date: String
+      - seatsSold: int
+
+      class Review
+      - critic: String
+      - stars: int
+
+      Performance --> 0..1 Review : review
+      ```
+
+      El campo `review` de Performance es `null` hasta que llega una reseña, así que el código que lo usa tiene que comprobar `null` primero. Con `1`, el código puede contar con que el campo siempre refiere a un objeto.
+
+      **Tu turno:** el taller de vestuario del teatro cose cada traje para un actor, que lo lleva como un personaje. `Actor.kt` ya está. Escribe la clase `Costume` en `Costume.kt`, como muestra el diagrama:
+
+      ```classes
+      class Actor
+      - name: String
+      - height: int
+      + Actor(name: String, height: int)
+      + getName(): String
+      + getHeight(): int
+
+      class Costume
+      - character: String
+      + Costume(character: String, actor: Actor)
+      + getActor(): Actor
+      + toString(): String
+
+      Costume --> 1 Actor : actor
+      ```
+
+      `getActor` devuelve el actor del traje, y `toString` devuelve `Puck, for Noor Haddad (172 cm)`, con el personaje del propio traje y el nombre y la altura de su actor. La comprobación ejecuta:
+
+      ```java fragment
+      val noor = Actor("Noor Haddad", 172)
+      val puck = Costume("Puck", noor)
+      val moth = Costume("Moth", noor)
+      println(puck)
+      println(moth.getActor().getName())
+      ```
+
+      y espera:
+
+      ```
+      Puck, for Noor Haddad (172 cm)
+      Noor Haddad
+      ```
+    hints:
+      - "Costume tiene dos propiedades: `character`, de su caja, y `actor`, de la flecha, de tipo Actor. El constructor guarda ambos."
+      - "`getActor` devuelve el actor. `toString` le pide al actor su nombre y su altura: `actor.getName()` y `actor.getHeight()`."
+    more:
+      - task: |
+          La dirección del teatro corta algunas escenas, y la obra se acorta. Aquí están el Play y el Performance de la lección, con una función más en Play:
+
+          ```classes
+          class Play
+          - title: String
+          - minutes: int
+          + Play(title: String, minutes: int)
+          + getTitle(): String
+          + getMinutes(): int
+          + cut(minutes: int): void
+
+          class Performance
+          - date: String
+          - seatsSold: int
+          + Performance(play: Play, date: String)
+          + sell(seats: int): void
+          + toString(): String
+
+          Performance --> 1 Play : play
+          ```
+
+          ¿Qué imprime este programa?
+        hints:
+          - "`opening` y `second` reciben el mismo objeto Play, `macbeth`: la flecha es una referencia, no una copia. `cut` cambia ese único objeto, y ambas funciones lo ven, siempre que lo impriman."
+          - "`tour` tiene un objeto Play propio, al que `cut` no toca."
+      - task: |
+          El programa de la planta ha crecido: una cama ahora guarda un objeto `Patient` en vez de un nombre, y una cama libre no guarda ninguno.
+
+          ```classes
+          class Patient
+          - name: String
+          - room: int
+          - temperature: double
+          + Patient(name: String, room: int, temperature: double)
+          + getName(): String
+          + toString(): String
+
+          class Bed
+          - number: int
+          + Bed(number: int)
+          + getPatient(): Patient
+          + assign(patient: Patient): boolean
+          + release(): void
+          + toString(): String
+
+          Bed --> 0..1 Patient : patient
+          ```
+
+          `Patient.kt` ya está. Escribe la clase `Bed` en `Bed.kt`:
+
+          - Una cama nueva está libre: su paciente es `null`, así que el tipo de la propiedad es `Patient?`.
+          - `assign` pone al paciente en la cama y devuelve `true`, pero solo si la cama está libre. Una cama que ya tiene paciente lo conserva, y `assign` devuelve `false`.
+          - `release` deja la cama libre, y `getPatient` devuelve el paciente de la cama, o `null` si está libre.
+          - `toString` devuelve `Bed 3: free`, o `Bed 3: Ines Moreau` con el nombre del paciente.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val bed = Bed(3)
+          val ines = Patient("Ines Moreau", 12, 38.4)
+          val oskar = Patient("Oskar Lund", 12, 36.9)
+          println(bed)
+          println("${bed.assign(ines)} ${bed.assign(oskar)}")
+          println(bed)
+          bed.release()
+          println(bed.getPatient() == null)
+          ```
+
+          y espera:
+
+          ```
+          Bed 3: free
+          true false
+          Bed 3: Ines Moreau
+          true
+          ```
+        hints:
+          - "La flecha con `0..1` es una propiedad que puede ser `null`: `private var patient: Patient? = null`."
+          - "`assign` comprueba primero `patient != null` y devuelve `false` si la cama está ocupada. `toString` también tiene que comprobar `null`, antes de llamar a `patient!!.getName()`."
+
+  - id: class-diagrams-many
+    slug: many
+    title: Muchos objetos, y flechas en ambas direcciones
+    text: |
+      ### Una estrella por una lista
+
+      En un festival de música, cada escenario tiene un cartel de actuaciones. `Stage` las guarda en una lista:
+
+      ```java fragment
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
+
+          // the functions
+      }
+      ```
+
+      La lista guarda objetos Act, así que se dibuja como una flecha hacia Act, igual que lo haría un campo de tipo Act. Una estrella en la punta de la flecha dice que un Stage tiene cualquier número de ellos:
+
+      ```classes
+      class Act
+      - name: String
+      - minutes: int
+      + Act(name: String, minutes: int)
+      + getMinutes(): int
+      + toString(): String
+
+      class Stage
+      - name: String
+      + Stage(name: String)
+      + add(act: Act): void
+      + totalMinutes(): int
+      + getActs(): List<Act>
+
+      Stage --> * Act : acts
+      ```
+
+      - `*` significa cualquier número, cero incluido: un escenario nuevo tiene el cartel vacío.
+      - La lista no está en la caja de Stage, igual que no estaría un único campo de tipo Act. La flecha y su estrella representan `private val acts = mutableListOf<Act>()`, creada en el constructor o justo donde se declara.
+      - Las funciones que trabajan con la lista están en la caja como siempre. Un tipo de lista se escribe como en Kotlin: `getActs(): List<Act>`.
+      - Otras multiplicidades que te puedes encontrar: `1..*` para una o más, y un intervalo como `2..4`.
+      - Una lista de Strings o de números se queda en la caja como un campo, como `-tags: List<String>`. Las flechas son para las clases propias del diagrama.
+
+      ```java run
+      fun main() {
+          val tent = Stage("Blue Tent")
+          tent.add(Act("The Low Tides", 45))
+          tent.add(Act("Mira Solen", 30))
+          println(tent.getActs())
+          println(tent.totalMinutes())
+      }
+      // ==== Act.kt ====
+      class Act(name: String, minutes: Int) {
+          private val name = name
+          private val minutes = minutes
+
+          fun getMinutes(): Int {
+              return minutes
+          }
+
+          override fun toString(): String {
+              return "$name ($minutes min)"
+          }
+      }
+      // ==== Stage.kt ====
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
+
+          fun add(act: Act) {
+              acts.add(act)
+          }
+
+          fun totalMinutes(): Int {
+              var total = 0
+              for (act in acts) {
+                  total += act.getMinutes()
+              }
+              return total
+          }
+
+          fun getActs(): List<Act> {
+              return acts
+          }
+      }
+      ```
+
+      ```output
+      [The Low Tides (45 min), Mira Solen (30 min)]
+      75
+      ```
+
+      También verás la lista creada justo donde se declara la propiedad, en vez de en el constructor:
+
+      ```java fragment
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
+
+          // the functions as before
+      }
+      ```
+
+      Hace lo mismo: cada Stage nuevo recibe una lista vacía propia, y el diagrama es el mismo. Cualquier propiedad puede recibir su primer valor así, por ejemplo un array: `val scores = IntArray(5)`.
+
+      Una multiplicidad también puede ir al principio de una flecha. Dice entonces cuántos objetos de la primera clase pueden compartir un objeto en la punta. Las funciones del paso 4, dibujadas con ambos números:
+
+      ```classes
+      class Play
+      - title: String
+
+      class Performance
+      - date: String
+
+      Performance * --> 1 Play
+      ```
+
+      Cada Performance tiene una Play, y una Play puede tener cualquier número de funciones, aunque una Play no las conoce: la flecha sigue apuntando en una sola dirección.
+
+      ### En ambas direcciones
+
+      Las actuaciones de arriba no saben en qué escenario están. Si el programa lo necesita, por ejemplo para imprimir cada actuación con su escenario, Act recibe un campo de tipo Stage, y entonces las dos clases se conocen. El diagrama lo dibuja como una línea **sin punta de flecha**, con una multiplicidad en cada extremo:
+
+      ```classes
+      class Stage
+      - name: String
+      + Stage(name: String)
+      + add(act: Act): void
+      + getName(): String
+
+      class Act
+      - name: String
+      - minutes: int
+      + Act(name: String, minutes: int)
+      + setStage(stage: Stage): void
+      + toString(): String
+
+      Stage 0..1 -- * Act
+      ```
+
+      Lee el número de cada extremo como "cuántos de estos": cada Stage tiene cualquier número de Acts (el `*` en el extremo de Act), y cada Act está como mucho en un Stage (el `0..1` en el extremo de Stage: ninguno hasta que se añade).
+
+      En código, una conexión en ambas direcciones son dos campos: la lista de acts de Stage, y el `stage` de Act. Tienen que estar de acuerdo: cuando una actuación sube a un escenario, la actuación también tiene que enterarse de su escenario. Lo habitual es dejar que una sola función haga las dos cosas. Dentro de una función, `this` es el objeto sobre el que se llamó, así que `act.setStage(this)` le da a la actuación este mismo escenario:
+
+      ```java run
+      fun main() {
+          val tent = Stage("Blue Tent")
+          val tides = Act("The Low Tides", 45)
+          println(tides)
+          tent.add(tides)
+          println(tides)
+      }
+      // ==== Stage.kt ====
+      class Stage(name: String) {
+          private val name = name
+          private val acts = mutableListOf<Act>()
+
+          fun add(act: Act) {
+              acts.add(act)
+              act.setStage(this)
+          }
+
+          fun getName(): String {
+              return name
+          }
+      }
+      // ==== Act.kt ====
+      class Act(name: String, minutes: Int) {
+          private val name = name
+          private val minutes = minutes
+          private var stage: Stage? = null
+
+          fun setStage(stage: Stage) {
+              this.stage = stage
+          }
+
+          override fun toString(): String {
+              if (stage == null) {
+                  return "$name, $minutes min, no stage yet"
+              }
+              return "$name, $minutes min, ${stage!!.getName()}"
+          }
+      }
+      ```
+
+      ```output
+      The Low Tides, 45 min, no stage yet
+      The Low Tides, 45 min, Blue Tent
+      ```
+
+      Una conexión en ambas direcciones cuesta más que una flecha: dos campos que mantener en paso, y un cambio que actualiza un lado y olvida el otro los deja en desacuerdo. Así que dibuja, y escribe, una flecha de una sola dirección salvo que el programa necesite de verdad ambas.
+
+      **Tu turno:** la planta guarda sus pacientes en una lista. `Patient.kt` ya está. Escribe la clase `Ward` en `Ward.kt`, como muestra el diagrama:
+
+      ```classes
+      class Patient
+      - name: String
+      - room: int
+      - temperature: double
+      + Patient(name: String, room: int, temperature: double)
+      + getName(): String
+      + getTemperature(): double
+      + toString(): String
+
+      class Ward
+      - name: String
+      + Ward(name: String)
+      + admit(patient: Patient): void
+      + withFever(): List<Patient>
+      + toString(): String
+
+      Ward --> * Patient : patients
+      ```
+
+      - Una planta nueva no tiene pacientes. `admit` ingresa un paciente en la planta.
+      - `withFever` devuelve una lista nueva con los pacientes cuya temperatura es 38.0 o más, en el orden en que ingresaron.
+      - `toString` devuelve `Ward 5B: 3 patients`, con el nombre de la propia planta y su número de pacientes.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val ward = Ward("Ward 5B")
+      ward.admit(Patient("Ines Moreau", 12, 38.4))
+      ward.admit(Patient("Oskar Lund", 12, 36.9))
+      ward.admit(Patient("Mei Tan", 14, 38.0))
+      println(ward)
+      for (patient in ward.withFever()) {
+          println(patient.getName())
+      }
+      ```
+
+      y espera:
+
+      ```
+      Ward 5B: 3 patients
+      Ines Moreau
+      Mei Tan
+      ```
+    hints:
+      - "Las propiedades de Ward son su `name` y, para la flecha con la estrella, `private val patients = mutableListOf<Patient>()`, creada en el constructor o donde se declara."
+      - "`withFever` hace una lista nueva, añade cada paciente cuyo `getTemperature()` sea al menos 38.0, y la devuelve. `toString` usa el tamaño de la lista de la planta."
+    more:
+      - task: |
+          El festival mueve The Low Tides de la Blue Tent a la Main Field. Stage y Act son las clases de la conexión en ambas direcciones de la lección, y Stage tiene una función más, `count()`, que devuelve el número de actuaciones de su lista:
+
+          ```classes
+          class Stage
+          - name: String
+          + Stage(name: String)
+          + add(act: Act): void
+          + getName(): String
+          + count(): int
+
+          class Act
+          - name: String
+          - minutes: int
+          + Act(name: String, minutes: int)
+          + setStage(stage: Stage): void
+          + toString(): String
+
+          Stage 0..1 -- * Act
+          ```
+
+          ¿Qué imprime este programa?
+        hints:
+          - "`add` hace dos cosas: mete la actuación en la lista del escenario, y le dice su escenario con `setStage(this)`."
+          - "El segundo `add` pone el escenario de la actuación en la Main Field, pero nadie saca la actuación de la lista de la Blue Tent. Ambas listas la tienen, mientras la actuación solo conoce su último escenario: los dos lados están en desacuerdo."
+      - task: |
+          Un vivero vende plantones en bandejas, y una bandeja tiene sitio para 6 como mucho. Escribe ambas clases de este diagrama, `Seedling` en `Seedling.kt` y `Tray` en `Tray.kt`:
+
+          ```classes
+          class Seedling
+          - name: String
+          - price: int
+          + Seedling(name: String, price: int)
+          + getPrice(): int
+          + toString(): String
+
+          class Tray
+          + Tray()
+          + add(seedling: Seedling): boolean
+          + total(): int
+          + toString(): String
+
+          Tray --> 0..6 Seedling : seedlings
+          ```
+
+          - El `toString` de un plantón devuelve `Basil (3 dollars)`, con su propio nombre y precio.
+          - Una bandeja nueva está vacía. `add` mete el plantón en la bandeja y devuelve `true`, salvo que la bandeja ya tenga 6 plantones: entonces devuelve `false` y no añade nada.
+          - `total` devuelve los precios de los plantones de la bandeja sumados.
+          - El `toString` de una bandeja devuelve `3 seedlings, 11 dollars`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val tray = Tray()
+          tray.add(Seedling("Basil", 3))
+          tray.add(Seedling("Tomato", 4))
+          tray.add(Seedling("Mint", 4))
+          println(tray)
+          println(Seedling("Thyme", 2))
+          ```
+
+          y espera:
+
+          ```
+          3 seedlings, 11 dollars
+          Thyme (2 dollars)
+          ```
+        hints:
+          - "Seedling es una clase como el Act de la lección, el de `getMinutes()`: dos propiedades, un constructor, un getter y `toString`. La caja de Tray no tiene campos: su única propiedad es la lista que representa la flecha, `private val seedlings = mutableListOf<Seedling>()`."
+          - "`0..6` significa como mucho 6, así que `add` devuelve `false` sin añadir cuando el tamaño de la lista ya es 6. `total` suma `getPrice()` sobre la lista, y `toString` usa el tamaño de la lista y `total()`."
+
+  - id: class-diagrams-inheritance
+    slug: inheritance
+    title: Herencia y clases abstractas
+    text: |
+      ### Un triángulo apunta a la madre
+
+      La herencia (módulo 34) tiene su propia línea en un diagrama de clases. Los contenedores de vidrio del punto limpio se ordenan por color, así que un `GlassBin` extiende `Bin` con un color:
+
+      ```classes
+      class Bin
+      - material: String
+      - capacity: int
+      - load: int
+      + Bin(material: String, capacity: int)
+      + add(kilos: int): boolean
+      + toString(): String
+
+      class GlassBin extends Bin
+      - color: String
+      + GlassBin(color: String, capacity: int)
+      + toString(): String
+      ```
+
+      - La caja de la subclase va debajo de la de su madre, unida a ella por una línea con un **triángulo hueco** en el extremo de la madre. El triángulo apunta a la clase que se extiende: GlassBin extiende Bin.
+      - La caja de la subclase muestra solo lo que el propio GlassBin escribe: su campo, su constructor, y el `toString` que sobrescribe. Hereda `add`, pero `add` se dibuja una sola vez, en la caja de Bin.
+      - Los campos privados de Bin tampoco se repiten en la caja de GlassBin. Se declaran en Bin, aunque todo objeto GlassBin los tiene.
+
+      ```java run
+      fun main() {
+          val green = GlassBin("green", 400)
+          green.add(120)
+          println(green)
+      }
+      // ==== Bin.kt ====
+      open class Bin(material: String, capacity: Int) {
+          private val material = material
+          private val capacity = capacity
+          private var load = 0
+
+          fun add(kilos: Int): Boolean {
+              if (load + kilos > capacity) {
+                  return false
+              }
+              load += kilos
+              return true
+          }
+
+          override fun toString(): String {
+              return "$material: $load/$capacity kg"
+          }
+      }
+      // ==== GlassBin.kt ====
+      class GlassBin(color: String, capacity: Int) : Bin("glass", capacity) {
+          private val color = color
+
+          override fun toString(): String {
+              return "$color ${super.toString()}"
+          }
+      }
+      ```
+
+      ```output
+      green glass: 120/400 kg
+      ```
+
+      Dos cosas del código son nuevas, ambas del módulo 34: `open` delante de Bin, que deja a las subclases sobrescribir sus funciones, y `super.toString()`, que llama a la versión de la madre de una función que la subclase sobrescribe.
+
+      Cuando varias clases extienden una misma madre, las hijas se sientan unas junto a otras debajo, y sus líneas se encuentran en el único triángulo de la madre.
+
+      ### Clases abstractas
+
+      Una clase abstracta (módulo 34) se dibuja como cualquier otra clase, con dos marcas: «abstract» sobre su nombre, que va en cursiva, y sus funciones abstractas también en cursiva.
+
+      Al punto limpio la gente también trae cosas que no van en un contenedor, y paga una tarifa que depende de lo que traiga:
+
+      ```classes
+      abstract class DropOff
+      - kilos: int
+      + DropOff(kilos: int)
+      + getKilos(): int
+      + fee(): int {abstract}
+      + toString(): String
+
+      class Furniture extends DropOff
+      + Furniture(kilos: int)
+      + fee(): int
+
+      class Electronics extends DropOff
+      - screen: boolean
+      + Electronics(kilos: int, screen: boolean)
+      + fee(): int
+      ```
+
+      - El nombre de DropOff va en cursiva bajo «abstract»: no hay objetos de DropOff misma, solo objetos Furniture y Electronics.
+      - `fee()` va en cursiva en la caja de DropOff: allí es abstracta, una cabecera sin cuerpo. Cada subclase la escribe, así que vuelve a aparecer en sus cajas, en letra normal.
+      - Una subclase puede no tener campos propios, como Furniture, cuya parte de campos está vacía.
+
+      ```java run
+      fun main() {
+          val today = mutableListOf<DropOff>()
+          today.add(Furniture(30))
+          today.add(Electronics(8, true))
+          today.add(Electronics(2, false))
+          var total = 0
+          for (item in today) {
+              println(item)
+              total += item.fee()
+          }
+          println("Total $total")
+      }
+      // ==== DropOff.kt ====
+      abstract class DropOff(kilos: Int) {
+          private val kilos = kilos
+
+          fun getKilos(): Int {
+              return kilos
+          }
+
+          abstract fun fee(): Int
+
+          override fun toString(): String {
+              return "$kilos kg, fee ${fee()}"
+          }
+      }
+      // ==== Furniture.kt ====
+      class Furniture(kilos: Int) : DropOff(kilos) {
+          override fun fee(): Int {
+              return 2 * getKilos()
+          }
+      }
+      // ==== Electronics.kt ====
+      class Electronics(kilos: Int, screen: Boolean) : DropOff(kilos) {
+          private val screen = screen
+
+          override fun fee(): Int {
+              if (screen) {
+                  return 20
+              }
+              return 5
+          }
+      }
+      ```
+
+      ```output
+      30 kg, fee 60
+      8 kg, fee 20
+      2 kg, fee 5
+      Total 85
+      ```
+
+      **Tu turno:** los neumáticos viejos también son una entrega. `DropOff.kt` ya está. Escribe la clase `Tires` en `Tires.kt`, como muestra el diagrama. Los neumáticos cuestan 4 dólares cada uno.
+
+      ```classes
+      abstract class DropOff
+      - kilos: int
+      + DropOff(kilos: int)
+      + getKilos(): int
+      + fee(): int {abstract}
+      + toString(): String
+
+      class Tires extends DropOff
+      - count: int
+      + Tires(kilos: int, count: int)
+      + fee(): int
+      ```
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val tires: DropOff = Tires(36, 4)
+      println(tires)
+      println("${tires.getKilos()} ${tires.fee()}")
+      ```
+
+      y espera:
+
+      ```
+      36 kg, fee 16
+      36 16
+      ```
+    hints:
+      - "El triángulo significa `class Tires : DropOff`, y los kilos van al constructor de DropOff justo después de los dos puntos: `class Tires(kilos: Int, count: Int) : DropOff(kilos)`. El campo propio de Tires es `count`."
+      - "`fee()` es abstracta en DropOff, así que Tires tiene que escribirla: `override fun fee(): Int`, devolviendo 4 por el número. `toString` y `getKilos` se heredan."
+    more:
+      - task: |
+          El programa de un festival de música tiene este diagrama, pero el código no encaja con él en dos sitios, y `Main.kt` no compila:
+
+          ```classes
+          abstract class Performer
+          - name: String
+          + Performer(name: String)
+          + getName(): String
+          + slotMinutes(): int {abstract}
+          + toString(): String
+
+          class Band extends Performer
+          - members: int
+          + Band(name: String, members: int)
+          + slotMinutes(): int
+
+          class Dj extends Performer
+          + Dj(name: String)
+          + slotMinutes(): int
+          ```
+
+          Una banda toca 30 minutos más 5 por cada miembro, y un DJ toca 60 minutos. Arregla `Performer.kt` y `Dj.kt` para que encajen con el diagrama, y deja `Main.kt` y `Band.kt` como están. El programa debería imprimir:
+
+          ```
+          The Low Tides, 50 min
+          Kora, 60 min
+          110 min in all
+          ```
+        hints:
+          - "El nombre de Performer y `slotMinutes()` van en cursiva, bajo «abstract»: la clase es abstracta, y esa función también, una cabecera sin cuerpo."
+          - "El triángulo desde Dj apunta a Performer: `class Dj(name: String) : Performer(name)`. La caja de Dj no tiene campos, así que el nombre pertenece a Performer, y el constructor de Dj lo pasa detrás de los dos puntos."
+      - task: |
+          Un vivero reparte lo que compran sus clientes, en furgoneta o en bici. Escribe las tres clases de este diagrama, cada una en su archivo:
+
+          ```classes
+          abstract class Delivery
+          - address: String
+          + Delivery(address: String)
+          + getAddress(): String
+          + cost(): int {abstract}
+          + toString(): String
+
+          class VanDelivery extends Delivery
+          - pallets: int
+          + VanDelivery(address: String, pallets: int)
+          + cost(): int
+
+          class BikeDelivery extends Delivery
+          + BikeDelivery(address: String)
+          + cost(): int
+          ```
+
+          - Un reparto en furgoneta cuesta 25 dólares, más 15 por cada palé. Un reparto en bici cuesta 8.
+          - El `toString` de todo reparto devuelve `8 Hill Street: 55 dollars`, con su propia dirección y coste.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val van: Delivery = VanDelivery("8 Hill Street", 2)
+          val bike: Delivery = BikeDelivery("3 Pond Lane")
+          println(van)
+          println(bike)
+          ```
+
+          y espera:
+
+          ```
+          8 Hill Street: 55 dollars
+          3 Pond Lane: 8 dollars
+          ```
+        hints:
+          - "Empieza por Delivery: `abstract class Delivery(address: String)`, con la dirección, `getAddress`, `abstract fun cost(): Int`, y un `toString` que llama a `cost()`."
+          - "Cada subclase pone `: Delivery(address)` detrás de su constructor, y escribe `cost()` con `override`: 25 más 15 por los palés en la furgoneta, 8 en la bici."
+
+  - id: class-diagrams-interfaces
+    slug: interfaces
+    title: Interfaces, y un programa entero
+    text: |
+      ### La caja de una interfaz
+
+      Una interfaz (módulo 35) recibe una caja como una clase, con «interface» sobre su nombre. No tiene propiedades ni constructor, así que bajo su nombre su caja lista solo las funciones.
+
+      La báscula del punto limpio pesa cualquier cosa que sepa decir cuánto pesa, así que tiene una interfaz `Weighable`. Una caja de botellas y una paca de papel la implementan ambas:
+
+      ```classes
+      interface Weighable
+      + weight(): int
+
+      class Crate implements Weighable
+      - bottles: int
+      + Crate(bottles: int)
+      + weight(): int
+
+      class Bale implements Weighable
+      - kilos: int
+      + Bale(kilos: int)
+      + weight(): int
+      ```
+
+      - Las funciones de la interfaz son públicas, `+`. La interfaz solo las lista, así que una línea por cada una es todo lo que hay que mostrar.
+      - Una clase que implementa la interfaz se une a ella con una línea **discontinua** con un triángulo hueco en la interfaz: el triángulo de `extends`, discontinuo para `implements`. En Kotlin el código es el mismo en ambos casos: dos puntos y el nombre de la madre.
+      - La caja de cada clase vuelve a listar las funciones de la interfaz, porque cada clase las escribe.
+      - Una clase que implementa varias interfaces tiene una línea discontinua hacia cada una; en código, los nombres tras los dos puntos van separados por comas.
+
+      ```java run
+      fun main() {
+          val station = mutableListOf<Weighable>()
+          station.add(Crate(24))
+          station.add(Bale(250))
+          var total = 0
+          for (item in station) {
+              total += item.weight()
+          }
+          println("$total kg")
+      }
+      // ==== Weighable.kt ====
+      interface Weighable {
+          fun weight(): Int
+      }
+      // ==== Crate.kt ====
+      class Crate(bottles: Int) : Weighable {
+          private val bottles = bottles
+
+          override fun weight(): Int {
+              return 2 + bottles / 2
+          }
+      }
+      // ==== Bale.kt ====
+      class Bale(kilos: Int) : Weighable {
+          private val kilos = kilos
+
+          override fun weight(): Int {
+              return kilos
+          }
+      }
+      ```
+
+      ```output
+      264 kg
+      ```
+
+      ### Un programa entero
+
+      Un diagrama de un programa entero usa todo a la vez. Aquí va la báscula con un `Scale` que recuerda lo que ha pesado, y los neumáticos viejos, del paso 6, que también se pueden pesar:
+
+      ```classes
+      interface Weighable
+      + weight(): int
+
+      abstract class DropOff
+      - kilos: int
+      + DropOff(kilos: int)
+      + fee(): int {abstract}
+      ...
+
+      class Tires extends DropOff implements Weighable
+      - count: int
+      + Tires(kilos: int, count: int)
+      + fee(): int
+      + weight(): int
+
+      class Crate implements Weighable
+      - bottles: int
+      + Crate(bottles: int)
+      + weight(): int
+
+      class Scale
+      + Scale()
+      + weigh(item: Weighable): void
+      + total(): int
+
+      Scale --> * Weighable : weighed
+      ```
+
+      Para leer un diagrama así, recórrelo por capas:
+
+      1. **Las cajas.** Qué es cada una: una clase, una clase abstracta («abstract») o una interfaz («interface»).
+      2. **Los triángulos.** Cada uno sólido es un `extends`, cada uno discontinuo un `implements`. Tires hace ambas cosas: en código los dos nombres siguen a un mismo dos puntos, `: DropOff, Weighable`.
+      3. **Las flechas.** Cada una es un campo, y una estrella la convierte en lista. La Scale guarda una lista de Weighables: puede pesar cajas y neumáticos por igual, y cualquier clase que implemente Weighable más adelante.
+      4. **Los miembros**, caja a caja. Una línea `...` representa miembros que el diagrama omite, como en la caja de DropOff: el paso 6 mostró el resto.
+
+      Para escribir el programa, empieza por lo que no necesita a ninguna otra clase del diagrama: aquí la interfaz y DropOff. Después escribe las clases que las extienden o implementan, Tires y Crate, y al final las clases cuyas flechas apuntan a las demás, la Scale. Así cada archivo compila en cuanto se escribe, porque todo lo que nombra ya existe.
+
+      **Tu turno:** el personal de limpieza de la planta limpia todo lo que sea `Cleanable`. `Cleanable.kt` ya está. Escribe la clase `Wheelchair` en `Wheelchair.kt`, como muestra el diagrama:
+
+      ```classes
+      interface Cleanable
+      + clean(): void
+      + isClean(): boolean
+
+      class Wheelchair implements Cleanable
+      - number: int
+      - uses: int
+      + Wheelchair(number: int)
+      + use(): void
+      + clean(): void
+      + isClean(): boolean
+      + toString(): String
+      ```
+
+      - Una silla de ruedas nueva está limpia: no ha tenido usos desde su última limpieza.
+      - `use` cuenta un uso, y `clean` pone el contador de vuelta a 0.
+      - `isClean` dice si la silla no ha tenido usos desde su última limpieza.
+      - `toString` devuelve `Wheelchair 7: 2 uses since cleaning`.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val chair = Wheelchair(7)
+      chair.use()
+      chair.use()
+      println("$chair ${chair.isClean()}")
+      val job: Cleanable = chair
+      job.clean()
+      println("$chair ${chair.isClean()}")
+      ```
+
+      y espera:
+
+      ```
+      Wheelchair 7: 2 uses since cleaning false
+      Wheelchair 7: 0 uses since cleaning true
+      ```
+    hints:
+      - "El triángulo discontinuo significa `class Wheelchair(number: Int) : Cleanable`. Los dos campos son Int, y una silla nueva empieza con 0 usos."
+      - "`clean` e `isClean` son funciones de Cleanable, así que llevan `override`. `isClean` devuelve `uses == 0`."
+    more:
+      - task: |
+          Aquí están los neumáticos del paso 6 en el diagrama de la báscula. Rellena los tres huecos, palabras de cabeceras de clase, para que el código encaje con el diagrama.
+
+          ```classes
+          interface Weighable
+          + weight(): int
+
+          abstract class DropOff
+          - kilos: int
+          + DropOff(kilos: int)
+          + getKilos(): int
+          + fee(): int {abstract}
+
+          class Tires extends DropOff implements Weighable
+          - count: int
+          + Tires(kilos: int, count: int)
+          + fee(): int
+          + weight(): int
+          ```
+        hints:
+          - "Mira encima del nombre de DropOff, y las dos líneas desde Tires: ¿cuál es sólida y cuál discontinua?"
+          - "«abstract» va en la cabecera de DropOff como `abstract`. Ambas líneas se convierten en nombres tras los dos puntos, primero el `extends`: `class Tires(...) : DropOff(kilos), Weighable`. Los kilos van al constructor de DropOff, justo después de su nombre."
+      - task: |
+          Para cerrar el módulo, un programa entero a partir de un diagrama. Una cafetería de juegos de mesa cobra a cada visita el tiempo de mesa y las bebidas. Escribe las cuatro partes de este diagrama, cada una en su archivo:
+
+          ```classes
+          interface Billable
+          + price(): int
+
+          class TableTime implements Billable
+          - hours: int
+          - players: int
+          + TableTime(hours: int, players: int)
+          + price(): int
+
+          class Drink implements Billable
+          - name: String
+          - large: boolean
+          + Drink(name: String, large: boolean)
+          + price(): int
+
+          class Visit
+          - guest: String
+          + Visit(guest: String)
+          + add(item: Billable): void
+          + total(): int
+          + toString(): String
+
+          Visit --> * Billable : items
+          ```
+
+          - El tiempo de mesa cuesta 3 dólares por jugador y hora.
+          - Una bebida cuesta 4 dólares, o 6 si es grande.
+          - Una visita nueva no tiene nada en la cuenta. `add` pone un artículo en ella, y `total` devuelve los precios de los artículos de la visita sumados.
+          - El `toString` de una visita devuelve `Visit of Ana: 3 items, 34 dollars`, con el cliente, número de artículos y total de la propia visita.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val visit = Visit("Ana")
+          visit.add(TableTime(2, 4))
+          visit.add(Drink("cocoa", true))
+          visit.add(Drink("tea", false))
+          println(visit)
+          println(TableTime(1, 3).price())
+          ```
+
+          y espera:
+
+          ```
+          Visit of Ana: 3 items, 34 dollars
+          9
+          ```
+        hints:
+          - "Escribe los archivos en el orden de la lección: primero Billable (una cabecera de función), luego TableTime y Drink, que la implementan (los triángulos discontinuos, `: Billable`), y Visit al final. La flecha de Visit con estrella es `private val items = mutableListOf<Billable>()`."
+          - "El `total` de Visit suma `price()` sobre su lista, y cada artículo ejecuta el `price` de su propia clase. `toString` usa el tamaño de la lista y `total()`."

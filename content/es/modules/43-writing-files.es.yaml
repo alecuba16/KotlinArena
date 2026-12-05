@@ -1,0 +1,707 @@
+id: writing-files
+summary: Escribir archivos de texto. PrintWriter con println, print y close, y la excepción que su constructor puede lanzar, añadir al final de un archivo con FileWriter, use para escribir, una lista de objetos escrita uno por línea con comas entre los valores, una clase que guarda sus datos en un archivo y los recupera, y el final de la parte 11. Secciones 11.4 y 11.5 del MOOC.
+steps:
+  - id: writing-files-printwriter
+    slug: printwriter
+    title: Escribir un archivo con PrintWriter
+    text: |
+      El módulo 20 leyó archivos que ya existían. Este módulo los escribe. Todo lo que un programa guarda en sus variables desaparece cuando termina, así que un programa que debe recordar algo hasta la próxima vez que se ejecute, como una lista de la compra, una tabla de récords o una lista de tareas, lo guarda en un archivo y lo lee de vuelta cuando arranca otra vez.
+
+      ### PrintWriter
+
+      La clase `PrintWriter`, en el paquete `java.io`, escribe texto en un archivo. Sus funciones se llaman como las de `println` en pantalla, así que ya las conoces:
+
+      ```java run
+      import java.io.PrintWriter
+
+      fun main() {
+          val writer = PrintWriter("shopping.txt")
+          writer.println("oat milk")
+          writer.println("rye bread")
+          writer.print("apples")
+          writer.println(", 6")
+          writer.close()
+          println("List saved")
+      }
+      ```
+
+      ```output
+      List saved
+      ```
+
+      En la salida solo aparece `List saved`: es el único texto impreso con `println` en pantalla. El resto fue a un archivo. Tras la ejecución, la carpeta de trabajo del programa tiene un archivo llamado `shopping.txt`, que contiene:
+
+      ```text
+      oat milk
+      rye bread
+      apples, 6
+      ```
+
+      - `PrintWriter("shopping.txt")` abre el archivo `shopping.txt` para escribir. Un nombre solo significa un archivo en la carpeta de trabajo, como en el módulo 20. Cuando no hay un archivo con ese nombre, se crea. Cuando lo hay, primero se vacía, así que lo que el programa escribe reemplaza lo que el archivo contenía. (El paso siguiente muestra cómo añadir a un archivo en su lugar.)
+      - `writer.println(...)` escribe el texto y un salto de línea en el archivo, igual que el `println` de la pantalla. `writer.print(...)` escribe el texto sin salto de línea, así que lo que venga después va en la misma línea: `apples` y `, 6` forman una línea.
+      - `writer.close()` cierra el archivo cuando el programa ha terminado con él. No lo olvides: la sección siguiente muestra por qué.
+      - Abrir un archivo para escribir puede fallar, y en Java el compilador te obligaba a decirlo con `throws Exception` en la cabecera de `main`. Kotlin no comprueba ninguna excepción (módulo 42), así que ahí no hay nada que escribir: el fallo, cuando de verdad ocurre, aparece en tiempo de ejecución. La última sección de este paso trata de él.
+
+      En Java Arena, **Run with my input** muestra debajo de la salida los archivos que tu programa creó o cambió, cada uno bajo su nombre. Las comprobaciones de este módulo también miran esos archivos. Cada prueba ejecuta tu programa en una carpeta propia, que contiene solo los archivos que da la tarea, y luego compara los archivos que tu programa debería haber escrito con los que escribió la solución modelo, de la misma forma que compara la salida: los finales de línea, los espacios al final de las líneas y las líneas en blanco del final no importan; todo lo demás sí.
+
+      ### Cerrar el archivo
+
+      Un PrintWriter no envía cada `println` al archivo enseguida. Reúne el texto en memoria y lo escribe en el archivo en trozos mayores, que es mucho más rápido que escribir cada línea por su cuenta. `close()` escribe lo que aún espera, y luego devuelve el archivo al sistema operativo: un archivo abierto es un recurso, como decía el módulo 42. Cuando el programa termina, el sistema operativo recupera el archivo, como hace con todo lo que un programa tiene abierto, pero nadie llama al `close()` del PrintWriter, así que el texto que aún esperaba en memoria nunca llega al archivo. Un programa que nunca llama a `close()` puede dejar el archivo vacío.
+
+      Este programa se olvida de cerrar su writer, y luego lee el archivo de vuelta, como hacía el módulo 20:
+
+      ```java run
+      import java.io.File
+      import java.io.PrintWriter
+
+      fun main() {
+          val writer = PrintWriter("reminders.txt")
+          writer.println("Call the dentist")
+          writer.println("Buy stamps")
+
+          var lines = 0
+          File("reminders.txt").forEachLine { line ->
+              println("Read: $line")
+              lines++
+          }
+          println("Lines read: $lines")
+      }
+      ```
+
+      ```output
+      Lines read: 0
+      ```
+
+      Crear el PrintWriter creó el archivo, pero las dos líneas seguían esperando en memoria, así que el archivo estaba vacío cuando se leyó. Con `writer.close()` justo después del segundo `println`, el mismo programa imprime `Read: Call the dentist`, `Read: Buy stamps` y `Lines read: 2`.
+
+      ### La excepción
+
+      Abrir un archivo para escribir puede fallar. El nombre puede ser de una carpeta, la carpeta donde debería ir el archivo puede no existir, o el programa puede no tener permiso para escribir ahí. El constructor de PrintWriter entonces lanza una `FileNotFoundException`. Es un tipo de IOException. En Java era una excepción comprobada (módulo 42): el programa tenía que capturarla o declararla, y javac se negaba con uno que no hiciera nada de eso:
+
+      ```javac
+      Main.java:5: error: unreported exception FileNotFoundException; must be caught or declared to be thrown
+                      PrintWriter writer = new PrintWriter("shopping.txt");
+                                       ^
+      1 error
+      ```
+
+      Kotlin no comprueba ninguna excepción, así que ese programa compila sin decir nada, y el fallo llega en tiempo de ejecución, justo cuando el archivo no se puede crear:
+
+      ```java run crash
+      import java.io.PrintWriter
+
+      fun main() {
+          val writer = PrintWriter("backup/shopping.txt")
+          writer.println("oat milk")
+          writer.close()
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.io.FileNotFoundException: backup/shopping.txt (No such file or directory)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Un PrintWriter crea el archivo, pero no las carpetas del camino hasta él. En Java, un método propio que escribía un archivo declaraba la excepción en su cabecera, como `public static void saveList(String fileName) throws Exception`; en Kotlin su cabecera no dice nada, y la excepción simplemente viaja a quien lo llamó.
+
+      Un `try` alrededor de la escritura deja al programa continuar, y decir al usuario qué salió mal:
+
+      ```java run
+      import java.io.FileNotFoundException
+      import java.io.PrintWriter
+
+      fun main() {
+          val names = listOf("shopping.txt", "backup/shopping.txt")
+          for (name in names) {
+              try {
+                  val writer = PrintWriter(name)
+                  writer.println("oat milk")
+                  writer.close()
+                  println("Saved $name")
+              } catch (e: FileNotFoundException) {
+                  println("Could not save $name")
+              }
+          }
+      }
+      ```
+
+      ```output
+      Saved shopping.txt
+      Could not save backup/shopping.txt
+      ```
+
+      **Tu turno:** un programa de cápsula del tiempo lee líneas hasta que la entrada termina, escribe cada una en el archivo `capsule.txt`, y al final imprime cuántas líneas selló. Rellena los huecos. Para la entrada mostrada abajo, imprime:
+
+      ```
+      Sealed 3 lines
+      ```
+
+      y `capsule.txt` contiene entonces las mismas tres líneas que la entrada.
+    hints:
+      - "El primer hueco es la clase que escribe un archivo. El segundo escribe una línea y su salto de línea en el archivo, como la función de la pantalla con el mismo nombre."
+      - "El último hueco cierra el archivo, para que las líneas lleguen de verdad: `writer.close()`. `readlnOrNull()` da la línea mientras haya una, y `null` cuando la entrada ha terminado (módulo 20)."
+    more:
+      - task: |
+          Una tienda escribe el cartel de su puerta con `print` y `println`, y luego lee el archivo de vuelta, imprimiendo cada línea entre corchetes después de su número. ¿Qué imprime el programa?
+        hints:
+          - "`print` no termina la línea, así que `Open` y ` daily` acaban en una línea. `println()` sin nada en los paréntesis escribe solo un salto de línea, que crea una línea vacía."
+          - "Los dos últimos `print` no van seguidos de un salto de línea, pero su texto sigue siendo una línea del archivo: la última."
+      - task: |
+          Un profesor quiere hojas de práctica de la tabla de multiplicar. Escribe la función `writeGrid(fileName: String, size: Int)`, que escribe en el archivo una cuadrícula de productos: `size` líneas, donde la línea número `row` (contando desde 1) contiene `row * 1`, `row * 2` y así hasta `row * size`, con un espacio entre los números. La función no imprime nada.
+
+          La comprobación ejecuta `writeGrid("grid.txt", 4)`, y después `grid.txt` debería contener:
+
+          ```text
+          1 2 3 4
+          2 4 6 8
+          3 6 9 12
+          4 8 12 16
+          ```
+        hints:
+          - "Dos bucles, uno dentro del otro: el exterior recorre las filas y el interior las columnas. `writer.print(row * column)` escribe un número, y `writer.print(\" \")` escribe un espacio sin terminar la línea. Un espacio al final de una línea no importa a la comprobación."
+          - "Después del bucle interior, `writer.println()` termina la fila. Después de ambos bucles, `writer.close()`."
+
+  - id: writing-files-appending
+    slug: adding-to-a-file
+    title: Añadir a un archivo
+    text: |
+      ### Escribir reemplaza
+
+      Un diario de entrenamiento recibe una línea nueva después de cada sesión. Aquí está `workouts.txt` después de dos, y un programa que debería añadir el yoga del viernes, escrito con lo que enseñó el paso 1. Luego lee el archivo de vuelta:
+
+      ```file workouts.txt
+      Mon: run, 5 km
+      Wed: swim, 40 min
+      ```
+
+      ```java run
+      import java.io.File
+      import java.io.PrintWriter
+
+      fun main() {
+          val writer = PrintWriter("workouts.txt")
+          writer.println("Fri: yoga, 30 min")
+          writer.close()
+
+          File("workouts.txt").forEachLine { line ->
+              println(line)
+          }
+      }
+      ```
+
+      ```output
+      Fri: yoga, 30 min
+      ```
+
+      La carrera del lunes y el baño del miércoles desaparecieron: crear el PrintWriter vació el archivo antes de escribir nada. Eso es lo correcto para un archivo que el programa escribe desde cero, pero un diario debería crecer.
+
+      ### FileWriter, que sabe añadir
+
+      `FileWriter`, también en `java.io`, escribe igualmente en un archivo, y su constructor recibe un segundo parámetro: `FileWriter("workouts.txt", true)`. `true` significa **añadir**: el archivo conserva lo que contiene, y el texto nuevo va detrás. Cuando el archivo aún no existe, se crea, como antes.
+
+      Un FileWriter no tiene `print` ni `println`. Sus funciones `write` escriben el texto tal cual, sin salto de línea: `write("Fri: yoga, 30 min\n")` necesita el `\n` del final. Pásale el FileWriter al constructor de un PrintWriter, y tienes `println` y `print`, que escriben a través del FileWriter hacia el archivo:
+
+      ```file workouts.txt
+      Mon: run, 5 km
+      Wed: swim, 40 min
+      ```
+
+      ```java run
+      import java.io.File
+      import java.io.FileWriter
+      import java.io.PrintWriter
+
+      fun main() {
+          val writer = PrintWriter(FileWriter("workouts.txt", true))
+          writer.println("Fri: yoga, 30 min")
+          writer.close()
+
+          File("workouts.txt").forEachLine { line ->
+              println(line)
+          }
+      }
+      ```
+
+      ```output
+      Mon: run, 5 km
+      Wed: swim, 40 min
+      Fri: yoga, 30 min
+      ```
+
+      - `PrintWriter(FileWriter("workouts.txt", true))` crea dos objetos. El FileWriter abre el archivo para añadir, y el PrintWriter escribe en el FileWriter. Cerrar el PrintWriter cierra también el FileWriter.
+      - Sin el `true`, o con `false`, un FileWriter vacía primero el archivo, igual que un PrintWriter.
+      - El constructor de FileWriter puede lanzar una IOException en tiempo de ejecución (la FileNotFoundException del paso 1 es un tipo de ella). Un bloque `catch (e: IOException)`, con `import java.io.IOException`, captura todos los tipos.
+      - Cada ejecución añade una línea. Ejecuta el programa tres veces en tu propia computadora, y el archivo acaba con tres líneas de yoga. Cada comprobación de Java Arena vuelve a empezar con los archivos que da la prueba, así que ahí cada ejecución añade exactamente una.
+
+      ### ¿Añadir o reemplazar?
+
+      - Un diario, un dietario o una lista de eventos crece: cada ejecución le añade algo, así que el programa añade.
+      - Un archivo que contiene todos los datos de un programa, como una lista de tareas o una tabla de récords, se escribe otra vez desde el principio cada vez, así que se reemplaza. Añadir escribiría el contenido antiguo en el archivo una segunda vez. El paso 4 trata de esos archivos.
+
+      **Tu turno:** un diario de lecturas. El programa lee el título de un libro que acabas de terminar, lo añade como línea nueva al final de `books.txt`, e imprime `Added: ` y el título. Rellena los huecos, para que los títulos ya presentes en el archivo se queden, y el archivo se cree si aún no hay uno. Para la entrada `Dune` y el archivo mostrado abajo, imprime:
+
+      ```
+      Added: Dune
+      ```
+
+      y `books.txt` acaba entonces con la línea `Dune`.
+    hints:
+      - "La clase que sabe añadir a un archivo es `FileWriter`, y el PrintWriter escribe a través de ella."
+      - "El segundo parámetro de FileWriter dice si se añade: `true` conserva lo que el archivo contiene y escribe detrás."
+    more:
+      - task: |
+          Una calculadora guarda su historial en `history.txt`, y su función `save` escribe ahí una línea, añadiendo o no. La carpeta está vacía cuando el programa empieza. ¿Qué imprime el programa?
+        hints:
+          - "`FileWriter(\"history.txt\", true)` crea el archivo cuando aún no está, y si no añade detrás de lo que contiene. Con `false`, vacía primero el archivo."
+          - "La tercera llamada vacía el archivo, así que las dos primeras líneas desaparecen. Solo queda una llamada después de ella."
+      - task: |
+          Un rastreador de sueño añade una línea a su diario cada mañana. Escribe la función `logNight(fileName: String, day: String, hours: Int)`, que añade la línea `day: hours h`, como `Tue: 7 h`, al final del archivo, conservando lo que el archivo contiene. Cuando aún no hay tal archivo, se crea. Usa un FileWriter que añade.
+
+          Nadie duerme menos de 0 ni más de 24 horas en una noche. Para tales horas, `logNight` lanza una IllegalArgumentException con el mensaje `impossible: `, las horas y ` hours`, como `impossible: 30 hours`, y no escribe nada.
+
+          La comprobación llama a `logNight` para el martes (7 horas) y el miércoles (6 horas) sobre el archivo mostrado abajo, que tiene la línea del lunes, y después `sleep.txt` debería contener:
+
+          ```text
+          Mon: 8 h
+          Tue: 7 h
+          Wed: 6 h
+          ```
+        hints:
+          - "Comprueba primero las horas, y `throw IllegalArgumentException(\"impossible: $hours hours\")` antes de abrir el archivo."
+          - "Luego `val writer = PrintWriter(FileWriter(fileName, true))`, un `println` con el día, `: `, las horas y ` h`, y `writer.close()`."
+
+  - id: writing-files-objects
+    slug: lists-of-objects
+    title: "use, y objetos en un archivo"
+    text: |
+      ### Cerrado sea como termine el bloque
+
+      Un PrintWriter es un recurso como un reader: su clase implementa AutoCloseable, así que puede ir en un bloque `use` (módulo 42; la misma idea en Java se llama try-with-resources), que lo cierra en cuanto el bloque termina. Eso importa cuando algo sale mal a mitad de camino. Aquí un juego guarda los puntos de sus jugadores desde texto, y uno de ellos no es un número:
+
+      ```java run
+      import java.io.File
+      import java.io.PrintWriter
+
+      fun main() {
+          val points = listOf("120", "95", "x", "80")
+          try {
+              PrintWriter("points.txt").use { writer ->
+                  for (point in points) {
+                      writer.println(point.toInt())
+                  }
+              }
+          } catch (e: NumberFormatException) {
+              println("Stopped: ${e.message}")
+          }
+
+          File("points.txt").forEachLine { line ->
+              println("Saved: $line")
+          }
+      }
+      ```
+
+      ```output
+      Stopped: For input string: "x"
+      Saved: 120
+      Saved: 95
+      ```
+
+      - `"x".toInt()` lanza, y el bucle para ahí. El writer se cierra a la salida del bloque `use`, antes de que se ejecute el bloque `catch`, así que las dos líneas escritas antes del problema llegan al archivo.
+      - Escrito como en el paso 1, con `writer.close()` como última línea de la escritura, la excepción se saltaría `close()`, y el archivo quedaría vacío.
+      - En una función que deja pasar las excepciones, un `use` no necesita `catch`: el writer se cierra, y luego la excepción sigue hacia quien llamó. En Java la función necesitaba `throws Exception` para eso; en Kotlin no hay nada que declarar.
+
+      `use` es más corto que llamar tú mismo a `close()`, y no hay nada que olvidar, así que a partir de aquí este módulo escribe los archivos así.
+
+      ### Una lista de objetos, uno por línea
+
+      Un juego mantiene una tabla de récords: una lista de objetos HighScore, cada uno con un jugador y unos puntos. Para guardarla, el programa escribe una línea por objeto, con los valores separados por comas, como los archivos CSV que leía el módulo 20:
+
+      ```java run
+      import java.io.PrintWriter
+
+      fun main() {
+          val scores = mutableListOf<HighScore>()
+          scores.add(HighScore("Mia", 4200))
+          scores.add(HighScore("Leo", 3950))
+          scores.add(HighScore("Ana", 3100))
+
+          PrintWriter("highscores.csv").use { writer ->
+              for (score in scores) {
+                  writer.println(score.toCsv())
+              }
+          }
+          println("Saved ${scores.size} scores")
+          println(scores[0])
+      }
+      // ==== HighScore.kt ====
+      class HighScore(private val player: String, private val points: Int) {
+          fun getPlayer(): String {
+              return player
+          }
+
+          fun getPoints(): Int {
+              return points
+          }
+
+          fun toCsv(): String {
+              return "$player,$points"
+          }
+
+          override fun toString(): String {
+              return "$player: $points"
+          }
+      }
+      ```
+
+      ```output
+      Saved 3 scores
+      Mia: 4200
+      ```
+
+      Tras la ejecución, `highscores.csv` contiene:
+
+      ```text
+      Mia,4200
+      Leo,3950
+      Ana,3100
+      ```
+
+      - El bucle escribe una línea por objeto, en el orden de la lista.
+      - `toCsv()` dice cómo se ve un HighScore como línea del archivo. El formato queda entonces escrito en un solo sitio: la clase conoce sus propios valores, y todo programa que guarde HighScores escribe las mismas líneas.
+      - `toString()` es para las personas: es lo que `println(scores[0])` mostró en pantalla. `toCsv()` es para el programa que lee el archivo de vuelta. `writer.println(score)` escribiría `Mia: 4200` en el archivo, que es más difícil de volver a separar. `Mia,4200` se parte con el `split(",")` del módulo 20 en el jugador y los puntos, y `toInt()` convierte los puntos otra vez en un número. El paso 4 hace exactamente eso.
+
+      ### Cabeceras y comas
+
+      - Un archivo pensado para una hoja de cálculo suele empezar con una línea de cabecera que nombra las columnas, como `player,points` (el módulo 20 se saltaba esa línea al leer). Escríbela una vez, antes del bucle.
+      - Un valor con una coma propia, como el jugador `Lee, Jr.`, se partiría en demasiados pedazos al leer el archivo. Elige un separador que no aparezca en los datos (`;` es común, como decía el módulo 20), o rechaza tales valores al crear el objeto (módulo 42).
+
+      **Tu turno:** un profesor exporta las notas de un curso para una hoja de cálculo. `StudentRecord.kt` ya está listo: un registro tiene el nombre del estudiante y los puntos del examen y del proyecto, y `total()` devuelve su suma. En `Main.kt`, escribe la función `export(records: MutableList<StudentRecord>, fileName: String)`, que escribe el archivo: primero la línea de cabecera `name,exam,project,total`, y luego una línea por cada registro, en el orden de la lista, con sus cuatro valores separados por comas. Escribe el archivo con un PrintWriter en un bloque `use`. No imprime nada.
+
+      La comprobación exporta los tres registros de `main` a `grades.csv`, y después el archivo debería contener:
+
+      ```text
+      name,exam,project,total
+      Ada,38,45,83
+      Linus,29,40,69
+      Grace,41,50,91
+      ```
+    hints:
+      - "La cabecera es `fun export(records: MutableList<StudentRecord>, fileName: String) {`, y dentro va `PrintWriter(fileName).use { writer -> ... }`."
+      - "En el bloque `use`, escribe la línea de cabecera una vez con `println`, y luego recorre los registros: `writer.println(\"${record.getName()},${record.getExam()},${record.getProject()},${record.total()}\")`."
+    more:
+      - task: |
+          Dos formas de escribir los mismos números, y una de las entradas no es un número. `Files.readAllLines` (módulo 42) devuelve las líneas de un archivo en una lista. ¿Qué imprime el programa?
+        hints:
+          - "En ambos, `\"many\".toInt()` lanza en la tercera ronda, así que `3` nunca se escribe, y cada bloque `catch` imprime su línea."
+          - "En el primero, la excepción se salta `writer.close()`, así que el texto que tenía el PrintWriter nunca llega a `first.txt`, y la lista está vacía. `use` cierra el segundo writer a la salida, así que `second.txt` tiene las líneas escritas antes del problema."
+      - task: |
+          Un campamento de verano reparte sus campistas en dos grupos. `Camper.kt` ya está listo: un campista tiene un nombre y una edad. Escribe la función `splitGroups(campers: MutableList<Camper>)`, que escribe todo campista de 12 años o menos en `juniors.txt`, y todo campista mayor en `seniors.txt`, uno por línea como `name,age`, en el orden de la lista. Ambos archivos se escriben siempre, aunque un grupo esté vacío.
+
+          Abre ambos writers, un `use` dentro del otro: el writer del bloque interior se cierra primero, luego el exterior (módulo 42). La función no imprime nada. Para los campistas de `main`, `juniors.txt` debería contener:
+
+          ```text
+          Aino,11
+          Ben,9
+          Dara,12
+          ```
+
+          y `seniors.txt`:
+
+          ```text
+          Chloe,14
+          ```
+        hints:
+          - "`PrintWriter(\"juniors.txt\").use { juniors -> PrintWriter(\"seniors.txt\").use { seniors -> ... } }` crea ambos archivos, y cierra ambos cuando los bloques terminan, el interior primero."
+          - "Dentro, un solo bucle: cuando `camper.getAge() <= 12`, la línea va a `juniors`, y si no a `seniors`. La línea es `\"${camper.getName()},${camper.getAge()}\"`, no el `toString` del campista."
+
+  - id: writing-files-saving-loading
+    slug: saving-and-loading
+    title: Guardar y cargar
+    text: |
+      ### save y load
+
+      Un programa que escribe sus datos al terminar, y los lee de vuelta al arrancar, recuerda los datos de una ejecución a la siguiente. Los datos suelen vivir en un objeto, así que la clase de ese objeto recibe dos funciones: `save` escribe en un archivo todo lo que el objeto contiene, y `load` lee tal archivo de vuelta hacia el objeto. Las dos deben ponerse de acuerdo en el formato: `load` tiene que entender todo lo que `save` escribe.
+
+      Aquí tienes una lista de tareas. Guarda sus tareas en una lista de Strings, y su archivo tiene una tarea por línea:
+
+      ```java run
+      fun main() {
+          val monday = TodoList()
+          monday.add("Water the ferns")
+          monday.add("Pay the phone bill")
+          monday.save("todo.txt")
+
+          val tuesday = TodoList()
+          tuesday.load("todo.txt")
+          tuesday.add("Return the library books")
+          tuesday.print()
+      }
+      // ==== TodoList.kt ====
+      import java.io.File
+      import java.io.PrintWriter
+
+      class TodoList {
+          private val tasks = mutableListOf<String>()
+
+          fun add(task: String) {
+              tasks.add(task)
+          }
+
+          fun print() {
+              for (i in tasks.indices) {
+                  println("${i + 1}. ${tasks[i]}")
+              }
+          }
+
+          fun save(fileName: String) {
+              PrintWriter(fileName).use { writer ->
+                  for (task in tasks) {
+                      writer.println(task)
+                  }
+              }
+          }
+
+          fun load(fileName: String) {
+              File(fileName).forEachLine { line ->
+                  if (line.isNotEmpty()) {
+                      tasks.add(line)
+                  }
+              }
+          }
+      }
+      ```
+
+      ```output
+      1. Water the ferns
+      2. Pay the phone bill
+      3. Return the library books
+      ```
+
+      - `tuesday` es un objeto nuevo, y su lista empieza vacía. Sus dos primeras tareas vienen del archivo, como vendrían en un programa arrancado de nuevo al día siguiente.
+      - `save` escribe la lista entera cada vez, con un PrintWriter que reemplaza lo que el archivo contenía, así que el archivo siempre coincide con la lista. Añadir pondría cada tarea antigua en el archivo una segunda vez.
+      - `load` añade a la lista cada línea del archivo. Se salta las líneas vacías, que una persona que edite el archivo a mano puede dejar.
+      - Ninguna de las dos funciones puede saber qué quiere hacer un programa cuando su archivo no se puede leer o escribir, así que lo decide el código que las llama, como decía el módulo 42. En Java ambas necesitaban además `throws Exception` en sus cabeceras; en Kotlin no hay nada que declarar, y las excepciones simplemente viajan.
+
+      ### La primera ejecución
+
+      La primera vez que el programa se ejecuta, aún no hay `todo.txt`, y la lectura de `load` lanza una NoSuchFileException. Para una app de tareas eso no es un problema: simplemente empieza con la lista vacía. Así que el programa captura la excepción alrededor de `load`, y sigue:
+
+      ```java fragment
+      val list = TodoList()
+      try {
+          list.load("todo.txt")
+      } catch (e: Exception) {
+          println("No saved tasks yet")
+      }
+      ```
+
+      ### Cargar al empezar, guardar al terminar
+
+      Junto con un bucle que lee comandos (módulo 25), esto da una app de tareas que recuerda sus tareas. `main` carga la lista, el bucle ejecuta los comandos, y después de `quit`, `main` guarda la lista:
+
+      ```file todo.txt
+      Water the ferns
+      Pay the phone bill
+      ```
+
+      ```java run
+      fun main() {
+          val list = TodoList()
+          try {
+              list.load("todo.txt")
+          } catch (e: Exception) {
+              println("No saved tasks yet")
+          }
+
+          while (true) {
+              val command = readln()
+              if (command == "quit") {
+                  break
+              }
+              if (command == "add") {
+                  list.add(readln())
+              } else if (command == "list") {
+                  list.print()
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+
+          try {
+              list.save("todo.txt")
+              println("Saved")
+          } catch (e: Exception) {
+              println("Could not save: ${e.message}")
+          }
+      }
+      // ==== TodoList.kt ====
+      import java.io.File
+      import java.io.PrintWriter
+
+      class TodoList {
+          private val tasks = mutableListOf<String>()
+
+          fun add(task: String) {
+              tasks.add(task)
+          }
+
+          fun print() {
+              for (i in tasks.indices) {
+                  println("${i + 1}. ${tasks[i]}")
+              }
+          }
+
+          fun save(fileName: String) {
+              PrintWriter(fileName).use { writer ->
+                  for (task in tasks) {
+                      writer.println(task)
+                  }
+              }
+          }
+
+          fun load(fileName: String) {
+              File(fileName).forEachLine { line ->
+                  if (line.isNotEmpty()) {
+                      tasks.add(line)
+                  }
+              }
+          }
+      }
+      ```
+
+      ```input
+      add
+      Buy birdseed
+      list
+      quit
+      ```
+
+      ```output
+      1. Water the ferns
+      2. Pay the phone bill
+      3. Buy birdseed
+      Saved
+      ```
+
+      Tras la ejecución, `todo.txt` contiene las tres tareas, y la próxima vez que el programa arranca, las tiene todas. En un programa mayor el bucle de comandos iría en una clase de interfaz de usuario propia, como en el módulo 25, y `main` igualmente cargaría al principio y guardaría al final.
+
+      **Tu turno:** los récords del paso 3 reciben una clase que los guarda. `HighScore.kt` es la clase del paso 3, y `ScoreBoard` guarda una lista de HighScores, con `add` y `best()` ya listos. Escribe las funciones `save(fileName: String)` y `load(fileName: String)` de ScoreBoard:
+
+      - `save` escribe cada récord en el archivo como `player,points`, uno por línea, en el orden de la lista, reemplazando lo que el archivo contenía.
+      - `load` lee tal archivo, y añade al tablero un HighScore por cada una de sus líneas.
+
+      La comprobación carga el archivo mostrado abajo, añade los 5100 puntos de Kai, guarda el tablero en el mismo archivo e imprime el mejor récord:
+
+      ```
+      Kai: 5100
+      ```
+
+      y `scores.csv` contiene entonces los tres récords.
+    hints:
+      - "`save` es el bucle del paso 3 en un `use`, como el `save` de TodoList de arriba, escribiendo el `toCsv()` de cada récord. `load` es el bucle de lectura del módulo 20, como el `load` de TodoList, partiendo cada línea en la coma."
+      - "`save`: `PrintWriter(fileName).use { writer -> for (score in scores) { writer.println(score.toCsv()) } }`. `load` lee con `File(fileName).forEachLine { line -> ... }`, parte cada línea con `split(\",\")`, y añade `HighScore(parts[0], parts[1].toInt())` a `scores`."
+    more:
+      - task: |
+          Un programa lleva la cuenta de cuántas veces se ha ejecutado, en el archivo `runs.txt`, que contiene un número. Escribe `main`: lee el número de `runs.txt`, suma uno, escribe el número nuevo de vuelta en el archivo, reemplazando el antiguo, e imprime `Run number ` y el número nuevo. Cuando aún no hay `runs.txt`, esta es la primera ejecución, y la cuenta empieza desde 0. Con el archivo mostrado abajo, el programa imprime:
+
+          ```
+          Run number 4
+          ```
+
+          y `runs.txt` contiene entonces `4`.
+        hints:
+          - "Empieza con `var runs = 0`. Lee el número con `File(\"runs.txt\").readLines()[0].toInt()`, y deja que el bloque `catch` conserve el 0: sin archivo, primera ejecución."
+          - "Luego `runs++`, escríbelo con un PrintWriter en un bloque `use`, que reemplaza el número antiguo, e imprime la línea."
+      - task: |
+          Una app de lista de deseos guarda sus deseos al terminar. La salida parece correcta, pero tras unas ejecuciones el archivo está lleno de los mismos deseos repetidos. Encuentra el error en `Wishlist.kt` y arréglalo, para que el archivo contenga cada deseo una sola vez. Con el archivo mostrado abajo, el programa imprime:
+
+          ```
+          3 wishes saved
+          ```
+
+          y `wishes.txt` debería contener entonces `kite`, `bike` y `board game`, uno por línea.
+        hints:
+          - "La salida está bien, y el archivo no. Mira cómo abre el archivo el `save`: ¿qué hace ahí el `true`?"
+          - "`save` escribe la lista entera, los deseos que `load` leyó del archivo incluidos, así que el archivo debe vaciarse primero: `PrintWriter(fileName)`, sin el FileWriter."
+
+  - id: writing-files-end-of-part-11
+    slug: end-of-part-11
+    title: El final de la parte 11
+    text: |
+      Este paso cierra el módulo, y con él la parte 11 del MOOC. Primero una mirada atrás a la parte entera, y luego un último programa que pone a trabajar juntos sus diagramas de clases, sus excepciones y sus archivos.
+
+      ### Lo que cubrió la parte 11
+
+      - **Módulo 40, diagramas de clases.** Un diagrama de clases UML muestra las clases de un programa como cajas: el nombre, los campos, y los constructores y funciones, con `-` para private y `+` para public, y los tipos tras dos puntos. Una flecha muestra que una clase se refiere a otra, con una multiplicidad como `1`, `0..1` o `*` en su punta, y una línea con triángulo hueco muestra la herencia, discontinua para una clase que implementa una interfaz. Escribiste clases a partir de cajas, y dibujaste cajas a partir de clases.
+      - **Módulo 41, paquetes.** Las clases se agrupan en paquetes, que son carpetas: un archivo en `quiz/domain/` empieza con `package quiz.domain`. Una clase de otro paquete se usa por su nombre completo o tras un `import`, y desde otro paquete una clase solo ve lo que es `public` (y una subclase también lo que es `protected`; en este sitio un programa es un módulo, así que `internal` importa poco aquí). Los programas mayores reparten sus clases en paquetes según de qué se encargan, como `domain`, `logic` y `ui`.
+      - **Módulo 42, excepciones.** `try` y `catch`, varios bloques `catch` y `finally`; Java comprobaba algunas excepciones en tiempo de compilación con `throws`, y Kotlin no comprueba ninguna, así que capturar queda a cargo del programador; `use` cierra un recurso sea como termine su bloque; `throw IllegalArgumentException(...)` rechaza un mal parámetro; y leer un stack trace.
+      - **Módulo 43, escribir archivos.** Un PrintWriter escribe un archivo y reemplaza lo que contenía, un FileWriter con `true` añade a él, y `close()`, o mejor un bloque `use`, garantiza que el texto llegue al archivo. Los objetos van a un archivo uno por línea, con un separador que la lectura pueda partir, y una clase con `save` y `load` conserva sus datos de una ejecución a la siguiente.
+
+      ### Otras formas de escribir
+
+      Hay más formas de escribir un archivo que PrintWriter. Una es `Files.write`, la gemela de escritura del `Files.readAllLines` del módulo 42: `Files.write(Paths.get("todo.txt"), tasks)` escribe en el archivo cada String de la lista `tasks`, uno por línea, en una sola llamada. Este curso se queda con PrintWriter, que funciona igual que el `println` de la pantalla, pero puedes encontrarte con las otras en código de otras personas.
+
+      ### El final de la parte 11
+
+      La parte 12 viene a continuación, empezando por los parámetros de tipo (genéricos): clases propias que reciben un tipo como parámetro, como hace `mutableListOf` en `mutableListOf<String>`. La parte 11 termina con [la página de conclusión del MOOC](https://java-programming.mooc.fi/part-11/5-conclusion) en su propio sitio.
+
+      **Tu turno:** un último programa para la parte 11: una app de notas que guarda sus notas en un archivo, una nota por línea, con el título y el texto de la nota separados por `;`, como `Door code;4417`. Aquí está su plan:
+
+      ```classes
+      class Notebook
+      + Notebook()
+      + add(note: Note): void
+      + count(): Int
+      + printAll(): void
+      + save(fileName: String): void
+      + load(fileName: String): void
+
+      class Note
+      - title: String
+      - text: String
+      + Note(title: String, text: String)
+      + getTitle(): String
+      + getText(): String
+      + toString(): String
+
+      Notebook --> * Note : notes
+      ```
+
+      La mayor parte está escrita. Lo que falta:
+
+      - En `Note.kt`, un título con un `;` rompería el formato del archivo, así que el constructor lo rechaza: lanza una IllegalArgumentException con el mensaje `a title can't contain ;`. El texto de una nota sí puede contener `;`.
+      - En `Notebook.kt`, `save` escribe cada nota como su título, `;` y su texto, una por línea, reemplazando lo que el archivo contenía. `load` lee tal archivo y añade una nota por cada línea al cuaderno. El título acaba en el primer `;` de la línea, y todo lo que va detrás de ese `;` es el texto.
+
+      Una nota se imprime como su título, dos puntos y su texto. La comprobación carga el archivo mostrado abajo, añade una nota de compras, guarda el cuaderno en el mismo archivo e imprime todas las notas:
+
+      ```
+      Wifi: the password is on the router
+      Door code: 4417
+      Shopping: milk; eggs; bread
+      ```
+
+      y `notes.txt` contiene entonces las tres notas, la nueva como `Shopping;milk; eggs; bread`.
+    hints:
+      - "El constructor de Note comprueba el título con `contains` y lanza antes de guardar nada. `save` funciona como el `save` de TodoList del paso 4, escribiendo el título, un `;` y el texto de cada nota. A `load` le basta el primer `;` de la línea, porque el texto puede contener más."
+      - "En el bloque `init` de Note: `if (title.contains(\";\")) { throw IllegalArgumentException(\"a title can't contain ;\") }`. `save` escribe `\"${note.getTitle()};${note.getText()}\"`. `load` no puede usar `split(\";\")`, porque el texto también puede contener `;`. Encuentra el primero con `val at = line.indexOf(\";\")`: el título es `line.substring(0, at)`, y el texto es `line.substring(at + 1)`."
+    more:
+      - task: |
+          Una última mirada a excepciones y archivos juntos. `save` lanza una IllegalArgumentException por un elemento vacío, y uno de los archivos debería ir a una carpeta que no existe. `Files.readAllLines` devuelve las líneas de un archivo en una lista. ¿Qué imprime el programa?
+        hints:
+          - "En la primera llamada, se escribe `eggs`, y luego el elemento vacío lanza. El writer se cierra a la salida, el primer bloque `catch` imprime su línea, y `finally` imprime `done`. `saved list.txt` nunca se imprime."
+          - "En la segunda llamada, crear el PrintWriter ya lanza una FileNotFoundException, porque no existe la carpeta `shop`. Al final, `list.txt` contiene la única línea escrita antes del problema."
+      - task: |
+          Dos compañeros de piso guardan sus propias listas de la compra, `mine.txt` y `yours.txt`, un elemento por línea en minúsculas. Escribe la función `merge(first: String, second: String, target: String)`, que escribe en el archivo `target` cada elemento de los archivos `first` y `second`, cada elemento una sola vez, en orden alfabético. La función no imprime nada.
+
+          La comprobación ejecuta `merge("mine.txt", "yours.txt", "shared.txt")` con los archivos mostrados abajo, y después `shared.txt` debería contener:
+
+          ```text
+          apples
+          bread
+          coffee
+          milk
+          ```
+        hints:
+          - "Recoge los elementos de ambos archivos en una lista, añadiendo un elemento solo cuando la lista aún no lo contiene. `File(first).readLines()` devuelve las líneas de un archivo como una lista que puedes recorrer."
+          - "`items.sort()` pone la lista en orden alfabético. Luego escríbela con un PrintWriter en un bloque `use`, un elemento por línea."

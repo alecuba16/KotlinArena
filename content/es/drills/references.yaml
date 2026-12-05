@@ -1,0 +1,89 @@
+topic: references
+drills:
+  - type: predict
+    after: primitive-variables
+    why: "`var b = a` copia el valor 3 dentro de `b`. A partir de ahí las dos variables van por separado: `a` pasa a 7, y `b` dobla su propio 3 hasta 6."
+
+  - type: choice
+    after: primitive-variables
+    prompt: ¿Cuál de estas variables guarda ella misma el valor, y no una referencia a un objeto?
+    choices:
+      - "`IntArray` llamado `scores`"
+      - "`String` llamado `letter`"
+      - "`Char` llamado `letter`"
+      - "`MutableList<Int>` llamado `numbers`"
+    why: "`Char` es uno de los ocho tipos básicos, así que la variable guarda el carácter mismo. Los arrays, los Strings y las listas son objetos, y sus variables guardan referencias, también un array de `Int`."
+
+  - type: fill
+    after: primitive-variables
+    prompt: Rellena el nombre de la variable para que el programa intercambie los valores de `left` y `right`.
+    why: "Para la última asignación, `left = right` ya ha sustituido el 4 de `left` por el 9, así que `right = left` copiaría el 9 de vuelta. `temp` guardó una copia del 4 viejo."
+
+  - type: predict
+    after: reference-variables
+    why: "Hay dos llamadas al constructor, así que dos contadores. `a` y `b` apuntan al mismo, que recibe los dos clics: 2. `c` es un contador propio y recibió un clic."
+
+  - type: predict
+    after: reference-variables
+    why: "La lista guarda tres referencias, pero dos apuntan al mismo contador, `t`. El bucle hace clic en ese contador una vez por cada uno de sus dos sitios en la lista, así que `t` cuenta 2."
+
+  - type: choice
+    after: reference-variables
+    prompt: "`a` y `b` son variables de tu propia clase `Bike`, y `a === b` es `true`. ¿Qué te dice eso?"
+    choices:
+      - Apuntan al mismo objeto
+      - Apuntan a dos objetos cuyas propiedades guardan los mismos valores
+      - Los dos objetos se crearon con los mismos argumentos de constructor
+    why: "Para objetos, `===` compara referencias: solo es `true` cuando las dos variables apuntan al mismo objeto. Dos objetos separados con los mismos valores dan `false`; comparar sus valores es trabajo de `==`, a través de `equals`."
+
+  - type: bug
+    after: reference-variables
+    prompt: "Cada puerta debería contar sus propios visitantes, así que el programa debería imprimir `2 1`. Los clics están bien. ¿Qué línea está mal?"
+    why: "`val back = front` copia la referencia, así que las dos puertas comparten un contador, que imprime `3 3`. Solo una llamada al constructor crea un segundo contador."
+
+  - type: predict
+    after: values-and-references-as-parameters
+    why: "`level` es un `Int`, así que la función recibe una copia del 1 y le suma 10 solo a su copia. `tally` es una referencia, y la copia de la función apunta al contador de `main`, así que cuentan los dos clics."
+
+  - type: predict
+    after: values-and-references-as-parameters
+    why: "`fresh` hace clic en el contador que recibe y devuelve uno nuevo a 0. `b` recibe un contador nuevo y recibe dos clics, luego `fresh(b)` hace el tercero. El contador nuevo que devuelve va a `a`, y nadie hace clic en él."
+
+  - type: bug
+    after: values-and-references-as-parameters
+    prompt: "Tras una venta la cesta debería quedar vacía, así que el programa debería imprimir `Sold 12` y luego `Sold 5`. ¿Qué línea está mal?"
+    why: "`ownBasket = Basket()` solo apunta la variable local a una cesta nueva. La variable de `main` sigue apuntando a la vieja con sus 12 manzanas, así que la segunda venta dice 17. `basket.empty()` vacía la cesta a la que apuntan las dos variables. (En Kotlin ni siquiera puedes escribir `basket = Basket()` en `sell`: los parámetros son `val`, y el compilador bloquea el bug clásico de Java antes de que se ejecute.)"
+
+  - type: fill
+    after: null-and-nullpointerexception
+    prompt: Rellena el operador, para que el programa imprima solo los asientos ocupados.
+    why: "Un array de `arrayOfNulls` va lleno de `null`, y solo `seats[1]` está ocupado. `!= null` se salta los asientos vacíos. Con `==`, el programa leería `uppercase()` de un null, y Kotlin no compilaría esa línea: el compilador caza el null antes de que algo pueda petar."
+
+  - type: bug
+    after: null-and-nullpointerexception
+    prompt: "El programa debería imprimir `SPICES`, pero peta con una NullPointerException. ¿Qué está mal?"
+    why: "El parámetro del constructor `label` no es una propiedad: solo existe mientras se construye el objeto. La propiedad `label` nunca se asigna, así que sigue siendo `null`, y el `!!` de `getLabel` confía en ella y peta. Guárdala en `init`: `this.label = label`."
+
+  - type: compiles
+    after: null-and-nullpointerexception
+    why: 'No. `null` significa "ningún objeto", y un `Int` no es un objeto: una variable de un tipo básico siempre guarda un valor de su tipo. kotlinc dice `null can not be a value of a non-null type Int`.'
+
+  - type: compiles
+    after: null-and-nullpointerexception
+    why: "No. Una variable local no tiene ningún valor hasta que se le asigna algo, y kotlinc da `variable 'tally' must be initialized`. Kotlin es más estricto que Java aquí: ni siquiera una variable de tipo clase se puede leer antes de asignarse. Las propiedades y los elementos de array sí reciben un valor inicial solos (`null` para los tipos de objeto que lo admiten), pero las variables locales no."
+
+  - type: compiles
+    after: null-and-nullpointerexception
+    why: "No. Imprimir `null` está bien, pero `word.length` lee una propiedad de un valor que podría ser `null`, y el compilador se niega: dice que solo se permiten llamadas seguras (`?.`) o con aserción de no nulo (`!!.`) sobre un `String?`. Con `word?.length` compila e imprime `null`; con `word!!.length` compila pero peta con una NullPointerException, porque `!!` asegura que el valor no es null cuando sí lo es."
+
+  - type: boss
+    after: null-and-nullpointerexception
+    prompt: |
+      En un concurso de calabazas, las parcelas se guardan en un array, y una parcela vacía es `null`. `Pumpkin.kt` está listo. En `Main`, escribe la función `heaviest(plots: Array<Pumpkin?>)`, que devuelve la calabaza más pesada. Cuando dos calabazas comparten el peso máximo, devuelve la que va primero, y cuando todas las parcelas están vacías, devuelve `null`. La comprobación llena las parcelas 0, 2 y 3 de un array de cuatro, llama a `println(heaviest(plots))`, y espera:
+
+      ```
+      Omar's pumpkin, 58 kg
+      ```
+    hints:
+      - "Empieza con `var best: Pumpkin? = null`: aún no hay calabaza encontrada, así que tiene que admitir null. Sáltate las parcelas que son `null`, y cuando todas estén vacías, `best` sigue siendo `null` al final, que es lo que la función debe devolver."
+      - "Una calabaza se convierte en la nueva mejor cuando `best == null || pumpkin.getKilos() > best.getKilos()`. `||` solo comprueba el lado derecho cuando `best` no es `null`, así que Kotlin hace smart cast de `best` a `Pumpkin` y `getKilos()` nunca se ejecuta sobre null. Con `>`, de dos calabazas iguales se queda la primera."

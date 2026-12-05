@@ -1,0 +1,102 @@
+topic: sealed-and-patterns
+drills:
+  - type: predict
+    after: instanceof-patterns
+    why: "`\"kiwi\"` es un String, pero solo de 4 caracteres, así que la primera condición es falsa; tampoco es un Int, así que no suma nada. 7 y 12 son Int, y `\"banana\"` añade sus 6 caracteres: 7 + 6 + 12 = 25. Dentro de cada comprobación, el smart cast permite usar `thing.length` y `thing` como Int sin cast."
+
+  - type: predict
+    after: instanceof-patterns
+    why: "Tras el `if` que devuelve para todo lo que no es un String, el smart cast se mantiene, así que `value.length` funciona. `null` no es instancia de nada, así que `size(null)` es `?`, e igual `size(3)`. El String vacío tiene longitud 0: `3??0`."
+
+  - type: predict
+    after: switch-on-types
+    why: "El turrón tiene más de 20 gramos de azúcar, así que el `if` dentro de la rama Candy da 3. La menta tiene justo 20, así que su `else` da 2. Cada fruta cuesta 1: 3 + 1 + 2 + 1 = 7."
+
+  - type: predict
+    after: record-patterns
+    why: "Una declaración destructurante empareja propiedades por posición, no por nombre. La primera propiedad, 10, va a la variable escrita primero, aquí llamada `second`, y el 3 va a `first`. Así que `first - second` es 3 - 10 = -7."
+
+  - type: predict
+    after: record-patterns
+    why: "El Topped exterior guarda `chili`, debajo otro Topped con `egg`, y debajo el arroz simple. `describe` se llama a sí mismo primero sobre el plato de abajo, así que la parte más interna sale primero: `rice+egg+chili`."
+
+  - type: fill
+    after: sealed-interfaces
+    prompt: "Rellena el hueco, una palabra, para que el programa compile e imprima `bolt`."
+    why: "Toda clase ya tiene un `toString`, así que redefinirlo necesita la palabra `override` delante de `fun`. Sin ella, el compilador dice `toString hides member of supertype and needs override`. Bolt pertenece a la lista sellada solo por estar junto a Fastener, y la data class Nail no necesita nada: las data classes son finales por naturaleza."
+
+  - type: fill
+    after: record-patterns
+    prompt: "Rellena el hueco, una palabra, para que el programa imprima `60 x 40`."
+    why: "`val (w, h) = item` solo puede desmontar un Frame donde el compilador sabe que `item` lo es. La comprobación `is` da el smart cast, y después la destructuración compila: `w` recibe el ancho y `h` el alto."
+
+  - type: bug
+    after: instanceof-patterns
+    prompt: "El programa debería imprimir `big order: 250`. ¿Qué línea está mal?"
+    why: "La parte derecha de `||` solo se ejecuta cuando la izquierda es falsa, y entonces no hay smart cast: el compilador da `unresolved reference` o un error de tipos, porque `amount` es solo un Any. Con `&&`, la derecha solo se ejecuta tras la comprobación, así que `amount > 100` compara el Int."
+
+  - type: bug
+    after: sealed-interfaces
+    prompt: "El programa debería imprimir `Bed(plant=tulips)`. ¿Qué línea está mal?"
+    why: "El `when` de `label` no tiene `else`, lo que solo se permite cuando el compilador conoce todos los subtipos. Sin `sealed`, Plot es una interfaz normal que cualquiera puede implementar en cualquier sitio, así que el compilador dice `when expression must be exhaustive`. `sealed interface Plot` cierra la lista a las tres data classes de al lado, y el when queda completo."
+
+  - type: bug
+    after: record-patterns
+    prompt: "El programa debería imprimir `portrait` para un póster más alto que ancho. ¿Qué línea está mal?"
+    why: "Una declaración destructurante toma las propiedades en orden: la primera variable recibe el ancho, se llame como se llame. Aquí el ancho se llamó `h`, así que `h > w` preguntaba si el ancho era mayor que el alto. Cambiar los nombres en la destructuración lo arregla."
+
+  - type: compiles
+    after: sealed-interfaces
+    why: "Sí. Una interfaz sellada de Kotlin solo pide que sus subtipos vivan a su lado, en el mismo paquete; no hay lista `permits` ni palabra `final` que escribir, porque las clases Kotlin son finales salvo que se marquen `open` o `sealed`. Imprime `true`."
+
+  - type: compiles
+    after: switch-on-types
+    why: "No: el `if` de la rama Sun no tiene `else`, así que con un índice UV bajo la rama no da ningún valor, y el compilador dice que el when debe ser exhaustivo o que toda rama debe devolver un valor. Un `else -> \"no sunscreen needed\"` en el `if` interno (o en el when) lo arreglaría."
+
+  - type: choice
+    after: switch-on-types
+    prompt: "`Shape` es `sealed interface Shape` con `data class Circle` y `data class Square` a su lado. Una función devuelve `when (shape) { is Circle -> \"round\" }`. ¿Qué pasa?"
+    choices:
+      - "Compila, y devuelve `null` para un Square"
+      - "Compila, y lanza una excepción para un Square"
+      - "No compila: el when no cubre todos los Shape"
+      - "Compila, porque una interfaz sellada no necesita `else`"
+    why: "El compilador conoce todas las clases de Shape, así que comprueba que un when expresión tenga rama para cada una: sin rama para Square, dice `when expression must be exhaustive, add necessary 'is Square' branch`. Una interfaz sellada solo prescinde del `else` cuando cada subtipo tiene su rama."
+
+  - type: choice
+    after: switch-on-types
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`regional bus, ferry to the island, city bus`"
+      - "`city bus, ferry, city bus`"
+      - "`regional bus, ferry, regional bus`"
+      - "`city bus, ferry to the island, regional bus`"
+    why: "Kotlin prueba las ramas de arriba abajo y toma la primera que encaja. El Bus 550 no pasa el `if` de dentro de la rama Bus, así que su `else` da `regional bus`. El Ferry 4 cumple su `if`. El Bus 55 va de 100 para abajo: `city bus`."
+
+  - type: boss
+    after: record-patterns
+    prompt: |
+      Una app de tareas tiene dos clases de tarea: un `Simple(val title: String)` y un `Checklist(val title: String, val done: Int, val total: Int)`. En `Main.kt`, escribe `status(task: Task)` con un when sobre ramas `is`, y una destructuración dentro de la rama Checklist:
+
+      - una tarea Simple: su título;
+      - una Checklist cuyo `done` es igual a su `total`: el título y ` (finished)`;
+      - cualquier otra Checklist: el título, un espacio, y `done/total` entre paréntesis.
+
+      No uses `else` en el when. La comprobación ejecuta:
+
+      ```java fragment
+      println(status(Simple("Water the plants")))
+      println(status(Checklist("Pack for the trip", 3, 8)))
+      println(status(Checklist("Tax return", 5, 5)))
+      ```
+
+      y espera:
+
+      ```
+      Water the plants
+      Pack for the trip (3/8)
+      Tax return (finished)
+      ```
+    hints:
+      - "Una rama `is` por subtipo. Dentro de la rama Checklist, `val (title, done, total) = task` la desmonta."
+      - "El caso `if (done == total)` va primero, y su `else` construye `title + \" (\" + done + \"/\" + total + \")\"`."

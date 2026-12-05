@@ -1,0 +1,102 @@
+topic: interview
+drills:
+  - type: choice
+    prompt: ¿Cuál de estos no es uno de los tipos básicos de Kotlin para números y valores de verdad?
+    choices:
+      - "`Int`"
+      - "`Char`"
+      - "`String`"
+      - "`Boolean`"
+    why: "Los tipos básicos de Kotlin incluyen `Int`, `Long`, `Double`, `Char` y `Boolean`. `String` es una clase, así que una variable `String` guarda una referencia a un objeto."
+
+  - type: choice
+    prompt: ¿Cuánto ocupa un `Int` en Kotlin?
+    choices:
+      - Depende del ordenador, 32 o 64 bits
+      - Siempre 32 bits, de -2147483648 a 2147483647
+      - Siempre 16 bits, de -32768 a 32767
+      - Siempre 64 bits, así que no tiene límite práctico
+    why: "Kotlin fija el tamaño de cada tipo numérico en todas las plataformas. Un `Int` es un número con signo de 32 bits, de `Int.MIN_VALUE` (-2147483648) a `Int.MAX_VALUE` (2147483647); un `Long` tiene 64 bits para números enteros mayores."
+
+  - type: compiles
+    why: "Un `Int` guarda 32 bits, y 8000000000 necesita más, así que el compilador da `integer literal out of range`. Declarar la variable como `Long` lo arregla, y el literal va bien: el compilador ya lo ve como número entero y solo comprueba el tipo."
+
+  - type: predict
+    why: "La aritmética de `Int` da la vuelta en silencio: uno más allá del `Int` más grande es el más pequeño, y no se lanza ningún error. Si hay que cazar el desbordamiento, `Math.addExact` lanza una `ArithmeticException` en su lugar (en la JVM)."
+
+  - type: bug
+    prompt: "Este programa debería imprimir los milisegundos de un año, 31536000000. `millisPerDay` cabe en un `Int` y debería seguir siéndolo. ¿Qué línea está mal?"
+    why: "`365 * millisPerDay` multiplica dos valores `Int`, así que el producto se desborda antes de ensancharse a `Long`. Hacer un operando `Long` (`365L`) hace que Kotlin haga toda la multiplicación en 64 bits."
+
+  - type: predict
+    why: "Cuando los dos operandos son enteros, el `/` tira la fracción, redondeando hacia cero (así que `-7 / 2` es `-3`), y el `%` da el resto con el signo del operando izquierdo. Si un operando es `Double`, la división conserva la fracción."
+
+  - type: predict
+    why: "El `toInt()` sobre un `Double` corta la fracción, hacia cero; nunca redondea. `roundToInt` (de `kotlin.math`, traído con `import kotlin.math.roundToInt`) redondea al entero más cercano, y un valor justo a mitad, como 2.5, redondea hacia arriba, hacia infinito positivo."
+
+  - type: predict
+    why: "Un `Double` se guarda en binario, y 0.1, 0.2 y 0.3 no tienen forma binaria exacta, así que la suma se desvía un poco del `Double` más cercano a 0.3. Por eso los `Double` se comparan con una tolerancia pequeña, y el dinero se guarda en céntimos enteros o en `java.math.BigDecimal`."
+
+  - type: predict
+    why: "Un `Char` es un número de 16 bits (una unidad de código UTF-16) mostrado como carácter. `c++` conserva el tipo `Char`, así que imprime `B`, y `'a' + 2` también es un `Char`, `c`. Pero `'A'.code + 1` es un `Int`, así que imprime el número 66."
+
+  - type: choice
+    prompt: "`a` y `b` son variables `String`. ¿Cuál es la diferencia entre `a == b` y `a === b`?"
+    choices:
+      - Ninguna, los dos comparan los dos objetos
+      - "El `==` compara los caracteres; el `===` comprueba si son el mismo objeto"
+      - "El `===` no compila para valores `String`"
+      - "El `==` comprueba si los dos apuntan al mismo objeto; el `===` compara los caracteres"
+    why: "En Kotlin, el `==` sobre objetos llama a `equals`, así que compara los caracteres. Dos objetos `String` distintos con el mismo texto son `==`. El `===` compara referencias: solo es `true` cuando las dos variables apuntan al mismo objeto."
+
+  - type: predict
+    why: "Los Strings son inmutables: `uppercase` y `replace` devuelven un `String` nuevo y dejan el original tal cual. El resultado del primer `s.uppercase()` nunca se guarda, así que simplemente se pierde."
+
+  - type: predict
+    why: "A diferencia de un `String`, un `StringBuilder` es mutable: `append`, `insert` y `reverse` cambian el mismo objeto y lo devuelven, y por eso las llamadas se pueden encadenar. Eso lo convierte en la elección habitual para construir texto trozo a trozo, por ejemplo en un bucle."
+
+  - type: predict
+    why: "El `+` se calculula de izquierda a derecha. `1 + 2` suma números porque aún no ha aparecido ningún `String`, pero en cuanto el lado izquierdo es un `String`, cada `+` une texto, salvo que unos paréntesis hagan sumar los números primero."
+
+  - type: predict
+    why: "En un `when`, cada rama ejecuta solo su propio cuerpo; no hay caída a las ramas de abajo, y no hace falta ningún `break`. Era distinto en el `switch` de Java con etiquetas `case ...:`, que caía hasta encontrar un `break`."
+
+  - type: compiles
+    why: "Un `when` usado como expresión tiene que dar un valor para toda entrada posible. Tres ramas no cubren todos los `String`, así que el compilador da `when expression must be exhaustive`; una rama `else` lo arregla."
+
+  - type: predict
+    why: "El `&&` cortocircuita: en cuanto el lado izquierdo es `false`, el resultado tiene que ser `false`, así que el lado derecho no se evalúa nunca. El `and` sobre dos `Boolean` evalúa siempre los dos lados, así que llama a `check` dos veces más."
+
+  - type: predict
+    why: "`i++` sube `i` pero entrega el valor viejo (5), mientras que `++i` sube `i` primero y entrega el nuevo. Cada uno suma uno a `i`, así que acaba en 7."
+
+  - type: predict
+    why: "Un array nuevo se llena con valores por defecto: `0` para números, `false` para `Boolean` y `null` para referencias como `String`. Las variables locales no reciben valor por defecto y hay que asignarlas antes de leerlas."
+
+  - type: choice
+    prompt: ¿Qué pasa cuando este código se ejecuta?
+    choices:
+      - "Lanza una `ArrayIndexOutOfBoundsException`"
+      - "Imprime `70`, el último elemento"
+      - "Imprime `0`"
+      - "No compila"
+    why: "Un array de longitud 3 tiene los índices 0, 1 y 2. Kotlin comprueba cada acceso a array mientras se ejecuta el programa, así que `scores[3]` lanza una `ArrayIndexOutOfBoundsException`; el compilador no comprueba índices."
+
+  - type: bug
+    prompt: Este programa debería imprimir la suma del array, 27. ¿Qué línea está mal?
+    why: "El último índice es `nums.size - 1`. Un rango con `..` incluye el final, así que `0..nums.size` también lee `nums[3]`, que lanza una `ArrayIndexOutOfBoundsException`. El rango medio abierto `0 until nums.size` para uno antes."
+
+  - type: choice
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "1"
+      - "Nada, no compila porque `values` es `val`"
+      - "99"
+    why: "`val` significa que la variable no se puede reasignar, así que `values = intArrayOf(3)` no compilaría. No congela el array al que apunta la variable, cuyos elementos sí pueden cambiar."
+
+  - type: boss
+    prompt: |
+      Escribe `reverse(text: String)`, que devuelve el texto al revés, sin llamar a ninguna función `reverse()`. Por ejemplo, `reverse("java")` devuelve `"avaj"`, y `reverse("")` devuelve `""`.
+    hints:
+      - "Recorre el texto desde su último índice, `text.length - 1`, hasta 0, y toma cada carácter con `text[i]`."
+      - "Junta los caracteres con un `StringBuilder` y `append`, y devuelve `result.toString()`. Evita crear un `String` nuevo por cada carácter."

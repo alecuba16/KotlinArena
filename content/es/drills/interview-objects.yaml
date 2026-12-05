@@ -1,0 +1,123 @@
+topic: interview
+drills:
+  - type: choice
+    prompt: ¿Cómo pasa Kotlin los argumentos a una función?
+    choices:
+      - Los tipos básicos por valor, los objetos por referencia
+      - Siempre por valor; para un objeto, el valor que se copia es la referencia a él
+      - Siempre por referencia
+      - Los objetos se copian enteros, así que la función recibe su propia copia del objeto
+    why: "Kotlin pasa siempre una copia del valor. Para una variable de objeto ese valor es una referencia, así que la función puede cambiar el objeto al que apunta, pero no puede hacer que la variable del que llama apunte a otro objeto."
+
+  - type: predict
+    why: "`addTen` recibe una copia de `x`, y su `n + 10` construye un valor nuevo: a los parámetros de Kotlin ni se les puede asignar, funcionan como `val`, así que `x` está a salvo de todas formas. `b` empieza siendo una copia de la referencia de `box`, así que `b.value = 10` cambia el objeto del que llama, pero apuntar una copia local `copy` a un `Box()` nuevo solo cambia esa local, no `box`."
+
+  - type: predict
+    why: "Una propiedad en un `companion object` pertenece a la clase, así que hay un solo `total` compartido por todos los `Counter`. Cada objeto tiene su propio `mine`, que cuenta solo las llamadas de ese objeto."
+
+  - type: bug
+    prompt: Cada ticket nuevo debería recibir el número siguiente, así que el programa debería imprimir 1 y luego 2. ¿Qué línea está mal?
+    why: "`nextId` vive en el companion object, así que todos los tickets comparten un contador, pero nada lo incrementa nunca, así que todos reciben 1. `id = nextId++;` guarda el número actual y luego avanza el contador compartido."
+
+  - type: predict
+    why: "`Pizza()` ejecuta el constructor secundario, cuya primera sentencia, `this(\"medium\")`, llama al primario, así que su bloque `init` se ejecuta e imprime primero. Dentro de la clase, `size` es la propiedad declarada en el constructor primario."
+
+  - type: bug
+    prompt: La cuenta debería empezar con un saldo de 50. ¿Qué línea está mal?
+    why: "Un inicializador de propiedad puede ver los parámetros del constructor primario, así que `var balance = balance` le da a la propiedad el valor del parámetro: el nombre del lado derecho es el parámetro, el del izquierdo la propiedad que se crea. Con `= 0` el parámetro simplemente se ignora y todas las cuentas empiezan a cero."
+
+  - type: predict
+    why: "Una función sustituida se escoge mientras se ejecuta el programa, según la clase real del objeto, así que `pet.sound()` ejecuta la versión de `Dog`. Una función sobrecargada la escoge el compilador según el tipo declarado del argumento, y `pet` está declarado como `Animal`, así que `describe(pet)` llama a `describe(a: Animal)`."
+
+  - type: compiles
+    why: "Las sobrecargas tienen que diferir en sus listas de parámetros; un tipo de retorno distinto a secas no basta, porque una llamada como `parse(\"5\")` no podría distinguirlas. El compilador da una sobrecarga en conflicto: `parse(String)` ya está definida."
+
+  - type: choice
+    prompt: Una clase sustituye `equals` para que dos objetos con las mismas propiedades sean iguales, pero no sustituye `hashCode`. ¿Qué puede fallar?
+    choices:
+      - Nada, el `hashCode` solo se usa al imprimir un objeto
+      - La clase ya no compila
+      - Dos objetos iguales suelen recibir códigos hash distintos, así que un `HashSet` o `HashMap` puede no encontrar un objeto igual que ya esté dentro
+      - "El `equals` se ignora y se usa `==` en su lugar"
+    why: "El contrato dice que objetos iguales tienen que tener códigos hash iguales, porque las colecciones basadas en hash usan `hashCode` para elegir dónde buscar antes de llamar a `equals`. El `hashCode` heredado de `Any` suele diferir entre dos objetos distintos, aunque sean iguales."
+
+  - type: predict
+    why: "`Coin` hereda `equals` de `Any`, que solo es `true` para exactamente el mismo objeto. Una data class recibe automáticamente `equals` y `hashCode` que comparan sus propiedades, así que los dos puntos son iguales y el conjunto guarda solo uno."
+
+  - type: choice
+    prompt: ¿Qué afirmación sobre interfaces y clases con miembros `abstract` es cierta en Kotlin?
+    choices:
+      - Una clase puede implementar varias interfaces, pero heredar solo de una clase
+      - Una interfaz no puede contener ninguna función con cuerpo
+      - Una clase abstracta no puede tener constructor
+      - Una interfaz puede declarar propiedades de instancia con campos respaldo, y cada objeto que la implemente recibe su copia
+    why: "Una clase hereda como mucho de una clase pero puede implementar cualquier número de interfaces. Las interfaces de Kotlin pueden llevar funciones con cuerpo y propiedades con accesores, pero no tienen campos respaldo ni estado propio, mientras que una clase abstracta puede tener constructores y propiedades de verdad."
+
+  - type: compiles
+    why: "Las funciones declaradas en una interfaz son implícitamente `public`, y una función que la implementa no puede ser menos visible. `area()` en `Square` es `private`, así que el compilador dice que `Square` no implementa el miembro: el cuerpo compila como función privada propia, pero nunca cumple la interfaz."
+
+  - type: choice
+    prompt: "Una propiedad se declara dentro de una clase sin ningún modificador de visibilidad: `var count = 0`. ¿Qué código puede usarla?"
+    choices:
+      - Código de cualquier parte del programa
+      - Solo el código de su propio archivo
+      - Solo el código de su propia clase y sus subclases
+      - Código de cualquier parte del mismo módulo, y las subclases donde sea
+    why: "Ningún modificador en Kotlin significa `public`, visible en todas partes. Los niveles más estrechos son `private` (solo dentro de la clase o del archivo), `internal` (solo dentro del mismo módulo) y `protected` (la clase y sus subclases). Kotlin no tiene package-private."
+
+  - type: choice
+    prompt: "`Team` solo tiene una propiedad `val` y ninguna forma de cambiarla. ¿Es inmutable?"
+    choices:
+      - "Sí, una propiedad `val` nunca puede cambiar"
+      - "No, la lista que guarda puede seguir cambiando a través de la referencia del que llama, o a través de la que devuelve `members`"
+      - "Sí, porque la propiedad está declarada con `val`"
+      - "No, una clase con propiedad `List` nunca puede ser inmutable"
+    why: "El `val` impide que `members` apunte a otra lista, pero no que esa lista cambie, y el que llama la comparte. Guardar una copia no modificable, por ejemplo `members.toList()`, hace a `Team` inmutable. (El tipo `List` de solo lectura de Kotlin también bloquea `add` y `remove` a través de esa referencia.)"
+
+  - type: choice
+    prompt: Kotlin no tiene excepciones comprobadas. ¿Qué afirmación es cierta?
+    choices:
+      - Toda excepción tiene que capturarse o el código no compila
+      - "La `IOException` y otras excepciones comprobadas de Java tienen que declararse con `@Throws` antes de que una función pueda lanzarlas"
+      - El compilador nunca obliga a una función a capturar o declarar una excepción; capturar es decisión de ejecución, no de compilación
+      - El código Kotlin no puede llamar a funciones Java que lanzan excepciones comprobadas
+    why: "Kotlin dejó caer las excepciones comprobadas: el compilador nunca comprueba qué excepciones puede lanzar una función. `@Throws` existe solo para la interoperabilidad con Java, para escribir la cláusula `throws` que ven los que llaman desde Java."
+
+  - type: compiles
+    why: "Esto compila en Kotlin: a diferencia de Java, donde `Exception` es comprobada y el método necesitaría `throws Exception`, Kotlin no tiene excepciones comprobadas, así que una función puede lanzar lo que sea sin declararlo. Un `@Throws(Exception::class)` explícito solo haría falta para quienes llaman desde Java."
+
+  - type: predict
+    why: "Dividir un `Int` entre cero lanza una `ArithmeticException`, así que el `return` del `try` nunca termina y se ejecuta el `catch` correspondiente. El bloque `finally` se ejecuta antes de que la función devuelva de verdad, haya excepción o no, y solo entonces se imprime el -1."
+
+  - type: predict
+    why: "En la JVM, el autoboxing de un valor entre -128 y 127 suele dar el mismo objeto `Integer` en caché, así que `a === b` puede ser `true`. Para otros valores la identidad no está garantizada, y por eso los `Int?` encajonados se comparan con `==`, y los números nullable se evitan en general."
+
+  - type: choice
+    prompt: ¿Qué pasa cuando este código se ejecuta?
+    choices:
+      - "Lanza una `NullPointerException`"
+      - "Imprime `1`"
+      - "Imprime `null1`"
+      - "No compila"
+    why: "`count + 1` compila, porque Kotlin hasta tiene `plus` para un `Int?` nullable. Para hacer la suma desencapsula `count` a un `Int` no nulo, y desencapsular `null` lanza una `NullPointerException` al ejecutarse la línea."
+
+  - type: predict
+    why: "Kotlin separa las dos eliminaciones que Java sobrecarga bajo un nombre: `removeAt(1)` quita el elemento del índice 1 (el 20), mientras que `remove(10)` quita el primer elemento igual a 10. Solo queda el 30."
+
+  - type: choice
+    prompt: ¿Qué es cierto sobre arrays y listas en Kotlin?
+    choices:
+      - "Un `List<Int>` guarda valores `Int` directamente, sin encajonar"
+      - Los arrays solo pueden guardar valores de tipos básicos
+      - "El `arr.size` y el `list.size` dan los dos el número de elementos"
+      - "La longitud de un array queda fija al crearse, mientras que un `MutableList` crece y encoge al añadir y quitar elementos"
+    why: "Un array tiene un `size` fijo y puede guardar tipos básicos o referencias, y el `IntArray` guarda `Int` planos sin encajonar. Una `MutableList` cambia de tamaño sola, pero un `List<Int>` guarda objetos `Integer` encajonados en la JVM. Los dos dan su tamaño con `.size`."
+
+  - type: choice
+    prompt: ¿Cuándo puede el recolector de basura reclamar un objeto?
+    choices:
+      - En cuanto vuelve la función que lo creó
+      - Cuando el programa ya no puede alcanzarlo por ninguna cadena de referencias
+      - Solo después de que el programa llame a `System.gc()`
+      - Nunca, el programa tiene que liberarlo con `delete`
+    why: "Un objeto se vuelve elegible para la recolección en cuanto es inalcanzable. El runtime decide cuándo, o si de verdad lo reclama, `System.gc()` es solo una petición, y Kotlin (como Java) no tiene `delete`."

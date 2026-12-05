@@ -1,0 +1,88 @@
+topic: larger-programs
+drills:
+  - type: predict
+    after: larger-programs-planning
+    why: "`count()` está escrita, y devuelve el tamaño de la lista, 2. `totalPages()` sigue siendo un hueco: compila, pero devuelve 0 da igual lo que guarde la lista. Una prueba de manejo lo enseña enseguida, siempre que sepas cuál sería la respuesta buena (500)."
+
+  - type: predict
+    after: larger-programs-statistics
+    why: "El -3 rompe la regla, así que el `continue` lo salta antes de contarlo. El 0 es el valor de parada: el `break` termina el bucle, así que tampoco se cuenta, y el 4 que va detrás no se lee nunca. Quedan el 5 y el 8: 2 valores, 13 en total."
+
+  - type: predict
+    after: larger-programs-statistics
+    why: "Con dos valores `Int`, `3 / 4` es 0, y 0 por 100 es 0. Multiplicar primero da `300 / 4`, que son 75. Empezar con `100.0` hace toda la cuenta un Double, así que imprime `75.0`, y conservaría los decimales."
+
+  - type: predict
+    after: larger-programs-bad-input
+    why: "El `toInt` solo acepta un número entero escrito con dígitos (y un signo), nada más. `1.5` no es un entero, y ` 4` empieza con un espacio, así que los dos lanzan una NumberFormatException, y el bloque `catch` devuelve -1 por ellos."
+
+  - type: predict
+    after: larger-programs-file-questions
+    why: "Cada línea se cuenta, también la vacía: 5. `Ben` y la línea vacía se parten en un solo trozo, así que se saltan. `Cleo,7,x` tiene tres trozos, pasa la comprobación, y su `parts[1]` es 7. Así que el total es 4 + 7 + 2 = 13."
+
+  - type: fill
+    after: larger-programs-statistics
+    prompt: "Rellena el hueco, el principio de una expresión, para que la media conserve sus decimales."
+    why: "`total / count` divide dos valores `Int`, así que daría 3, y el Double guardaría 3.0. `total.toDouble()` convierte el total en 7.0 antes de la división, y un Double dividido por un Int da 3.5."
+
+  - type: fill
+    after: larger-programs-file-questions
+    prompt: Rellena el hueco, para que el programa encuentre la tienda más ligera que duerma al menos a 3 personas.
+    why: "La mejor coincidencia empieza en `null`, que significa \"ninguna tienda encontrada aún\", así que la primera tienda que encaja siempre ocupa su sitio. Empezar con `tents[0]` aquí estaría mal: Ridge es la tienda más ligera de todas, pero solo duermen 2, así que ninguna tienda que encajara podría superarla nunca."
+
+  - type: bug
+    after: larger-programs-statistics
+    prompt: El programa debería imprimir la proporción de partidas de 200 o más como `66.66666666666667%`, pero imprime `66.0%`. Los recuentos tienen que seguir siendo `Int`. ¿Qué línea está mal?
+    why: "`100 * high / games` se calcula con valores `Int`: 200 / 3 es 66, y solo entonces se guarda en el Double, como 66.0. Empezar con `100.0` hace la cuenta un Double desde el principio, así que los decimales se conservan."
+
+  - type: bug
+    after: larger-programs-bad-input
+    prompt: "Solo valen los puntos de 0 a 10, así que `ten` debería recibir el mensaje `Points must be a whole number from 0 to 10`. ¿Qué línea está mal?"
+    why: "El valor devuelto para un texto que no es número tiene que ser uno que ninguna entrada válida pueda tener, para que la comprobación de rango lo cace. El 0 son puntos válidos, así que `ten` pasa como 0. El -1 no, así que la comprobación lo convierte en el mensaje."
+
+  - type: bug
+    after: larger-programs-file-questions
+    prompt: "Cada línea trae el nombre de una estación de carga, sus cargadores libres y todos sus cargadores. El programa debería imprimir `Free: 10`. ¿Qué línea está mal?"
+    why: "Los trozos se numeran desde 0: `parts[0]` es el nombre, `parts[1]` los cargadores libres y `parts[2]` todos los cargadores. Con `parts[2]`, el programa suma todos los cargadores, 6 + 8, e imprime `Free: 14`."
+
+  - type: compiles
+    after: larger-programs-planning
+    why: "No. `totalPages()` promete devolver un `Int`, y su cuerpo vacío no devuelve nada: el compilador dice que la función tiene que devolver un valor, aunque `main` nunca la llame. Por eso a una función aún sin escribir le toca un hueco como `return 0`."
+
+  - type: compiles
+    after: larger-programs-bad-input
+    why: "No. `hours` se crea dentro de las llaves del bloque `try`, así que solo existe ahí: el compilador dice `unresolved reference`. Usa el número dentro del bloque `try`, o devuélvelo desde una función auxiliar como `toNumber`."
+
+  - type: choice
+    after: larger-programs-planning
+    prompt: Una descripción nombra una cosa con valores propios, preguntas sobre todos ellos, y lo que teclea el usuario. ¿En qué orden conviene construir las partes?
+    choices:
+      - "La clase de datos, luego la clase de lógica, luego la parte que lee la entrada e imprime"
+      - "La parte que lee la entrada primero, porque el programa empieza ahí"
+      - "Las tres a la vez, y luego ejecutar el programa por primera vez"
+    why: "Cada parte usa las anteriores: la lógica guarda objetos de la clase de datos, y la parte de entrada llama a la lógica. Construido en ese orden, cada pieza se puede probar en cuanto se escribe, así que un fallo aparece mientras el código que la rodea aún es pequeño."
+
+  - type: choice
+    after: larger-programs-statistics
+    prompt: No se leyó ningún valor válido, así que el total y el recuento están en 0. ¿Qué imprime esto?
+    choices:
+      - "`0.0`"
+      - "`NaN`"
+      - "`Infinity`"
+      - "Peta con una ArithmeticException"
+    why: "Dividir 0.0 entre 0 no tiene respuesta, y un Double lo muestra como `NaN`, abreviatura de \"not a number\". No peta, lo que lo hace fácil de pasar por alto. (`total / count` con dos valores `Int` sí petaría con una ArithmeticException.) Por eso un programa comprueba `count == 0` antes de calcular una media."
+
+  - type: boss
+    after: larger-programs-statistics
+    prompt: |
+      Un café pide a sus clientes que valoren su visita del 1 al 10. Lee valoraciones hasta `end`, una por línea. Un número fuera de 1 a 10 se salta. Imprime `Ratings: ` y el número de valoraciones válidas. Luego, si hay al menos una, imprime `Best: ` y la valoración más alta, `Worst: ` y la más baja, y `Best given: ` y cuántas veces se dio la valoración más alta. Sin valoraciones válidas, imprime `No ratings` detrás del recuento. Para la entrada `9`, `7`, `11`, `10`, `4`, `10` y `end`, el programa imprime:
+
+      ```
+      Ratings: 5
+      Best: 10
+      Worst: 4
+      Best given: 2
+      ```
+    hints:
+      - "Lee cada línea como String y comprueba primero el `end`. Luego conviértela en número, y `continue` cuando esté por debajo de 1 o por encima de 10. `best` puede empezar en 0 y `worst` en 11, porque toda valoración válida los sustituye."
+      - "Cuando una valoración supera la mejor hasta entonces, es una mejor nueva que se ha dado una vez: vuelve a poner el recuento en 1. Cuando iguala la mejor, súmale uno al recuento."

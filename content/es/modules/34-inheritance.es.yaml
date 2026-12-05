@@ -1,0 +1,1285 @@
+id: inheritance
+summary: Clases construidas sobre otras clases. La clase Any de la que hereda toda clase, una superclase y lo que recibe una subclase, constructores que llaman a la superclase, sobrescribir un método con override y reutilizar la versión del padre con super, private, protected y public como los ve una subclase, por qué la clase del objeto decide qué método se ejecuta, cuándo encaja la herencia ("es un") y cuándo una propiedad ("tiene un"), y las clases abstractas con funciones abstractas. Sección 9.1 del MOOC.
+steps:
+  - id: inheritance-object
+    slug: object
+    title: Toda clase hereda de Any
+    text: |
+      Desde el módulo 17 has escrito clases propias, y algunas cosas funcionaban sin que tú las escribieras. El módulo 18 señaló que `println` puede imprimir un objeto cuya clase no tiene `toString`, el módulo 23 llamó a `equals` sobre objetos cuya clase aún no tenía `equals`, y el módulo 32 dijo que todo objeto tiene un `hashCode`. ¿De dónde salen esos métodos?
+
+      Kotlin tiene una clase llamada `Any`. Está en la biblioteca estándar, como `String`, así que no necesita import. Toda clase **hereda** de Any: recibe los métodos de Any, como si estuvieran escritos en la propia clase. Este módulo va de herencia, y una clase tuya puede heredar también de otra clase tuya, no solo de Any.
+
+      ### Lo que Any le da a toda clase
+
+      Un museo guarda una ficha de cada pieza: su nombre y el año en que se hizo. Esta clase `Exhibit` tiene un constructor y nada más, y aun así el programa llama a cuatro métodos sobre ella:
+
+      ```java run
+      fun main() {
+          val vase = Exhibit("Blue vase", 1720)
+          val copy = Exhibit("Blue vase", 1720)
+          println(vase::class.simpleName)
+          println(vase.equals(copy))
+          println(vase.equals(vase))
+          println(vase.hashCode() == vase.hashCode())
+          val text = vase.toString()
+          println(text.startsWith("Exhibit@"))
+      }
+      // ==== Exhibit.kt ====
+      class Exhibit(private val name: String, private val year: Int)
+      ```
+
+      ```output
+      Exhibit
+      false
+      true
+      true
+      true
+      ```
+
+      Los cuatro métodos vienen de Any. (El nombre que Java da a la clase en lo alto de toda jerarquía es `Object`; Kotlin la renombró `Any`.)
+
+      - `vase::class.simpleName` da el nombre de la clase del objeto. Es el mismo en cada ejecución.
+      - El `equals` de Any es lo mismo que `===`: solo es `true` para el mismísimo objeto (módulo 23). `vase` y `copy` tienen los mismos valores, pero son dos objetos.
+      - El `hashCode` de Any da un número para el objeto. Se mantiene igual mientras el programa se ejecuta, pero puede cambiar de una ejecución a otra (módulo 32).
+      - El `toString` de Any da el nombre de la clase, una `@` y el código hash escrito en hexadecimal (base 16, con los dígitos del 0 al 9 y las letras de la a a la f), algo como `Exhibit@1b6d3586`. El código hash cambia de una ejecución a otra, así que este curso nunca imprime ese texto: el programa de arriba solo comprueba cómo empieza.
+
+      ### Tus propios métodos reemplazan a los de Any
+
+      Cuando una clase escribe un método con la misma cabecera que uno de Any, se usa el método propio de la clase en vez del de Any. Eso es lo que han hecho todo este tiempo tu `toString` (módulo 18), tu `equals` (módulo 23) y tu `hashCode` (módulo 32): cada uno reemplazó la versión de Any. El paso 4 pone nombre a esto: **sobrescribir**.
+
+      ```java run
+      fun main() {
+          val vase = Exhibit("Blue vase", 1720)
+          val copy = Exhibit("Blue vase", 1720)
+          println(vase)
+          println(vase.equals(copy))
+
+          val hall = mutableListOf<Exhibit>()
+          hall.add(vase)
+          hall.add(Exhibit("Iron helmet", 1450))
+          println(hall)
+          println("Next up: ${hall[1]}")
+          println(Exhibit("Iron helmet", 1450) in hall)
+      }
+      // ==== Exhibit.kt ====
+      class Exhibit(private val name: String, private val year: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Exhibit) {
+                  return false
+              }
+              return name == other.name && year == other.year
+          }
+
+          override fun hashCode(): Int {
+              var result = name.hashCode()
+              result = 31 * result + year
+              return result
+          }
+
+          override fun toString(): String {
+              return "$name ($year)"
+          }
+      }
+      ```
+
+      ```output
+      Blue vase (1720)
+      true
+      [Blue vase (1720), Iron helmet (1450)]
+      Next up: Iron helmet (1450)
+      true
+      ```
+
+      - `println(vase)`, la forma en que una lista se imprime y una plantilla de cadena llaman al `toString` del objeto, y ahora ese es el propio de Exhibit.
+      - El `in` de la lista llama a `equals`, y ahora ese también es el propio de Exhibit.
+      - El nombre, los tipos de los parámetros y el tipo de retorno deben ser los de Any, y el método debe llevar la palabra clave `override`: `override fun toString(): String`, `override fun equals(other: Any?): Boolean` y `override fun hashCode(): Int`. (El nombre del parámetro puede ser cualquiera, como dijo el módulo 23; el propio de Any es `other`.) Por eso `equals` recibe un `Any?`: el `equals` de Any recibe uno, ya que cualquier objeto puede compararse con cualquier otro. Un método `equals(other: Exhibit?)` sería un segundo método al lado del de Any (sobrecarga, módulo 21), y las listas y los mapas seguirían llamando al de Any.
+      - Los demás miembros de Any, como la referencia a la clase, se quedan como están.
+
+      ### Heredar, en una palabra
+
+      Una clase que no dice de cuál hereda, hereda de Any. Así que estas dos cabeceras significan lo mismo:
+
+      ```java fragment
+      class Exhibit {
+      ```
+
+      ```java fragment
+      class Exhibit : Any {
+      ```
+
+      Apenas verás la segunda escrita, pero muestra los dos puntos del siguiente paso: en Kotlin una clase dice su superclase después de un `:`.
+
+      **Tu turno:** un museo guarda fósiles en cajones. `Fossil` tiene su propio `toString`, pero no `equals`. ¿Qué imprime este programa?
+    hints:
+      - "`println(tooth)` llama al `toString` propio de Fossil. `tooth::class.simpleName` da el nombre de la clase."
+      - "Fossil no tiene `equals` propio, así que tiene el de Any, que es lo mismo que `===`. `tooth` y `other` son dos objetos distintos, y `in` compara con `equals`."
+    more:
+      - task: |
+          Un `Painting` del museo tiene un título, un artista y un año. Imprimir uno muestra ahora el `toString` de Any: `Painting@` y un código hash. En `Painting.kt`, escribe el `toString` propio de Painting, para que una pintura se muestre como `Harbor at Dawn by Mina Park (1911)`. La comprobación imprime una pintura, una lista de pinturas y una pintura dentro de otro texto:
+
+          ```java fragment
+          val dawn = Painting("Harbor at Dawn", "Mina Park", 1911)
+          println(dawn)
+          val wall = mutableListOf<Painting>()
+          wall.add(dawn)
+          wall.add(Painting("Red Kite", "Tomas Ek", 1958))
+          println(wall)
+          println("On loan: ${wall[1]}")
+          ```
+
+          y espera:
+
+          ```
+          Harbor at Dawn by Mina Park (1911)
+          [Harbor at Dawn by Mina Park (1911), Red Kite by Tomas Ek (1958)]
+          On loan: Red Kite by Tomas Ek (1958)
+          ```
+        hints:
+          - "La cabecera debe ser exactamente la de Any, con la palabra clave `override`: `override fun toString(): String`. El método devuelve el texto en vez de imprimirlo."
+          - 'return "$title by $artist ($year)". La lista y la plantilla de cadena llaman al mismo método.'
+      - task: |
+          Una vitrina guarda minerales, y `in` e `indexOf` deberían encontrar un mineral con el mismo nombre y dureza. Rellena el hueco, un tipo, para que `equals` reemplace al de Any.
+        hints:
+          - "El método debe tener la misma cabecera que el `equals` de Any, y al `equals` de Any le pueden pasar cualquier objeto."
+          - "El tipo del parámetro es `Any?`. Con `Mineral` ahí, el programa sigue compilando, pero es un segundo método al lado del de Any, y `in` sigue llamando al de Any."
+
+  - id: inheritance-extends
+    slug: extends
+    title: Una clase construida sobre otra
+    text: |
+      Una escuela de música presta instrumentos a sus alumnos y lleva la cuenta de cuánto se ha tocado cada uno. Todo instrumento necesita eso, sea del tipo que sea. Los violines necesitan algo más: de vez en cuando una cuerda se rompe y se cambia, y la escuela también cuenta eso.
+
+      Podrías copiar el código de los minutos en una clase Violin, una clase Drum y cada una de las demás. Con herencia lo escribes una vez, en una clase `Instrument`, y `Violin` construye sobre ella:
+
+      ```java run
+      fun main() {
+          val violin = Violin()
+          violin.practice(30)
+          violin.practice(45)
+          violin.changeString()
+          violin.changeString()
+          println(violin.minutesPlayed)
+          println(violin.stringsChanged)
+          println(violin.report())
+
+          val shaker = Instrument()
+          shaker.practice(10)
+          println(shaker.minutesPlayed)
+      }
+      // ==== Instrument.kt ====
+      open class Instrument {
+          var minutesPlayed = 0
+              private set
+
+          fun practice(minutes: Int) {
+              minutesPlayed += minutes
+          }
+
+      }
+      // ==== Violin.kt ====
+      class Violin : Instrument() {
+          var stringsChanged = 0
+              private set
+
+          fun changeString() {
+              stringsChanged++
+          }
+
+          fun report(): String {
+              return "$minutesPlayed minutes, $stringsChanged strings changed"
+          }
+      }
+      ```
+
+      ```output
+      75
+      2
+      75 minutes, 2 strings changed
+      10
+      ```
+
+      - `open class Instrument` y `class Violin : Instrument()`: la palabra `open` deja que otras clases construyan sobre Instrument, y el `: Instrument()` tras el nombre de Violin hace de Violin una **subclase** de Instrument, y de Instrument la **superclase** de Violin. También oirás clase hija y clase padre. (Java escribe la relación con la palabra `extends`: `class Violin extends Instrument`.) En Java toda clase podía extenderse salvo que dijera lo contrario; Kotlin le da la vuelta: una clase es `open` solo cuando lo dice. Una clase sin `open` es **final**: nada puede construir sobre ella.
+      - Un objeto Violin tiene todo lo que tiene un Instrument: la propiedad `minutesPlayed` y la función `practice`. Encima tiene lo que añade Violin: la propiedad `stringsChanged` y las funciones `changeString` y `report`. Así que `violin.practice(30)` funciona, aunque el código de Violin no menciona `practice` ni una vez.
+      - Las funciones propias de Violin pueden leer las propiedades que hereda igual que las suyas: `report` lee `minutesPlayed` y `stringsChanged`.
+      - `report` no puede cambiar `minutesPlayed`, sin embargo. Su setter es `private` para Instrument, así que solo el código de Instrument puede escribirlo. Todo objeto Violin lo tiene, y `practice` lo cambia, pero el código de Violin solo lo alcanza a través de lo que Instrument expone. El paso 5 va de esto.
+      - Ninguna de las dos clases escribe un constructor, así que los números empiezan en 0, como cualquier propiedad Int sin valor inicial escrito. El siguiente paso añade constructores que reciben valores.
+
+      ### Un Instrument a secas solo tiene las funciones de Instrument
+
+      `shaker` es un Instrument, no un Violin. La herencia va en una dirección: la subclase recibe las funciones de la superclase, nunca al revés.
+
+      ```java error
+      fun main() {
+          val shaker = Instrument()
+          shaker.changeString()
+      }
+      // ==== Instrument.kt ====
+      open class Instrument {
+          var minutesPlayed = 0
+              private set
+
+          fun practice(minutes: Int) {
+              minutesPlayed += minutes
+          }
+
+      }
+      ```
+
+      ```javac
+      Main.kt:3:12: error: unresolved reference 'changeString' on receiver of type 'Instrument'.
+          shaker.changeString()
+                 ^^^^^^^^^^^^
+      ```
+
+      ### Una superclase, muchas subclases
+
+      Una clase de Kotlin solo puede tener una superclase. Pero una clase puede tener muchas subclases: el `Drum` de la escuela también puede construir sobre Instrument, y contar sus baquetas rotas:
+
+      ```java fragment
+      class Drum : Instrument() {
+          var sticksBroken = 0
+              private set
+
+          fun breakStick() {
+              sticksBroken++
+          }
+      }
+      ```
+
+      Un Drum y un Violin comparten la parte de Instrument, y cada uno añade la suya. Un Drum no tiene `changeString`, y un Violin no tiene `breakStick`.
+
+      La herencia también sube más de un nivel. Instrument no dice sobre qué construye, así que construye sobre Any (paso 1). Así que un Violin tiene también los métodos de Any: `violin::class.simpleName` da `Violin`.
+
+      **Tu turno:** la escuela también presta pianos, y un piano necesita afinarse cada 60 minutos de uso. `Instrument.kt` ya está. En `Piano.kt`, escribe la clase `Piano`, que construye sobre Instrument y añade dos funciones:
+
+      - `tune()`, que recuerda cuántos minutos llevaba tocados el piano cuando se afinó
+      - `needsTuning()`, que devuelve `true` cuando el piano lleva tocado al menos 60 minutos desde su última afinación. Un piano nuevo cuenta como recién afinado.
+
+      Usa el `minutesPlayed` heredado. La comprobación ejecuta:
+
+      ```java fragment
+      val piano = Piano()
+      piano.practice(45)
+      println(piano.needsTuning())
+      piano.practice(30)
+      println(piano.needsTuning())
+      piano.tune()
+      println(piano.needsTuning())
+      println(piano.minutesPlayed)
+      ```
+
+      y espera:
+
+      ```
+      false
+      true
+      false
+      75
+      ```
+    hints:
+      - "Empieza con `class Piano : Instrument() {`. Piano necesita una propiedad propia: los minutos tocados en la última afinación, que empieza en 0 como cualquier propiedad Int."
+      - "`tune()` guarda `minutesPlayed` en esa propiedad. `needsTuning()` devuelve `minutesPlayed - minutesAtTuning >= 60`."
+    more:
+      - task: |
+          `Drum` y `Violin` construyen ambos sobre `Instrument`, que tiene un `toString` propio. ¿Qué imprime este programa?
+        hints:
+          - "Drum no tiene `toString` propio, así que hereda el de Instrument, y `println(drum)` usa ese, no el de Any."
+          - "Cada objeto Drum tiene sus propios minutos y sus propias baquetas rotas: a `spare` solo lo tocaron una vez y no rompió nada. `drum::class.simpleName` da la clase con la que se creó el objeto."
+      - task: |
+          Las trompetas y las flautas de la escuela se escribieron antes de que nadie pensara en la herencia, así que `Trumpet` y `Flute` tienen el mismo código para los minutos tocados. Mueve ese código a `Instrument`: su propiedad `minutesPlayed` y su función `practice`. Después haz que Trumpet y Flute construyan sobre Instrument, y deja en ellas solo lo suyo: los engrases de válvulas en Trumpet, las limpiezas en Flute. `practice` y `minutesPlayed` deben estar escritos una sola vez, en Instrument. El programa imprime:
+
+          ```
+          Trumpet: 25 minutes, oiled 2 times
+          Flute: 55 minutes, cleaned 2 times
+          ```
+        hints:
+          - "Corta `minutesPlayed` y `practice` de Trumpet, pégalos en Instrument, y bórralos también de Flute."
+          - "Después cambia las cabeceras a `class Trumpet : Instrument()` y `class Flute : Instrument()`. Main no cambia: trompetas y flautas siguen teniendo `practice`, ahora heredado."
+
+  - id: inheritance-super-constructor
+    slug: super-constructor
+    title: Constructores y el constructor de la superclase
+    text: |
+      Las clases del paso 2 no tenían constructores que recibieran valores. La mayoría de las clases sí: una cuenta bancaria necesita un titular y un saldo inicial. ¿Cómo le entrega una subclase los valores al constructor de su superclase?
+
+      ### La llamada a la superclase en la cabecera
+
+      Un banco tiene cuentas corrientes y cuentas de ahorro que además generan interés a un tanto por ciento. (Los importes van en dólares enteros aquí, para que los números queden cortos.)
+
+      ```java run
+      fun main() {
+          val savings = SavingsAccount("Mia", 500, 3)
+          savings.deposit(100)
+          println(savings.owner)
+          println(savings.balance)
+          println(savings.interestPercent)
+      }
+      // ==== BankAccount.kt ====
+      open class BankAccount(val owner: String, balance: Int) {
+          var balance = balance
+              private set
+
+          open fun deposit(amount: Int) {
+              if (amount > 0) {
+                  balance += amount
+              }
+          }
+      }
+      // ==== SavingsAccount.kt ====
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount(owner, balance)
+      ```
+
+      ```output
+      Mia
+      600
+      3
+      ```
+
+      - Una subclase no hereda constructores. `SavingsAccount` escribe el suyo, que recibe los tres valores. (Java escribe la relación entera `class SavingsAccount extends BankAccount`, con la palabra `extends`.)
+      - `: BankAccount(owner, balance)` tras la cabecera llama al constructor de BankAccount con el titular y el saldo. En Java eso era una línea `super(...)` dentro del constructor; en Kotlin la llamada va en la cabecera de la clase, y es a lo que se refiere la misma palabra `super`. Prepara la parte BankAccount del objeto. Tiene que ser el constructor de BankAccount el que lo haga: `owner` y `balance` pertenecen a BankAccount, así que el código de SavingsAccount no puede asignarlos él mismo.
+      - Los parámetros `owner` e `interestPercent` se declaran con `val` en el constructor, así que se convierten en propiedades de inmediato, y `savings.owner` y `savings.interestPercent` los leen.
+      - El constructor de la subclase se ejecuta después del de la superclase, entero. Un objeto se construye de arriba abajo: primero la parte del padre, luego la del hijo. (El constructor de BankAccount, a su vez, ejecuta primero el de Any, que no hace nada visible.)
+
+      ### La parte del padre va primero
+
+      Una línea impresa en cada constructor muestra el orden. Kotlin ejecuta el código de los bloques `init { }` mientras el objeto se construye, el padre primero:
+
+      ```java run
+      fun main() {
+          val savings = SavingsAccount("Mia", 500, 3)
+          val plain = BankAccount("Leo", 80)
+      }
+      // ==== BankAccount.kt ====
+      open class BankAccount(val owner: String, balance: Int) {
+          var balance = balance
+              private set
+
+          init {
+              println("Opening an account for $owner")
+          }
+      }
+      // ==== SavingsAccount.kt ====
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount(owner, balance) {
+          init {
+              println("Adding interest of $interestPercent%")
+          }
+      }
+      ```
+
+      ```output
+      Opening an account for Mia
+      Adding interest of 3%
+      Opening an account for Leo
+      ```
+
+      `SavingsAccount("Mia", 500, 3)` ejecuta el constructor de SavingsAccount, cuya cabecera ejecuta primero el constructor de BankAccount hasta el final, y solo entonces se ejecuta el bloque `init` propio de SavingsAccount.
+
+      ### Cuando falta la llamada a la superclase
+
+      Si BankAccount no tiene constructor sin parámetros, una SavingsAccount que la llame sin argumentos no compila:
+
+      ```java error
+      fun main() {
+          val savings = SavingsAccount("Mia", 500, 3)
+      }
+      // ==== BankAccount.kt ====
+      open class BankAccount(val owner: String, balance: Int) {
+          var balance = balance
+              private set
+      }
+      // ==== SavingsAccount.kt ====
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount()
+      ```
+
+      ```javac
+      SavingsAccount.kt:1:79: error: no value passed for parameter 'owner'.
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount()
+                                                                                    ^^^^^^^^^^^
+      SavingsAccount.kt:1:79: error: no value passed for parameter 'balance'.
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount()
+                                                                                    ^^^^^^^^^^^
+      ```
+
+      El compilador señala la llamada a la superclase: el constructor de BankAccount necesita un String y un Int, y `BankAccount()` no pasa nada. El arreglo es `: BankAccount(owner, balance)`.
+
+      **Tu turno:** el banco también tiene cuentas de depósito, que pueden bajar de cero, hasta un límite de descubierto. `BankAccount.kt` ya está. En `CheckingAccount.kt`, escribe la clase `CheckingAccount`, que construye sobre BankAccount, con:
+
+      - un constructor `CheckingAccount(owner: String, balance: Int, overdraftLimit: Int)`, que entrega el titular y el saldo al constructor de BankAccount, y guarda el límite ella misma
+      - `overdraftLimit`, legible desde fuera
+      - `availableToSpend()`, que devuelve el saldo más el límite
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val account = CheckingAccount("Ada", 120, 200)
+      println("${account.owner} ${account.balance}")
+      println(account.availableToSpend())
+      account.deposit(30)
+      println(account.availableToSpend())
+      ```
+
+      y espera:
+
+      ```
+      Ada 120
+      320
+      350
+      ```
+    hints:
+      - 'La clase empieza `class CheckingAccount(owner: String, balance: Int, val overdraftLimit: Int) : BankAccount(owner, balance)`. El `val` del límite lo convierte en propiedad, legible desde fuera.'
+      - "El saldo pertenece a BankAccount, pero su getter es público, así que `availableToSpend()` devuelve `balance + overdraftLimit`."
+    more:
+      - task: |
+          Una mensajería registra cada envío, y una carta es un envío. Los dos constructores imprimen una línea. ¿Qué imprime este programa?
+        hints:
+          - "`Letter(17, true)` ejecuta el constructor de Letter, cuya cabecera ejecuta primero el constructor de Shipment hasta el final. La línea de Shipment se imprime primero."
+          - "Letter le entrega a Shipment el código `\"L-$number\"`, que es `L-17`, y ese es el código que devuelve `letter.code`. El Shipment a secas ejecuta solo el constructor de Shipment."
+      - task: |
+          Las esculturas del museo también son piezas expuestas, con un material propio. Rellena el hueco, para que el constructor de Sculpture entregue el nombre y el año al constructor de Exhibit.
+        hints:
+          - "La cabecera de Sculpture debe llamar primero al constructor de su superclase, con el nombre y el año."
+          - "El nombre de la superclase va después de los dos puntos: `: Exhibit(name, year)`."
+
+  - id: inheritance-overriding
+    slug: overriding
+    title: "Sobrescribir métodos: override y super"
+    text: |
+      Una subclase recibe las funciones de su superclase, pero a veces una no encaja. Una biblioteca presta la mayoría de sus artículos 21 días, pero las películas solo 7. Una película es uno de los artículos de la biblioteca, así que `Film` construye sobre `LibraryItem`, y **sobrescribe** la función que da los días de préstamo: escribe su propia versión, con la misma cabecera.
+
+      En Kotlin, una función tiene que decir `open` en la superclase antes de que una subclase pueda sobrescribirla, y la subclase debe escribir `override` delante de `fun`. Las dos palabras importan: `open` permite sobrescribir, y `override` dice "esta toma el sitio de la versión de la superclase".
+
+      ```java run
+      fun main() {
+          val novel = LibraryItem("The Quiet Harbor", 2019)
+          val film = Film("Night Train", 2021, 104)
+          println(novel)
+          println(novel.loanDays())
+          println(film)
+          println(film.loanDays())
+          println(film.title)
+      }
+      // ==== LibraryItem.kt ====
+      open class LibraryItem(val title: String, private val year: Int) {
+          open fun loanDays(): Int {
+              return 21
+          }
+
+          override fun toString(): String {
+              return "$title ($year)"
+          }
+      }
+      // ==== Film.kt ====
+      class Film(title: String, year: Int, private val minutes: Int) : LibraryItem(title, year) {
+          override fun loanDays(): Int {
+              return 7
+          }
+
+          override fun toString(): String {
+              return super.toString() + ", film, $minutes min"
+          }
+      }
+      ```
+
+      ```output
+      The Quiet Harbor (2019)
+      21
+      Night Train (2021), film, 104 min
+      7
+      Night Train
+      ```
+
+      - El `loanDays` de Film tiene el mismo nombre, los mismos parámetros (ninguno) y el mismo tipo de retorno que el de LibraryItem. Para un objeto Film, se ejecuta la versión de Film. Para un LibraryItem a secas, la de LibraryItem.
+      - Film no sobrescribe `title`, así que una película usa la propiedad que hereda.
+      - El `toString` de LibraryItem sobrescribe el de Any, como en el paso 1, y el `toString` de Film sobrescribe el de LibraryItem. Kotlin ejecuta la versión más cercana a la clase del objeto: una Film mira primero en Film, luego en LibraryItem, luego en Any.
+
+      ### La palabra override es obligatoria
+
+      En Java, la palabra `@Override` era una nota opcional para el compilador. En Kotlin, `override` es parte del lenguaje: no puedes sobrescribir nada sin escribirla, y no puedes escribirla en algo que no sobrescribe. Así que el clásico error de Java, un método que en silencio no ocupa el sitio del de la superclase, no puede pasar igual. Si Film escribe un `loanDays` y olvida `override`:
+
+      ```java error
+      fun main() {
+          val film = Film("Night Train", 2021, 104)
+          println(film.loanDays())
+      }
+      // ==== LibraryItem.kt ====
+      open class LibraryItem(val title: String, private val year: Int) {
+          open fun loanDays(): Int {
+              return 21
+          }
+      }
+      // ==== Film.kt ====
+      class Film(title: String, year: Int, private val minutes: Int) : LibraryItem(title, year) {
+          fun loanDays(): Int {
+              return 7
+          }
+      }
+      ```
+
+      ```javac
+      Film.kt:2:9: error: 'loanDays' hides member of supertype 'LibraryItem' and needs an 'override' modifier.
+          fun loanDays(): Int {
+              ^^^^^^^^
+      ```
+
+      La trampa de los errores tipográficos de Java sigue existiendo, eso sí. Un `fun tostring()` sin `override` compila: es solo una función nueva que nadie llama, y `println` usa el `toString` de Any, con su nombre de clase y su código hash. El compilador no puede saber que *querías* sobrescribir. Solo el nombre exacto `toString` con `override` ocupa el sitio del de Any. A partir de aquí, este curso escribe `override` en toda función que sobrescribe a otra, `toString`, `equals` y `hashCode` incluidos.
+
+      ### super.method()
+
+      El `toString` de Film empieza con `super.toString()`. Eso llama a la versión de `toString` de LibraryItem, sobre esta misma película, y Film añade su propia parte al texto. `super.` alcanza la versión de la superclase de una función, aunque Film la sobrescriba.
+
+      - Ahorra repetir en Film el código de LibraryItem. Y Film no podría repetirlo de todos modos: `year` es private para LibraryItem.
+      - Sin `super.`, el `toString()` dentro del `toString` de Film sería otra vez la función propia de Film, que se llamaría a sí misma otra vez, y así sin parar, hasta que el programa peta con un `StackOverflowError`.
+      - Una subclase puede llamar a `super.someMethod()` en cualquiera de sus funciones, y en cualquier punto de la función.
+
+      ### ¿Sobrescribir o sobrecargar?
+
+      La sobrecarga del módulo 21 eran dos funciones con el mismo nombre pero parámetros distintos, una al lado de la otra en una clase. Sobrescribir es una función con el mismo nombre *y* los mismos parámetros, en una subclase: para los objetos de la subclase, ocupa el sitio de la versión de la superclase.
+
+      Esa es la trampa de la que avisaba el paso 1. `equals(other: Any?)` sobrescribe el `equals` de Any. `equals(other: Exhibit?)` tiene un parámetro distinto, así que lo sobrecarga: las listas y los mapas no lo llaman nunca. Y en Kotlin el compilador avisa también de esa, porque un `equals` que no coincide con el de Any es casi siempre un error.
+
+      **Tu turno:** la biblioteca también presta audiolibros, 14 días. `LibraryItem.kt` ya está. En `Audiobook.kt`, sobrescribe dos funciones:
+
+      - `loanDays()`, que devuelve 14
+      - `toString()`, que devuelve el texto de LibraryItem, seguido de `, read by ` y el nombre del narrador. LibraryItem guarda el año en private, así que usa `super.toString()`.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val audio = Audiobook("Salt and Stars", 2016, "Ruth Obi")
+      println(audio)
+      println(audio.loanDays())
+      val novel = LibraryItem("The Quiet Harbor", 2019)
+          println("$novel, ${novel.loanDays()} days")
+      ```
+
+      y espera:
+
+      ```
+      Salt and Stars (2016), read by Ruth Obi
+      14
+      The Quiet Harbor (2019), 21 days
+      ```
+    hints:
+      - "Cada función lleva `override` delante de `fun`, y tiene la misma cabecera que la de LibraryItem: `override fun loanDays(): Int` y `override fun toString(): String`."
+      - 'super.toString() da el texto de LibraryItem, título y año. `toString` devuelve eso, seguido de `, read by ` y el nombre del narrador.'
+    more:
+      - task: |
+          Un museo organiza visitas de día y de noche. `NightTour` sobrescribe las dos funciones de Tour, y llama a la versión de Tour en cada una. ¿Qué imprime este programa?
+        hints:
+          - "Un NightTour ejecuta las versiones de NightTour. Cada una imprime su propia línea y llama a la versión de Tour con `super.`, en el orden en que están escritas las líneas."
+          - "En `start`, la línea propia de NightTour va antes de `super.start()`. En `end`, va después de `super.end()`. El Tour a secas ejecuta solo el `start` de Tour."
+      - task: |
+          La biblioteca guarda una lista de revistas devueltas. `Magazine` tiene un `equals`, y da la respuesta correcta cuando lo llamas tú mismo, pero el `in` y el `indexOf` de la lista nunca lo usan: el programa imprime `false` y `-1`. El tipo del parámetro está mal, así que la función sobrecarga el `equals` de Any en vez de sobrescribirlo. Arregla la cabecera, y el resto de la función, para que `equals` sobrescriba al de Any: comprueba con `is` y deja que el compilador haga el cast. El programa debe imprimir:
+
+          ```
+          true
+          0
+          true
+          ```
+        hints:
+          - "`fun equals(other: Magazine?)` tiene un parámetro distinto del `equals(other: Any?)` de Any, así que es una sobrecarga, y la lista llama a la versión de Any. El compilador además avisa de que este `equals` no oculta nada."
+          - 'Escríbelo como `override fun equals(other: Any?)`: `true` para `this === other`, `false` cuando `other !is Magazine`, y si no, la comparación que ya está. Tras la comprobación `is`, Kotlin te deja escribir `other.title` sin cast.'
+
+  - id: inheritance-access
+    slug: protected
+    title: private, protected y public en una subclase
+    text: |
+      Un objeto de una subclase contiene todo lo que tiene su superclase, propiedades private incluidas. Pero el código propio de la subclase solo puede usar lo que la superclase le deja usar. Este paso va de esas reglas.
+
+      ### private se queda private
+
+      El banco del paso 3 quiere que sus cuentas de ahorro generen interés. Un primer intento de `addInterest` cambia el saldo directamente:
+
+      ```java error
+      fun main() {
+          val savings = SavingsAccount("Mia", 500, 3)
+          savings.addInterest()
+      }
+      // ==== BankAccount.kt ====
+      open class BankAccount(val owner: String, balance: Int) {
+          var balance = balance
+              private set
+
+          open fun deposit(amount: Int) {
+              if (amount > 0) {
+                  balance += amount
+              }
+          }
+      }
+      // ==== SavingsAccount.kt ====
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount(owner, balance) {
+          fun addInterest() {
+              val interest = balance * interestPercent / 100
+              balance += interest
+          }
+      }
+      ```
+
+      ```javac
+      SavingsAccount.kt:4:9: error: cannot access 'balance': it is private in 'BankAccount'.
+              balance += interest
+              ^^^^^^^
+      ```
+
+      Todo objeto SavingsAccount tiene saldo: está en la parte BankAccount del objeto, y leerlo funciona, porque el getter es público. Pero escribirlo es `private set`, así que solo el código propio de BankAccount puede cambiarlo, y el código de SavingsAccount no es el de BankAccount. Lo mismo vale para las funciones private: una subclase no puede llamarlas.
+
+      ### Usa las funciones públicas de la superclase
+
+      Normalmente el mejor arreglo es usar lo que BankAccount ofrece a todo el mundo. `deposit(...)` suma al saldo:
+
+      ```java fragment
+      fun addInterest() {
+          val interest = balance * interestPercent / 100
+          deposit(interest)
+      }
+      ```
+
+      Así BankAccount sigue siendo la única clase que cambia el saldo directamente, y sus reglas siguen en pie: `deposit` ignora un importe de 0 o menos, así que el interés no puede colar un importe negativo.
+
+      ### protected
+
+      A veces las funciones públicas no bastan. Una cuenta de depósito puede bajar de cero, hasta su límite de descubierto. En el programa de abajo, BankAccount tiene un `withdraw` que se niega a entregar más que el saldo, y ninguna de sus funciones públicas puede dejar el saldo en negativo. Así que BankAccount marca el setter del saldo como **protected**: sus subclases pueden cambiarlo directamente.
+
+      ```java run
+      fun main() {
+          val plain = BankAccount("Leo", 100)
+          plain.withdraw(150)
+          println(plain.balance)
+
+          val checking = CheckingAccount("Ada", 100, 200)
+          checking.withdraw(150)
+          println(checking.balance)
+
+          val savings = SavingsAccount("Mia", 500, 3)
+          savings.addInterest()
+          println(savings.balance)
+      }
+      // ==== BankAccount.kt ====
+      open class BankAccount(val owner: String, balance: Int) {
+          var balance = balance
+              protected set
+
+          open fun deposit(amount: Int) {
+              if (amount > 0) {
+                  balance += amount
+              }
+          }
+
+          open fun withdraw(amount: Int) {
+              if (amount > 0 && amount <= balance) {
+                  balance -= amount
+              }
+          }
+      }
+      // ==== CheckingAccount.kt ====
+      class CheckingAccount(owner: String, balance: Int, private val overdraftLimit: Int) : BankAccount(owner, balance) {
+          override fun withdraw(amount: Int) {
+              if (amount > 0 && amount <= balance + overdraftLimit) {
+                  balance -= amount
+              }
+          }
+      }
+      // ==== SavingsAccount.kt ====
+      class SavingsAccount(owner: String, balance: Int, val interestPercent: Int) : BankAccount(owner, balance) {
+          fun addInterest() {
+              val interest = balance * interestPercent / 100
+              deposit(interest)
+          }
+      }
+      ```
+
+      ```output
+      100
+      -50
+      515
+      ```
+
+      - La cuenta corriente a secas se niega a entregar 150 desde 100. CheckingAccount sobrescribe `withdraw` con su propia regla, y cambia `balance` directamente, lo que `protected set` permite.
+      - SavingsAccount sigue usando las funciones públicas. `protected` permite el uso directo; no lo exige.
+      - En Kotlin, `protected` significa la clase misma y sus subclases. (Java también dejaba entrar a todas las clases del mismo paquete; el `internal` de Kotlin, más abajo, es el que va de un grupo de archivos.)
+
+      ### Los cuatro niveles
+
+      | Escrito delante de una propiedad o función | Quién puede usarla |
+      | --- | --- |
+      | `private` | solo la clase misma |
+      | `protected` | la clase misma, y sus subclases |
+      | `internal` | todo lo del mismo módulo, como una app o una biblioteca |
+      | nada escrito | `public`: toda clase |
+
+      El valor por defecto de Kotlin, cuando no se escribe nada, es `public`, así que la mayoría de los miembros de este curso no han necesitado palabra ninguna.
+
+      Un buen hábito: mantén las propiedades `private`, y deja que las subclases trabajen a través de funciones. Haz una propiedad `protected` solo cuando las subclases la necesitan de verdad, como hizo CheckingAccount.
+
+      Una regla más: una función que sobrescribe conserva la visibilidad de la que sobrescribe, y no puede ser menos visible. El `toString` de Any es público, así que un `toString` que sea `private` o `protected` no compila.
+
+      **Tu turno:** la cuenta bonificada del banco suma 5 dólares a cada depósito de 100 o más. El `deposit` de `BonusAccount` no compila, porque el setter del saldo es private en BankAccount. Reescríbelo con las funciones públicas de BankAccount, y no cambies `BankAccount.kt`: llama al `deposit` propio de BankAccount con `super.deposit(...)`, una vez por el importe y otra más por la bonificación. Un depósito de 0 o menos no añade nada, y no lleva bonificación. La comprobación ejecuta:
+
+      ```java fragment
+      val account = BonusAccount("Ada", 50)
+      account.deposit(120)
+      println(account.balance)
+      account.deposit(40)
+      println(account.balance)
+      account.deposit(-100)
+      println(account.balance)
+      ```
+
+      y espera:
+
+      ```
+      175
+      215
+      215
+      ```
+    hints:
+      - "BonusAccount sobrescribe `deposit`, así que un simple `deposit(...)` dentro de él volvería a llamar a la función propia de BonusAccount. `super.deposit(amount)` llama a la versión de BankAccount, que ya ignora importes de 0 o menos."
+      - 'Después de `super.deposit(amount)`, añade la bonificación con `if (amount >= 100) { super.deposit(5) }`.'
+    more:
+      - task: |
+          Las piezas del museo tienen un estado de conservación de 0 a 100, que baja al envejecer. Solo un restaurador puede subirlo de nuevo, así que `Exhibit` no tiene ninguna función pública para eso. Las pinturas sí se pueden restaurar. En `Exhibit.kt`, haz `protected` el setter de `condition`. Después, en `Painting.kt`, escribe la función `restore()`, que sube el estado 30 puntos, pero nunca por encima de 100. La comprobación ejecuta:
+
+          ```java fragment
+          val dawn = Painting("Harbor at Dawn", 50)
+          dawn.restore()
+          println(dawn)
+          dawn.restore()
+          println(dawn)
+          dawn.age(15)
+          println(dawn.condition)
+          ```
+
+          y espera:
+
+          ```
+          Harbor at Dawn, condition 80
+          Harbor at Dawn, condition 100
+          85
+          ```
+        hints:
+          - 'En Exhibit.kt, la línea del setter pasa a ser `protected set`. Entonces el código de Painting puede cambiar `condition` como si fuera suyo.'
+          - "`restore()` suma 30 con `condition += 30`, y después, si el estado pasa de 100, lo fija en 100, igual que `age` impide que baje de 0."
+      - task: |
+          Aquí están las clases del banco de la lección: BankAccount con el setter del saldo `protected`, y CheckingAccount, que sobrescribe `withdraw`. ¿Qué imprime este programa?
+        hints:
+          - "La cuenta corriente a secas ejecuta el `withdraw` de BankAccount, que se niega a sacar 120 desde 100. La cuenta de depósito ejecuta el de CheckingAccount, que permite hasta el saldo más 50."
+          - "Tras la primera retirada, el saldo de la cuenta de depósito es -20, así que puede entregar como mucho -20 + 50 = 30, y 40 se rechaza. `deposit` se hereda de BankAccount."
+
+  - id: inheritance-actual-type
+    slug: actual-type
+    title: La clase del objeto decide qué función se ejecuta
+    text: |
+      Una Film es una LibraryItem, y una SavingsAccount es una BankAccount. Kotlin lo toma al pie de la letra: una variable cuyo tipo es la superclase puede referirse a un objeto de una subclase. Entonces, ¿qué versión de una función sobrescrita se ejecuta, la del tipo de la variable o la de la clase del objeto?
+
+      ### Una variable del tipo de la superclase
+
+      En un juego pequeño, todo aventurero ataca, pero los caballeros golpean más fuerte que los arqueros:
+
+      ```java run
+      fun main() {
+          val hero: Adventurer = Knight("Oren")
+          println(hero.attack())
+          println(hero.describe())
+
+          val party = mutableListOf<Adventurer>()
+          party.add(hero)
+          party.add(Archer("Lyra"))
+          party.add(Adventurer("Pip"))
+          var total = 0
+          for (member in party) {
+              println(member.describe())
+              total += member.attack()
+          }
+          println("Party total: $total")
+      }
+      // ==== Adventurer.kt ====
+      open class Adventurer(val name: String) {
+          open fun attack(): Int {
+              return 2
+          }
+
+          open fun describe(): String {
+              return "$name attacks for ${attack()}"
+          }
+      }
+      // ==== Knight.kt ====
+      class Knight(name: String) : Adventurer(name) {
+          override fun attack(): Int {
+              return 9
+          }
+
+          fun raiseShield() {
+              println("${name} raises a shield")
+          }
+      }
+      // ==== Archer.kt ====
+      class Archer(name: String) : Adventurer(name) {
+          override fun attack(): Int {
+              return 6
+          }
+      }
+      ```
+
+      ```output
+      9
+      Oren attacks for 9
+      Oren attacks for 9
+      Lyra attacks for 6
+      Pip attacks for 2
+      Party total: 17
+      ```
+
+      - `val hero: Adventurer = Knight("Oren")` compila, porque todo Knight es un Adventurer: tiene todas las funciones que tiene un Adventurer. (La anotación `@Override` de Java sobre una función sobrescrita es la misma idea que la palabra clave `override` obligatoria de Kotlin, del paso 3 del módulo 34.)
+      - `hero.attack()` da 9, el número de Knight. Kotlin no mira el tipo de la variable para elegir la versión. Mira el objeto al que se refiere la variable, y ese objeto es un Knight.
+      - Eso vale incluso dentro del código propio de Adventurer. `describe` está escrito en Adventurer, y llama a `attack()`. Para Oren, el objeto es un Knight, así que se ejecuta el `attack` de Knight. Para Pip, un Adventurer a secas, el de Adventurer.
+      - Así que una sola lista puede guardar aventureros de toda clase, y un solo bucle los atiende a todos. El bucle no sabe ni le importa de qué tipo es cada miembro: cada objeto trae su propio `attack`.
+
+      ### El tipo de la variable decide qué puedes llamar
+
+      `hero` se refiere a un Knight, y un Knight puede alzar el escudo. Aun así, esto no compila:
+
+      ```java error
+      fun main() {
+          val hero: Adventurer = Knight("Oren")
+          hero.raiseShield()
+      }
+      // ==== Adventurer.kt ====
+      open class Adventurer(val name: String) {
+          open fun attack(): Int {
+              return 2
+          }
+      }
+      // ==== Knight.kt ====
+      class Knight(name: String) : Adventurer(name) {
+          override fun attack(): Int {
+              return 9
+          }
+
+          fun raiseShield() {
+              println("$name raises a shield")
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:10: error: unresolved reference 'raiseShield' on receiver of type 'Adventurer'.
+          hero.raiseShield()
+               ^^^^^^^^^^^
+      ```
+
+      El compilador comprueba cada llamada contra el tipo de la variable. No ejecuta el programa, así que no sabe qué objeto habrá en `hero` cuando ocurra la llamada: cualquier otra línea podría poner ahí un Archer. Solo sabe que `hero` guarda algún Adventurer, y no todo Adventurer tiene `raiseShield`. Con `val hero = Knight("Oren")` la llamada compila. (El módulo 36 muestra cómo volver al Knight cuando un programa lo necesita.)
+
+      Las dos reglas, una al lado de la otra:
+
+      - El **tipo de la variable** decide qué funciones puedes llamar. El compilador lo comprueba antes de que el programa se ejecute.
+      - La **clase del objeto** decide qué versión de una función se ejecuta. Eso se decide mientras el programa se ejecuta.
+
+      Al revés no funciona en absoluto: `val knight: Knight = Adventurer("Pip")` no compila (`type mismatch`), porque un aventurero no es necesariamente un caballero.
+
+      ### Todo objeto es un Any
+
+      Toda clase hereda de Any, así que una variable de tipo Any puede referirse a cualquier objeto. Sus funciones son las de Any, pero las versiones que se ejecutan son las del objeto:
+
+      ```java main
+      val first: Any = "a String"
+      val second: Any = mutableListOf<String>()
+      val start = "Oak"
+      val third: Any = start + "dale"
+      println(first)
+      println(second)
+      println(third.equals("Oakdale"))
+      ```
+
+      ```output
+      a String
+      []
+      true
+      ```
+
+      - `println` puede imprimir cualquier objeto porque recibe un `Any?` y llama a su `toString`, y cada objeto ejecuta el suyo: el de un String da el texto, el de una lista da los corchetes.
+      - `third.equals(...)` ejecuta el `equals` de String, que compara los caracteres. El `equals` de Any compararía con `===`, y `third` es un String construido mientras el programa se ejecuta, un objeto distinto de `"Oakdale"`.
+      - `first.length` no compilaría: `first` es una variable Any, y Any no tiene `length`.
+
+      **Tu turno:** el grupo otra vez, con un cambio: Knight ahora sobrescribe también `describe`. ¿Qué imprime este programa?
+    hints:
+      - "Cada miembro ejecuta las funciones de su propia clase. Lyra tiene el `describe` de Adventurer, pero este llama a `attack()`, y Lyra es una Archer."
+      - "El `describe` de Oren es el de Knight: empieza con el texto de Adventurer, con el ataque 9 de Knight dentro, y añade su propio final. La última línea suma el ataque de Oren y el de Pip."
+    more:
+      - task: |
+          El juego quiere saber quién golpea más fuerte. `Adventurer.kt`, `Knight.kt` y `Archer.kt` son los de la lección. En `Main.kt`, escribe la función `strongest(party: List<Adventurer>)`, que devuelve el nombre del miembro cuyo `attack()` es el más alto. Cuando varios empatan, devuelve el primero de ellos. Para un grupo vacío, devuelve `nobody`. La comprobación ejecuta:
+
+          ```java fragment
+          val party = mutableListOf<Adventurer>()
+          party.add(Archer("Lyra"))
+          party.add(Adventurer("Pip"))
+          party.add(Knight("Oren"))
+          println(strongest(party))
+          ```
+
+          y espera:
+
+          ```
+          Oren
+          ```
+        hints:
+          - "Devuelve `nobody` primero si `party.isEmpty()`. Si no, guarda el mejor miembro hasta el momento, empezando por `party[0]`, y recorre el grupo con un bucle for."
+          - "Reemplaza al mejor solo cuando `member.attack() > best.attack()`, con `>`, así el primero de los que empatan se queda. Cada llamada ejecuta el `attack` del propio objeto, así la función vale para caballeros, arqueros y cualquier otro tipo."
+      - task: |
+          Aquí el Adventurer del juego tiene un rol, y `describe` usa `role()` y `attack()`. En `Healer.kt`, escribe la clase `Healer`, que construye sobre Adventurer:
+
+          - un constructor `Healer(name: String)`
+          - `role()` sobrescrito para devolver `healer`
+          - `attack()` sobrescrito para devolver 1
+          - una función propia, `heal()`, que devuelve 8
+
+          No escribas un `describe` en Healer: el de Adventurer ya le vale, porque llama al `role()` y al `attack()` del propio objeto. La comprobación ejecuta:
+
+          ```java fragment
+          val mo: Adventurer = Healer("Mo")
+          println(mo.describe())
+          val ash = Healer("Ash")
+          println("${ash.heal()} ${ash.attack()}")
+          ```
+
+          y espera:
+
+          ```
+          Mo the healer attacks for 1
+          8 1
+          ```
+        hints:
+          - "Empieza con `class Healer(name: String) : Adventurer(name)`."
+          - "Sobrescribe `fun role()` y `fun attack()`, y añade `fun heal()`. El `describe` de Adventurer llama a `role()` y `attack()`, y para un objeto Healer esos son los de Healer."
+
+  - id: inheritance-is-a
+    slug: is-a-has-a
+    title: "Cuándo heredar: ¿es un, o tiene un?"
+    text: |
+      Construir sobre otra clase es fácil de escribir y ahorra código, así que tienta usarlo siempre que una clase podría aprovechar las funciones de otra. Pero dice algo fuerte: todo objeto de la subclase *es* un objeto de la superclase, y puede usarse dondequiera que se espera uno (paso 6). Cuando eso no es cierto, la herencia trae problemas.
+
+      ### Un mal uso
+
+      Los paquetes de una mensajería necesitan la calle y la ciudad a las que van. `Address` ya tiene una calle, una ciudad y un `toString`, así que alguien escribe `Parcel` sobre `Address` para tenerlo todo gratis:
+
+      ```java run
+      fun main() {
+          val parcel = Parcel("9 Dock Road", "Hull", 1800)
+          println("${parcel.city}, ${parcel.grams} g")
+          println(parcel)
+
+          val friends = mutableListOf<Address>()
+          friends.add(Address("12 Oak Road", "York"))
+          friends.add(parcel)
+          println("${friends.size} addresses")
+      }
+      // ==== Address.kt ====
+      open class Address(private val street: String, val city: String) {
+          override fun toString(): String {
+              return "$street, $city"
+          }
+      }
+      // ==== Parcel.kt ====
+      class Parcel(street: String, city: String, val grams: Int) : Address(street, city)
+      ```
+
+      ```output
+      Hull, 1800 g
+      9 Dock Road, Hull
+      2 addresses
+      ```
+
+      Compila y se ejecuta, y ahí está el problema. La clase dice "un paquete es una dirección", que no es cierto, y Kotlin se lo cree:
+
+      - Un paquete entró en una lista de direcciones de amigos, y nada lo impidió. Cualquier función que reciba un Address acepta también un paquete.
+      - Un paquete se imprime como una dirección pelada. Lo que Address reciba más adelante, como un código postal o una función que formatea un sobre, lo recibirá también todo Parcel, le encaje o no.
+      - Un paquete tiene dos direcciones: a dónde va y de dónde viene, para las devoluciones. La herencia le da una sola parte Address, y una clase de Kotlin solo puede tener una superclase.
+
+      ### El arreglo: tiene un
+
+      Un paquete **tiene** una dirección, dos de hecho. "Tiene un" significa una propiedad, como en los módulos 23 y 24. El Parcel del módulo 23 ya lo hacía: guardaba su Address en una. Aquí guarda dos:
+
+      ```java run
+      fun main() {
+          val shop = Address("3 Market Street", "Leeds")
+          val parcel = Parcel(shop, Address("9 Dock Road", "Hull"), 1800)
+          println(parcel)
+          println(parcel.to)
+      }
+      // ==== Address.kt ====
+      open class Address(private val street: String, val city: String) {
+          override fun toString(): String {
+              return "$street, $city"
+          }
+      }
+      // ==== Parcel.kt ====
+      class Parcel(private val from: Address, val to: Address, private val grams: Int) {
+          override fun toString(): String {
+              return "$grams g from ${from.city} to ${to.city}"
+          }
+      }
+      ```
+
+      ```output
+      1800 g from Leeds to Hull
+      9 Dock Road, Hull
+      ```
+
+      Ahora un paquete tiene sitio para las dos direcciones, se imprime como un paquete, y `friends.add(parcel)` ya no compila: `type mismatch`. Parcel usa las propiedades de Address a través de los objetos que guarda (`to.city`), y ofrece solo las funciones que tienen sentido para un paquete. Construir una clase a partir de los objetos que guarda se llama **composición**.
+
+      ### Es un, y tiene un
+
+      Di la frase en voz alta, con "todo":
+
+      - "Todo paquete es un envío." Cierto: `class Parcel : Shipment` encaja, si la mensajería tiene una clase para todo lo que envía. Igual que "toda película es un artículo de biblioteca" y "todo caballero es un aventurero".
+      - "Todo paquete es una dirección." Falso. "Un paquete tiene una dirección" sí es cierto, así que es una propiedad.
+      - "Una cuenta tiene un titular", "un arquero tiene un arco", "una lista de reproducción tiene canciones": propiedades, y una lista para las canciones.
+
+      Una clase puede hacer las dos cosas. Un paquete es un envío, y tiene direcciones:
+
+      ```java fragment
+      class Parcel(code: String, private val from: Address, private val to: Address, private val grams: Int) : Shipment(code) {
+          ...
+      }
+      ```
+
+      Unas reglas rápidas:
+
+      - Construye sobre una clase solo cuando "todo X es un Y" es cierto, y toda función pública de Y tiene sentido para un X: un X debe funcionar dondequiera que se espera un Y.
+      - Querer las funciones de otra clase no es razón suficiente. Si solo quieres usarlas, guarda un objeto de esa clase y llama a sus funciones.
+      - Ante la duda, elige "tiene un". Una clase solo puede tener una superclase, y un objeto nunca puede cambiar de clase. Pero sí puede intercambiar un objeto que guarda: un arquero puede cambiar a un arco nuevo.
+
+      **Tu turno:** alguien escribió `Archer` sobre `Bow`, para dar a los arqueros el `shoot()` de un arco y sus flechas. Pero un arquero no es un arco: un arquero es un aventurero que tiene un arco, y puede cambiar a uno nuevo. En `Archer.kt`, reescribe Archer para que construya sobre `Adventurer` y tenga un `Bow` en una propiedad private:
+
+      - un constructor `Archer(name: String, bow: Bow)`
+      - `attack()` sobrescrito: el arquero dispara el arco, y devuelve 6 si salió flecha, o 1 si el arco se había quedado sin flechas
+      - `switchBow(bow: Bow)`, que le da al arquero otro arco
+
+      `Bow.kt` y `Adventurer.kt` ya están, y `Main.kt` ya usa el Archer nuevo, así que el programa no compila hasta reescribir Archer. La comprobación ejecuta:
+
+      ```java fragment
+      val lyra = Archer("Lyra", Bow(1))
+      println(lyra.describe())
+      println(lyra.describe())
+      lyra.switchBow(Bow(5))
+      println(lyra.describe())
+      ```
+
+      y espera:
+
+      ```
+      Lyra attacks for 6
+      Lyra attacks for 1
+      Lyra attacks for 6
+      ```
+    hints:
+      - 'La cabecera pasa a ser `class Archer(name: String, private var bow: Bow) : Adventurer(name)`. El nombre ahora pertenece a Adventurer, así que el constructor solo lo entrega arriba y guarda el arco.'
+      - "`attack()` le pregunta al arco: `if (bow.shoot()) { return 6 }`, y si no devuelve 1. `switchBow` asigna `this.bow` al arco nuevo. `describe` viene de Adventurer."
+    more:
+      - task: |
+          Dos arqueros de la clase Archer que acabas de escribir comparten un arco. ¿Qué imprime este programa?
+        hints:
+          - "`lyra` y `tam` son Archer, así que `describe` llama al `attack` de Archer, que dispara el arco. Los dos arqueros guardan una referencia al mismo objeto Bow (módulo 22), no copias."
+          - "El arco tiene 3 flechas en total: cada disparo de cualquiera de los dos quita una. Cuando se acaban, un ataque da 1."
+      - task: |
+          Ahora las clases de la mensajería, bien hechas. `Shipment` tiene un código de seguimiento y un `price()` base de 2 dólares, y `Address` es el de la lección. En `Parcel.kt`, escribe la clase `Parcel`: un paquete es un envío, y tiene una dirección a la que ir. Necesita:
+
+          - un constructor `Parcel(code: String, to: Address, grams: Int)`
+          - `price()` sobrescrito: el precio de Shipment más 1 dólar por cada 500 gramos completos. Usa `super.price()`.
+          - `to`, la dirección, legible desde fuera
+          - `toString()` sobrescrito para devolver el código, ` to ` y la ciudad de la dirección
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val parcel = Parcel("P-310", Address("9 Dock Road", "Hull"), 1800)
+          println(parcel)
+          println(parcel.price())
+          println(parcel.to)
+          val shipment: Shipment = parcel
+          println(shipment.price())
+          ```
+
+          y espera:
+
+          ```
+          P-310 to Hull
+          5
+          9 Dock Road, Hull
+          5
+          ```
+        hints:
+          - "`class Parcel(code: String, val to: Address, private val grams: Int) : Shipment(code)`. El código lo guarda Shipment, así que `toString` lo lee a través de una propiedad protected."
+          - "`price()` devuelve `super.price() + grams / 500`: la división entera cuenta los 500 gramos completos. `toString()` devuelve `\"$code to ${to.city}\"`."
+
+  - id: inheritance-abstract
+    slug: abstract-classes
+    title: Clases abstractas y funciones abstractas
+    text: |
+      El programa del paso 2 creaba un `Instrument()`, un "sonajero". Pero una escuela de música no tiene instrumentos que sean solo instrumentos: cada uno es una flauta, un tambor, un violín. Y algunas funciones no se pueden escribir para "un instrumento" en general. ¿Qué sonido hace un instrumento?
+
+      Kotlin tiene una forma de decirlo: una **clase abstracta**. Es una clase hecha solo para que se construya sobre ella. No puedes crear un objeto de ella, y puede dejar funciones para que las escriban sus subclases.
+
+      ```java run
+      fun main() {
+          val band = mutableListOf<Instrument>()
+          band.add(Flute("Silver flute"))
+          band.add(Drum("Snare drum"))
+          for (instrument in band) {
+              instrument.play()
+          }
+      }
+      // ==== Instrument.kt ====
+      abstract class Instrument(private val name: String) {
+          abstract fun sound(): String
+
+          fun play() {
+              println("$name: ${sound()}")
+          }
+      }
+      // ==== Flute.kt ====
+      class Flute(name: String) : Instrument(name) {
+          override fun sound(): String {
+              return "fweee"
+          }
+      }
+      // ==== Drum.kt ====
+      class Drum(name: String) : Instrument(name) {
+          override fun sound(): String {
+              return "boom boom"
+          }
+      }
+      ```
+
+      ```output
+      Silver flute: fweee
+      Snare drum: boom boom
+      ```
+
+      - `abstract class Instrument` hace que Instrument sea abstracta. Una clase abstracta es automáticamente open: se esperan subclases.
+      - `abstract fun sound(): String` es una **función abstracta**: una cabecera sin cuerpo. Dice que todo instrumento tiene un `sound()` que devuelve un String, y deja el código a las subclases.
+      - Todo lo demás es como en cualquier clase: una propiedad, un constructor, al que las subclases llaman en sus cabeceras, y funciones corrientes como `play`.
+      - `play` se escribe una vez, en Instrument, y llama a `sound()`. Como en el paso 6, la versión que se ejecuta es la del propio objeto: la de la flauta, luego la del tambor.
+      - Las variables y las listas del tipo abstracto van bien: `MutableList<Instrument>` guarda flautas y tambores. Solo que nunca puede guardar un objeto que sea solo un Instrument.
+
+      ### Sin objetos de una clase abstracta
+
+      ```java error
+      fun main() {
+          val mystery = Instrument("Mystery")
+          mystery.play()
+      }
+      // ==== Instrument.kt ====
+      abstract class Instrument(private val name: String) {
+          abstract fun sound(): String
+
+          fun play() {
+              println("$name: ${sound()}")
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:2:19: error: cannot create an instance of an abstract class.
+          val mystery = Instrument("Mystery")
+                        ^^^^^^^^^^^^^^^^^^^^^
+      ```
+
+      Piensa en lo que tendría que hacer `mystery.play()`: llamar a `sound()`, que no tiene código que ejecutar. Así que Kotlin no deja que exista por sí solo un objeto de una clase abstracta. El constructor de Instrument sí se ejecuta, pero solo como primera parte de construir una Flute o un Drum.
+
+      ### Una subclase tiene que escribir las funciones que faltan
+
+      Una clase que construye sobre Instrument tiene que escribir todas las funciones abstractas, o no compila. Aquí un arpa se olvidó el sonido:
+
+      ```java error
+      fun main() {
+          val harp = Harp("Concert harp")
+          harp.play()
+      }
+      // ==== Instrument.kt ====
+      abstract class Instrument(private val name: String) {
+          abstract fun sound(): String
+
+          fun play() {
+              println("$name: ${sound()}")
+          }
+      }
+      // ==== Harp.kt ====
+      class Harp(name: String) : Instrument(name)
+      ```
+
+      ```javac
+      Harp.kt:1:1: error: class 'Harp' is not abstract and does not implement abstract base class member:
+      fun sound(): String
+      class Harp(name: String) : Instrument(name)
+      ^^^^^^^^^^
+      ```
+
+      - El arreglo es escribir el `sound()` de Harp. La otra salida que ofrece el compilador, hacer también abstracta a Harp, significaría que tampoco podría haber arpas. Eso solo encaja para un grupo de instrumentos, como un `StringInstrument` entre Instrument y Harp que deje `sound()` a cada una de sus propias subclases.
+      - Solo una clase abstracta puede tener funciones abstractas. Una clase corriente con una función abstracta no compila.
+      - Una clase puede ser abstracta sin ninguna función abstracta. Entonces `abstract` solo prohíbe crear objetos de ella.
+
+      ### ¿Por qué no una clase corriente?
+
+      Instrument podría ser una clase normal, con `sound()` devolviendo `""` como marcador. Entonces `Instrument("Mystery")` crearía un instrumento sin sonido, y una subclase que olvidara sobrescribir `sound()` no sonaría nada, en silencio. La función abstracta convierte los dos errores en errores que el compilador caza, y le dice a cualquiera que lea la clase qué debe aportar una subclase.
+
+      Las interfaces del módulo 35 llevan esta idea más lejos: listan funciones que una clase promete tener, sin ser su superclase.
+
+      **Tu turno:** la mensajería hace `Shipment` abstracta: todo envío tiene un precio, pero no hay precio para "un envío" en general. `Shipment.kt` y `Letter.kt` ya están. En `Pallet.kt`, escribe la clase `Pallet`, que construye sobre Shipment:
+
+      - un constructor `Pallet(code: String, boxes: Int)`
+      - `price()`, que devuelve 20 dólares más 5 por cada caja
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val pallet: Shipment = Pallet("T-40", 6)
+      println(pallet.label())
+      println(Letter("L-3").label())
+      println(Pallet("T-41", 0).price())
+      ```
+
+      y espera:
+
+      ```
+      T-40: 50 dollars
+      L-3: 2 dollars
+      20
+      ```
+    hints:
+      - "Letter muestra el patrón: construir sobre Shipment, un constructor que entrega el código arriba, y `override fun price()`. Pallet además guarda su número de cajas."
+      - "`price()` devuelve `20 + 5 * boxes`. `label()` es de Shipment, y llama al `price()` propio del palé."
+    more:
+      - task: |
+          En un museo, toda pieza se guarda en alguna sala, pero la sala depende del tipo de pieza. Rellena los dos huecos, la misma palabra en ambos, para que `Exhibit` no pueda crearse como objeto, y sus subclases tengan que escribir `room()`.
+        hints:
+          - "La misma palabra va delante de `class` en la cabecera de la clase, y delante del `fun` de una función que no tiene cuerpo."
+          - "`abstract class Exhibit` y `abstract fun room(): String`. Una función sin cuerpo solo se permite cuando es abstracta, y solo una clase abstracta puede tenerla."
+      - task: |
+          Ahora escribe tú una clase abstracta. Las películas y los audiolibros de la biblioteca ya están en `Film.kt` y `Audiobook.kt`: cada uno construye sobre `LibraryItem`, entrega su título arriba y sobrescribe `loanDays()`. En `LibraryItem.kt`, escribe la clase abstracta `LibraryItem`, con:
+
+          - un título private, y un constructor `LibraryItem(title: String)`
+          - `title`, legible desde fuera
+          - una función abstracta `loanDays(): Int`
+          - `dueDay(today: Int)`, que devuelve el número del día en que hay que devolver el artículo: el número de hoy más sus días de préstamo
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val film: LibraryItem = Film("Night Train")
+          val audio: LibraryItem = Audiobook("Salt and Stars")
+          println("${film.title}: day ${film.dueDay(10)}")
+          println("${audio.title}: day ${audio.dueDay(10)}")
+          ```
+
+          y espera:
+
+          ```
+          Night Train: day 17
+          Salt and Stars: day 24
+          ```
+        hints:
+          - "La cabecera es `abstract class LibraryItem(val title: String)`: el parámetro del constructor es además una propiedad legible. El constructor y el título funcionan como en cualquier clase."
+          - "La función abstracta es `abstract fun loanDays(): Int`, sin cuerpo. `dueDay` devuelve `today + loanDays()`, y se ejecuta el `loanDays` propio de cada objeto."

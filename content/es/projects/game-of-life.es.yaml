@@ -1,0 +1,258 @@
+id: game-of-life
+title: El Juego de la Vida
+after: multidimensional-arrays
+summary: Una rejilla de células que viven y mueren según cuatro reglas sencillas. Cuenta los vecinos de cada célula, calcula la generación siguiente, deja que el tablero se envuelva en sus bordes, lee patrones de un archivo y mira un blinker dar la vuelta.
+intro: |-
+  El **Juego de la Vida** lo inventó el matemático John Horton Conway hacia 1970. No es un juego que se juega: montas un patrón y miras qué pasa. El tablero es una rejilla de **células**, y cada célula está viva o muerta. Cada célula tiene ocho **vecinos**: las células de arriba, de abajo, a izquierda y derecha, y las de las esquinas. Luego el tablero entero avanza una **generación** cada vez, y cada célula sigue las mismas cuatro reglas:
+
+  1. Una célula viva con 2 o 3 vecinos vivos sigue viva.
+  2. Una célula viva con cualquier otro número muere, de soledad o de sobrepoblación.
+  3. Una célula muerta con exactamente 3 vecinos vivos cobra vida.
+  4. Una célula muerta con cualquier otro número sigue muerta.
+
+  Con esas reglas, los blinker parpadean, los gliders planean y algunos patrones se quedan quietos para siempre. En este proyecto construyes un programa que juega la partida: una clase `Board` detrás de un `main` que imprime lo que ocurre.
+
+  ### Lo que necesitas
+
+  Todo hasta el final de la parte 12. Sobre todo tableros bidimensionales como una lista de filas (módulo 38), bucles `while` sobre filas y columnas, y leer un archivo como un único texto (módulo 20).
+
+  ### Cómo lo construyes
+
+  El programa vive en `Board.java`, una `class Board` que es dueña de las células, con un `main` en `Main.java` que imprime lo que hacen las reglas. Algunos hitos empiezan de cero, porque el motor del navegador ejecuta un programa cada vez: el archivo conserva su nombre pero su contenido cambia, y las comprobaciones de los hitos anteriores se retiran.
+
+  1. **La rejilla:** un tablero que recuerda sus células y se imprime a sí mismo.
+  2. **Vecinos:** contar las ocho células alrededor de una, y si vivirá.
+  3. **Una generación:** el tablero entero avanza a la vez.
+  4. **Envolvente:** un tablero nuevo cuyos bordes se doblan, como la superficie de un donut.
+  5. **Patrones de un archivo:** un programa nuevo que lee un patrón en vez de encender células a mano.
+  6. **Generaciones:** el tablero del hito 3 vuelve como un único programa, imprimiendo un patrón y su generación siguiente.
+milestones:
+- id: grid
+  title: La rejilla
+  task: |-
+    `Board` guarda sus células en una lista de filas: `cells` es un `MutableList<BooleanArray>`, donde `true` significa que la célula está viva y cada fila es una línea del tablero. `main` ya usa algunos de estos métodos, así que el programa compila cuando los hayas escrito todos. Escribe en `Board`:
+
+    1. El constructor primario toma `rows` y `columns`. Construye `cells` en el bloque `init`: añade un `BooleanArray(columns)` por fila con un bucle `while` (`var r = 0`, y `cells.add(BooleanArray(columns))` dentro, luego `r = r + 1`). Un `BooleanArray` recién creado empieza todo a `false`, así que toda célula está muerta.
+    2. `getRows()` y `getColumns()`, que responden el tamaño del tablero: `cells.size` y `cells[0].size`.
+    3. `setAlive(row: Int, column: Int)`, que enciende una célula: `cells[row][column] = true`.
+    4. `isAlive(row: Int, column: Int): Boolean`, que lee una célula.
+    5. `countAlive(): Int`, una cuenta de todas las células vivas con dos bucles `for`.
+    6. `toString()`, que imprime el tablero como texto: `O` para una célula viva y `.` para una muerta, fila tras fila con `\n` entre ellas y sin salto de línea final (`trim()` al final).
+
+    El programa entonces imprime su tablero:
+
+    ```text
+    .O....
+    ..O...
+    OOO...
+    ......
+    5 cells are alive.
+    ```
+  hints:
+  - '`cells` crece en `init`: `while (r < rows)` con `cells.add(BooleanArray(columns))` dentro. El `rows` del constructor es el número de filas del propio tablero, y la propiedad lo eclipsa, así que el bucle lee `rows` directamente.'
+  - '`toString` construye un único texto: `for (r in cells)` recorre las filas, `for (v in r)` las células, y `text += "O"` o `text += "."` lo hace crecer. Añade `"\\n"` después de cada fila y aplica `trim()` al resultado.'
+  - '`countAlive` también recorre con dos bucles `for` y suma `1` por cada `v` que sea `true`.'
+- id: neighbors
+  title: Vecinos
+  task: |-
+    Los vecinos de una célula son las ocho células que la rodean. El motor del navegador compila mejor un solo archivo, así que el conteo vive en una función de nivel superior a la que llaman los métodos del tablero.
+
+    Escribe una función de nivel superior en `Board.java`:
+
+    ```java fragment
+    fun neighborCount(cells: MutableList<BooleanArray>, row: Int, column: Int): Int
+    ```
+
+    Mira las filas de `row - 1` a `row + 1` y las columnas de `column - 1` a `column + 1` con dos bucles `while`, se salta los sitios fuera del tablero (`r >= 0`, `r < cells.size`, `c >= 0`, `c < line.size`), y suma `1` por cada vecino que sea `true`. Al final quita `1` si la propia célula está viva, porque una célula no es vecina de sí misma.
+
+    Luego añade dos métodos a `Board`, cada uno una envoltura fina que le pasa `cells` a la función de nivel superior:
+
+    1. `countNeighbors(row: Int, column: Int): Int`, que devuelve `neighborCount(cells, row, column)`.
+    2. `willLive(row: Int, column: Int): Boolean`: con 3 vecinos la célula vive; con 2 conserva su propio valor (`cells[row][column]`); con cualquier otro número está muerta.
+
+    `main` crece dos líneas, así que el programa imprime su tablero y pregunta a los métodos nuevos por dos de sus células. El programa imprime:
+
+    ```text
+    .O....
+    ..O...
+    OOO...
+    ......
+    5 cells are alive.
+    5
+    true
+    ```
+  hints:
+  - 'Los dos bucles son `while (r <= row + 1)` y `while (c <= column + 1)`. Lee un sitio solo cuando está dentro: `if (r >= 0) { if (r < cells.size) { ... } }`.'
+  - 'Una célula no es vecina de sí misma: `val mid = cells[row]` y `if (mid[column]) { count = count - 1 }` al final.'
+  - '`willLive` pregunta a `neighborCount` una vez y guarda la respuesta: con 3 vive, con 2 es su propio `cells[row][column]`, cualquier otro número es `false`.'
+- id: generation
+  title: Una generación
+  task: |-
+    El tablero entero da un paso a la vez: cada célula del tablero siguiente se calcula a partir del viejo, y solo entonces el viejo se descarta. Como el motor del navegador compila mejor un solo archivo, el avance vive en una función de nivel superior.
+
+    Escribe una función de nivel superior en `Board.java`:
+
+    ```java fragment
+    fun nextCells(cells: MutableList<BooleanArray>): MutableList<BooleanArray>
+    ```
+
+    Construye un `MutableList<BooleanArray>` nuevo: por cada fila crea un `BooleanArray` del mismo ancho, y por cada célula pregunta a `neighborCount` (la del último hito) y aplica las reglas - 3 vecinos significa viva, 2 significa conservar `cells[r][c]`, cualquier otro número significa muerta.
+
+    Luego añade un método a `Board`:
+
+    ```java fragment
+    fun nextGeneration() {
+        cells = nextCells(cells)
+    }
+    ```
+
+    `main` cambia: monta un blinker (tres células en fila), llama a `board.nextGeneration()`, e imprime cuántas células están vivas. El blinker se tumba de lado, así que el programa imprime:
+
+    ```text
+    3
+    ```
+  hints:
+  - '`nextCells` necesita a partir de ahora `var cells = ...` en `Board`, porque `nextGeneration` sustituye la lista entera. Cambia la propiedad a `var`.'
+  - 'La fila nueva es `BooleanArray(row.size)`; rellénala con `fresh[c] = true` o `fresh[c] = row[c]` según el número de vecinos, y luego `out.add(fresh)`.'
+  - '`nextGeneration` es una línea: `cells = nextCells(cells)`. El tablero viejo solo se lee mientras se construye el nuevo, así que no se pierde nada.'
+- id: wrapping
+  title: Envolver
+  task: |-
+    Un blinker en el tablero que tienes ahora llega pronto a un borde y se detiene. Muchos programas de Life dejan que los bordes se **envuelvan** en su lugar: la fila por encima de la fila superior es la fila inferior, y la columna a la izquierda de la primera columna es la última. El tablero se vuelve como la superficie de un donut, sin bordes en absoluto.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito empieza de cero: **sustituye todo el contenido de `Board.java` por el programa de abajo y complétalo**. El archivo conserva su nombre, y las comprobaciones de los hitos anteriores se retiran. `Main.java` ya guarda un `main` que muestra el tablero nuevo.
+
+    `Board.java` arranca así:
+
+    ```java fragment
+    fun wrapAt(wrapping: Boolean, i: Int, size: Int): Int {
+        if (!wrapping) {
+            return i
+        }
+        if (i < 0) {
+            return i + size
+        }
+        if (i >= size) {
+            return i - size
+        }
+        return i
+    }
+
+    fun countAt(wrapping: Boolean, cells: MutableList<BooleanArray>, row: Int, column: Int): Int {
+        // Counts the live neighbors of one cell, wrapping when asked to.
+    }
+    ```
+
+    Escribe:
+
+    1. `countAt`, el cuerpo: como el `neighborCount` de antes, dos bucles `while` sobre los ocho sitios alrededor de la célula, pero antes de leer un sitio pregunta a `wrapAt(wrapping, r, rows)` y `wrapAt(wrapping, c, columns)` - con la envoltura activada, la fila -1 se convierte en la última fila y la fila `rows` en la fila 0, e igual con las columnas. Un índice envuelto siempre está dentro, así que las comprobaciones que apartan los sitios de fuera también se quedan. Al final quita `1` si la propia célula está viva.
+    2. `nextAt(wrapping, cells)`, que construye el tablero siguiente como lo hacía `nextCells`, pero cada cuenta pasa por `countAt`.
+    3. `class Board` con `cells`, un marcador `wrap` que empieza a `false`, `setAlive`, `setWrapping(wrapping: Boolean)`, `countNeighbors(row, column)` que le pasa `wrap` y `cells` a `countAt`, `step()` que hace `cells = nextAt(wrap, cells)`, y el mismo `toString()` de antes.
+
+    `main` planta un blinker en el borde izquierdo, activa la envoltura, cuenta los vecinos a través del doblez y hace avanzar el tablero. El programa imprime:
+
+    ```text
+    3
+    1
+    .....
+    .....
+    OO..O
+    .....
+    .....
+    ```
+  hints:
+  - '`wrapAt` viene dado: sin envolver el índice se queda tal cual; con envolver, un `-1` se convierte en `size - 1` y un `size` en `0`, un `if` para cada uno.'
+  - 'En `countAt`, envuelve primero (`val rr = wrapAt(wrapping, r, rows)`) y lee `cells[rr][cc]` solo cuando el sitio envuelto está dentro - con la envoltura activada siempre lo está.'
+  - 'El marcador es una propiedad, `var wrap = false`, y `setWrapping` la escribe: `wrap = wrapping`. Llámala `wrap` para que no choque con el método, porque un `var wrapping` junto a `fun setWrapping` es un choque en la JVM.'
+- id: pattern-file
+  title: Patrones de un archivo
+  task: |-
+    Encender células una a una es lento. Los patrones de Life suelen guardarse en archivos de texto que parecen un tablero impreso:
+
+    ```text
+    !Name: Blinker
+    !Three cells in a row.
+    OO
+    ```
+
+    Una línea que empieza por `!` es un comentario. Cualquier otra línea es una fila del tablero, desde arriba: `O` es una célula viva, y cualquier otro carácter una muerta. Las líneas vacías se saltan.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito también empieza de cero: **sustituye todo el contenido de `Board.java` por las funciones auxiliares de abajo y termínalas, y conserva el `main` de `Main.java`**, que imprime el patrón que lee. Las comprobaciones de los hitos anteriores se retiran otra vez.
+
+    `Board.java` arranca así:
+
+    ```java fragment
+    import java.io.File
+
+    fun readLines(fileName: String): MutableList<String> {
+        // The lines of the file, in order.
+    }
+
+    fun isComment(line: String): Boolean {
+        // Whether the line starts with '!'.
+    }
+
+    fun patternLines(fileName: String): MutableList<String> {
+        // The lines that are rows of the board: no comments, no empty lines.
+    }
+
+    fun widest(rows: MutableList<String>): Int {
+        // The length of the longest row.
+    }
+
+    fun aliveIn(line: String): Int {
+        // How many cells are alive in one row.
+    }
+    ```
+
+    Escribe las cinco funciones con `File(fileName).readText().split("\n")` para leer, bucles `while` y bucles `for` sobre listas, y comprobaciones de cadena como `line[0] == '!'` y `line[c] == 'O'`. El `main` de `Main.java` lee `glider.txt` e imprime sus filas y cuántas células están vivas. El glider tiene cuatro filas, la más ancha seis caracteres, y cinco células vivas, así que el programa imprime:
+
+    ```text
+    4 by 6
+    .O
+    ..O
+    OOO
+    ......
+    5
+    ```
+  hints:
+  - '`readLines` recorre el particionado del texto entero y añade todas las líneas, incluso las vacías - `patternLines` es la que deja fuera los comentarios y las líneas vacías.'
+  - '`isComment` responde `false` para una línea vacía antes de mirar `line[0]`, y `line.length == 0` es la comprobación de vacía.'
+  - '`aliveIn` recorre con `var c = 0; while (c < line.length)` y suma `1` por cada `''O''`; cualquier otro carácter es una célula muerta.'
+- id: generations
+  title: Generaciones
+  task: |-
+    El último hito junta un patrón y sus generaciones como texto impreso. El motor del navegador ejecuta un programa cada vez, así que este también empieza de cero: **sustituye todo el contenido de ambos archivos por el programa de abajo y termínalo**. Las comprobaciones de los hitos anteriores se retiran una vez más.
+
+    `Board.java` vuelve al tablero del hito 3 - el `neighborCount` y `nextCells` de nivel superior y la `class Board` con `setAlive`, `isAlive`, `countNeighbors`, `countAlive`, `willLive` y `nextGeneration` - con un `Board.java` completo esta vez, y `Main.java` guarda:
+
+    ```java fragment
+    fun main() {
+        val board = Board(3, 5)
+        board.setAlive(1, 1)
+        board.setAlive(1, 2)
+        board.setAlive(1, 3)
+        println("Generation 0")
+        println(board)
+        board.nextGeneration()
+        println("Generation 1")
+        println(board)
+    }
+    ```
+
+    El programa imprime las dos primeras generaciones del blinker:
+
+    ```text
+    Generation 0
+    .....
+    .OOO.
+    .....
+    Generation 1
+    ..O..
+    ..O..
+    ..O..
+    ```
+  hints:
+  - '`neighborCount` y `nextCells` son los del hito 3, palabra por palabra; `Board` los reúne: `countNeighbors` le pasa `cells`, `nextGeneration` hace `cells = nextCells(cells)`.'
+  - '`willLive` necesita otra vez `neighborCount`, y `countAlive` recorre las filas con dos bucles `for` como en el hito 1.'
+  - '`main` imprime una cabecera, el tablero, lo hace avanzar, e imprime el siguiente. El blinker gira: tres células en fila se convierten en tres en columna.'

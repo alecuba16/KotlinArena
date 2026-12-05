@@ -1,0 +1,91 @@
+topic: equals-hashcode
+drills:
+  - type: predict
+    after: equals-hashcode-equals-again
+    why: "El `contains` de la lista compara con `equals`, que Stamp sí tiene, así que encuentra el sello igual. El mapa compara primero los códigos hash, y Stamp no tiene `hashCode` propio: cada sello nuevo recibe el de por defecto, que en la práctica es casi seguro un número distinto, así que la búsqueda nunca llega al `equals` y da `null`."
+
+  - type: predict
+    after: equals-hashcode-what-hashcode-is
+    why: "`loud` es `TEA`, que tiene mayúsculas que cambiar, así que `lowercase()` crea un objeto String nuevo, y `===` es false. Tiene los mismos caracteres que `word`, así que `equals` es true, y los Strings iguales siempre tienen códigos hash iguales."
+
+  - type: predict
+    after: equals-hashcode-writing-hashcode
+    why: "31 * 2 + 5 es 67, y 31 * 1 + 36 también. Las dos casillas tienen el mismo código hash, pero no son iguales. Eso está permitido: la regla solo exige que los objetos iguales tengan códigos hash iguales. Un mapa guardaría las dos casillas como claves, en el mismo cubo, y el `equals` las distinguiría."
+
+  - type: predict
+    after: equals-hashcode-writing-hashcode
+    why: "Ticket tiene `equals` y `hashCode`, así que la segunda escritura encuentra la clave igual y sustituye a Ada por Ben. `Ticket(17, 402)` es otro billete, tren 17, asiento 402, así que el mapa tiene dos claves."
+
+  - type: predict
+    after: equals-hashcode-approximate
+    why: "Cada color se arregla antes de usarse como clave, así que los tres rojos se convierten en `red`, y quedan dos claves: `red` con 3 votos y `blue` con 1. Las claves se guardan arregladas, así que buscar `\"Red\"` no encuentra nada: una búsqueda también tiene que arreglar su texto."
+
+  - type: fill
+    after: equals-hashcode-writing-hashcode
+    prompt: "Rellena el hueco, el nombre de una función, para que el mapa encuentre el asiento."
+    why: "Un mapa hash solo llama a una función con la cabecera exacta `override fun hashCode(): Int`. Cualquier otro nombre, incluso `hashcode` con c minúscula, crea una función nueva que el mapa nunca llama, y entonces un asiento D3 nuevo no aparece."
+
+  - type: fill
+    after: equals-hashcode-approximate
+    prompt: "Rellena el hueco, una expresión, para que `hashCode` esté de acuerdo con `equals`, que ignora las mayúsculas."
+    why: "`equals` compara los países en minúsculas, así que `Peru` y `PERU` son iguales. `hashCode` tiene que darles entonces el mismo código hash, así que usa el mismo texto en minúsculas. (Las mayúsculas también valdrían con letras así: lo importante es que ambas formas se conviertan en el mismo texto.) Con `country` tal como se escribió, los dos tendrían códigos hash distintos, y la búsqueda daría `null`."
+
+  - type: bug
+    after: equals-hashcode-writing-hashcode
+    prompt: "Dos reservas son iguales cuando coinciden el tren y el asiento, sea cual sea el nombre del pasajero, y `equals` está bien. El programa debería imprimir `true`. ¿Qué línea está mal?"
+    why: "`hashCode` puede usar solo lo que compara `equals`. Con el pasajero dentro, las dos reservas son iguales pero reciben códigos hash distintos, así que `containsKey` busca con el código equivocado y dice `false`."
+
+  - type: bug
+    after: equals-hashcode-approximate
+    prompt: "Los nombres de estación cuentan como iguales sean cuales sean sus mayúsculas, y `equals` está bien. El programa debería imprimir `450`. ¿Qué línea está mal?"
+    why: "`equals` dice que `Oakdale` y `OAKDALE` son iguales, pero los dos Strings tienen códigos hash distintos, así que el mapa busca `OAKDALE` con el equivocado y da `null`. Calcular el código hash a partir del nombre en minúsculas da a las estaciones iguales el mismo código."
+
+  - type: compiles
+    after: equals-hashcode-equals-again
+    why: "No. `a == Seat(...)` llama a `equals`, pero Kotlin busca el `equals(Any?)` que toda clase tiene, y una clase solo puede darle un cuerpo nuevo con `override`. Un `fun equals(other: Seat)` sin `override` crea una función nueva al lado de la que llama `==`, y el programa no compila: el compilador dice que la función oculta un miembro de Any y necesita `override`. Escribe la cabecera como `override fun equals(other: Any?)`."
+
+  - type: compiles
+    after: equals-hashcode-writing-hashcode
+    why: "No. `31 * year + country` suma un String a un número, lo que da un String, y un String no puede devolverse como un Int: el compilador dice que los tipos no coinciden. Usa el código hash del String: `31 * year + country.hashCode()`."
+
+  - type: choice
+    after: equals-hashcode-what-hashcode-is
+    prompt: "`a.hashCode() == b.hashCode()` es true. ¿Qué te dice eso de `a == b`?"
+    choices:
+      - "Tiene que ser true"
+      - "Tiene que ser false"
+      - "Puede ser true o false"
+    why: "La regla va en un solo sentido: los objetos iguales deben tener códigos hash iguales, pero los desiguales pueden compartir uno. `\"Aa\"` y `\"BB\"` tienen los dos el código hash 2112, y no son iguales. Solo `equals`, al que llama `==`, puede decidirlo."
+
+  - type: choice
+    after: equals-hashcode-objects-as-keys
+    prompt: "Un `MutableMap<Square, String>` guarda cuatro fichas de un juego de tablero, y Square tiene su propio `equals` y `hashCode`. Un bucle `for ((square, color) in map)` imprime las casillas. ¿En qué orden salen?"
+    choices:
+      - "En el orden en que se metieron las fichas"
+      - "Ordenadas por los nombres de las casillas"
+      - "En un orden fijado por los códigos hash, en el que el programa no debería confiar"
+    why: "Un mapa hash recorre sus claves cubo a cubo, en un orden que depende de sus códigos hash, no de cuándo se añadieron ni de sus nombres. Para imprimir en el orden que tú elijas, copia las entradas o las claves a una lista y ordénala, o guarda las claves en una lista aparte."
+
+  - type: boss
+    after: equals-hashcode-objects-as-keys
+    prompt: |
+      Un dibujo es una lista de colores de píxeles. En `Color.kt`, escribe `equals` y `hashCode`: dos colores son iguales cuando el rojo, el verde y el azul coinciden. Después, en `Main.kt`, escribe la función `mostCommon(pixels: MutableList<Color>)`, que devuelve el color que más veces aparece en la lista. Cuenta los colores en un `MutableMap<Color, Int>`. Cuando varios colores empatan, devuelve aquel cuyo primer píxel aparece antes en la lista. La lista siempre tiene al menos un píxel. La comprobación ejecuta:
+
+      ```java fragment
+      val pixels = mutableListOf<Color>()
+      pixels.add(Color(255, 0, 0))
+      pixels.add(Color(0, 0, 255))
+      pixels.add(Color(0, 0, 255))
+      pixels.add(Color(255, 0, 0))
+      pixels.add(Color(0, 0, 255))
+      println(mostCommon(pixels))
+      ```
+
+      y espera:
+
+      ```
+      (0, 0, 255)
+      ```
+    hints:
+      - "El `equals` de Color compara los tres Int, y `hashCode` puede ser `java.util.Objects.hash(red, green, blue)`."
+      - "Primero contar: recorre los píxeles y mete cada uno en el mapa con su recuento más uno, o con 1. Después recorre otra vez la lista, no el mapa, y guarda el píxel cuyo recuento supera al mejor hasta el momento, con `>`. Recorrer la lista en su propio orden hace que el primer color gane los empates."

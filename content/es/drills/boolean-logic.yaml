@@ -1,0 +1,81 @@
+topic: boolean-logic
+drills:
+  - type: predict
+    after: boolean-conditions
+    why: "`low` guarda el valor que tenía `battery < 20` cuando se ejecutó esa línea: `false`. No es una fórmula, así que cambiar `battery` después no cambia `low`; haría falta otro `low = battery < 20`."
+
+  - type: predict
+    after: remainder
+    why: "Igual que `*`, los operadores `/` y `%` se calculan antes que el `+` que une el texto. 20 son tres seises (18) con 2 de sobra, así que `20 / 6` es 3 y `20 % 6` es 2."
+
+  - type: predict
+    after: comparing-strings
+    why: "`==` compara los caracteres, y las mayúsculas cuentan, así que `Oslo` y `oslo` son distintas. `equals` con `ignoreCase = true` ignora las mayúsculas, y `\"Oslo\" == city` funciona igual de bien al revés."
+
+  - type: predict
+    after: and-or-not
+    why: "`count != 0` es false, así que `&&` se detiene ahí y `total / count` nunca se calcula. Sin ese atajo, dividir un `Int` entre 0 detendría el programa con una `ArithmeticException`."
+
+  - type: predict
+    after: price-brackets
+    why: "250 pasa de 100, así que gana el valor de la rama del `else`: las primeras 100 unidades cuestan 200, y las otras 150 cuestan 3 cada una, 450. 200 + 450 es 650."
+
+  - type: fill
+    after: remainder
+    prompt: Rellena el hueco para que cada tercer cliente (3, 6, 9 y así sucesivamente) reciba un regalo.
+    why: "`customer % 3` es el resto de dividir entre 3, y es 0 exactamente en los múltiplos de 3. `customer / 3` aquí sería 4, no 0."
+
+  - type: fill
+    after: and-or-not
+    prompt: Los días van numerados del 1 al 7, y el 6 y el 7 son el fin de semana. Rellena el hueco para que el programa imprima la salida mostrada.
+    why: "`||` es true cuando al menos un lado es true, y el día 7 hace true el segundo lado. Con `&&` los dos lados tendrían que ser true, y ningún día puede, así que imprimiría siempre `Workday`."
+
+  - type: bug
+    after: remainder
+    prompt: El programa debería imprimir `Odd` para todo número impar, los negativos también. ¿Qué línea está mal?
+    why: "En Kotlin el resto conserva el signo del número dividido, así que `-9 % 2` es `-1`, no `1`, y el programa llama par al -9. `number % 2 != 0` es true para todo número impar."
+
+  - type: bug
+    after: and-or-not
+    prompt: La tienda abre de 9 a 17, es decir, a las 9 o más y antes de las 17. ¿Qué línea está mal?
+    why: "Con `||` basta un lado true, y toda hora es o 9 o más o menor que 17, así que la tienda nunca cierra. Un rango necesita que se cumplan las dos comprobaciones, que es `&&`."
+
+  - type: compiles
+    after: boolean-conditions
+    why: "No. En Kotlin una asignación como `done = true` no es una expresión, así que no puede ser una condición: el compilador da un error. Menos mal, porque en lenguajes donde sí se puede, el bloque se ejecutaría siempre. Para probar la variable, escribe `if (done)`."
+
+  - type: compiles
+    after: price-brackets
+    why: "No. El compilador no deduce que las dos condiciones cubren todos los números, así que sin un `else` final supone que ninguna rama podría ejecutarse y que `fare` podría quedarse sin valor: `variable 'fare' must be initialized`. Hacer de la última rama un `else` a secas lo arregla."
+
+  - type: choice
+    after: comparing-strings
+    prompt: El usuario escribe `yes`, pero este programa imprime `Maybe next time`. ¿Por qué?
+    choices:
+      - "`readln()` conserva el salto de línea, así que `answer` es yes seguido de una línea nueva"
+      - "Un `if` puede comparar números, pero no Strings"
+      - "`\"yes\"` escrito entre comillas tiene un tipo distinto del texto leído con `readln()`"
+      - "Para los Strings, `===` comprueba si los dos lados son el mismo objeto String, no si contienen el mismo texto; `answer == \"yes\"` compara el texto"
+    why: "`readln()` crea un objeto String nuevo para la línea que lee, así que no es el mismo objeto que el `\"yes\"` escrito en el programa, aunque los caracteres coincidan. `==` compara los caracteres. (`readln()` sí quita el salto de línea, y los dos lados son Strings.)"
+
+  - type: choice
+    after: specific-first
+    prompt: Una cadena imprime `Both` para los números que dividen por 4 y por 10, `Four` para los demás múltiplos de 4, y `Ten` para los demás múltiplos de 10. ¿Qué condición debe comprobar primero?
+    choices:
+      - "`n % 4 == 0 && n % 10 == 0`"
+      - "`n % 4 == 0`"
+      - "`n % 10 == 0`"
+      - "Cualquiera: en una cadena se ejecuta el bloque de toda condición true"
+    why: "Un número como el 20 pasa las tres comprobaciones, y una cadena solo ejecuta la primera true. Con la comprobación combinada primero, el 20 recibe `Both`, y las ramas siguientes pueden dar por hecho que falló."
+
+  - type: boss
+    after: price-brackets
+    prompt: |
+      Un parking cobra por horas (una lista de precios inventada): las primeras 2 horas son gratis, las horas 3 a 10 cuestan 2 euros cada una, y cada hora a partir de la 10 cuesta 1 euro. Lee el número de horas (un número entero) e imprime la tarifa. Con la entrada `12` el programa imprime:
+
+      ```
+      Fee: 18 euros
+      ```
+    hints:
+      - "Tres tramos: `hours <= 2`, `hours <= 10`, y todo lo demás. Asigna la cadena de `if` a `fee` con `val`, e imprímela una sola vez, después de la cadena."
+      - "Pasadas las 10 horas, las primeras 10 cuestan 16 euros (8 horas pagadas a 2 cada una), más 1 por cada hora sobre 10: `16 + (hours - 10)`."

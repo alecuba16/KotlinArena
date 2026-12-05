@@ -1,0 +1,763 @@
+id: randomness
+summary: Números aleatorios. Random y nextInt con un límite, desplazar un rango como 1 a 6, semillas y por qué la misma semilla da los mismos números, clases que reciben un Random para poder probarse, nextDouble, nextBoolean y la forma corta Random.nextDouble() para números decimales y probabilidades, elegir un elemento al azar, barajar y sortear sin repeticiones, y simulaciones y comprobaciones para programas cuyo resultado es aleatorio. Sección 12.3 del MOOC.
+steps:
+  - id: randomness-next-int
+    slug: next-int
+    title: Random y nextInt
+    text: |
+      Todos los programas de este curso hasta ahora hacen lo mismo cada vez que se ejecutan con la misma entrada. Muchos programas no deberían: un juego de mesa tira dados, un quiz hace sus preguntas en un orden nuevo, una app de entrenamiento elige los ejercicios del día, y una simulación prueba miles de días posibles. Necesitan números que nadie pueda predecir: **números aleatorios**. Kotlin los hace con la clase `Random`, del paquete `kotlin.random`.
+
+      ### Pedir un número
+
+      ```java fragment
+      import kotlin.random.Random
+
+      fun main() {
+          val random = Random.Default
+          for (i in 0 until 5) {
+              println(random.nextInt(10))
+          }
+      }
+      ```
+
+      Una ejecución podría imprimir:
+
+      ```text
+      5
+      2
+      7
+      0
+      0
+      ```
+
+      Ejecútalo otra vez, y saldrán otros números.
+
+      - `import kotlin.random.Random` hace disponible la clase. (El generador de Java es `java.util.Random`, con un `nextInt(bound)` que funciona igual; el `Random` propio de Kotlin tiene más funciones hechas, así que este curso lo usa.)
+      - `Random.Default` es un **generador de números aleatorios**: un objeto cuyo trabajo es repartir números aleatorios, con una semilla que se inventa él mismo.
+      - `random.nextInt(10)` devuelve un número entero aleatorio de 0 a 9. El número entre paréntesis es el **límite** (bound): el resultado siempre es al menos 0 y siempre menor que el límite. Los diez números son igual de probables, y cada llamada es un sorteo nuevo, así que el mismo número puede salir dos veces seguidas, como los dos ceros de arriba.
+
+      Crea un Random al principio, y pídele todos los números que necesites, igual que un readln lee una línea de entrada.
+
+      ### De 0 a límite - 1
+
+      El límite mismo nunca sale. Como los números cambian de una ejecución a otra, no puedes comprobarlo comparándolos con una lista escrita antes. Pero puedes guardar el menor y el mayor de muchos números:
+
+      ```java main
+      val random = kotlin.random.Random.Default
+      var smallest = 100
+      var largest = -100
+      for (i in 0 until 10000) {
+          val number = random.nextInt(10)
+          if (number < smallest) {
+              smallest = number
+          }
+          if (number > largest) {
+              largest = number
+          }
+      }
+      println("smallest $smallest, largest $largest")
+      ```
+
+      ```output
+      smallest 0, largest 9
+      ```
+
+      En 10000 números, cada uno de los diez valores sale unas mil veces, así que el 0 y el 9 están, y el 10 nunca. Los números detrás de la salida cambian en cada ejecución, pero esta salida no. El paso 5 vuelve a esta forma de comprobar resultados aleatorios.
+
+      `nextInt(10)` da exactamente los índices de un array o una lista de 10 elementos, de 0 a 9. El paso 4 lo usa.
+
+      ### Desplazar el rango
+
+      Un dado muestra de 1 a 6, no de 0 a 5. `nextInt(6)` da seis números distintos, de 0 a 5, y sumar 1 a cada uno los sube a 1 a 6:
+
+      ```java fragment
+      val roll = random.nextInt(6) + 1
+      ```
+
+      Lo mismo vale para cualquier rango. Para los enteros de `low` a `high`, ambos incluidos:
+
+      - hay `high - low + 1` de ellos, y ese es el límite
+      - sumar `low` sube el menor de 0 hasta `low`
+
+      Así que un cofre del tesoro con 10 a 20 monedas es `random.nextInt(11) + 10`: 11 números, de 0 + 10 = 10 a 10 + 10 = 20. Un cambio de -3 a 3 es `random.nextInt(7) - 3`.
+
+      Dos deslices fáciles: `random.nextInt(20) + 10` da de 10 a 29, ya que el límite es cuántos números hay, no el mayor. Y `random.nextInt(10) + 10` se detiene en 19: cuando cuentes los números de un rango, cuenta ambos extremos.
+
+      (Un Random también puede hacerlo en una llamada: `random.nextInt(1, 7)` da de 1 a 6, el primer número incluido y el segundo no, como `substring`. Este curso desplaza el rango él mismo, lo que hace visible el conteo.)
+
+      ### Dos dados
+
+      Un juego de mesa mueve una ficha con el total de dos dados. Cada dado es una llamada propia:
+
+      ```java fragment
+      val first = random.nextInt(6) + 1
+      val second = random.nextInt(6) + 1
+      println("You rolled $first and $second: move ${first + second} squares")
+      ```
+
+      `random.nextInt(11) + 2` también da un número de 2 a 12, pero no como dos dados. De las 36 formas en que dos dados pueden caer, seis dan 7 (1 y 6, 2 y 5, 3 y 4, y al revés), y solo una da 2 (1 y 1). Así que con dos dados, un 7 sale seis veces más a menudo que un 2, mientras que `nextInt(11) + 2` hace los once totales igual de probables. Cuando un programa imita algo aleatorio, debe hacer lo que hace la cosa real: tirar cada dado.
+
+      ### Un Random como parámetro
+
+      Una función que necesita números aleatorios puede recibir el Random como parámetro, igual que las funciones de módulos anteriores recibían el Scanner del que leían:
+
+      ```java fragment
+      fun rollDie(random: Random): Int {
+          return random.nextInt(6) + 1
+      }
+      ```
+
+      `main` crea un Random y lo pasa a cada llamada. El siguiente paso muestra por qué eso es más que una costumbre.
+
+      **Tu turno:** en un juego de mesa, una carta de tormenta empuja tu ficha hacia atrás un número aleatorio de casillas: 2, 3, 4 o 5, todos igual de probables. Rellena los huecos para que `stormSquares` devuelva tal número. `main` roba 10000 cartas de tormenta e imprime el menor y el mayor número de casillas:
+
+      ```
+      smallest 2, largest 5
+      ```
+    hints:
+      - "¿Cuántos enteros hay de 2 a 5, contando ambos extremos? Ese conteo es el límite, y `nextInt` empieza en 0."
+      - "2, 3, 4 y 5 son cuatro números, así que el límite es 4: `nextInt(4)` da de 0 a 3. Sumar el menor número de casillas, 2, lo sube a 2 a 5."
+    more:
+      - task: |
+          Un juego de mesa mueve tu ficha con el total de dos dados. Escribe la función `rollTwoDice(random: Random)`, que tira dos dados de seis caras con el Random que recibe y devuelve su total. Tira cada dado con una llamada a `nextInt` propia: como mostró la lección, `nextInt(11) + 2` da el rango correcto pero las probabilidades equivocadas.
+
+          La comprobación tira 18000 veces. Imprime si todo total estuvo entre 2 y 12, y si un 7 salió al menos tres veces más a menudo que un 2, lo cual es cierto para dados de verdad:
+
+          ```
+          every total from 2 to 12: true
+          7 at least 3 times as often as 2: true
+          ```
+        hints:
+          - "Tira un dado de 1 a 6 como hizo la lección, luego tira un segundo, y súmalos. Usa el Random del parámetro: nada de crear un Random dentro de la función."
+          - "`val first = random.nextInt(6) + 1`, lo mismo para `second`, luego `return first + second`."
+      - task: |
+          Una carta de viento mueve tu ficha desde 2 casillas atrás hasta 2 casillas adelante. ¿Qué imprime este programa? (El 1 en `Random(1)` es una semilla, que el siguiente paso explica. No cambia la respuesta.)
+        hints:
+          - "`nextInt(5)` da 0, 1, 2, 3 o 4, nunca 5. En 10000 sorteos, cada uno de los cinco sale muchas veces."
+          - "Restar 2 baja el rango entero en dos."
+
+  - id: randomness-seeds
+    slug: seeds
+    title: "Semillas: los mismos números cada vez"
+    text: |
+      Los números aleatorios hacen un programa difícil de probar. Si la salida cambia en cada ejecución, ¿qué debe esperar un test? Resulta que los números de un Random no son tan impredeciles como parecen.
+
+      ### Una semilla
+
+      Dale a `Random` un número entero, y reparte los mismos números en cada ejecución:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val random = Random(42)
+          for (i in 0 until 5) {
+              println(random.nextInt(10))
+          }
+      }
+      ```
+
+      ```output
+      3
+      0
+      1
+      2
+      1
+      ```
+
+      Ejecútalo las veces que quieras: imprime estos cinco números cada vez, en cualquier ordenador. El 42 es la **semilla** (seed) del generador.
+
+      Un Random no tira nada. Calcula sus números uno tras otro con una fórmula fija, empezando desde su semilla. Los números parecen aleatorios: están repartidos uniformemente, y no puedes adivinar fácilmente el siguiente a partir de los anteriores. Pero la misma semilla lleva siempre a la misma serie. Los números hechos así se llaman **pseudoaleatorios**.
+
+      `Random.Default` se inventa una semilla propia, a partir del reloj del ordenador y un contador, así que es distinta en cada ejecución. Por eso los programas del paso anterior imprimieron números nuevos cada vez.
+
+      ### Misma semilla, mismos números
+
+      Dos generadores con la misma semilla dan los mismos números:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val first = Random(2024)
+          val second = Random(2024)
+          for (i in 0 until 5) {
+              val a = first.nextInt(6) + 1
+              val b = second.nextInt(6) + 1
+              println("$a $b")
+          }
+      }
+      ```
+
+      ```output
+      3 3
+      4 4
+      3 3
+      6 6
+      4 4
+      ```
+
+      Una semilla fija la serie solo para las mismas llamadas en el mismo orden. Pide a uno de ellos un número extra en medio, y a partir de ahí las dos series van desfasadas: una va un número por delante de la otra.
+
+      La documentación de Kotlin especifica la fórmula exacta que usa su Random, así que una semilla da los mismos números en cualquier ordenador y en cualquier versión de Kotlin. Eso es lo que hace útiles a las semillas:
+
+      - **Tests.** Un programa con un Random con semilla imprime la misma salida en cada ejecución, así que un test puede compararla con la salida escrita de una ejecución anterior. Las comprobaciones de este módulo hacen exactamente eso.
+      - **Juegos.** Un juego que construye su mapa a partir de números aleatorios puede dejar que los jugadores compartan una semilla: la misma semilla construye el mismo mapa. Un puzzle diario puede usar la fecha como semilla, para que todos reciban el mismo puzzle ese día.
+      - **Simulaciones y caza de bugs.** Cuando una ejecución con números aleatorios hace algo raro, ejecutarla otra vez con la misma semilla la repite exactamente, así que puedes mirarla paso a paso.
+
+      ### Una clase que recibe su Random
+
+      El cubilete de un juego de mesa contiene varios dados y los tira todos a la vez. ¿De dónde debería salir su Random? Si la clase crea su propio generador, nadie puede probarla: sus tiradas cambian en cada ejecución. Así que recibe un Random como parámetro de constructor, y quien crea el cubilete decide cuál:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val cup = DiceCup(3, Random(7))
+          for (i in 0 until 4) {
+              println("Rolled ${cup.roll()}")
+          }
+      }
+      // ==== DiceCup.kt ====
+      import kotlin.random.Random
+
+      class DiceCup(private val dice: Int, private val random: Random) {
+          fun roll(): Int {
+              var total = 0
+              for (i in 0 until dice) {
+                  total += random.nextInt(6) + 1
+              }
+              return total
+          }
+      }
+      ```
+
+      ```output
+      Rolled 13
+      Rolled 14
+      Rolled 9
+      Rolled 8
+      ```
+
+      - El juego crea su cubilete con `DiceCup(3, Random.Default)`, y consigue tiradas nuevas en cada partida.
+      - Un test lo crea con una semilla, como hace este `main`, y consigue las mismas tiradas cada vez, así que puede comprobarlas.
+      - La clase es la misma en ambos casos. No le importa de dónde vienen sus números, igual que a una clase que lee con un Scanner no le importa si el Scanner lee el teclado o un String. El módulo 26 probó funciones dándoles un Scanner sobre un String; un Random con semilla es la misma idea.
+
+      Guarda el Random en una propiedad y úsalo en cada tirada. Una función que crea un `Random(7)` cada vez que se llama empieza la misma serie otra vez en cada llamada, y consigue el mismo primer número siempre.
+
+      **Tu turno:** una app de juego de mesa tiene un modo de práctica con los mismos dados cada vez, para que los jugadores comparen sus jugadas. Lee una semilla, un número entero, de la entrada, y crea un Random con ella. Luego tira dos dados tres veces. Por cada pareja, tira primero el primer dado y luego el segundo, cada uno con `random.nextInt(6) + 1`, e imprímelos y su total como `3 + 5 = 8`. Con la entrada `42`, el programa imprime:
+
+      ```
+      6 + 1 = 7
+      6 + 3 = 9
+      2 + 1 = 3
+      ```
+    hints:
+      - "Lee la semilla con `readln().toInt()`, y dásela al Random: `Random(seed)`."
+      - 'Haz el bucle tres veces. Dentro, tira `first` y luego `second`, e imprime `"$first + $second = ${first + second}"`.'
+    more:
+      - task: |
+          `rollDie` crea un Random nuevo, con semilla, cada vez que se la llama. ¿Qué imprime este programa? No puedes saber qué números salen, pero sí cuántos distintos.
+        hints:
+          - "Cada llamada a `rollDie` arranca un generador nuevo desde la semilla 2024, y toma su primer número. Cada llamada toma el mismo primer número."
+          - "El segundo bucle conserva un generador y toma 100 números de él, uno tras otro. En 100 tiradas, todas las caras de un dado salen."
+      - task: |
+          La simulación meteorológica de un juego empieza en una temperatura dada, y cada día la temperatura cambia un número entero aleatorio de grados de -3 a 3. En `WeatherSim.kt`, escribe la clase `WeatherSim` con:
+
+          - un constructor `WeatherSim(start: Int, random: Random)`
+          - `nextDay()`, que cambia la temperatura con `random.nextInt(7) - 3`, una llamada por día, y devuelve la temperatura nueva
+          - `getTemperature()`, que devuelve la temperatura actual
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val sim = WeatherSim(15, Random(42))
+          for (day in 1..5) {
+              println("Day $day: ${sim.nextDay()}")
+          }
+          ```
+
+          y espera:
+
+          ```
+          Day 1: 18
+          Day 2: 21
+          Day 3: 24
+          Day 4: 22
+          Day 5: 25
+          ```
+        hints:
+          - "Guarda la temperatura y el Random como propiedades de constructor, como el DiceCup de la lección."
+          - "`nextDay` suma `random.nextInt(7) - 3` a la temperatura y la devuelve. No crees un Random en la clase: usa el del constructor."
+  - id: randomness-chances
+    slug: decimals-and-chances
+    title: Números decimales y probabilidades
+    text: |
+      `nextInt` da enteros. Para números decimales, y para cosas que deben ocurrir con una probabilidad dada, existe `nextDouble`.
+
+      ### nextDouble
+
+      `random.nextDouble()` devuelve un `Double` aleatorio desde 0.0 hasta 1.0 sin incluirlo. Todos los valores intermedios son igual de probables:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val random = Random(3)
+          for (i in 0 until 4) {
+              println(random.nextDouble())
+          }
+      }
+      ```
+
+      ```output
+      0.505390207755844
+      0.9402157036280201
+      0.46892398222479326
+      0.9704525903306145
+      ```
+
+      Para conseguir un número decimal en otro rango, estíralo y muévelo, igual que con `nextInt`. Multiplicar por 3.0 reparte los números de 0.0 hasta 3.0, y sumar 2.0 los mueve a de 2.0 hasta 5.0. Un juego de reflejos espera un tiempo aleatorio antes de mostrar su señal, para que los jugadores no puedan contar con ello:
+
+      ```java fragment
+      val waitSeconds = 2.0 + random.nextDouble() * 3.0
+      ```
+
+      Para un rango de `low` hasta `high`, multiplica por `high - low` y suma `low`.
+
+      ### Una probabilidad
+
+      ¿Cómo haces que algo ocurra el 30% de las veces? Saca un `nextDouble()` y compáralo con 0.3. Los números se reparten uniformemente de 0.0 a 1.0, así que el 30% de ellos está por debajo de 0.3:
+
+      ```java fragment
+      if (random.nextDouble() < 0.3) {
+          println("You found a treasure!")
+      }
+      ```
+
+      Con una semilla, puedes ver lo cerca que queda:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val random = Random(5)
+          var treasures = 0
+          for (i in 0 until 10000) {
+              if (random.nextDouble() < 0.3) {
+                  treasures++
+              }
+          }
+          println("$treasures treasures on 10000 squares")
+      }
+      ```
+
+      ```output
+      3043 treasures on 10000 squares
+      ```
+
+      Unos 3000, pero no exactos: los resultados aleatorios oscilan alrededor de lo que esperas. Cuantos más intentos, menor es la oscilación comparada con el total.
+
+      - `random.nextDouble() < 0.05` es cierto el 5% de las veces, y `random.nextDouble() < 1.0` siempre.
+      - Los enteros también valen: `random.nextInt(100) < 30` es cierto para 0 a 29, que son 30 de los 100 números.
+      - Para una elección al 50-50, como tirar una moneda, `random.nextBoolean()` devuelve `true` o `false`, la mitad de las veces cada uno.
+
+      ### Varios resultados
+
+      La casilla de azar de un juego de mesa te adelanta 2 casillas la mitad de las veces, te da otra tirada el 30% de las veces, y te hace perder un turno el otro 20%. Para elegir entre varios resultados, saca **un** número y reparte el rango de 0.0 a 1.0 en partes:
+
+      ```java fragment
+      fun chanceSquare(random: Random): String {
+          val draw = random.nextDouble()
+          if (draw < 0.5) {
+              return "move 2 squares ahead"
+          } else if (draw < 0.8) {
+              return "roll again"
+          } else {
+              return "miss a turn"
+          }
+      }
+      ```
+
+      - De 0.0 a 0.5 es la mitad del rango: 50% para avanzar.
+      - De 0.5 a 0.8 son 0.3 de él: 30% para otra tirada. El `else if` solo se alcanza cuando el sorteo es 0.5 o más, así que su condición es `< 0.8`, que es 0.5 + 0.3, no `< 0.3`.
+      - El resto, de 0.8 a 1.0, es el 20% de perder un turno.
+
+      Saca el número una sola vez, antes del `if`. Con un `random.nextDouble()` nuevo en cada condición, la segunda solo se alcanzaría la mitad de las veces, y entonces sería cierta el 80% de esas veces: otra tirada el 40% de las veces en lugar del 30%.
+
+      ### Random.nextDouble()
+
+      La biblioteca estándar de Kotlin también tiene una forma de una palabra de conseguir un número decimal aleatorio: `Random.nextDouble()` devuelve uno de 0.0 hasta 1.0, igual que el `nextDouble()` de un generador. No necesita ningún objeto tuyo, lo que lo hace cómodo en un programa rápido:
+
+      ```java fragment
+      if (Random.nextDouble() < 0.3) {
+          println("You found a treasure!")
+      }
+      ```
+
+      Entre bastidores, Kotlin usa un generador compartido para `Random.nextDouble()`, sin semilla, y no puedes darle una. Así que un programa construido sobre `Random.nextDouble()` no puede repetir sus números, y su salida exacta no se puede probar. Para todo lo que quieras probar, pasa un Random en su lugar. (El `Math.random()` de Java es la misma idea, y el código Kotlin en la JVM también puede llamarlo.)
+
+      Para conseguir un entero así, multiplica y quita los decimales con `toInt()`. Como el cast del módulo 4, `toInt()` sobre un Double suelta los decimales: `5.83.toInt()` es 5. Así que una tirada de dado es:
+
+      ```java fragment
+      val roll = (Random.nextDouble() * 6).toInt() + 1
+      ```
+
+      `Random.nextDouble() * 6` va de 0.0 hasta 6.0, `toInt()` lo convierte en un entero de 0 a 5, y sumar 1 lo hace de 1 a 6. Los paréntesis alrededor de `Random.nextDouble() * 6` importan. Sin ellos, `Random.nextDouble().toInt()` soltaría los decimales de un número menor que 1.0, que siempre es 0, y 0 * 6 es 0.
+
+      **Tu turno:** un juego de mesa tiene casillas de bonificación: caer en una te da un bono el 25% de las veces. Rellena los huecos para que `bonus` devuelva `true` con esa probabilidad, usando `nextDouble`. `main` cae en 10000 casillas de bonificación, con un Random con semilla, e imprime cuántas dieron bono:
+
+      ```
+      Bonus on 2532 of 10000 squares
+      ```
+    hints:
+      - "La función que da un número decimal de 0.0 hasta 1.0 es `nextDouble`."
+      - "El 25% de los números de 0.0 a 1.0 están por debajo de 0.25."
+    more:
+      - task: |
+          Un juego de reflejos espera un tiempo aleatorio antes de mostrar `GO!`, para que los jugadores no puedan contar con ello. Escribe la función `waitSeconds()`, que devuelve un `Double` aleatorio de 1.5 hasta 4.0 segundos (4.0 excluido), usando `Random.nextDouble()`.
+
+          La comprobación la llama 10000 veces. Imprime si toda espera estuvo en el rango, y si las esperas llenaron el rango, con algunas por debajo de 1,6 segundos y otras por encima de 3,9:
+
+          ```
+          all from 1.5 up to 4.0: true
+          some below 1.6: true
+          some above 3.9: true
+          ```
+        hints:
+          - "El rango mide 4.0 - 1.5 = 2.5 segundos, así que multiplica `Random.nextDouble()` por 2.5. Eso da de 0.0 hasta 2.5."
+          - "Luego suma 1.5, la espera más corta: `return 1.5 + Random.nextDouble() * 2.5`"
+      - task: |
+          Una máquina de cápsulas de una feria da una `sticker` el 50% de las veces, un `keychain` el 25%, una `badge` el 20% y un `plush toy` el otro 5%. En `PrizeMachine.kt`, escribe la clase `PrizeMachine` con un constructor `PrizeMachine(random: Random)` y una función `prize()`. `prize()` saca un `nextDouble()` del Random de la máquina y devuelve el premio: un sticker por debajo de 0.5, un keychain por debajo de 0.75, una badge por debajo de 0.95, y un plush toy en caso contrario. La comprobación ejecuta:
+
+          ```java fragment
+          val machine = PrizeMachine(Random(24))
+          for (i in 0 until 6) {
+              println(machine.prize())
+          }
+          ```
+
+          y espera:
+
+          ```
+          sticker
+          sticker
+          badge
+          sticker
+          sticker
+          sticker
+          ```
+        hints:
+          - "Guarda el Random como propiedad de constructor. En `prize()`, saca el número una vez: `val draw = random.nextDouble()`"
+          - "Luego `if (draw < 0.5)` da un sticker, `else if (draw < 0.75)` un keychain (0.5 + 0.25), `else if (draw < 0.95)` una badge (0.75 + 0.2), y `else` un plush toy."
+  - id: randomness-lists
+    slug: picking-and-shuffling
+    title: Elegir, barajar y sortear
+    text: |
+      Los números aleatorios a menudo eligen entre cosas: un ejercicio de una lista, el orden de las preguntas de un quiz, quién empieza.
+
+      ### Un elemento al azar
+
+      `nextInt(size)` da un número de 0 a size - 1: exactamente los índices de una lista de ese tamaño. Así que `list[random.nextInt(list.size)]` es un elemento aleatorio, todos igual de probables. Una app de entrenamiento elige así el ejercicio del día:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val exercises = mutableListOf("squats", "push-ups", "plank", "lunges")
+          val random = Random(8)
+          for (day in 1..4) {
+              val exercise = exercises[random.nextInt(exercises.size)]
+              println("Day $day: $exercise")
+          }
+      }
+      ```
+
+      ```output
+      Day 1: plank
+      Day 2: push-ups
+      Day 3: squats
+      Day 4: squats
+      ```
+
+      - Con `exercises.size` como límite, el código sigue siendo correcto cuando la lista cambia: añade un quinto ejercicio, y también puede salir.
+      - El mismo ejercicio puede salir varios días. Cada elección es un sorteo nuevo que no sabe nada de los anteriores. Sortear sin repeticiones llega más adelante en este paso.
+      - Un array funciona igual: `array[random.nextInt(array.size)]`.
+
+      Una lista vacía no tiene elemento que elegir, y `nextInt(0)` no tiene número que dar: el límite debe ser positivo, o `nextInt` lanza una excepción.
+
+      ```java run crash
+      import kotlin.random.Random
+
+      fun main() {
+          val exercises = mutableListOf<String>()
+          val random = Random.Default
+          val exercise = exercises[random.nextInt(exercises.size)]
+          println("Today: $exercise")
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.IllegalArgumentException: bound must be positive
+      	at kotlin.random.AbstractPlatformRandom.nextInt(PlatformRandom.kt:42)
+      	at kotlin.random.Random$Default.nextInt(Random.kt:291)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Cuando una lista puede estar vacía, comprueba `isEmpty()` antes de elegir.
+
+      ### Barajar
+
+      `list.shuffle(random)` pone los elementos de una lista en un orden aleatorio, como barajar una baraja de cartas (Java conserva el mismo trabajo en su caja de herramientas `Collections`, como `Collections.shuffle`). Dale también un Random, y usa ese, así que una semilla da el mismo orden cada vez. Una app de quiz hace sus preguntas en un orden nuevo cada ronda:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val questions = mutableListOf(
+              "How many sides does a hexagon have?",
+              "Which metal is liquid at room temperature?",
+              "What is the capital of Canada?",
+              "Which gas do plants take in?"
+          )
+          questions.shuffle(Random(3))
+          for (i in questions.indices) {
+              println("${i + 1}. ${questions[i]}")
+          }
+      }
+      ```
+
+      ```output
+      1. Which gas do plants take in?
+      2. Which metal is liquid at room temperature?
+      3. How many sides does a hexagon have?
+      4. What is the capital of Canada?
+      ```
+
+      - `shuffle` cambia la lista misma y no devuelve nada. Todos los elementos siguen ahí, una vez cada uno; solo el orden es nuevo.
+      - Cada orden posible tiene más o menos la misma probabilidad de salir.
+      - Para conservar también el orden original, baraja una copia: `words.toMutableList()` crea una (módulo 14).
+
+      ### Sortear sin repeticiones
+
+      Elegir con `nextInt` puede elegir el mismo elemento dos veces. Cuando cada elemento solo puede salir una vez, como nombres sacados de un sombrero, hay dos formas fáciles.
+
+      **Barajar, y tomar del frente.** Para elegir tres ejercicios distintos para hoy, baraja una copia de la lista y toma sus tres primeros elementos.
+
+      **Quitar lo que sacas.** Elige un índice aleatorio, y quita el elemento de ahí. `list.removeAt(index)` devuelve el elemento que quitó, así que una línea hace ambas cosas. Lo sacado ya no está en la lista, así que no puede volver a salir, y el siguiente límite, `list.size`, es uno menor. Una clase decide el orden de sus presentaciones sorteando nombres:
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val hat = mutableListOf("Ines", "Tomasz", "Priya", "Kofi")
+          val random = Random(21)
+          var turn = 1
+          while (!hat.isEmpty()) {
+              val name = hat.removeAt(random.nextInt(hat.size))
+              println("$turn. $name")
+              turn++
+          }
+      }
+      ```
+
+      ```output
+      1. Ines
+      2. Tomasz
+      3. Kofi
+      4. Priya
+      ```
+
+      Una tercera forma es seguir sorteando, y descartar lo que ya salió, comprobando con `contains`. También funciona, pero cuando ya se ha sacado la mayoría de los elementos, la mayoría de los sorteos se descartan.
+
+      **Tu turno:** una noche de trivial escoge una categoría aleatoria para cada ronda. Rellena los huecos para que `pickCategory` devuelva una categoría aleatoria de la lista, todas igual de probables. `main` elige para tres rondas con un Random con semilla:
+
+      ```
+      Round 1: music
+      Round 2: music
+      Round 3: history
+      ```
+    hints:
+      - "Un índice aleatorio de una lista es un entero de 0 al tamaño de la lista - 1: `nextInt` con el tamaño como límite."
+      - "El tamaño de la lista es `categories.size`, así que el índice es `random.nextInt(categories.size)`."
+    more:
+      - task: |
+          Un profesor da a cada estudiante las palabras de ortografía en un orden distinto, y conserva la lista maestra en su propio orden. Escribe la función `shuffledCopy(words: MutableList<String>, random: Random)`, que devuelve una lista nueva con las mismas palabras, barajada con el Random dado. La lista que recibe debe conservar su orden. La comprobación ejecuta:
+
+          ```java fragment
+          val words = mutableListOf("rhythm", "island", "receive", "necessary", "calendar")
+          println(shuffledCopy(words, Random(5)))
+          println(words)
+          ```
+
+          y espera:
+
+          ```
+          [receive, rhythm, calendar, necessary, island]
+          [rhythm, island, receive, necessary, calendar]
+          ```
+        hints:
+          - "Haz primero una copia: `val copy = words.toMutableList()`. Barajar `words` mismo cambiaría la lista del profesor."
+          - "Baraja la copia con `copy.shuffle(random)` y devuélvela."
+      - task: |
+          Unos compañeros de piso sortean tareas de un sombrero. En `ChoreHat.kt`, escribe la clase `ChoreHat` con:
+
+          - un constructor `ChoreHat(chores: MutableList<String>, random: Random)`, que guarda una copia de la lista, para que la lista recibida no se vacíe con los sorteos
+          - `draw()`, que elige un índice con `random.nextInt` sobre cuántas tareas quedan, quita esa tarea del sombrero y la devuelve. Cuando el sombrero está vacío, devuelve `nothing left`.
+          - `left()`, que devuelve cuántas tareas quedan en el sombrero
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val chores = mutableListOf("dishes", "vacuuming", "trash")
+          val hat = ChoreHat(chores, Random(6))
+          for (i in 0 until 4) {
+              println(hat.draw())
+          }
+          println("${hat.left()} left, ${chores.size} chores in all")
+          ```
+
+          y espera:
+
+          ```
+          dishes
+          vacuuming
+          trash
+          nothing left
+          0 left, 3 chores in all
+          ```
+        hints:
+          - "En el constructor, guarda una copia: `private val chores = chores.toMutableList()`. Guarda también el Random como propiedad."
+          - "`draw()` devuelve `nothing left` cuando `chores.isEmpty()`. Si no, devuelve `chores.removeAt(random.nextInt(chores.size))`: `removeAt` con un índice devuelve el elemento que quitó."
+  - id: randomness-simulations
+    slug: simulations-and-checks
+    title: Simulaciones, y comprobar resultados aleatorios
+    text: |
+      Este último paso pone los números aleatorios a trabajar en programas completos: simulaciones que responden preguntas sobre el azar, comprobaciones de que un resultado aleatorio es correcto, y una palabra sobre dónde no encaja Random.
+
+      ### Simulaciones
+
+      Algunas preguntas sobre el azar son difíciles de calcular a mano pero fáciles de probar: juega muchas veces, y cuenta. Eso es una **simulación**. ¿Cuántas tiradas de un hacen falta, por término medio, para conseguir el primer seis?
+
+      ```java run
+      import kotlin.random.Random
+
+      fun main() {
+          val random = Random(1)
+          val games = 10000
+          var totalRolls = 0
+          for (i in 0 until games) {
+              totalRolls += rollsUntilSix(random)
+          }
+          println("Average rolls: ${totalRolls.toDouble() / games}")
+      }
+
+      fun rollsUntilSix(random: Random): Int {
+          var rolls = 0
+          var roll = 0
+          while (roll != 6) {
+              roll = random.nextInt(6) + 1
+              rolls++
+          }
+          return rolls
+      }
+      ```
+
+      ```output
+      Average rolls: 6.1163
+      ```
+
+      Cerca de 6, que es también lo que dice la matemática de la probabilidad: con una probabilidad de 1 entre 6 en cada tirada, hacen falta 6 tiradas por término medio. En una sola partida pueden bastar 1 tirada, o hacer falta 20. Las simulaciones se ganan el pan cuando la matemática se pone difícil: un juego de mesa completo con varios jugadores, casillas especiales y cartas es mucho más fácil de simular que de calcular.
+
+      - Cuantos más juegos juega una simulación, más cerca suele estar su respuesta de la verdadera. Prueba 100 juegos en lugar de 10000, con unas cuantas semillas distintas, y los promedios quedan mucho más separados.
+      - La semilla hace toda la simulación repetible. Cualquiera que la ejecute consigue exactamente el mismo promedio, y puede comprobar tu trabajo.
+
+      ### Comprobar resultados aleatorios
+
+      Un test de un programa con números aleatorios tiene dos herramientas. Con una semilla, puede comparar la salida exacta, como hacen las comprobaciones de este módulo. Sin ella, aún puede comprobar lo que debe ser cierto en **toda** ejecución, caigan como caigan los números. Tales hechos se llaman **propiedades**:
+
+      - todo valor está en su rango: una tirada de dado va de 1 a 6
+      - todo valor posible sale, con intentos suficientes: en 6000 tiradas, las seis caras
+      - un sorteo sin repeticiones no tiene repeticiones, y una lista barajada tiene los mismos elementos que antes
+      - una proporción está cerca de su probabilidad: de 100000 intentos con un 30% de probabilidad, aciertan entre el 28% y el 32%
+
+      La última necesita margen, ya que los resultados aleatorios oscilan. Con intentos suficientes, un margen amplio casi nunca se cruza por azar: cuando tal comprobación falla, busca el error en el código. Los tests ocultos de los retos de este módulo comprueban propiedades como estas.
+
+      Aquí tienes una propiedad de una barajada. Como se baraje la lista, ordenarla devuelve la original ordenada:
+
+      ```java main
+      val guests = mutableListOf("Noor", "Emil", "Sade", "Luca")
+      val sorted = guests.toMutableList()
+      sorted.sort()
+      val random = kotlin.random.Random.Default
+      var same = true
+      for (i in 0 until 1000) {
+          val shuffled = guests.toMutableList()
+          shuffled.shuffle(random)
+          shuffled.sort()
+          if (shuffled != sorted) {
+              same = false
+          }
+      }
+      println("The same guests after 1000 shuffles: $same")
+      ```
+
+      ```output
+      The same guests after 1000 shuffles: true
+      ```
+
+      ### No para secretos
+
+      Random vale para juegos, simulaciones y tests, pero no para contraseñas, códigos secretos ni nada que alguien quiera adivinar. Su fórmula es pública, y quien ve suficientes de sus números puede calcular los que vienen después. Kotlin tiene un generador aparte para secretos, `SecureRandom` del paquete `java.security` de la plataforma, construido para que sus números no se puedan calcular así.
+
+      **Tu turno:** un contador de rachas de tiradas de moneda. Escribe la función `longestStreak(random: Random, flips: Int)`, que lanza una moneda `flips` veces y devuelve la racha más larga: el máximo de tiradas seguidas que cayeron en el mismo lado. Lanza cada moneda con una llamada a `random.nextBoolean()` (`true` es cara, `false` cruz), para que una semilla dé las mismas tiradas que las de la comprobación. `flips` es al menos 1. Por ejemplo, las tiradas cara, cruz, cruz, cruz, cara tienen una racha más larga de 3. La comprobación ejecuta:
+
+      ```java fragment
+      val random = Random(42)
+      println(longestStreak(random, 10))
+      println(longestStreak(random, 100))
+      ```
+
+      y espera:
+
+      ```
+      2
+      8
+      ```
+    hints:
+      - "Lanza la primera moneda antes del bucle, y guárdala en `previous`. La racha hasta ahora es 1, y también la más larga."
+      - "Recorre las otras `flips - 1` monedas con un bucle. Cuando una tirada es igual que `previous`, la racha crece; si no, vuelve a empezar en 1. Actualiza la racha más larga, y recuerda la tirada en `previous` para la siguiente vuelta."
+    more:
+      - task: |
+          `shuffle` solo cambia el orden de una lista. ¿Qué imprime este programa?
+        hints:
+          - "La baraja es una copia de las cartas 10, 20, 30, 40 y 50, en algún orden nuevo. El orden cambia, pero no qué números hay, ni cuántos."
+          - "Después de ordenar, la baraja vuelve a estar en orden creciente, igual que `cards`, y `==` compara dos listas elemento a elemento."
+      - task: |
+          Para terminar el módulo, un plan de asientos aleatorio para una cena. En `SeatingPlan.kt`, escribe la clase `SeatingPlan` con:
+
+          - un constructor `SeatingPlan(guests: MutableList<String>, tables: Int, random: Random)`. Baraja una copia de la lista de invitados con `copy.shuffle(random)` (la lista que recibe conserva su orden), y luego reparte los invitados barajados entre las mesas por turnos, como se reparten cartas: el primer invitado a la mesa 1, el segundo a la mesa 2, y así, volviendo a la mesa 1 tras la última.
+          - `table(number: Int)`, que devuelve una `MutableList<String>` con los invitados de esa mesa, en el orden en que se repartieron. Las mesas se numeran desde 1.
+          - `toString()`, que devuelve una línea por mesa, como `Table 1: Noor, Luca`, con los nombres separados por coma y espacio, y un salto de línea entre las mesas.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val guests = mutableListOf("Noor", "Emil", "Sade", "Luca", "Mei", "Arjun", "Rosa")
+          val plan = SeatingPlan(guests, 3, Random(4))
+          println(plan)
+          println("${plan.table(2).size} at table 2")
+          ```
+
+          y espera:
+
+          ```
+          Table 1: Emil, Arjun, Mei
+          Table 2: Sade, Rosa
+          Table 3: Luca, Noor
+          2 at table 2
+          ```
+        hints:
+          - "En el constructor, copia los invitados, baraja la copia con el Random, y guarda la copia y el número de mesas como propiedades. Ese orden barajado es todo lo que el plan necesita."
+          - 'Repartir por turnos pone al invitado del índice `i` de la lista barajada en la mesa `i % tables + 1`. Así que `table(number)` recoge los invitados cuyo índice da `i % tables == number - 1`, y `toString` añade los nombres de cada mesa en un bucle, con `", "` antes de cada nombre salvo el primero, que un bucle por índice sabe por `i > 0` (como en el módulo 39).'

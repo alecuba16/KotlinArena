@@ -1,0 +1,936 @@
+id: object-interaction
+summary: Objetos que usan otros objetos. Objetos como parámetros de funciones, un objeto como propiedad de otro objeto, funciones que comparan dos objetos de la misma clase, escribir equals y cómo lo usan las listas, funciones que devuelven objetos nuevos y programas de varias clases trabajando juntas. El final de la parte 5 del MOOC.
+steps:
+  - id: object-interaction-parameter
+    slug: object-as-parameter
+    title: Un objeto como parámetro
+    text: |
+      Hasta ahora, las funciones de tus clases han tomado números y Strings como parámetros. Un parámetro también puede ser un objeto de una de tus propias clases, y entonces dos objetos pueden trabajar juntos. Aquí una impresora imprime documentos, y cada documento conoce su propio título y su número de páginas:
+
+      ```java run
+      fun main() {
+          val printer = Printer(10)
+          val letter = Document("Letter", 2)
+          val report = Document("Report", 12)
+          printer.print(letter)
+          printer.print(report)
+          printer.print(Document("Poster", 1))
+          println(printer)
+      }
+      // ==== Printer.kt ====
+      class Printer(private var paper: Int) {
+          private var printed = 0
+
+          fun print(document: Document) {
+              if (document.pages <= paper) {
+                  paper = paper - document.pages
+                  printed++
+                  println("Printed ${document.title}")
+              } else {
+                  println("Not enough paper for ${document.title}")
+              }
+          }
+
+          override fun toString(): String {
+              return "$printed documents printed, $paper sheets left"
+          }
+      }
+      // ==== Document.kt ====
+      class Document(val title: String, val pages: Int)
+      ```
+
+      ```output
+      Printed Letter
+      Not enough paper for Report
+      Printed Poster
+      2 documents printed, 7 sheets left
+      ```
+
+      - El tipo del parámetro es el nombre de la clase: `fun print(document: Document)`. La función toma un Document y nada más: `printer.print("Letter")` no compila.
+      - Dentro de `print`, `document` es el Document que le han dado. La impresora lo usa a través de sus propiedades públicas, `title` y `pages`, igual que haría `main`. Escribir `document.somePrivateField` en `Printer` no compila: lo privado de la clase `Document` sigue siendo privado.
+      - La llamada puede dar un objeto que está en una variable, como en `printer.print(letter)`, o uno nuevo hecho en la propia llamada: `printer.print(Document("Poster", 1))`.
+      - `paper` es la propiedad de la impresora, y `document.pages` se la pide al documento. Cada objeto guarda sus propios datos, y la función reúne a los dos.
+
+      ### El objeto mismo, no una copia
+
+      Como mostró el módulo 22, un parámetro de tipo clase guarda una referencia a un objeto, igual que cualquier otra variable de ese tipo: `printer.print(letter)` le da a la función una referencia al mismo objeto que hay en `letter`, no una copia. Así que cuando una función cambia el objeto que le han dado, el cambio sigue ahí cuando la función termina:
+
+      ```java run
+      fun main() {
+          val phone = Phone(15)
+          val charger = Charger(2)
+          println(phone)
+          charger.charge(phone, 30)
+          println(phone)
+          charger.charge(phone, 60)
+          println(phone)
+      }
+      // ==== Charger.kt ====
+      class Charger(private val percentPerMinute: Int) {
+          fun charge(phone: Phone, minutes: Int) {
+              phone.addBattery(minutes * percentPerMinute)
+          }
+      }
+      // ==== Phone.kt ====
+      class Phone(private var battery: Int) {
+          fun addBattery(percent: Int) {
+              battery = battery + percent
+              if (battery > 100) {
+                  battery = 100
+              }
+          }
+
+          override fun toString(): String {
+              return "Battery $battery%"
+          }
+      }
+      ```
+
+      ```output
+      Battery 15%
+      Battery 75%
+      Battery 100%
+      ```
+
+      `charge` cambia el teléfono a través de la función del propio teléfono, `addBattery`, y `main` ve el nuevo nivel en `phone`: la variable de `main` y el parámetro se refieren al mismo Phone. El cargador no puede poner `battery` directamente. Solo puede hacerlo el código del propio Phone, y es el que se asegura de que la batería nunca pase de 100%.
+
+      **Tu turno:** una hucha cuenta las monedas que meten en ella y suma su valor en céntimos. En `PiggyBank.kt`, escribe la función `insert(coin: Coin)`: suma uno a `coins` y el valor de la moneda a `cents`. `Coin.kt` ya está listo, y una moneda dice su valor con `cents`. La comprobación ejecuta:
+
+      ```java fragment
+      val piggy = PiggyBank()
+      piggy.insert(Coin(50))
+      piggy.insert(Coin(20))
+      piggy.insert(Coin(100))
+      println(piggy)
+      ```
+
+      y espera:
+
+      ```
+      Coins: 3, total 170 cents
+      ```
+    hints:
+      - "El tipo del parámetro es la clase: `fun insert(coin: Coin) {`. Dentro de la función, `coin` es la moneda que han metido."
+      - "`coins++` cuenta la moneda, y `cents = cents + coin.cents` suma su valor, porque el `cents` de una moneda es público y se puede leer desde fuera."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Cada llamada a `enter` trabaja con dos objetos: la puerta sobre la que se la llama y el pasaporte que le dan.
+        hints:
+          - "`enter` recibe el pasaporte mismo, no una copia, así que `passport.addStamp()` cambia el objeto Passport que hay en `ana` o en `ben`. Después la puerta cuenta una entrada más, la suya propia."
+          - "El pasaporte de Ana se le da a `enter` tres veces: dos en la puerta norte y una en la puerta sur. El de Ben, una vez. La puerta norte contó dos entradas, ambas de Ana."
+      - task: |
+          Una hucha eléctrica vierte agua caliente en tazas. `Cup.kt` ya está listo: `space()` devuelve cuántos mililitros siguen cabiendo en la taza, y `fill(ml: Int)` añade agua. En `Kettle.kt`, escribe la función `pour(cup: Cup)`. Vierte hasta que la taza se llena o la hucha se queda sin agua, lo que ocurra primero, y entonces la hucha tiene esa cantidad menos de agua. La comprobación ejecuta:
+
+          ```java fragment
+          val kettle = Kettle(500)
+          val mug = Cup(300)
+          val glass = Cup(250)
+          kettle.pour(mug)
+          kettle.pour(glass)
+          println(mug)
+          println(glass)
+          println(kettle)
+          ```
+
+          y espera:
+
+          ```
+          300/300 ml
+          200/250 ml
+          Kettle: 0 ml
+          ```
+        hints:
+          - "La cantidad que hay que verter es la menor de dos números: el `water` de la propia hucha y el `cup.space()` de la taza. `minOf` da el menor."
+          - "Después dale esa cantidad a la taza con `cup.fill(amount)`, y quítasela a la hucha: `water = water - amount`."
+
+  - id: object-interaction-inner-object
+    slug: object-inside-object
+    title: Un objeto dentro de un objeto
+    text: |
+      Una propiedad también puede guardar un objeto. Lo has estado haciendo todo el tiempo: una propiedad de tipo `String` guarda un objeto String. De la misma manera, su tipo puede ser una de tus propias clases. Un paquete tiene un destinatario y un peso, y va a una dirección, que es una cosa aparte, con una calle, un número de portal y una ciudad:
+
+      ```java run
+      fun main() {
+          val address = Address("Elm Street", 12, "Riverton")
+          val parcel = Parcel("Amir", address, 1200)
+          println(parcel)
+          println(parcel.isGoingTo("Riverton"))
+          println(parcel.isGoingTo("Lakeside"))
+      }
+      // ==== Parcel.kt ====
+      class Parcel(private val recipient: String, private val address: Address, private val grams: Int) {
+          fun isGoingTo(city: String): Boolean {
+              return address.city == city
+          }
+
+          override fun toString(): String {
+              return "$recipient, $address ($grams g)"
+          }
+      }
+      // ==== Address.kt ====
+      class Address(private val street: String, private val number: Int, val city: String) {
+          override fun toString(): String {
+              return "$street $number, $city"
+          }
+      }
+      ```
+
+      ```output
+      Amir, Elm Street 12, Riverton (1200 g)
+      true
+      false
+      ```
+
+      - `private val address: Address` es una propiedad como las demás, y su tipo es la clase `Address`. El constructor guarda el Address que le dan, igual que guarda el nombre y el peso.
+      - En `toString`, `$address` en la plantilla llama al `toString` de la propia dirección. El paquete no necesita saber cómo se escribe una dirección: ese es el trabajo de la dirección.
+      - `isGoingTo` le pide su ciudad a la dirección con `address.city`, y después compara la ciudad que recibe con `==` (que en Kotlin compara texto con `equals`). Los accesos pueden encadenarse así: cada uno se hace sobre lo que devolvió el anterior.
+      - Una propiedad puede exponer el objeto interno. Con `val address: Address` en Parcel, `parcel.address.city` le pide al paquete su dirección, y después a la dirección su ciudad.
+
+      Guardar la dirección en una clase aparte mantiene pequeñas las dos clases, y una clase para cartas o para una ruta de reparto podría usar la misma clase Address. Si el constructor olvidara guardar la dirección, la propiedad no tendría valor, y nada que la use compilaría: el compilador de Kotlin caza el objeto que falta antes de que el programa se ejecute, donde Java petaría con una NullPointerException (módulo 22).
+
+      ### Hacer el objeto interno en el constructor
+
+      Quien llama no tiene por qué construir el objeto interno. Un constructor puede hacerlo a partir de los valores que le dan:
+
+      ```java fragment
+      class Parcel(recipient: String, street: String, number: Int, city: String, grams: Int) {
+          private val address = Address(street, number, city)
+          // ...
+      }
+      ```
+
+      Con este constructor, `Parcel("Amir", "Elm Street", 12, "Riverton", 1200)` hace el paquete y su dirección de una sola vez. De una forma u otra, el paquete acaba con un objeto Address en su propiedad.
+
+      **Tu turno:** un equipo deportivo tiene un nombre y un entrenador, y `Coach.kt` ya está listo. En `Team.kt`, añade una propiedad privada `coach` de tipo `Coach`, y cambia el constructor a `Team(name: String, coach: Coach)`. Después escribe la función `isCoachedBy(coachName: String)`: devuelve `true` cuando el entrenador del equipo se llama así. Pídele su nombre al entrenador con `name`. La comprobación ejecuta:
+
+      ```java fragment
+      val rosa = Coach("Rosa", 12)
+      val team = Team("Hawks", rosa)
+      println(team.isCoachedBy("Rosa"))
+      println(team.isCoachedBy("Ken"))
+      ```
+
+      y espera:
+
+      ```
+      true
+      false
+      ```
+    hints:
+      - "La nueva propiedad se declara como las demás, con la clase como tipo: `private val coach: Coach`. El constructor gana un segundo parámetro, `coach: Coach`, y lo guarda."
+      - "`isCoachedBy` le pide su nombre al entrenador y lo compara con `==`: `return coach.getName() == coachName`. En Kotlin `==` compara texto correctamente, igual que el `equals` de Java."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Sigue el objeto Engine: ¿a qué variables se refiere?
+        hints:
+          - "`boat.getEngine()` devuelve el objeto Engine del barco, y `.tune(10)` se llama sobre él. El motor del barco tiene ahora 100 cv."
+          - "El constructor guardó el mismo Engine al que se refiere `engine` en `main`. Así que `engine.tune(5)` también ajusta el motor del barco, e imprimirlo llama al `toString` del motor."
+      - task: |
+          Un billete de tren guarda su ruta en un objeto `Route`, y `Route.kt` ya está listo. En `Ticket.kt`, escribe:
+
+          - el constructor `Ticket(passenger: String, from: String, to: String)`, que guarda el pasajero y hace la ruta él mismo, a partir de `from` y `to`;
+          - la función `goesTo(city: String)`, que devuelve `true` cuando la ruta del billete termina en esa ciudad. Pregúntale a la ruta dónde termina con `getTo()`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val ticket = Ticket("Lea", "Harbor Town", "Hill Park")
+          println(ticket)
+          println(ticket.goesTo("Hill Park"))
+          println(ticket.goesTo("Harbor Town"))
+          ```
+
+          y espera:
+
+          ```
+          Lea: Harbor Town to Hill Park
+          true
+          false
+          ```
+        hints:
+          - "El constructor recibe dos nombres de ciudad, no un Route. Hace el Route con ellos y lo guarda en `route`. `goesTo` después le pregunta a esa ruta dónde termina, y compara la respuesta con la ciudad."
+          - "En el constructor: `private val passenger = passenger` y `private val route = Route(from, to)`. En `goesTo`: `return route.getTo() == city`. En Kotlin `==` compara texto correctamente."
+
+  - id: object-interaction-same-class
+    slug: same-class-parameter
+    title: Comparar con otro objeto de la misma clase
+    text: |
+      Un parámetro también puede ser un objeto de la propia clase de la función. Así es como un objeto se compara con otro de su misma clase. ¿Es este paquete más pesado que aquel?
+
+      ```java run
+      fun main() {
+          val small = Parcel("Lina", 400)
+          val big = Parcel("Omar", 2500)
+          println(big.isHeavierThan(small))
+          println(small.isHeavierThan(big))
+          println(small.isHeavierThan(small))
+          println(big.gramsMoreThan(small))
+      }
+      // ==== Parcel.kt ====
+      class Parcel(private val recipient: String, private val grams: Int) {
+          fun isHeavierThan(other: Parcel): Boolean {
+              return grams > other.grams
+          }
+
+          fun gramsMoreThan(other: Parcel): Int {
+              return grams - other.grams
+          }
+
+          override fun toString(): String {
+              return "Parcel for $recipient, $grams g"
+          }
+      }
+      ```
+
+      ```output
+      true
+      false
+      false
+      2100
+      ```
+
+      - En `big.isHeavierThan(small)`, el objeto antes del punto es `big`, y `other` es `small`, el de los paréntesis. La función compara los dos.
+      - `other.grams` lee la propiedad privada del otro paquete, y eso está permitido. `private` significa *solo el código de la clase Parcel*, no *solo este objeto*: el código escrito en Parcel puede usar las propiedades privadas de cualquier Parcel. En `main`, `small.grams` sigue sin compilar.
+      - `small.isHeavierThan(small)` compara el paquete consigo mismo, y un paquete no es más pesado que sí mismo: `>` es falso para pesos iguales. Lo mismo vale para dos paquetes distintos del mismo peso: ninguno es más pesado que el otro.
+      - `gramsMoreThan` responde con un número en vez de true o false: cuántos gramos más pesa este paquete que el otro.
+
+      El nombre del parámetro, `other`, es solo un nombre: `compared` o `another` servirían igual. Si la clase expone sus datos, `other.getGrams()` también funciona, pero dentro de la clase, leer la propiedad directamente es igual de válido.
+
+      ### Dejar que la clase compare
+
+      Con `isHeavierThan`, buscar el paquete más pesado de una lista es el bucle del módulo 19, pero la comparación es la función del propio paquete:
+
+      ```java fragment
+      var heaviest = parcels[0]
+      for (parcel in parcels) {
+          if (parcel.isHeavierThan(heaviest)) {
+              heaviest = parcel
+          }
+      }
+      ```
+
+      El bucle no necesita saber cómo se comparan los paquetes, ni siquiera que se pesan en gramos. Cómo comparar dos paquetes está escrito una sola vez, en la clase, y cada parte del programa le pregunta a la clase.
+
+      **Tu turno:** en `Mountain.kt`, escribe la función `isHigherThan(other: Mountain)`. Devuelve `true` cuando esta montaña es más alta que la otra, y `false` en caso contrario (también cuando las dos miden lo mismo). La comprobación ejecuta:
+
+      ```java fragment
+      val grayPeak = Mountain("Gray Peak", 2410)
+      val redHill = Mountain("Red Hill", 980)
+      println(grayPeak.isHigherThan(redHill))
+      println(redHill.isHigherThan(grayPeak))
+      ```
+
+      y espera:
+
+      ```
+      true
+      false
+      ```
+    hints:
+      - "El parámetro es un Mountain: `fun isHigherThan(other: Mountain) {`."
+      - "Compara los metros de esta montaña con los de la otra. La función está en la clase Mountain, así que puede leer `other.meters`: `return meters > other.meters`."
+    more:
+      - task: |
+          Mudanza: una caja cabe dentro de otra cuando es más pequeña en las tres medidas, es decir, cuando su anchura, su altura y su profundidad son cada una menores que las de la otra caja. (Las cajas no se giran.) En `Box.kt`, escribe la función `fitsInside(other: Box)`. La comprobación ejecuta:
+
+          ```java fragment
+          val shoebox = Box(30, 12, 18)
+          val crate = Box(50, 40, 40)
+          println(shoebox.fitsInside(crate))
+          println(crate.fitsInside(shoebox))
+          ```
+
+          y espera:
+
+          ```
+          true
+          false
+          ```
+        hints:
+          - "Tres comparaciones, una por medida, y las tres tienen que ser verdaderas: únelas con `&&`."
+          - "`return width < other.width && height < other.height && depth < other.depth`"
+      - task: |
+          ¿Qué imprime este programa? Un corredor gana a otro con un tiempo menor, y el bucle se queda con el mejor corredor hasta el momento.
+        hints:
+          - "El ganador empieza siendo Joe (61 s). Los 58 de Ida lo ganan, así que Ida pasa a ser la ganadora. Los 58 de Kai no ganan a los 58 de Ida: `<` es falso para tiempos iguales. Los 60 de Liv tampoco."
+          - "La última línea pregunta si la ganadora, Ida, gana a `racers[2]`, que es Kai. Las dos tienen 58 segundos."
+
+  - id: object-interaction-equals
+    slug: equals
+    title: Objetos iguales
+    text: |
+      ### === compara referencias
+
+      ¿Cuándo son iguales dos objetos? Aquí hay dos butacas de teatro, las dos en fila B, asiento 7:
+
+      ```java run
+      fun main() {
+          val mine = Seat("B", 7)
+          val yours = Seat("B", 7)
+          val same = mine
+          println(mine === yours)
+          println(mine === same)
+          println(mine == yours)
+      }
+      // ==== Seat.kt ====
+      class Seat(private val row: String, private val number: Int) {
+          override fun toString(): String {
+              return "$row$number"
+          }
+      }
+      ```
+
+      ```output
+      false
+      true
+      false
+      ```
+
+      - Como en el módulo 22, `===` sobre dos objetos pregunta si las dos variables se refieren al **mismo objeto**. `mine` y `yours` se hicieron con dos llamadas al constructor, así que son dos objetos, aunque lo que hay dentro de ellos sea lo mismo. `val same = mine` copia la referencia, así que `mine === same` es verdadero.
+      - Seat no tiene un `equals` propio, y aun así `mine == yours` compila. Toda clase recibe de Kotlin unas cuantas funciones sin escribirlas, entre ellas `toString` y `equals`. El `toString` que recibe da el nombre de la clase y un código (módulo 18), y el `equals` que recibe hace lo mismo que `===`.
+
+      Ya te encontraste esto con los Strings: `===` pregunta si dos Strings son el mismo objeto, mientras que `==` compara sus letras. Por eso en Kotlin el texto se compara con `==`, y este llama a `equals`. Para que `==` compare el contenido de tus propios objetos, la clase escribe su propio `equals`, igual que escribe su propio `toString`.
+
+      ### Escribir equals
+
+      Dos butacas son iguales cuando tienen la misma fila y el mismo número. Esta es la función `equals` de Seat:
+
+      ```java fragment
+      override fun equals(other: Any?): Boolean {
+          if (this === other) {
+              return true
+          }
+          if (other !is Seat) {
+              return false
+          }
+          return row == other.row && number == other.number
+      }
+      ```
+
+      Línea a línea:
+
+      - La cabecera tiene que ser exactamente `override fun equals(other: Any?): Boolean`. `Any?` es el tipo de Kotlin para cualquier objeto (o null), así que a `equals` le pueden dar un Seat, un String, una lista o lo que sea. (El nombre de ese tipo en Java es `Object`.) Las funciones propias de Kotlin, como el `contains` de una lista en el paso siguiente, usan solo un `equals` con exactamente esta cabecera. (El nombre del parámetro puede ser cualquiera; `other` es habitual.)
+      - `if (this === other)`: cuando es el mismo objeto, seguro que es igual, y no hace falta comprobar nada más.
+      - `other !is Seat` es verdadero cuando `other` no es un objeto Seat. Cualquier otra cosa, como un String, no puede ser igual a una butaca, así que la función devuelve `false`. `is` también es falso para `null`, así que `seat == null` da `false` sin petar.
+      - Después de la comprobación con `is`, Kotlin hace un **smart cast** de `other` de `Any?` a `Seat`, así que `other.row` y `other.number` no necesitan ningún cast tuyo. Java exige escribir el cast, y escribe la propia comprobación como `instanceof`; Kotlin escribe el cast por ti una vez que ha comprobado el tipo.
+      - La última línea compara el contenido: los Strings con `==`, y los números también con `==` (para dos `Int`, `==` compara los números). Como en el paso anterior, `other.row` puede leer las propiedades privadas, porque este código está en la clase Seat.
+
+      Con la función en la clase:
+
+      ```java run
+      fun main() {
+          val mine = Seat("B", 7)
+          val yours = Seat("B", 7)
+          val next = Seat("B", 8)
+          println(mine === yours)
+          println(mine == yours)
+          println(mine == next)
+          println(mine.equals("B7"))
+      }
+      // ==== Seat.kt ====
+      class Seat(private val row: String, private val number: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Seat) {
+                  return false
+              }
+              return row == other.row && number == other.number
+          }
+
+          override fun toString(): String {
+              return "$row$number"
+          }
+      }
+      ```
+
+      ```output
+      false
+      true
+      false
+      false
+      ```
+
+      `===` sigue diciendo `false`: `mine` y `yours` son dos objetos. Pero `==` ahora llama al `equals` de la propia clase, compara lo que hay dentro de ellos y dice que son iguales. Un String nunca es igual a una butaca, aunque parezca la butaca impresa. Aquí la llamada está escrita a mano, `mine.equals("B7")`: el tipo del parámetro es `Any?`, así que se acepta un String como argumento, pero no pasa la comprobación con `is`, y la respuesta es `false`. (El `==` de Kotlin se negaría incluso a comparar un Seat con un String: solo compila entre dos objetos que podrían ser iguales.)
+
+      Qué cuenta como igual lo decide la clase. Dos butacas son iguales cuando la fila y el número coinciden. Una clase de socios de biblioteca podría decir que dos socios son iguales cuando sus números de socio coinciden, con los nombres que se hayan apuntado.
+
+      **Tu turno:** dos cartas son iguales cuando tienen el mismo palo y el mismo número. En `PlayingCard.kt`, escribe la función `equals`, de la forma mostrada arriba. La comprobación ejecuta:
+
+      ```java fragment
+      val first = PlayingCard("hearts", 7)
+      val second = PlayingCard("hearts", 7)
+      val third = PlayingCard("spades", 7)
+      println(first == second)
+      println(first == third)
+      ```
+
+      y espera:
+
+      ```
+      true
+      false
+      ```
+    hints:
+      - "Sigue el `equals` de Seat de la lección, con PlayingCard en lugar de Seat: la misma cabecera, las mismas dos comprobaciones, y al final una comparación del palo y del número. Los Strings y los números se comparan con `==`."
+      - "`override fun equals(other: Any?): Boolean {`, después `if (this === other) { return true }`, `if (other !is PlayingCard) { return false }`, y al final `return suit == other.suit && rank == other.rank`. Tras la comprobación con `is`, Kotlin hace smart cast de `other`, así que `other.suit` funciona."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Aquí dos socios son iguales cuando sus números de socio son el mismo.
+        hints:
+          - "`equals` compara solo los números, así que los nombres no importan en absoluto. `a` y `b` tienen el mismo número; `a` y `c`, no."
+          - "`===` sigue preguntando si dos variables se refieren al mismo objeto, y `a` y `b` se hicieron con dos llamadas al constructor."
+      - task: |
+          Una app de aparcamiento busca un coche por su matrícula. `LicensePlate` tiene una función `equals`, pero tiene un problema. Con la entrada `ABC-123`, las matrículas se comparan como distintas, aunque los códigos sean el mismo: el `equals` con bugs compara con `===`, que solo encuentra el mismo objeto.
+
+          Reescribe `equals` como mostró la lección: la comprobación `this ===`, el `is`, y el código comparado con `==`. `Main.kt` ya está listo: lee un código e imprime si esa matrícula es igual a la buscada, y después llama a `equals` con el String `"ABC-123"` directamente, que nunca es igual, porque un String no es una matrícula. Para la entrada `ABC-123` el programa imprime:
+
+          ```
+          true
+          false
+          ```
+        hints:
+          - "Antes de leer `other.code`, añade la comprobación: `if (other !is LicensePlate) { return false }`. Así un String simplemente no es igual, en vez de que el cast `as` pete con una ClassCastException. La comprobación `if (this === other)` va primero, como en la lección."
+          - "Los códigos son Strings, así que la última línea es `return code == other.code`: en Kotlin `==` compara las letras."
+
+  - id: object-interaction-lists
+    slug: equals-and-lists
+    title: equals y listas
+    text: |
+      Las funciones de lista `contains`, `indexOf` y `remove(value)` del módulo 14 buscan todas en la lista. Para decidir si un valor de la lista es el que buscan, llaman a `equals`, que es lo que usa `==`. Con Strings eso siempre ha funcionado, porque String tiene un `equals` propio que compara las letras. Con objetos de tu propia clase, funciona en cuanto la clase tiene su propio `equals`, como el Seat del paso anterior:
+
+      ```java run
+      fun main() {
+          val booked = mutableListOf<Seat>()
+          booked.add(Seat("A", 3))
+          booked.add(Seat("B", 7))
+          booked.add(Seat("C", 1))
+
+          println(booked.contains(Seat("B", 7)))
+          println(booked.indexOf(Seat("C", 1)))
+          booked.remove(Seat("A", 3))
+          println(booked)
+      }
+      // ==== Seat.kt ====
+      class Seat(private val row: String, private val number: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Seat) {
+                  return false
+              }
+              return row == other.row && number == other.number
+          }
+
+          override fun toString(): String {
+              return "$row$number"
+          }
+      }
+      ```
+
+      ```output
+      true
+      2
+      [B7, C1]
+      ```
+
+      - Cada `Seat(...)` de los paréntesis es un objeto recién hecho, no uno de los objetos de la lista. `contains` lo encuentra igualmente, porque compara con `equals`, y una butaca de la lista es igual a él.
+      - `indexOf` da el índice de la primera butaca igual, y `remove(value)` quita la primera butaca igual, igual que hacían con los Strings.
+      - Imprimir una lista imprime cada valor con su `toString`, entre corchetes y separado por comas.
+
+      Sin la función `equals` en Seat, las tres fallarían: `contains` imprimiría `false`, `indexOf` imprimiría `-1`, y `remove` no quitaría nada. La butaca que les dan nunca es el mismo objeto que uno de la lista, y el `equals` que toda clase recibe solo busca el mismo objeto.
+
+      ### Solo una vez en la lista
+
+      Un uso habitual es una lista que guarda cada valor solo una vez: antes de añadir, comprueba que todavía no hay ningún valor igual.
+
+      ```java fragment
+      val seat = Seat(row, number)
+      if (booked.contains(seat)) {
+          println("$seat is already taken")
+      } else {
+          booked.add(seat)
+          println("Booked $seat")
+      }
+      ```
+
+      **Tu turno:** en una panadería, los pedidos que esperan a ser recogidos están en una lista, en el orden en que se hicieron. `Main.kt` ya está listo: lee recogidas como `Ben bagel` (un cliente y un artículo) hasta una línea vacía. Por cada una, busca el puesto del pedido en la cola con `indexOf`, lo imprime, y saca el pedido de la lista con `remove`. Pero ningún pedido se encuentra nunca, porque `Order` no tiene un `equals` propio. Escribe `equals` en `Order.kt`: dos pedidos son iguales cuando son para el mismo cliente y el mismo artículo. Para la entrada que se muestra abajo, el programa imprime:
+
+      ```
+      Picked up: bagel for Ben, number 2 in line
+      No order: muffin for Ada
+      Picked up: bagel for Di, number 3 in line
+      Still waiting: [croissant for Ada, muffin for Cy]
+      ```
+    hints:
+      - "`indexOf` y `remove` llaman a `equals`, así que `Main` no necesita cambios. En cuanto `Order` tenga un `equals` que compare el cliente y el artículo, encuentran en la lista el pedido igual al que se ha escrito."
+      - "Escríbelo como en el paso anterior: `override fun equals(other: Any?): Boolean`, la comprobación `this ===`, `!is Order`, y `return customer == other.customer && item == other.item`."
+    more:
+      - task: |
+          La sección de objetos perdidos guarda en una lista las cosas que la gente ha dejado, y `Item.kt` (con `equals`) ya está listo. En `Main.kt`, lee líneas como `red scarf` (un color y una cosa) hasta una línea vacía. Por cada una, haz un `Item`. Si hay un item igual en la lista, quítalo de la lista e imprime `Returned: ` y el item; si no, imprime `No ` y el item y ` here`. Al final, imprime cuántos items quedan. Deja que `contains` y `remove` hagan la búsqueda, sin ningún bucle sobre la lista. Para la entrada que se muestra abajo, el programa imprime:
+
+          ```
+          Returned: red scarf
+          No green hat here
+          Returned: red scarf
+          No red scarf here
+          Items left: 2
+          ```
+        hints:
+          - "Lee en un bucle `while (true)` que hace `break` en la línea vacía. Divide cada línea por el espacio y haz el item: `val item = Item(parts[0], parts[1])`."
+          - "`if (found.contains(item))`, después `found.remove(item)` e imprime `\"Returned: $item\"`. El item nuevo no es el objeto de la lista, pero es igual a él, y eso es todo lo que `contains` y `remove` necesitan."
+      - task: |
+          ¿Qué imprime este programa? `Tag` no tiene un `equals` propio.
+        hints:
+          - "Sin un `equals` propio, Tag usa el que toda clase recibe, que hace lo mismo que `===`: un objeto solo es igual a sí mismo."
+          - "`urgent` es el mismo objeto que está en la lista, en el índice 0, así que se encuentra. Cada `Tag(...)` es un objeto nuevo que no está en la lista, así que nunca se encuentra."
+
+  - id: object-interaction-returning
+    slug: returning-objects
+    title: Funciones que devuelven objetos
+    text: |
+      Una función puede devolver un objeto, igual que devuelve un número o un String. Ya has visto algunas: un getter como `getEngine()` devuelve el objeto de una propiedad, y el `findOldest` del módulo 19 devolvía una de las mascotas de una lista. Este paso va de funciones que **hacen un objeto nuevo** y lo devuelven:
+
+      ```java run
+      fun main() {
+          val photo = Photo(800, 600)
+          val turned = photo.rotated()
+          val small = photo.scaled(25)
+          println(photo)
+          println(turned)
+          println(small)
+          println(photo.rotated().scaled(50))
+      }
+      // ==== Photo.kt ====
+      class Photo(private val width: Int, private val height: Int) {
+          fun rotated(): Photo {
+              return Photo(height, width)
+          }
+
+          fun scaled(percent: Int): Photo {
+              return Photo(width * percent / 100, height * percent / 100)
+          }
+
+          override fun toString(): String {
+              return "$width x $height pixels"
+          }
+      }
+      ```
+
+      ```output
+      800 x 600 pixels
+      600 x 800 pixels
+      200 x 150 pixels
+      300 x 400 pixels
+      ```
+
+      - El tipo de retorno es la clase: `fun rotated(): Photo` devuelve una Photo.
+      - `return Photo(height, width)` hace una Photo nueva con los valores de esta foto y la devuelve. La foto sobre la que se llamó la función no cambia: después de las dos llamadas, `photo` sigue siendo 800 x 600.
+      - Quien llama guarda el objeto nuevo en una variable, como en `val turned = photo.rotated()`, o lo usa en el momento: `photo.rotated().scaled(50)` gira la foto y después escala la girada.
+      - Como cualquier valor de retorno, el objeto nuevo se pierde si quien llama no lo usa. `photo.rotated()` en una línea suelta no cambia nada.
+
+      ### Cambiarlo, ¿o devolver uno nuevo?
+
+      Una clase también podría tener una función que gire la propia foto:
+
+      ```java fragment
+      class Photo(private var width: Int, private var height: Int) {
+          fun rotate() {
+              val oldWidth = width
+              width = height
+              height = oldWidth
+          }
+      }
+      ```
+
+      `photo.rotate()` cambia esa foto, y toda variable que se refiera a ella ve el cambio. `photo.rotated()` la deja tal cual y devuelve una foto nueva. Las dos opciones son válidas, y los nombres las distinguen. Las funciones de String nunca cambian el String sobre el que se llaman: `word.uppercase()` devuelve el texto en mayúsculas, y `word` sigue como estaba.
+
+      ### Devolver un objeto que ya existe
+
+      El objeto devuelto no tiene por qué ser nuevo. Esta función devuelve la más pesada de dos parcelas: la otra, o la parcela sobre la que se la llamó, que es `this`:
+
+      ```java fragment
+      fun heavierOf(other: Parcel): Parcel {
+          if (other.grams > grams) {
+              return other
+          }
+          return this
+      }
+      ```
+
+      No se hace ninguna parcela nueva: quien llama recibe una referencia a una de las dos que ya existen.
+
+      **Tu turno:** en `Route.kt`, escribe la función `reversed()`. Devuelve una Route nueva para el camino de vuelta: desde donde termina esta ruta hasta donde empieza. La ruta sobre la que se la llama queda como estaba. La comprobación ejecuta:
+
+      ```java fragment
+      val there = Route("Harbor Town", "Hill Park")
+      val back = there.reversed()
+      println(there)
+      println(back)
+      ```
+
+      y espera:
+
+      ```
+      Harbor Town to Hill Park
+      Hill Park to Harbor Town
+      ```
+    hints:
+      - "La función devuelve una Route: `fun reversed(): Route {`."
+      - "Haz la ruta nueva con los extremos cambiados de sitio, y devuélvela: `return Route(to, from)`. Nada cambia en esta ruta."
+    more:
+      - task: |
+          Un viaje se compone de tramos. En `Leg.kt`, escribe la función `then(next: Leg)`. Devuelve un Leg nuevo que empieza donde empieza este tramo y termina donde termina el tramo siguiente, y sus kilómetros son los de los dos tramos sumados. Ninguno de los dos tramos cambia. La comprobación ejecuta:
+
+          ```java fragment
+          val first = Leg("Northport", "Eastvale", 120)
+          val second = Leg("Eastvale", "Southby", 85)
+          val whole = first.then(second)
+          println(whole)
+          println(first)
+          ```
+
+          y espera:
+
+          ```
+          Northport to Southby, 205 km
+          Northport to Eastvale, 120 km
+          ```
+        hints:
+          - "La función toma un Leg y devuelve un Leg: `fun then(next: Leg): Leg {`. Dentro, `from` es donde empieza este tramo, y `next.to` es donde termina el siguiente."
+          - "`return Leg(from, next.to, km + next.km)`"
+      - task: |
+          ¿Qué imprime este programa? Un esqueje es un trocito sacado de una planta para cultivar una nueva.
+        hints:
+          - "`same = mother` copia la referencia: `same` y `mother` son una sola planta, así que `same.grow(10)` la deja en 30 cm."
+          - "`cutting()` hace una Plant nueva e independiente de 5 cm cada vez que se la llama. `young` después crece 3 cm por su cuenta, y la última línea imprime un esqueje recién hecho."
+
+  - id: object-interaction-together
+    slug: objects-working-together
+    title: Varios objetos trabajando juntos
+    text: |
+      Los programas suelen estar hechos de varias clases, cada una con su trabajo, y sus objetos se usan unos a otros. Aquí hay un pequeño torneo de fútbol:
+
+      - Un `Team` guarda su propio nombre y sus propios puntos.
+      - Un `Match` conoce sus dos equipos y los goles que marcaron, y la regla para repartir puntos: 3 al ganador, y 1 a cada equipo por un empate.
+      - `main` solo prepara las cosas e imprime.
+
+      ```java run
+      fun main() {
+          val owls = Team("Owls")
+          val foxes = Team("Foxes")
+          val bears = Team("Bears")
+
+          val first = Match(owls, foxes, 2, 1)
+          val second = Match(foxes, bears, 0, 0)
+          val third = Match(bears, owls, 3, 1)
+          first.givePoints()
+          second.givePoints()
+          third.givePoints()
+
+          println(first)
+          println(second)
+          println(third)
+          println(owls)
+          println(foxes)
+          println(bears)
+      }
+      // ==== Match.kt ====
+      class Match(private val home: Team, private val away: Team, private val homeGoals: Int, private val awayGoals: Int) {
+          fun givePoints() {
+              if (homeGoals > awayGoals) {
+                  home.addPoints(3)
+              } else if (awayGoals > homeGoals) {
+                  away.addPoints(3)
+              } else {
+                  home.addPoints(1)
+                  away.addPoints(1)
+              }
+          }
+
+          override fun toString(): String {
+              return "${home.getName()} $homeGoals-$awayGoals ${away.getName()}"
+          }
+      }
+      // ==== Team.kt ====
+      class Team(private val name: String) {
+          private var points = 0
+
+          fun addPoints(points: Int) {
+              this.points = this.points + points
+          }
+
+          fun getName(): String {
+              return name
+          }
+
+          override fun toString(): String {
+              return "$name, points: $points"
+          }
+      }
+      ```
+
+      ```output
+      Owls 2-1 Foxes
+      Foxes 0-0 Bears
+      Bears 3-1 Owls
+      Owls, points: 3
+      Foxes, points: 1
+      Bears, points: 4
+      ```
+
+      - Un Match tiene dos objetos Team como propiedades (paso 2). No son copias: `first` y `third` se refieren los dos al único objeto Owls al que se refiere `owls`, así que los puntos de los dos partidos se acumulan en el mismo equipo.
+      - `givePoints` cambia los equipos a través de su propia función, `addPoints` (paso 1). No puede tocar los `points` de un equipo directamente, y no lo necesita.
+      - El `toString` del partido les pide sus nombres a los equipos con `getName()`, porque la línea de resultado debe mostrar solo los nombres, no los puntos.
+
+      Cada clase hace un trabajo. Team no conoce las reglas del fútbol, y Match no lleva ninguna tabla. Un torneo que diera 2 puntos por victoria cambiaría solo `givePoints`.
+
+      ### Planear un programa de varias clases
+
+      Cuando planeas un programa así, recorre sus datos y sus reglas. Por cada dato, pregunta a qué objeto pertenece: los puntos pertenecen a un equipo, los goles a un partido. Por cada regla, pregunta qué clase sabe lo suficiente para aplicarla: repartir puntos necesita los dos equipos y los dos marcadores, y solo un Match tiene las cuatro cosas. La clase que tiene los datos suele ser la que recibe la función.
+
+      **Tu turno:** añade una función `winner()` a `Match`. Devuelve el equipo que marcó más goles, o `null` cuando el partido es un empate (`null` significa *ningún objeto*, módulo 22). Devuelve uno de los objetos Team del propio partido, no un equipo nuevo. `Team.kt` y `Main.kt` ya están listos, y `main` imprime el nombre del ganador, o `Draw`. Para los partidos de `main`, el programa imprime:
+
+      ```
+      Owls
+      Bears
+      Draw
+      ```
+    hints:
+      - "La función devuelve un Team, o null: `fun winner(): Team? {`. Compara `homeGoals` y `awayGoals`."
+      - "Devuelve el propio equipo: `return home` o `return away`. Cuando ninguno marcó más, `return null`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Usa clases `Team` y `Match` como las de la lección. Fíjate en cuándo se reparten los puntos, y qué variables se refieren al mismo equipo.
+        hints:
+          - "Hacer un Match no da ningún punto: solo lo hace `givePoints()`. Después de los dos primeros partidos, el empate ha dado 1 punto a cada equipo, y los Foxes ganaron el segundo partido, 3 puntos más."
+          - "`favorite` se refiere al mismo equipo que `foxes`. El tercer partido también lo ganan los Foxes, pero sus puntos solo llegan cuando se ejecuta `third.givePoints()`, después de imprimir las dos primeras líneas."
+      - task: |
+          Una subasta guarda en su propiedad `best` la mejor puja hasta el momento, que es `null` hasta que llega la primera. `Bid.kt` ya está listo, con la función `isHigherThan(other: Bid)`. En `Auction.kt`, escribe la función `offer(bid: Bid)`: la puja pasa a ser la mejor cuando aún no hay ninguna, o cuando es más alta que la mejor. Una puja que solo iguala a la mejor no cuenta, así que quien pujó antes sigue delante. Compara las pujas con `isHigherThan`.
+
+          `Main.kt` ya está listo: lee pujas como `Mia 40` (un nombre y euros) hasta una línea vacía, e imprime la subasta antes y después. Para la entrada que se muestra abajo, imprime:
+
+          ```
+          Painting: no bids yet
+          Painting: Sam (55 euros)
+          ```
+        hints:
+          - "La puja pasa a ser la mejor en dos casos: cuando todavía no hay mejor puja (`best` es `null`), o cuando la puja es más alta que la mejor. Comprueba `null` primero, para que a `isHigherThan` nunca le den un null."
+          - "`if (best == null || bid.isHigherThan(best!!)) { best = bid }`. Con `||`, la segunda parte solo se ejecuta cuando la primera es falsa, es decir, cuando sí hay mejor puja, y ahí `!!` es seguro: Kotlin no puede hacer smart cast dentro de una clase, porque otra función podría haber cambiado `best`."
+
+  - id: object-interaction-review
+    slug: end-of-part-5
+    title: Todo junto
+    text: |
+      Las herramientas de este módulo suelen aparecer juntas, incluso dentro de una sola clase. Aquí están, una al lado de la otra:
+
+      | Herramienta | Ejemplo |
+      | --- | --- |
+      | Un objeto como parámetro | `printer.print(document)` |
+      | Un objeto como propiedad | `private val address: Address` |
+      | Un parámetro del propio tipo de la clase | `big.isHeavierThan(small)` |
+      | Contenido igual, no el mismo objeto | `mine == yours` |
+      | Funciones de lista que usan `equals` | `booked.contains(Seat("B", 7))` |
+      | Una función que devuelve un objeto nuevo | `photo.rotated()` |
+
+      Una posición en una cuadrícula de casillas usa tres de ellas. Una posición puede hacer la casilla de al lado, decir a cuántos pasos está otra posición, y decir si es igual a otra:
+
+      ```java run
+      fun main() {
+          val start = Position(0, 0)
+          val shop = Position(3, -2)
+          val next = start.moved(1, 0)
+          println(next)
+          println(start.stepsTo(shop))
+          println(next.moved(2, -2) == shop)
+          println(start)
+      }
+      // ==== Position.kt ====
+      class Position(private val x: Int, private val y: Int) {
+          fun moved(dx: Int, dy: Int): Position {
+              return Position(x + dx, y + dy)
+          }
+
+          fun stepsTo(other: Position): Int {
+              return kotlin.math.abs(x - other.x) + kotlin.math.abs(y - other.y)
+          }
+
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Position) {
+                  return false
+              }
+              return x == other.x && y == other.y
+          }
+
+          override fun toString(): String {
+              return "($x, $y)"
+          }
+      }
+      ```
+
+      ```output
+      (1, 0)
+      5
+      true
+      (0, 0)
+      ```
+
+      - `moved` devuelve una Position nueva, así que `start` se queda en (0, 0), como muestra la última línea.
+      - `stepsTo` toma otra Position y lee sus `x` e `y` privados. Cuenta los pasos de casilla en casilla por filas y columnas, sin ir en diagonal: 3 pasos a un lado y 2 hacia abajo hacen 5.
+      - `next.moved(2, -2)` es un objeto nuevo, nunca el que hay en `shop`, pero su contenido es el mismo, así que `==` dice que son iguales. Con el `equals` que toda clase recibe, diría false.
+
+      Los desafíos de este paso se construyen sobre la clase: un robot que se mueve por la cuadrícula, y una búsqueda del tesoro con una lista de posiciones.
+
+      ### El final de la parte 5
+
+      Este paso termina el material de la quinta parte del MOOC. La parte 5 profundizó en la programación orientada a objetos. Planeaste clases y diste varias versiones de funciones y constructores sobrecargándolos. Viste que una variable de tipo básico, como un `Int`, guarda su valor, mientras que una variable de tipo clase guarda una referencia a un objeto. Dos variables pueden referirse al mismo objeto, y una referencia puede ser `null`, que significa ningún objeto. En este módulo, los objetos empezaron a trabajar juntos: como parámetros, como propiedades de otros objetos, comparados con `equals`, encontrados en listas y devueltos por funciones. Después, la parte 6 mete listas dentro de objetos. La parte 5 se cierra con [la página de conclusión del MOOC](https://java-programming.mooc.fi/part-5/5-conclusion) en su propio sitio, solo para leerla.
+
+      **Tu turno:** un robot se mueve por la cuadrícula, y `Position.kt` es la clase de arriba. `Robot.kt` tiene el nombre del robot y su posición. Escribe dos funciones en él:
+
+      - `move(direction: String)` mueve el robot una casilla: `up` suma 1 a y, `down` resta 1 a y, `right` suma 1 a x y `left` resta 1 a x. Cualquier otra dirección no hace nada. Usa la función `moved` de la posición, y guarda la posición nueva que devuelve.
+      - `isAt(place: Position)` devuelve `true` cuando el robot está en ese sitio. Compara las posiciones con `==`.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val robo = Robot("Robo", Position(0, 0))
+      robo.move("up")
+      robo.move("up")
+      robo.move("right")
+      println(robo)
+      println(robo.isAt(Position(1, 2)))
+      println(robo.isAt(Position(2, 1)))
+      ```
+
+      y espera:
+
+      ```
+      Robo at (1, 2)
+      true
+      false
+      ```
+    hints:
+      - "`moved` no cambia la posición: devuelve una nueva. Guárdala en la propiedad del robot: `position = position.moved(0, 1)` para `up`, y lo mismo con otros números para las demás direcciones."
+      - "`isAt` compara la posición del robot con la que le dan: `return position == place`. Con `===` sería false, porque el `Position(1, 2)` de la comprobación es otro objeto."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Usa la clase `Position` de la lección y una lista de los sitios visitados hasta ahora.
+        hints:
+          - "Cada llamada a `moved` hace una Position nueva, y `here` pasa a referirse a ella. Tras moverse a la derecha y volver a la izquierda, `here` está en (0, 0) otra vez, pero es un tercer objeto, no el primero."
+          - "`contains` e `indexOf` usan `equals`, así que encuentran posiciones iguales. `===` pregunta por el mismo objeto exacto."
+      - task: |
+          Una búsqueda del tesoro. La lista `treasures` de `Main.kt` guarda las posiciones de tres monedas escondidas, y `Position.kt` es la clase de la lección. El jugador empieza en (0, 0). Lee movimientos, `up`, `down`, `left` o `right`, uno por línea, hasta una línea vacía, y mueve al jugador una casilla cada vez, con `moved`. Después de cada movimiento, si hay una moneda en la posición nueva, quítala de la lista e imprime `Found a coin at ` y la posición. Al final, imprime cuántas monedas quedan. Deja que `contains` y `remove` hagan la búsqueda, sin ningún bucle sobre la lista. Para la entrada que se muestra abajo, el programa imprime:
+
+          ```
+          Found a coin at (1, 0)
+          Found a coin at (2, 2)
+          Coins left: 1
+          ```
+        hints:
+          - "En el bucle, lee un movimiento y haz `break` en la línea vacía. Después mueve con, por ejemplo, `here = here.moved(1, 0)` para `right`: `moved` devuelve la posición nueva, y `here` tiene que pasar a ser esa."
+          - "Después del movimiento: `if (treasures.contains(here)) { treasures.remove(here); ... }`. Las posiciones de la lista son otros objetos distintos de `here`, pero `equals` encuentra la igual. Al final, `treasures.size` es el número de monedas que quedan."

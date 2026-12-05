@@ -1,0 +1,94 @@
+topic: hash-maps
+drills:
+  - type: predict
+    after: hash-maps-keys-and-values
+    why: "Una búsqueda usa una clave. `Auckland` es un valor de este mapa, no una clave, así que `airports[\"Auckland\"]` no encuentra nada y da `null`. La clave que lleva a Auckland es `AKL`."
+
+  - type: predict
+    after: hash-maps-one-value-per-key
+    why: "Las claves tienen que coincidir exactamente, y `night bus` va en minúsculas, así que es una clave aparte: dos claves en total. La tercera asignación usa una clave que ya está, así que su 6 sustituye al 4."
+
+  - type: predict
+    after: hash-maps-objects-as-values
+    why: "Solo hay un objeto Stop. Una búsqueda da una referencia a él, no una copia, y `stops[9] = stop` conecta una segunda clave al mismo objeto. Así que las tres llamadas a `listen` lo cambian, y la clave 8 lleva a 3 escuchas."
+
+  - type: predict
+    after: hash-maps-map-in-a-class
+    why: "El recuento de cada reacción parte del 0 de respaldo y sube uno cada vez que aparece. `:fire:` aparece tres veces, `:tada:` una, y hay tres reacciones distintas, así que el mapa tiene tres claves."
+
+  - type: predict
+    after: hash-maps-going-through
+    why: "La última asignación sustituye el 3 de la mermelada por 1, así que los valores son 1, 1 y 2: 4 en total, y dos alimentos con menos de 2 botes. El bucle recorre los pares en el orden propio del mapa, pero un total y un recuento salen igual en cualquier orden."
+
+  - type: fill
+    after: hash-maps-keys-and-values
+    prompt: "Rellena el tipo de los valores del mapa."
+    why: "Los valores son números enteros, así que el mapa es un `MutableMap<String, Int>`. El `!!` convierte el `Int?` de la búsqueda en el Int normal que necesita la suma."
+
+  - type: fill
+    after: hash-maps-going-through
+    prompt: "Rellena lo que da los valores del mapa, para que el programa sume los botes."
+    why: "`values` da todos los valores del mapa, aquí los recuentos 3 y 4. `keys` daría las claves, que son Strings, y un String no puede ir en `count`."
+
+  - type: bug
+    after: hash-maps-keys-and-values
+    prompt: "El programa debería imprimir `Salsa: 0`, pero no compila. ¿Qué línea está mal?"
+    why: "No hay salsa en el mapa, así que la búsqueda da `null`, y su tipo es `Int?`, que no puede guardarse en un `Int` a secas: el programa no compila. `jars[\"salsa\"] ?: 0` da 0 para una clave que no está, y poner `!!` en su lugar compilaría pero petaría."
+
+  - type: bug
+    after: hash-maps-one-value-per-key
+    prompt: "Los códigos del mapa van en mayúsculas y deben seguir así, y `typed` es lo que escribió un usuario. El programa debería imprimir `LIS: Lisbon`. ¿Qué línea está mal?"
+    why: "`trim()` quita los espacios, pero el código sigue siendo `lis`, y las claves tienen que coincidir exactamente, así que la búsqueda da `null`. Arreglado a la forma de las claves del mapa con `uppercase()`, es `LIS`, que sí está."
+
+  - type: bug
+    after: hash-maps-map-in-a-class
+    prompt: "El programa debería imprimir `2`, pero imprime `0`. `main` se queda como está. ¿Qué línea está mal?"
+    why: "`add` arregla cada clave, así que las dos llamadas cuentan bajo `HEL`. `count` busca ` Hel` tal cual, y esa no es una clave del mapa, así que le toca el 0 de respaldo. Una clave hay que arreglarla igual al buscarla que al añadirla."
+
+  - type: compiles
+    after: hash-maps-keys-and-values
+    why: "No. Una búsqueda da un `Int?`, un Int o `null`, y `null + 1` no tiene respuesta, así que el compilador rechaza la suma. Di qué hacer con una clave que falta: `jars[\"marmalade\"]!! + 1` si la clave seguro que está, o `(jars[\"marmalade\"] ?: 0) + 1` para un valor de respaldo."
+
+  - type: compiles
+    after: hash-maps-keys-and-values
+    why: "Sí. La búsqueda da un String, o `null` si falta la clave, y el compilador le da a `city` el tipo `String?`, que admite ambos. El programa imprime `null`. No peta, porque no se llama a nada sobre `city`."
+
+  - type: choice
+    after: hash-maps-one-value-per-key
+    prompt: "`stock` es un `MutableMap<String, Int>` en el que la clave `\"rice\"` tiene el valor 2. ¿Qué hace `stock[\"rice\"] = 5`?"
+    choices:
+      - "Sustituye el 2 por 5, así que `rice` tiene el valor 5"
+      - "Añade un segundo par, así que `rice` tiene los valores 2 y 5"
+      - "Suma 5 al 2, así que `rice` tiene el valor 7"
+      - "Nada, porque `rice` ya está en el mapa"
+    why: "Una clave tiene como mucho un valor. Asignar a una clave que ya está en el mapa sustituye su valor, y el mapa conserva el mismo número de claves. Para sumar a un recuento, saca antes el valor anterior: `stock[\"rice\"] = stock[\"rice\"]!! + 5`."
+
+  - type: choice
+    after: hash-maps-going-through
+    prompt: "A un `MutableMap<String, String>` se le añaden las claves `YVR`, `HEL`, `LIS` y `CPT`, en ese orden. ¿En qué orden las recorre `for ((code, city) in airports)`?"
+    choices:
+      - "En el orden en que se añadieron"
+      - "En orden alfabético"
+      - "En un orden fijado por los códigos hash de las claves, en el que un programa no puede confiar"
+      - "En un orden aleatorio nuevo cada vez que se ejecuta el bucle"
+    why: "Un mapa hash guarda cada clave donde la manda su código hash, y el bucle recorre los pares en ese orden: para estas cuatro, `YVR`, `CPT`, `LIS`, `HEL`. No es aleatorio, pero no es ni el de inserción ni el alfabético, y otras claves o más claves pueden cambiarlo. Para recorrer las claves en un orden fijo, cópialas a una lista y ordénala."
+
+  - type: boss
+    after: hash-maps-going-through
+    prompt: |
+      La audioguía de un museo registra los números de parada que escribió un visitante, en una línea, separados por espacios, como `12 27 12 5 27 12`. Escribe la función `favoriteStop(log: String)`, que devuelve el número que el visitante escribió más veces. Si dos números aparecen las mismas veces, devuelve el menor. El registro siempre tiene al menos un número. La comprobación ejecuta:
+
+      ```java fragment
+      println(favoriteStop("12 27 12 5 27 12"))
+      println(favoriteStop("40 9 40 9"))
+      ```
+
+      y espera:
+
+      ```
+      12
+      9
+      ```
+    hints:
+      - "Primero contar: corta el registro, convierte cada trozo en número con `toInt()` y cuéntalo en un `MutableMap<Int, Int>` con `(counts[stop] ?: 0) + 1`."
+      - "Después recorre los pares y guarda la mejor parada hasta el momento. Una parada la supera con un recuento mayor, o con el mismo recuento y un número menor. Así la respuesta no depende del orden del mapa."

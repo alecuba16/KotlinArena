@@ -1,0 +1,92 @@
+topic: return-values
+drills:
+  - type: predict
+    after: returning-a-value
+    why: "Cada llamada ejecuta la función, así que las dos llamadas imprimen `counting...`, también la primera, cuyo 12 devuelto se pierde. El 12 de la segunda se duplica a 24."
+
+  - type: predict
+    after: computing-return-values
+    why: "`n / 2.0` divide entre un `Double`, así que `7 / 2.0` conserva la mitad y da 3.5. Duplicarlo vuelve a dar 7.0. (Con `n / 2` los dos `Int` darían 3, y la mitad se perdería.)"
+
+  - type: predict
+    after: returning-from-branches
+    why: "El primer `return` que se ejecuta termina la función. El 30 devuelve `hot` antes de llegar a la segunda comprobación, el 20 falla la primera y pasa la segunda, y el 15 no es mayor que 15, así que llega a `return \"cold\"`."
+
+  - type: predict
+    after: the-call-stack
+    why: "La línea de impresión de `main` no puede imprimir hasta que `total(10, 3)` haya vuelto. `total` llama primero a `shipping(3)`, que imprime y devuelve 6, luego imprime su propia línea y devuelve 16, y solo entonces imprime `main`."
+
+  - type: predict
+    after: returning-text
+    why: "El bucle añade `3-`, `2-` y `1-` al String vacío, y `go` se añade al final al devolver. Para 0 el rango está vacío y el bucle no se ejecuta, así que solo se devuelve `go`."
+
+  - type: fill
+    after: computing-return-values
+    why: "`bill / people.toDouble()` es un `Double`, 12.5, así que el tipo de retorno de la función tiene que ser `Double`. Con `Int` no compilaría, porque devolver 12.5 como `Int` perdería los decimales."
+
+  - type: fill
+    after: methods-calling-methods
+    prompt: Rellena el hueco con una llamada a `toMinutes`, para que el programa imprima la salida que se muestra.
+    why: "`toMinutes(hours)` devuelve las horas en minutos, y 60 por eso son segundos. El argumento es el parámetro `hours`, así que la función sirve para cualquier número de horas, no solo 2."
+
+  - type: bug
+    after: computing-return-values
+    prompt: "El programa debería imprimir `Days: 730`. ¿Qué línea está mal?"
+    why: "Una función `Int` tiene que entregar su valor con `return`; imprimirlo no le da nada a `main` para guardar. Sin `return`, la función ni compila (`a 'return' expression is expected`)."
+
+  - type: bug
+    after: variables-inside-methods
+    prompt: "El programa debería imprimir `Score: 150` y luego `Bonus level!`. ¿Qué línea está mal?"
+    why: "`addBonus` trabaja con su propia copia de `score`, y la llamada tira el valor que devuelve, así que el `score` de `main` sigue en 100. `score = addBonus(score)` guarda el 150 devuelto."
+
+  - type: compiles
+    after: returning-a-value
+    why: "No. `showTotal` no devuelve nada: imprime la suma pero no entrega nada, así que no hay valor que guardar en `total`. El compilador de Kotlin dice que el inicializador tiene tipo `Unit`, que no es un `Int`."
+
+  - type: compiles
+    after: returning-from-branches
+    why: "Sí. El `if` y el `else` acaban los dos en `return`, y uno de los dos se ejecuta siempre, así que todo camino por la función devuelve un String."
+
+  - type: choice
+    after: returning-from-branches
+    prompt: Este programa no compila. ¿Por qué?
+    choices:
+      - "Una función solo puede tener un `return`"
+      - "El `return` no se puede usar dentro de un `if`"
+      - "El compilador de Kotlin no deduce que una de las dos condiciones es siempre cierta, así que ve un camino de llegar al final sin `return`"
+      - "El String tiene que guardarse en una variable antes de devolverse"
+    why: "El compilador no razona sobre lo que significan las condiciones: que él sepa, los dos `if` podrían saltarse, y la función terminaría entonces sin nada que devolver (`a 'return' expression is expected`). Sustituir el segundo `if` por un `return \"thawing\"` a secas lo arregla."
+
+  - type: choice
+    after: drawing-shapes
+    prompt: Una forma de altura 4 tiene 7, 5, 3 y 1 símbolos en las filas 1 a 4. ¿Qué expresión da el número de símbolos de la fila `r`?
+    choices:
+      - "`2 * r - 1`"
+      - "`2 * (4 - r) + 1`"
+      - "`8 - r`"
+      - "`7 - 2 * r`"
+    why: "La fila 1 tiene 7 y cada fila tiene 2 menos, y `2 * (4 - r) + 1` da 7, 5, 3 y 1. Las otras dan 1, 3, 5, 7 (`2 * r - 1`), 7, 6, 5, 4 (`8 - r`) y 5, 3, 1, -1 (`7 - 2 * r`)."
+
+  - type: boss
+    after: returning-from-branches
+    prompt: |
+      Escribe una función `middle(a: Int, b: Int, c: Int)` que devuelva el del medio de sus tres números: el que quedaría en medio si los tres se pusieran en orden. La comprobación ejecuta `println(middle(1, 5, 2))` y espera:
+
+      ```
+      2
+      ```
+    hints:
+      - "`a` es el del medio cuando está entre los otros dos: al menos `b` y como mucho `c`, o como mucho `b` y al menos `c`."
+      - "Comprueba `a`, luego `b`, cada uno con un `if` y un `return`. Si ninguno está en medio, lo está `c`, así que `return c` va al final."
+
+  - type: boss
+    after: returning-text
+    prompt: |
+      Escribe una función `numberList(from: Int, to: Int)` que devuelva los números enteros de `from` a `to` como un solo String, con una coma entre cada dos y sin espacios. Cuando `from` es mayor que `to`, devuelve el String vacío `\"\"`. La comprobación ejecuta `println(numberList(3, 7))` y espera:
+
+      ```
+      3,4,5,6,7
+      ```
+    hints:
+      - "Empieza con `var text = \"\"` y añade un número por ronda de un bucle de `from` a `to`. Devuelve `text` tras el bucle."
+      - "Todos los números menos el primero llevan una coma delante: `if (i > from) { text += \",\" }` antes de añadir `i`."

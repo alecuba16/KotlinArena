@@ -1,0 +1,339 @@
+id: debugging
+summary: Encontrar y arreglar bugs. Leer lo que te cuenta un fallo, escribir código fácil de leer con nombres y comentarios claros, imprimir valores para ver lo que un programa hace de verdad, y probar con entradas que probablemente lo rompan.
+steps:
+  - id: debugging-reading-crashes
+    slug: reading-a-crash
+    title: Leer un fallo
+    text: |
+      Los programas fallan de dos maneras. La primera la conoces desde el módulo 1: el **compilador de Kotlin** encuentra un error, y el programa no llega a ejecutarse. La segunda ocurre mientras el programa se ejecuta: llega a una línea que no puede llevar a cabo, y se detiene. Esto es un **fallo**, y Kotlin llama al problema una **excepción**.
+
+      Este programa calcula una media, pero aún no se ha añadido nada:
+
+      ```java run crash
+      fun main() {
+          val total = 0
+          val count = 0
+          println("Scores added: $count")
+          val average = total / count
+          println("Average: $average")
+      }
+      ```
+
+      ```output
+      Scores added: 0
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArithmeticException: / by zero
+      	at MainKt.main(Main.kt:5)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Un mensaje de fallo tiene tres partes que merece la pena leer:
+
+      - **Qué pasó**: el nombre de la excepción, aquí `ArithmeticException`, un cálculo que no se puede hacer.
+      - **Por qué**: el mensaje después de los dos puntos, `/ by zero`. Un número entero no se puede dividir entre cero.
+      - **Dónde**: `at MainKt.main(Main.kt:5)`, la función `main` en la línea 5, con el frame del punto de entrada del compilador debajo.
+
+      Todo lo impreso antes del fallo sigue apareciendo: `Scores added: 0` salió, y las líneas después de la 5 nunca se ejecutaron.
+
+      Cuando el fallo ocurre dentro de una función, el entorno de ejecución enumera todas las funciones que se estaban ejecutando, la que falló primero. Es la pila de llamadas del módulo 11:
+
+      ```java run crash
+      fun main() {
+          printShare(12, 4)
+          printShare(12, 0)
+      }
+
+      fun printShare(total: Int, people: Int) {
+          println("Each gets ${share(total, people)}")
+      }
+
+      fun share(total: Int, people: Int): Int {
+          return total / people
+      }
+      ```
+
+      ```output
+      Each gets 3
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArithmeticException: / by zero
+      	at MainKt.share(Main.kt:11)
+      	at MainKt.printShare(Main.kt:7)
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Léelo desde arriba: la división de la línea 11 en `share` falló. `share` fue llamada por `printShare` en la línea 7, y esa llamada vino de la línea 3 de `main`, el segundo `printShare`. La primera llamada funcionó; solo la llamada con 0 personas falló. (La última línea `at` es el frame del punto de entrada del compilador para `Main.kt`, sin número de línea.)
+
+      Kotlin Arena muestra un fallo igual y lo explica en palabras sencillas, con la línea en la que ocurrió. La solución a menudo no está en la propia línea que falla: pregúntate de dónde vino el mal valor.
+
+      **Tu turno:** este programa lee puntuaciones hasta que el usuario escribe `0`, y después imprime su media. Peta cuando la primera entrada es `0`. Haz que imprima `No scores` en ese caso, y la media en caso contrario. Con la entrada `0` imprime:
+
+      ```
+      No scores
+      ```
+    hints:
+      - "Ejecútalo con la entrada `0` y lee el fallo: ¿qué línea, y qué valor es cero ahí?"
+      - "`count` es 0 cuando no se añadió ninguna puntuación. Comprueba `if (count == 0)` antes de dividir, e imprime `No scores` entonces."
+    more:
+      - task: |
+          Este programa imprime cuántos puntos recibe cada miembro del equipo. Peta cuando un equipo no tiene miembros. Cambia solo la función `perMember`, para que devuelva 0 cuando `members` es 0. La comprobación ejecuta `printPoints(30, 0)` y espera:
+
+          ```
+          Each member gets 0
+          ```
+        hints:
+          - "La primera línea `at` del fallo nombra la función donde ocurrió: `perMember`."
+          - "Empieza `perMember` con `if (members == 0) { return 0 }`, antes de la división."
+      - task: |
+          Aquí tienes el fallo de un programa que no puedes ver:
+
+          ```crash
+          Exception in thread "main" java.lang.ArithmeticException: / by zero
+          	at MainKt.average(Main.kt:14)
+          	at MainKt.report(Main.kt:9)
+          	at MainKt.main(Main.kt:4)
+          ```
+
+          Rellena los huecos: la función en la que ocurrió el fallo, y la línea de `main` que inició la llamada.
+        hints:
+          - "La primera línea `at` es donde ocurrió el fallo; la última está en `main`."
+          - "La función es `average`, y `main` estaba en la línea 4."
+
+  - id: debugging-names-comments
+    slug: names-and-comments
+    title: Nombres y comentarios
+    text: |
+      Cuando lees tu propio código, tiendes a ver lo que *querías* escribir, no lo que realmente está ahí. Por eso un bug puede estar a la vista mientras lo repasas una y otra vez.
+
+      Dos hábitos hacen el código más fácil de leer, para los demás y para ti dentro de una semana.
+
+      ### Nombres que digan qué es un valor
+
+      Compara estas dos versiones del mismo cálculo:
+
+      ```java main
+      val a = 3
+      val b = 250
+      val c = a * b
+      println(c)
+      ```
+
+      ```output
+      750
+      ```
+
+      ```java main
+      val tickets = 3
+      val priceInCents = 250
+      val totalInCents = tickets * priceInCents
+      println(totalInCents)
+      ```
+
+      ```output
+      750
+      ```
+
+      Ambas funcionan, pero solo la segunda te dice qué hace. Una línea equivocada como `val totalInCents = tickets + priceInCents` salta a la vista cuando los nombres tienen sentido, y se esconde con facilidad entre `a`, `b` y `c`. Los nombres cortos están bien donde el significado es obvio, como `i` para un contador de bucle.
+
+      ### Comentarios que expliquen el porqué
+
+      Los comentarios los conociste en el módulo 1: `//` llega hasta el final de la línea, y `/*` llega hasta `*/`. Kotlin se los salta, así que están escritos para personas:
+
+      ```java main
+      /* Prices are kept in cents,
+         so no rounding happens. */
+      var priceInCents = 250
+      // A discount of 10 percent on orders of 4 or more
+      val tickets = 4
+      if (tickets >= 4) {
+          priceInCents = priceInCents * 90 / 100
+      }
+      println(tickets * priceInCents)
+      ```
+
+      ```output
+      900
+      ```
+
+      Los buenos comentarios dicen lo que el código no puede: por qué está escrito así, o qué significa una regla. Un comentario que repite el código (`// adds one to count` encima de `count++`) no aporta nada, y un comentario que ya no encaja con el código es peor que ninguno.
+
+      Un comentario que enuncia una regla también ayuda a depurar: cuando el código y el comentario de encima no están de acuerdo, uno de los dos está mal, y ya has encontrado dónde mirar.
+
+      **Tu turno:** en este programa de billetes, una línea no hace lo que dice el comentario de encima. Encuéntrala y arregla el código (los comentarios son correctos). Con la entrada `5` imprime:
+
+      ```
+      Total: 5200 cents
+      ```
+    hints:
+      - "Lee cada comentario, y comprueba debajo la línea que va con él, para un grupo de exactamente 5."
+      - "\"5 or more\" incluye el 5: la condición debería ser `tickets >= 5`."
+    more:
+      - task: |
+          Este programa funciona, pero sus nombres esconden lo que hace. Lee una distancia en kilómetros y un tiempo en minutos, e imprime la velocidad media en kilómetros por hora. Renombra las variables `a`, `b` y `c` con nombres que digan lo que contienen (la salida debe seguir igual). Con las entradas `42` y `210` imprime:
+
+          ```
+          Average speed: 12.0 km/h
+          ```
+        hints:
+          - "`a` es la distancia, `b` el tiempo en minutos, y `c` la velocidad. Cambia todos los sitios donde se usa un nombre, no solo donde se declara."
+          - "Por ejemplo `kilometers`, `minutes` y `kilometersPerHour`."
+      - task: |
+          ¿Qué imprime este programa? Cuidado con los comentarios.
+        hints:
+          - "Kotlin se salta todo lo que va después de `//` en una línea, y todo lo que hay entre `/*` y `*/`."
+          - "Solo se ejecutan tres sentencias: la primera impresión, `lives--` y la última impresión."
+
+  - id: debugging-print
+    slug: print-debugging
+    title: Depurar con impresiones
+    text: |
+      Un fallo te dice dónde mirar. Una respuesta equivocada, no: el programa se ejecuta hasta el final e imprime algo, solo que no lo correcto. Entonces necesitas ver lo que el programa hace de verdad, paso a paso.
+
+      La herramienta más sencilla es una impresión temporal que muestre los valores de las variables en un punto interesante. Este programa debería sumar los números del 1 al 5, que son 15:
+
+      ```java main
+      var sum = 0
+      for (i in 1 until 5) {
+          sum += i
+      }
+      println("Sum: $sum")
+      ```
+
+      ```output
+      Sum: 10
+      ```
+
+      10 es incorrecto, pero ¿por qué? Añade una impresión dentro del bucle:
+
+      ```java main
+      var sum = 0
+      for (i in 1 until 5) {
+          sum += i
+          println("debug: i = $i, sum = $sum")
+      }
+      println("Sum: $sum")
+      ```
+
+      ```output
+      debug: i = 1, sum = 1
+      debug: i = 2, sum = 3
+      debug: i = 3, sum = 6
+      debug: i = 4, sum = 10
+      Sum: 10
+      ```
+
+      Ahora se ve claro: el bucle se detiene después del 4, así que el 5 nunca se suma. El rango debería ser `1..5`. Arréglalo, ejecútalo otra vez, y quita la impresión de depuración (o coméntala) cuando la respuesta sea correcta.
+
+      Algunos consejos:
+
+      - Imprime una etiqueta con cada valor (`println("debug: i = $i")`), para saber qué impresión estás mirando.
+      - Imprime en los sitios donde el programa decide algo: dentro de bucles, antes y después de un `if`, al principio de una función (sus parámetros) y justo antes de devolver.
+      - Empieza con una o dos impresiones. Si los valores ya son correctos ahí, muévelas más adelante en el programa; si ya están mal, muévelas más temprano.
+
+      **Tu turno:** este programa debería contar cuántos de los números escritos son pares, hasta que el usuario escriba `-1`. Da el recuento equivocado. Encuentra el bug (ayuda una impresión de depuración dentro del bucle), arréglalo, y asegúrate de que no queden impresiones de depuración. Con las entradas `4`, `7`, `10`, `-1` imprime:
+
+      ```
+      Even numbers: 2
+      ```
+    hints:
+      - "Imprime `number` y `evens` dentro del bucle, después del `if`. ¿Qué números hacen subir `evens`?"
+      - "Un número par no deja resto al dividirlo entre 2: `number % 2 == 0`."
+    more:
+      - task: |
+          La función `sumBetween(from: Int, to: Int)` debería sumar todos los números enteros desde `from` hasta `to`, ambos incluidos. Para 3 y 6 eso es 3 + 4 + 5 + 6 = 18, pero devuelve 12. Encuentra el bug y arréglalo. La comprobación ejecuta `println(sumBetween(3, 6))` y espera:
+
+          ```
+          18
+          ```
+        hints:
+          - "Imprime `n` dentro del bucle. ¿Qué números se suman, y cuál falta?"
+          - "`to` también debe sumarse: el rango debería ser `from..to`."
+      - task: |
+          Este programa lee dos notas de examen y debería imprimir su media con decimales. Para 3 y 4 imprime `Average: 3.0` en vez de `Average: 3.5`. Imprime los valores por el camino para ver dónde se pierde el medio, y luego arréglalo. Con las entradas `3` y `4` imprime:
+
+          ```
+          Average: 3.5
+          ```
+        hints:
+          - "`sum` es 7, que es correcto. El medio se pierde en la división: `sum / 2` divide dos valores `Int`."
+          - "Divide entre `2.0`, o convierte primero: `sum.toDouble() / 2`."
+
+  - id: debugging-testing
+    slug: testing-with-inputs
+    title: Probar con distintas entradas
+    text: |
+      Un programa que da la respuesta correcta para una entrada puede seguir estando mal. A los bugs les gusta esconderse en las entradas que nadie probó. Así que prueba a propósito con unos tipos de entrada:
+
+      - **Un caso típico**, como el ejemplo de la tarea.
+      - **Los bordes**: los valores más pequeño y más grande permitidos, 0, 1, una entrada vacía o un único valor, y los valores justo en un límite (si algo cambia a los 18, prueba 17 y 18).
+      - **Lo insólito**: números negativos, todos los valores iguales, el valor más grande primero o al final.
+
+      Este programa busca el mayor número escrito. Funciona para el ejemplo `3`, `9`, `4`:
+
+      ```java run
+      fun main() {
+          val count = readln().toInt()
+          var largest = 0
+          repeat(count) {
+              val number = readln().toInt()
+              if (number > largest) {
+                  largest = number
+              }
+          }
+          println("Largest: $largest")
+      }
+      ```
+
+      ```input
+      3
+      3
+      9
+      4
+      ```
+
+      ```output
+      Largest: 9
+      ```
+
+      Ahora prueba números que son todos negativos, `-5`, `-2`, `-8`: imprime `Largest: 0`, un número que ni siquiera se escribió. Empezar en 0 solo funciona cuando algún número es mayor que 0. La solución es empezar por el primer número en sí, y comparar el resto con él.
+
+      ### Trazar a mano
+
+      Para un bucle corto, también puedes hacer de ordenador: escribe las variables en una tabla y rellena una fila por vuelta, sin ejecutar nada. Con los números `-5`, `-2`, `-8`:
+
+      | vuelta | número | largest tras la vuelta |
+      |---|---|---|
+      | antes del bucle | | 0 |
+      | 1 | -5 | 0 |
+      | 2 | -2 | 0 |
+      | 3 | -8 | 0 |
+
+      La tabla muestra el problema de inmediato: `largest` nunca cambia, porque ningún número supera el 0. Junto a cada fila puedes escribir también lo que el valor *debería* ser: la primera fila donde los dos difieren es donde está el bug.
+
+      **Tu turno:** arregla el programa de arriba para que funcione con cualquier entrada, también con números negativos. Lee cuántos números siguen, y después los números (al menos uno). Con las entradas `3`, `-5`, `-2`, `-8` imprime:
+
+      ```
+      Largest: -2
+      ```
+    hints:
+      - "Lee el primer número antes del bucle y arranca `largest` desde él. El bucle entonces lee los números restantes."
+      - "Si el primer número se lee antes del bucle, el bucle da una vuelta menos: `repeat(count - 1)`."
+    more:
+      - task: |
+          Una piscina cobra por edad: los menores de 7 nadan gratis, de 7 a 17 pagan 3 euros, y desde los 18 pagan 6 euros. Este programa se equivoca con algunas edades. Pruébalo con las edades de los bordes (6, 7, 17 y 18), y luego arréglalo. Con la entrada `17` imprime:
+
+          ```
+          Price: 3 euros
+          ```
+        hints:
+          - "Calcula a mano qué hace el programa para 7 y para 17, y compáralo con las reglas."
+          - "\"Under 7\" es `age < 7`, y \"7 to 17\" incluye el 17: `age <= 17`."
+      - task: |
+          Traza este programa a mano, con una tabla para `a` y `b`, y escribe lo que imprime.
+        hints:
+          - "En cada vuelta, `next` es la suma de los dos, `a` toma la antigua `b`, y `b` toma `next`."
+          - "Tras las vueltas, los pares son (1, 2), (2, 3), (3, 5) y (5, 8)."

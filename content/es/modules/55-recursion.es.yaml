@@ -1,0 +1,804 @@
+id: recursion
+summary: "Un módulo extra, fuera del MOOC. Funciones que se llaman a sí mismas, el caso base que las detiene, recursión sobre números, cadenas y arrays, qué pasa cuando falta el caso base (un StackOverflowError), y dos algoritmos clásicos de divide y vencerás escritos con recursión: la búsqueda binaria y el merge sort."
+steps:
+  - id: recursion-calling-itself
+    slug: calling-itself
+    title: Una función que se llama a sí misma
+    text: |
+      Este módulo es un extra: el MOOC no lo cubre. Recursión significa resolver un problema resolviendo primero una copia más pequeña del mismo problema. Conviene conocerla porque muchos datos se construyen a partir de copias más pequeñas de sí mismos: carpetas dentro de carpetas, las dos mitades de un array ordenado, las ramas de un árbol. El código para esos datos suele ser el más corto y claro cuando es recursivo, y el código recursivo aparece en programas de otras personas y en código de librerías.
+
+      ### Una función puede llamarse a sí misma
+
+      Desde el módulo 10, las funciones llaman a otras funciones. Una función también puede llamarse a sí misma. Un juego de muñecas rusas es una muñeca con un juego más pequeño de muñecas dentro, así que abrir el juego entero es: abre esta muñeca, luego abre el juego más pequeño de la misma manera.
+
+      ```java run
+      fun main() {
+          openDolls(3)
+          println("All open")
+      }
+
+      fun openDolls(size: Int) {
+          if (size == 0) {
+              return
+          }
+          println("Opening the doll of size $size")
+          openDolls(size - 1)
+      }
+      ```
+
+      ```output
+      Opening the doll of size 3
+      Opening the doll of size 2
+      Opening the doll of size 1
+      All open
+      ```
+
+      `openDolls(3)` imprime su línea y llama a `openDolls(2)`, que imprime su línea y llama a `openDolls(1)`, y así sucesivamente. Una función que se llama a sí misma es **recursiva**, y la llamada es una **llamada recursiva**. Dos piezas hacen que funcione:
+
+      - El **caso base**: una entrada tan pequeña que la función la responde sin llamarse a sí misma. Aquí es `size == 0`: no queda muñeca, así que la función simplemente devuelve.
+      - El **caso recursivo**: todo lo demás. La función hace su pequeña parte del trabajo y se llama a sí misma con una entrada más pequeña, `size - 1`, lo que la acerca un paso al caso base.
+
+      Sin el caso base, las llamadas no terminarían nunca. El paso 4 muestra qué pasa entonces.
+
+      ### Cada llamada tiene sus propias variables
+
+      Cada llamada de una función recibe sus propios parámetros y variables, así que `openDolls(3)`, `openDolls(2)` y `openDolls(1)` tienen cada una un `size` propio, y ninguna cambia el de otra. Mientras `openDolls(1)` se ejecuta, las llamadas de 3 y 2 no han terminado: cada una espera en su llamada recursiva, para continuar después cuando esa llamada devuelva. Kotlin mantiene las llamadas sin terminar en la pila de llamadas (módulo 11), la más reciente arriba. Es la misma lista de llamadas que imprime un informe de fallo, una línea `at` por llamada. Aquí está la ejecución, con cada llamada indentada bajo la que la hizo:
+
+      ```text
+      main calls openDolls(3)
+          openDolls(3) prints its line, calls openDolls(2)
+              openDolls(2) prints its line, calls openDolls(1)
+                  openDolls(1) prints its line, calls openDolls(0)
+                      openDolls(0) returns at once (the base case)
+                  openDolls(1) has nothing left to do, returns
+              openDolls(2) returns
+          openDolls(3) returns
+      main prints "All open"
+      ```
+
+      ### Recursión y bucles
+
+      Esta función podría igual de bien ser un bucle `while` que cuenta `size` hacia abajo. Un bucle es más simple aquí, y no mantiene una llamada por ronda en la pila de llamadas. La recursión compensa cuando un problema se divide en problemas más pequeños del mismo tipo, como en los pasos 5 y 6. Los primeros pasos usan problemas pequeños, para que puedas seguir cada llamada.
+
+      **Tu turno:** el temporizador de un concurso cuenta atrás los segundos de una ronda. `countDown(seconds)` imprime los segundos desde `seconds` hasta 1, uno por línea. Rellena el hueco, el valor que recibe la llamada recursiva, para que el programa imprima:
+
+      ```
+      5
+      4
+      3
+      2
+      1
+      Time is up
+      ```
+    hints:
+      - "Cada llamada imprime su propio número y deja el resto de la cuenta atrás a una llamada con un número más pequeño."
+      - "El siguiente número a imprimir es uno menos que el de esta llamada: `seconds - 1`. Cuando llega a 0, el caso base detiene las llamadas."
+    more:
+      - task: |
+          En la escalera de un edificio alto hay pintado el número de planta en cada descanso, y quien la sube los va pasando en orden. Escribe la función `floorsUp(top: Int)`, que imprime las plantas desde 1 hasta `top`, una por línea, con recursión y sin bucle. Para un `top` de 0 no imprime nada.
+
+          El truco: llama primero a `floorsUp(top - 1)`, para que las plantas inferiores queden impresas, y solo entonces imprime `top`. La comprobación ejecuta `floorsUp(4)` y espera:
+
+          ```
+          1
+          2
+          3
+          4
+          ```
+        hints:
+          - "El caso base es un `top` de 0: no hay nada que imprimir, así que la función devuelve."
+          - "Si no, llama primero a `floorsUp(top - 1)`. Cuando devuelve, las plantas 1 a `top - 1` están impresas, y la función imprime `top` después de ellas."
+      - task: |
+          Un cubo baja a un pozo, un nivel por llamada, y vuelve a subir. `lower` imprime una línea antes de su llamada recursiva y otra después. ¿Qué imprime este programa?
+        hints:
+          - "Las líneas previas a la llamada recursiva salen a la bajada: `down 1`, `down 2`, `down 3`. Luego `lower(4)` es el caso base."
+          - "Una llamada imprime su línea `up` solo después de que la llamada que hizo haya devuelto, así que la línea `up` de la llamada más profunda sale primero: `up 3`, luego `up 2`, luego `up 1`."
+
+  - id: recursion-base-case
+    slug: base-case-and-return
+    title: Caso base y valor de retorno
+    text: |
+      Las funciones del paso 1 imprimían algo y no devolvían nada. Una función recursiva también puede devolver un valor, y ahí es donde la recursión se vuelve útil: la función construye su respuesta a partir de la respuesta a un problema más pequeño.
+
+      ### Contar dígitos
+
+      ¿Cuántos dígitos tiene un número entero? Un número menor que 10 tiene un dígito. Un número mayor tiene un dígito más que el número sin su último dígito, y `n / 10` quita el último dígito (módulo 4): 4096 tiene un dígito más que 409.
+
+      ```java run
+      fun main() {
+          println(digits(7))
+          println(digits(4096))
+      }
+
+      fun digits(n: Int): Int {
+          if (n < 10) {
+              return 1
+          }
+          return 1 + digits(n / 10)
+      }
+      ```
+
+      ```output
+      1
+      4
+      ```
+
+      Lee la función como dos frases: "un número menor que 10 tiene 1 dígito" y "cualquier otro número tiene 1 dígito más que `n / 10`". El caso base responde directamente el problema más pequeño; el caso recursivo confía en que la llamada recursiva da la respuesta correcta para el problema más pequeño, y añade su propia parte.
+
+      ### Siguiendo las llamadas
+
+      `digits(4096)` no puede devolver hasta que conoce `digits(409)`, que espera a `digits(40)`, que espera a `digits(4)`. Esa es un caso base, y devuelve 1. Entonces las llamadas en espera terminan, de la más nueva a la más vieja, sumando cada una 1 a lo que recibió:
+
+      ```text
+      digits(4096) = 1 + digits(409)
+                         digits(409) = 1 + digits(40)
+                                           digits(40) = 1 + digits(4)
+                                                            digits(4) = 1
+                                           digits(40) = 1 + 1 = 2
+                         digits(409) = 1 + 2 = 3
+      digits(4096) = 1 + 3 = 4
+      ```
+
+      Dos preguntas comprueban una función recursiva:
+
+      1. ¿Todos los casos base se responden correctamente, sin llamada recursiva?
+      2. ¿Cualquier otra entrada se acerca más a un caso base con cada llamada? Aquí, dividir entre 10 hace más pequeño cualquier número de 10 o más, así que las llamadas acaban bajando de 10.
+
+      Si ambas son ciertas, y el caso recursivo es correcto siempre que la llamada más pequeña devuelve la respuesta correcta, la función es correcta para toda entrada.
+
+      ### De dónde sale el caso base
+
+      Elige la entrada más pequeña para la que la respuesta es evidente. Para una suma de los números de 1 a n, es n = 0: no hay nada que sumar, y la suma es 0. Elegir 0 en lugar de 1 hace además que la función funcione cuando se la llama con 0.
+
+      **Tu turno:** un frutero apila naranjas en triángulo: la fila de abajo tiene `rows` naranjas, la de encima una menos, y así hasta una sola naranja arriba. Escribe la función `oranges(rows: Int)`, que devuelve cuántas naranjas tiene la pila, con recursión y sin bucle. Una pila de 0 filas tiene 0 naranjas. La comprobación ejecuta:
+
+      ```java fragment
+      println(oranges(4))
+      println(oranges(1))
+      ```
+
+      y espera:
+
+      ```
+      10
+      1
+      ```
+    hints:
+      - "El caso base: una pila de 0 filas tiene 0 naranjas."
+      - "Una pila de `rows` filas es su fila de abajo, `rows` naranjas, más una pila de `rows - 1` filas encima: `return rows + oranges(rows - 1)`"
+    more:
+      - task: |
+          La dueña de una librería quiere saber en cuántos órdenes distintos pueden estar una serie de libros en un estante. Un libro está en 1 orden. Con 2 libros hay 2 órdenes, y con 3 libros 6: cualquiera de los 3 puede estar primero, y los otros 2 están después en 2 órdenes. En general, `n` libros están en `n` veces más órdenes que `n - 1` libros. Eso es el factorial de `n`, escrito `n!`. Un estante vacío cuenta como 1 orden (`0! = 1`).
+
+          Los números crecen rápido, así que escribe la función `orders(books: Int)` que devuelve un `Long`, con recursión y sin bucle. Un `Long` guarda factoriales hasta `20!`. La comprobación ejecuta:
+
+          ```java fragment
+          println(orders(3))
+          println(orders(0))
+          println(orders(15))
+          ```
+
+          y espera:
+
+          ```
+          6
+          1
+          1307674368000
+          ```
+        hints:
+          - "El caso base es un estante vacío: `if (books == 0)`, devuelve 1."
+          - "Si no, la respuesta es `books` veces los órdenes de un libro menos: `return books * orders(books - 1)`. Como `orders` devuelve un Long, la multiplicación se hace con Longs."
+      - task: |
+          Una hoja de papel dobla su grosor por la mitad cada vez que se dobla; una tira cortada en tres y apilada lo triplica. Escribe la función `power(base: Int, exponent: Int)`, que devuelve `base` multiplicado por sí mismo `exponent` veces, como un `Long`: `power(2, 5)` es 2 * 2 * 2 * 2 * 2, 32. Cualquier número elevado a 0 es 1, y ese es el caso base. Usa recursión, sin bucle y sin `Math.pow`. El exponente nunca es negativo. La comprobación ejecuta:
+
+          ```java fragment
+          println(power(2, 5))
+          println(power(3, 4))
+          println(power(7, 0))
+          ```
+
+          y espera:
+
+          ```
+          32
+          81
+          1
+          ```
+        hints:
+          - "`power(2, 5)` es 2 veces `power(2, 4)`: la base se queda igual, y el exponente baja en uno con cada llamada."
+          - "Cuando el exponente es 0, devuelve 1. Si no, `return base * power(base, exponent - 1)`"
+
+  - id: recursion-strings-and-arrays
+    slug: strings-and-arrays
+    title: Recursión con cadenas y arrays
+    text: |
+      Una cadena es su primer carácter seguido de una cadena más corta, y esa vista hace recursivos muchos problemas de cadenas. `text[0]` es el primer carácter, y `text.substring(1)` (módulo 16) es el resto, un carácter más corto. El caso base suele ser la cadena vacía, que no tiene primer carácter.
+
+      ### Contar un carácter
+
+      Un tipógrafo quiere saber cuántas veces aparece una letra en un titular:
+
+      ```java run
+      fun main() {
+          println(count("banana bread", 'a'))
+          println(count("", 'a'))
+      }
+
+      fun count(text: String, letter: Char): Int {
+          if (text.isEmpty()) {
+              return 0
+          }
+          val rest = count(text.substring(1), letter)
+          if (text[0] == letter) {
+              return rest + 1
+          }
+          return rest
+      }
+      ```
+
+      ```output
+      4
+      0
+      ```
+
+      Cada llamada mira un carácter y deja el resto a la llamada recursiva. La cadena vacía no tiene ninguna `a`. Cada llamada acorta la cadena en un carácter, así que las llamadas llegan a la cadena vacía.
+
+      ### Arrays: pasa un índice
+
+      Con arrays, lo habitual es pasar un índice en lugar de copiar el resto (una copia en cada llamada costaría tiempo y memoria): la función recibe el array y un índice, el sitio donde empieza "el resto", y la llamada recursiva adelanta el índice una posición. El caso base es un índice al final del array, donde el resto está vacío:
+
+      ```java run
+      fun main() {
+          val temperatures = intArrayOf(4, -2, 7, -5, 0)
+          println(countBelowZero(temperatures, 0))
+          println(countBelowZero(temperatures, 3))
+      }
+
+      fun countBelowZero(values: IntArray, start: Int): Int {
+          if (start == values.size) {
+              return 0
+          }
+          val rest = countBelowZero(values, start + 1)
+          if (values[start] < 0) {
+              return rest + 1
+          }
+          return rest
+      }
+      ```
+
+      ```output
+      2
+      1
+      ```
+
+      `countBelowZero(temperatures, 0)` cuenta el array entero; `countBelowZero(temperatures, 3)` cuenta solo desde el índice 3 en adelante.
+
+      ### Construir una cadena
+
+      Una función recursiva también puede devolver una cadena que construye a partir de la cadena de la llamada más pequeña. Esta separa con espacios las letras de una palabra para un cartel:
+
+      ```java run
+      fun main() {
+          println(spaced("OPEN"))
+      }
+
+      fun spaced(word: String): String {
+          if (word.length <= 1) {
+              return word
+          }
+          return word[0] + " " + spaced(word.substring(1))
+      }
+      ```
+
+      ```output
+      O P E N
+      ```
+
+      Aquí el caso base es una palabra de una letra como mucho, que no necesita espacios; la cadena vacía queda cubierta por él también.
+
+      **Tu turno:** una ambulancia lleva su nombre pintado del revés en el capó, para que los conductores de delante lo lean al derecho en sus espejos. Escribe la función `reverse(text: String)`, que devuelve el texto del revés, con recursión y sin bucle: el reverso de un texto es el reverso de su resto (`text.substring(1)`) seguido de su primer carácter. No uses `StringBuilder`. La comprobación ejecuta:
+
+      ```java fragment
+      println(reverse("AMBULANCE"))
+      println(reverse("stressed"))
+      ```
+
+      y espera:
+
+      ```
+      ECNALUBMA
+      desserts
+      ```
+    hints:
+      - "El caso base: el reverso de la cadena vacía es la cadena vacía."
+      - "Para cualquier otro texto, invierte el resto y pon el primer carácter después: `return reverse(text.substring(1)) + text[0]`"
+    more:
+      - task: |
+          Un juego de palabras da puntos extra por palíndromos, palabras que se leen igual al revés, como `kayak` o `noon`. Escribe la función `isPalindrome(word: String)` con recursión y sin bucle: una palabra es palíndromo si su primer y su último carácter son iguales y la parte entre ellos es palíndromo. Una palabra de 0 o 1 caracteres siempre es palíndromo. `word.substring(1, word.length - 1)` es la parte entre los extremos: la propia `isPalindrome` se llama a sí misma sobre ella, sin una función auxiliar. No inviertas la palabra: compara sus extremos. La comprobación ejecuta:
+
+          ```java fragment
+          println(isPalindrome("kayak"))
+          println(isPalindrome("noon"))
+          println(isPalindrome("kayaks"))
+          ```
+
+          y espera:
+
+          ```
+          true
+          true
+          false
+          ```
+        hints:
+          - "Dos casos base: una palabra de un carácter como mucho es palíndromo (`true`), y una palabra cuyos primeros y últimos caracteres difieren no lo es (`false`)."
+          - "Si los extremos son iguales, la respuesta es la respuesta del medio: `return isPalindrome(word.substring(1, word.length - 1))`"
+      - task: |
+          Una ruta de senderismo se divide en etapas, y un array guarda la longitud de cada etapa en kilómetros. Escribe la función `kilometersFrom(stages: IntArray, start: Int)`, que devuelve la longitud total de las etapas desde el índice `start` hasta el final del array, con recursión y sin bucle: la etapa en `start` más los kilómetros desde `start + 1`. Cuando `start` es el tamaño del array, no quedan etapas, y el total es 0. La comprobación ejecuta:
+
+          ```java fragment
+          val stages = intArrayOf(12, 8, 15, 6, 9)
+          println(kilometersFrom(stages, 0))
+          println(kilometersFrom(stages, 3))
+          ```
+
+          y espera:
+
+          ```
+          50
+          15
+          ```
+        hints:
+          - "El caso base: cuando `start` es `stages.size`, no quedan etapas, así que devuelve 0."
+          - "Si no, suma esta etapa al resto: `return stages[start] + kilometersFrom(stages, start + 1)`"
+
+  - id: recursion-going-wrong
+    slug: when-it-goes-wrong
+    title: Cuando la recursión va mal
+    text: |
+      Una función recursiva necesita un caso base, y cada llamada debe acercarse a él. Cuando falta una de las dos cosas, las llamadas no se detienen nunca, y el programa falla.
+
+      ### Sin caso base
+
+      Aquí está `digits` del paso 2 sin su caso base. Un programa que falla así imprime un informe larguísimo, así que este captura el error (módulo 42) e imprime una sola línea:
+
+      ```java run
+      fun main() {
+          try {
+              println(digits(4096))
+          } catch (e: StackOverflowError) {
+              println("The calls never stopped: $e")
+          }
+      }
+
+      fun digits(n: Int): Int {
+          return 1 + digits(n / 10)
+      }
+      ```
+
+      ```output
+      The calls never stopped: java.lang.StackOverflowError
+      ```
+
+      `digits(4096)` llama a `digits(409)`, `digits(40)`, `digits(4)` y `digits(0)`, y luego `digits(0)` otra y otra vez, porque `0 / 10` es 0. Ninguna de las llamadas devuelve jamás. Cada llamada de una función ocupa algo de memoria en la pila de llamadas para sus parámetros y variables, y la libera cuando devuelve. La pila de llamadas tiene un tamaño fijo, así que una cadena de llamadas que nunca devuelve la llena. Kotlin entonces lanza un **StackOverflowError** (el mismo que usa la JVM). Es un error, no una excepción (su clase extiende `Error`, no `Exception`): los errores son para problemas de los que un programa normalmente no puede recuperarse, y capturar uno es raro. Aquí se hace solo para mantener la página corta.
+
+      Sin el `try` (con `println(digits(4096))` solo en `main`), el programa petaría con un informe como este, donde la línea 3 es la línea de la llamada recursiva:
+
+      ```text
+      Exception in thread "main" java.lang.StackOverflowError
+      	at ReverseKt.digits(ReverseKt.kt:3)
+      	at ReverseKt.digits(ReverseKt.kt:3)
+      	at ReverseKt.digits(ReverseKt.kt:3)
+      ```
+
+      y así hasta mil `at` líneas iguales, todas con la misma función. El informe lista las llamadas que estaban en la pila, la más nueva primero, y un informe cuyas líneas `at` repiten una sola función es la señal de una recursión que no se detiene.
+
+      La solución es el caso base que faltaba: un número menor que 10 tiene un dígito, y la función devuelve 1 sin llamarse a sí misma.
+
+      ### Un caso base al que nunca se llega
+
+      El `countDown` del concurso del paso 1 tiene un caso base, `seconds == 0`:
+
+      ```java fragment
+      fun countDown(seconds: Int) {
+          if (seconds == 0) {
+              return
+          }
+          println(seconds)
+          countDown(seconds - 1)
+      }
+      ```
+
+      `countDown(3)` imprime 3, 2 y 1, y se detiene. Pero `countDown(-3)` imprime -3, -4, -5... y nunca llega a 0, así que también desborda la pila. (Primero imprime miles de líneas. Kotlin Arena detiene un programa cuando ha impreso 64 KB, así que aquí un programa así se detiene por imprimir demasiado antes de agotar la pila.) El caso base existe, pero algunas entradas se lo saltan. Un caso base escrito como rango, `seconds <= 0`, atrapa toda entrada en el final o más allá. Así que cuando escribas una función recursiva, pruébala con las entradas más pequeñas: 0, 1, un número negativo, y números pares e impares cuando la función avanza de 2 en 2.
+
+      ### Llamadas que repiten trabajo
+
+      Una función también puede llamarse a sí misma correctamente y aun así ser lentísima. Un niño sube una escalera de uno o dos peldaños cada vez. ¿De cuántas maneras puede subir `n` peldaños? El primer movimiento es un peldaño (quedan `n - 1`) o dos peldaños (quedan `n - 2`), así que las maneras para `n` son las maneras para `n - 1` más las maneras para `n - 2`. 0 o 1 peldaños se suben de una sola manera. Son los números de Fibonacci.
+
+      ```java run
+      fun main() {
+          println(ways(4))
+          println(ways(30))
+      }
+
+      fun ways(steps: Int): Long {
+          if (steps <= 1) {
+              return 1
+          }
+          return ways(steps - 1) + ways(steps - 2)
+      }
+      ```
+
+      ```output
+      5
+      1346269
+      ```
+
+      La respuesta es correcta, pero cada llamada hace dos más, y repiten el mismo trabajo: `ways(30)` llama a `ways(29)` y `ways(28)`, y `ways(29)` llama otra vez a `ways(28)`. El número de llamadas crece más o menos tan rápido como la propia respuesta; para `ways(30)`, pasa de los dos millones, y cada 10 peldaños más lo hacen más de cien veces mayor. Un bucle que suma las maneras desde abajo (o una función recursiva que recuerda sus respuestas en un mapa) hace más o menos una ronda por peldaño. El tercer desafío de este paso cuenta las llamadas.
+
+      **Tu turno:** una pelota cae desde una altura en centímetros, y cada bote alcanza la mitad de la altura del anterior, en centímetros enteros (`/ 2` sobre un Int). Desde 40 alcanza 40, 20, 10, 5, 2 y 1, y luego queda quieta. `heights(height)` debe devolver cuántas de esas alturas son mayores que 0, la primera caída incluida: 6 para 40. La función de abajo no tiene caso base: tras 1 llama a `heights(0)`, y `heights(0)` llama a `heights(0)` una y otra vez (`0 / 2` es 0), hasta el StackOverflowError. Añade un caso base: para una altura de 0 no queda nada que contar, así que devuelve 0 sin llamarse a sí misma. Mantén la función recursiva. La comprobación ejecuta `println(heights(40))` y espera:
+
+      ```
+      6
+      ```
+    hints:
+      - "El caso base va al principio de la función, antes de la llamada recursiva."
+      - "`if (height == 0) { return 0 }` detiene las llamadas cuando la pelota ya no bota: desde 1, la llamada `heights(0)` no suma nada entonces, y `heights(1)` devuelve 1 + 0."
+    more:
+      - task: |
+          Una escalera se sube de dos peldaños en dos peldaños; cuando queda uno, el último movimiento es un peldaño solo. `moves(steps)` debe devolver cuántos movimientos tiene la subida: 3 para 6 peldaños, 3 para 5 peldaños (2 + 2 + 1), y 0 para 0 peldaños o menos. La función de abajo funciona con los números pares, pero un número impar salta por encima de su caso base, y un negativo también, y el programa peta con un StackOverflowError. Arregla el caso base para que toda entrada lo alcance. Mantén la función recursiva. La comprobación ejecuta:
+
+          ```java fragment
+          println(moves(6))
+          println(moves(5))
+          println(moves(-4))
+          ```
+
+          y espera:
+
+          ```
+          3
+          3
+          0
+          ```
+        hints:
+          - "`moves(5)` llama a `moves(3)`, `moves(1)` y luego `moves(-1)`, que no es 0. ¿Qué números deberían contar como \"no quedan peldaños\"?"
+          - "Haz del caso base un rango: `if (steps <= 0)`. `moves(1)` entonces devuelve 1 + `moves(-1)`, que es 1 + 0: el último peldaño solo."
+      - task: |
+          ¿Cuánto trabajo repite `ways`? El programa lee un número de peldaños, `n`, e imprime de cuántas maneras se suben (la función de este paso), y luego cuántas veces se llamó a `ways` en total, la primera llamada incluida. Cuenta las llamadas en una variable a la que `ways` suma uno cada vez que empieza. Una variable declarada dentro de `ways` no sirve, porque cada llamada recibe la suya. Declárala en el nivel superior del archivo, fuera de las funciones: `var calls = 0L`. Una variable de nivel superior pertenece al propio archivo, no a un objeto ni a una llamada, así que toda llamada de `ways` y `main` ve la misma. (Java la llamaría variable `static`; en Kotlin, el nivel superior hace ese trabajo.)
+
+          Para 4 peldaños, `ways(4)` llama a `ways(3)` y `ways(2)`; `ways(3)` llama a `ways(2)` y `ways(1)`; cada `ways(2)` llama a `ways(1)` y `ways(0)`. Eso son 9 llamadas. Con la entrada `20`, el programa imprime:
+
+          ```
+          Ways: 10946
+          Calls: 21891
+          ```
+        hints:
+          - "Declara el contador fuera de las funciones, en el nivel superior del archivo: `var calls = 0L`. Haz que `ways` le sume uno como primera línea, antes del caso base, para que se cuente cada llamada."
+          - "Imprime el recuento después de la línea que imprime las maneras: las llamadas se cuentan mientras `ways(n)` se ejecuta."
+
+  - id: recursion-binary-search
+    slug: binary-search
+    title: Búsqueda binaria recursiva
+    text: |
+      El módulo 28 buscó en un array ordenado con búsqueda binaria, en un bucle `while`: mira el valor del medio, y si no es el buscado, continúa en la mitad donde estaría. "Continuar en la mitad" es la misma búsqueda sobre un rango más pequeño, así que la búsqueda binaria también puede escribirse con recursión.
+
+      ### El rango como parámetros
+
+      El bucle mantenía el rango en dos variables, `low` y `high`. La función recursiva las recibe como parámetros, y la llamada recursiva recibe el rango nuevo. Un frutero guarda los precios de sus productos, en céntimos, en un array ordenado:
+
+      ```java run
+      fun main() {
+          val prices = intArrayOf(45, 80, 120, 199, 250, 310, 475, 520)
+          println(find(prices, 310, 0, prices.size - 1))
+          println(find(prices, 100, 0, prices.size - 1))
+      }
+
+      fun find(sorted: IntArray, wanted: Int, low: Int, high: Int): Int {
+          if (low > high) {
+              return -1
+          }
+          val middle = (low + high) / 2
+          println("  looking between $low and $high at ${sorted[middle]}")
+          if (sorted[middle] == wanted) {
+              return middle
+          }
+          if (sorted[middle] < wanted) {
+              return find(sorted, wanted, middle + 1, high)
+          }
+          return find(sorted, wanted, low, middle - 1)
+      }
+      ```
+
+      ```output
+        looking between 0 and 7 at 199
+        looking between 4 and 7 at 310
+      5
+        looking between 0 and 7 at 199
+        looking between 0 and 2 at 80
+        looking between 2 and 2 at 120
+      -1
+      ```
+
+      Hay dos casos base: un rango vacío (`low > high`), donde el valor no está en el array, y un valor del medio que es el buscado. Cualquier otra llamada busca un rango de la mitad de largo como mucho, así que las llamadas llegan pronto a un caso base: para un array de un millón de valores, 20 miradas como mucho, igual que en el módulo 28. La recursión llega a unas 20 llamadas de profundidad como mucho, así que aquí la pila de llamadas nunca es un problema.
+
+      Cada llamada recursiva es `return find(...)`: la función devuelve lo que la búsqueda más pequeña encontró, sin cambios. La respuesta se encuentra al fondo y sube intacta a través de cada llamada.
+
+      ### Una función más amable encima
+
+      Quien llama no debería tener que pasar `0` y `prices.size - 1` por su cuenta. Lo habitual es una segunda función con el mismo nombre y menos parámetros, que arranca la búsqueda en el array entero (dos funciones con el mismo nombre y parámetros distintos son sobrecargas, módulo 21):
+
+      ```java fragment
+      fun find(sorted: IntArray, wanted: Int): Int {
+          return find(sorted, wanted, 0, sorted.size - 1)
+      }
+      ```
+
+      Los parámetros extra de la función recursiva quedan entonces como un detalle que solo este archivo ve. El tercer desafío de este paso usa el patrón.
+
+      **Tu turno:** la caja de un frutero tiene el array ordenado de precios, en céntimos. Escribe la función recursiva `findPrice(prices: IntArray, price: Int, low: Int, high: Int)`, que devuelve el índice de `price` en `prices` entre los índices `low` y `high`, o -1 si no está. Hazlo sin bucle: búsqueda binaria, como en este paso. La comprobación ejecuta:
+
+      ```java fragment
+      val prices = intArrayOf(35, 60, 99, 140, 185, 230, 299, 365, 420)
+      println(findPrice(prices, 299, 0, prices.size - 1))
+      println(findPrice(prices, 100, 0, prices.size - 1))
+      ```
+
+      y espera:
+
+      ```
+      6
+      -1
+      ```
+    hints:
+      - "Primero el rango vacío: cuando `low > high`, el precio no está, así que devuelve -1. Luego mira el medio, `(low + high) / 2`, y devuelve su índice si contiene el precio."
+      - "Si el precio del medio es menor, busca la mitad derecha: `return findPrice(prices, price, middle + 1, high)`. Si no, busca la mitad izquierda, de `low` a `middle - 1`."
+    more:
+      - task: |
+          Una subasta guarda sus pujas en un array ordenado. Cuando entra una puja nueva, ¿dónde va? Escribe la función recursiva `placeFor(bids: IntArray, bid: Int, low: Int, high: Int)`, que devuelve el índice donde va `bid` entre `low` y `high`: el índice de una puja igual si la hay, y si no, el índice de la primera puja mayor (o `high + 1` si no hay ninguna mayor). Es la búsqueda binaria de este paso con un cambio: cuando el rango está vacío, devuelve `low` en lugar de -1. Cuando el rango está vacío, `low` ha pasado por delante de toda puja menor. La comprobación ejecuta:
+
+          ```java fragment
+          val bids = intArrayOf(100, 150, 220, 300, 410)
+          println(placeFor(bids, 220, 0, bids.size - 1))
+          println(placeFor(bids, 200, 0, bids.size - 1))
+          println(placeFor(bids, 500, 0, bids.size - 1))
+          ```
+
+          y espera:
+
+          ```
+          2
+          2
+          5
+          ```
+        hints:
+          - "Parte de `findPrice`. Solo cambia el rango vacío: `if (low > high) { return low; }`."
+          - "Por qué `low`: la búsqueda adelanta `low` más allá de un punto medio solo cuando la puja del medio es menor que la nueva, y retrasa `high` antes de un punto medio solo cuando es mayor. Cuando se cruzan, `low` es el primer índice cuya puja es mayor."
+      - task: |
+          El lost and found de un colegio guarda los nombres de sus etiquetas en un array ordenado alfabéticamente (como los ordena `compareTo`, módulo 38). Escribe dos funciones llamadas `findLabel`:
+
+          - `findLabel(labels: Array<String>, name: String, low: Int, high: Int)`: la búsqueda binaria recursiva entre `low` y `high`, que devuelve el índice de `name`, o -1. Las cadenas se comparan con `compareTo`: `name.compareTo(labels[middle])` es 0 cuando son iguales, menor que 0 cuando `name` va antes, y mayor que 0 cuando va después.
+          - `findLabel(labels: Array<String>, name: String)`: busca en el array entero, llamando a la primera.
+
+          La comprobación llama solo a la segunda. Ejecuta:
+
+          ```java fragment
+          val labels = arrayOf("Aino", "Bilal", "Chen", "Dara", "Emil", "Freya", "Gus")
+          println(findLabel(labels, "Emil"))
+          println(findLabel(labels, "Bo"))
+          ```
+
+          y espera:
+
+          ```
+          4
+          -1
+          ```
+        hints:
+          - "La función de dos parámetros es una línea: `return findLabel(labels, name, 0, labels.size - 1)`"
+          - "En la recursiva, compara una vez y guarda el resultado: `val order = name.compareTo(labels[middle])`. Si es mayor que 0, el nombre va después del medio, así que busca de `middle + 1` a `high`."
+
+  - id: recursion-merge-sort
+    slug: merge-sort
+    title: "Divide y vencerás: merge sort"
+    text: |
+      La búsqueda binaria parte un problema por la mitad y resuelve una mitad. Muchos algoritmos parten un problema en trozos, resuelven cada trozo de la misma manera y combinan las respuestas: eso se llama **divide y vencerás**. El merge sort es el ejemplo clásico. Ordena un array así:
+
+      1. Un array de 0 o 1 valores ya está ordenado (el caso base).
+      2. Si no, pártelo en dos mitades y ordena cada mitad con merge sort (las llamadas recursivas).
+      3. Fusiona las dos mitades ordenadas en un array ordenado.
+
+      ### Fusionar dos arrays ordenados
+
+      El trabajo está en el paso 3. Dos arrays ordenados se fusionan como dos pilas ordenadas de exámenes: el examen que va siguiente siempre es el menor de los dos de arriba de las pilas. Tómalo, y mira otra vez. Cuando una pila se vacía, el resto de la otra pila va tal cual.
+
+      ```java run
+      fun main() {
+          val morning = intArrayOf(3, 8, 9, 15)
+          val evening = intArrayOf(1, 8, 12)
+          println(merge(morning, evening).contentToString())
+      }
+
+      fun merge(first: IntArray, second: IntArray): IntArray {
+          val merged = IntArray(first.size + second.size)
+          var i = 0
+          var j = 0
+          var k = 0
+          while (i < first.size && j < second.size) {
+              if (first[i] <= second[j]) {
+                  merged[k] = first[i]
+                  i++
+              } else {
+                  merged[k] = second[j]
+                  j++
+              }
+              k++
+          }
+          while (i < first.size) {
+              merged[k] = first[i]
+              i++
+              k++
+          }
+          while (j < second.size) {
+              merged[k] = second[j]
+              j++
+              k++
+          }
+          return merged
+      }
+      ```
+
+      ```output
+      [1, 3, 8, 8, 9, 12, 15]
+      ```
+
+      `i` es la posición en `first`, `j` la de `second`, y `k` la de `merged`. Cada ronda del primer bucle copia un valor, así que fusionar cuesta una ronda por valor: fusionar es rápido. Fusionar no necesita recursión; los bucles son la forma más simple de escribirlo.
+
+      ### La ordenación recursiva
+
+      `values.copyOfRange(from, to)` crea un array nuevo con los valores desde el índice `from` hasta (sin incluir) `to`. Con ella, la ordenación son unas líneas:
+
+      ```java fragment
+      fun mergeSort(values: IntArray): IntArray {
+          if (values.size <= 1) {
+              return values
+          }
+          val middle = values.size / 2
+          val left = mergeSort(values.copyOfRange(0, middle))
+          val right = mergeSort(values.copyOfRange(middle, values.size))
+          return merge(left, right)
+      }
+      ```
+
+      Las mitades las ordena la misma función, que las vuelve a partir, hasta que los trozos tienen un valor cada uno. Entonces las fusiones los van juntando otra vez, en orden. Ordenar `{5, 2, 7, 1}` va así:
+
+      ```text
+      mergeSort [5, 2, 7, 1]
+          mergeSort [5, 2]
+              mergeSort [5]  returns [5]
+              mergeSort [2]  returns [2]
+              merge          returns [2, 5]
+          mergeSort [7, 1]
+              mergeSort [7]  returns [7]
+              mergeSort [1]  returns [1]
+              merge          returns [1, 7]
+          merge              returns [1, 2, 5, 7]
+      ```
+
+      ### Cuánto trabajo hace
+
+      Partir un array de 1.000 valores por la mitad una y otra vez baja a valores sueltos tras 10 niveles, porque 2 elevado a 10 es 1.024. En cada nivel, las fusiones copian juntas cada valor una vez. Así que el merge sort hace unos 1.000 por 10 pasos, mientras que el selection sort (módulo 28) compara unos 1.000 por 1.000 dividido entre 2, cerca de medio millón de veces. Este programa cuenta las comparaciones que hace `merge` al ordenar 1.000 números que empiezan en orden inverso, y las comparaciones del selection sort con cualquier 1.000 valores:
+
+      ```java run
+      var comparisons = 0
+
+      fun main() {
+          val values = IntArray(1000) { 1000 - it }
+          val sorted = mergeSort(values)
+          println("${sorted[0]} ${sorted[999]}")
+          println("Merge sort: $comparisons comparisons")
+          println("Selection sort: ${1000 * 999 / 2} comparisons")
+      }
+
+      fun mergeSort(values: IntArray): IntArray {
+          if (values.size <= 1) {
+              return values
+          }
+          val middle = values.size / 2
+          val left = mergeSort(values.copyOfRange(0, middle))
+          val right = mergeSort(values.copyOfRange(middle, values.size))
+          return merge(left, right)
+      }
+
+      fun merge(first: IntArray, second: IntArray): IntArray {
+          val merged = IntArray(first.size + second.size)
+          var i = 0
+          var j = 0
+          var k = 0
+          while (i < first.size && j < second.size) {
+              comparisons++
+              if (first[i] <= second[j]) {
+                  merged[k] = first[i]
+                  i++
+              } else {
+                  merged[k] = second[j]
+                  j++
+              }
+              k++
+          }
+          while (i < first.size) {
+              merged[k] = first[i]
+              i++
+              k++
+          }
+          while (j < second.size) {
+              merged[k] = second[j]
+              j++
+              k++
+          }
+          return merged
+      }
+      ```
+
+      ```output
+      1 1000
+      Merge sort: 5044 comparisons
+      Selection sort: 499500 comparisons
+      ```
+
+      `comparisons` se declara en el nivel superior del archivo, fuera de las funciones: una variable de nivel superior pertenece al propio archivo, no a una llamada, así que toda llamada de `merge` suma al mismo contador (una variable declarada dentro de `merge` volvería a empezar en 0 en cada llamada). (Java la declararía `static`; en Kotlin, el nivel superior hace ese trabajo.)
+
+      La diferencia crece con el tamaño: para un millón de valores, el merge sort compara unos 20 millones de veces y el selection sort unos 500.000 millones. El merge sort necesita arrays extra para las mitades, que el selection sort no necesita.
+
+      ### Ordenación estable
+
+      `merge` toma de `first` cuando los dos valores son iguales (`<=`, no `<`). Así que los valores que comparan iguales conservan el orden que tenían: una ordenación que hace esto es **estable**. Importa cuando ordenas objetos por una propiedad, como palabras por su longitud: las palabras de la misma longitud se quedan en el orden en que estaban. El `sortedBy` de Kotlin también usa un merge sort (uno refinado), y su documentación promete que es estable.
+
+      **Tu turno:** dos guardabosques midieron árboles, y cada uno apuntó las alturas, en metros, en un array ordenado. Escribe la función `merge(first: IntArray, second: IntArray)`, que devuelve un array nuevo con todas las alturas de ambos, ordenado, como en este paso. No ordenes el resultado con la librería estándar: fusiona. La comprobación ejecuta:
+
+      ```java fragment
+      val north = intArrayOf(4, 9, 17, 22)
+      val south = intArrayOf(6, 9, 30)
+      println(merge(north, south).contentToString())
+      ```
+
+      y espera:
+
+      ```
+      [4, 6, 9, 9, 17, 22, 30]
+      ```
+    hints:
+      - "Mantén una posición en cada array, `i` en `first` y `j` en `second`, y otra en `merged`, `k`. Mientras los dos arrays tengan valores, copia el menor entre `first[i]` y `second[j]` y avanza la posición de ese array."
+      - "Cuando un array se agota, copia el resto del otro, con un bucle por cada array (solo uno de los dos tiene algo)."
+    more:
+      - task: |
+          Un concurso de aviones de papel registra cuánto vuela cada avión, en centímetros, en el orden en que se lanzan. Escribe `mergeSort(values: IntArray)`, que devuelve un array nuevo ordenado con las distancias, con merge sort: un array de un valor como mucho se devuelve tal cual; cualquier otro se parte en dos con `copyOfRange`, cada mitad se ordena con `mergeSort`, y las mitades ordenadas se fusionan con `merge`, que ya viene dada. No uses la ordenación de la librería estándar. La comprobación ejecuta:
+
+          ```java fragment
+          val distances = intArrayOf(1240, 875, 1630, 875, 1105, 690)
+          println(mergeSort(distances).contentToString())
+          ```
+
+          y espera:
+
+          ```
+          [690, 875, 875, 1105, 1240, 1630]
+          ```
+        hints:
+          - "El caso base: `if (values.size <= 1) { return values; }`. Si no, `val middle = values.size / 2`, y las mitades son `values.copyOfRange(0, middle)` y `values.copyOfRange(middle, values.size)`."
+          - "Ordena cada mitad con `mergeSort`, y luego `return merge(left, right)`"
+      - task: |
+          Quien hace crucigramas lista palabras candidatas y las quiere ordenadas por longitud, las más cortas primero. Las palabras de la misma longitud deben quedarse en el orden en que se dieron: la ordenación debe ser estable. Escribe `sortByLength(words: Array<String>)`, que devuelve un array nuevo ordenado así, con merge sort. Necesitas tu propia fusión para Strings, `mergeByLength(first: Array<String>, second: Array<String>)`, que compara las longitudes de las palabras, y toma de `first` cuando dos longitudes son iguales. `copyOfRange` también funciona con arrays de String. No uses la ordenación de la librería estándar. La comprobación ejecuta:
+
+          ```java fragment
+          val words = arrayOf("orbit", "fig", "ash", "lantern", "elm", "pearl")
+          println(sortByLength(words).contentToString())
+          ```
+
+          y espera:
+
+          ```
+          [fig, ash, elm, orbit, pearl, lantern]
+          ```
+        hints:
+          - "`sortByLength` es el `mergeSort` del desafío anterior con `Array<String>` en lugar de `IntArray`, llamando a `mergeByLength`."
+          - "`mergeByLength` es `merge` con Strings, comparando `first[i].length <= second[j].length`. El `<=` toma la palabra de `first` cuando las longitudes son iguales, lo que mantiene la ordenación estable: `first` guarda las palabras que vinieron antes. Construye el resultado con `arrayOfNulls<String>(...)` y devuelve `merged.requireNoNulls()`, que convierte el `Array<String?>` de huecos en el `Array<String>` que promete la función."

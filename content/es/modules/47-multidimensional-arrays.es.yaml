@@ -1,0 +1,943 @@
+id: multidimensional-arrays
+summary: Arrays con filas y columnas. Crear un Array<IntArray> y usar sus celdas, recorrer una cuadrícula con bucles anidados y los tamaños de la cuadrícula y de una fila, totales de filas y columnas y el mayor valor, las celdas alrededor de una celda y quedarse dentro de la cuadrícula, filas de longitudes distintas, cuadrículas de Strings y de objetos propios con contentDeepToString, y una mirada atrás a toda la parte 12. Secciones 12.4 y 12.5 del MOOC.
+steps:
+  - id: multidimensional-arrays-grid
+    slug: a-grid-of-values
+    title: Una cuadrícula de valores
+    text: |
+      Un array guarda sus valores en línea, y un índice dice dónde está un valor. Algunos datos van en dos direcciones. Los asientos de un cine están en filas, y cada fila tiene asientos de izquierda a derecha. Una hoja de cálculo tiene filas y columnas, y también una imagen hecha de píxeles. Para datos así, Kotlin tiene los **arrays bidimensionales**, donde cada valor tiene dos índices: su fila y su columna.
+
+      Aquí los valores son el brillo de los píxeles de una imagen diminuta, de 0 para negro a 9 para blanco:
+
+      ```java main
+      val image = Array(3) { IntArray(4) }
+      image[1][2] = 9
+      image[0][3] = 4
+      println(image[1][2])
+      println(image[0][3])
+      println(image[2][0])
+      ```
+
+      ```output
+      9
+      4
+      0
+      ```
+
+      - `Array(3) { IntArray(4) }` es el tipo "array bidimensional de enteros": un `Array` de tres filas, cada una un `IntArray` con 4 columnas. Dos pares de corchetes, dos índices. (Java escribe el tipo `int[3][4]`, corchetes después del tipo de los elementos; Kotlin escribe filas y columnas como tipos de array anidados.)
+      - Crea una cuadrícula de 3 filas con 4 columnas cada una: 12 enteros, todos 0 al empezar.
+      - `image[1][2] = 9` guarda 9 en la fila 1, columna 2. La fila va primero, luego la columna.
+      - `image[1][2]` lee el valor de vuelta. Ambos índices empiezan en 0, como siempre.
+
+      Esta es la cuadrícula tras las dos asignaciones:
+
+      | | columna 0 | columna 1 | columna 2 | columna 3 |
+      |---|---|---|---|---|
+      | **fila 0** | 0 | 0 | 0 | 4 |
+      | **fila 1** | 0 | 0 | 9 | 0 |
+      | **fila 2** | 0 | 0 | 0 | 0 |
+
+      El orden de los índices importa: `image[2][1]` es la fila 2, columna 1, una celda distinta de `image[1][2]`. Aquí todavía contiene 0.
+
+      ### Una celda funciona como una variable
+
+      Cada celda se comporta como una variable del tipo de los elementos, igual que los elementos de un array. Puedes usar su valor en un cálculo y cambiarlo con `=`, `+=`, `++` o `--`, y los índices pueden ser cualquier expresión entera:
+
+      ```java main
+      val image = Array(3) { IntArray(4) }
+      image[1][2] = 9
+      image[1][2]--
+      val row = 2
+      image[row][row + 1] = image[1][2] / 2
+      println("${image[1][2]} ${image[2][3]}")
+      ```
+
+      ```output
+      8 4
+      ```
+
+      ### Valores por defecto
+
+      Una cuadrícula nueva empieza con los mismos valores por defecto que un array nuevo: 0 para `IntArray`, 0.0 para `DoubleArray`, `false` para `BooleanArray` y `null` para `Array<String?>`. Eso le viene bien al mapa de asientos de un cine. En una cuadrícula de filas `BooleanArray` donde `true` significa reservado, todo asiento empieza libre:
+
+      ```java main
+      val booked = Array(5) { BooleanArray(8) }
+      booked[2][3] = true
+      booked[2][4] = true
+      println(booked[2][3])
+      println(booked[2][5])
+      println(booked[0][0])
+      ```
+
+      ```output
+      true
+      false
+      false
+      ```
+
+      La gente cuenta filas y asientos desde 1, pero los índices empiezan en 0. La entrada de fila 3, asiento 4 es `booked[2][3]`, así que un programa que lee asientos como los escribe la gente resta uno a cada número: `booked[row - 1][seat - 1]`.
+
+      ### La forma corta
+
+      Cuando conoces los valores al escribir el programa, lístalos fila a fila con `arrayOf`, cada fila un `intArrayOf`:
+
+      ```java main
+      val image = arrayOf(
+          intArrayOf(0, 3, 7, 3),
+          intArrayOf(3, 8, 9, 8),
+          intArrayOf(0, 3, 7, 3)
+      )
+      println(image[1][1])
+      println(image[2][2])
+      ```
+
+      ```output
+      8
+      7
+      ```
+
+      La primera fila es la fila 0, la siguiente la 1, y así. Kotlin cuenta las filas, y los valores de cada una, para hacer una cuadrícula del tamaño justo. Igual que con un array unidimensional, la forma corta solo vale en la línea que declara la variable.
+
+      **Tu turno:** la sala más pequeña de un cine tiene 4 filas de 6 asientos. Dos amigos reservaron la fila 2, asientos 3 y 4, como los cuenta la gente. Rellena los huecos: crea el mapa de asientos exactamente para esta sala, y reserva el asiento del segundo amigo, al lado del del primero. El programa imprime:
+
+      ```
+      Row 2, seat 3: true
+      Row 2, seat 4: true
+      Row 2, seat 5: false
+      Row 4, seat 6: false
+      ```
+    hints:
+      - "El primer tamaño es el número de filas y el segundo el de asientos por fila: `Array(4) { BooleanArray(6) }`."
+      - "Fila 2, asiento 4 como los cuenta la gente es índice 1 para la fila e índice 3 para el asiento, uno menos que cada número."
+    more:
+      - task: |
+          Un huerto tiene dos bancales de tomates, y `picked[bed][week]` guarda cuántos tomates se recogieron de un bancal en cada una de tres semanas. ¿Qué imprime este programa? Mantén aparte la fila y la columna de cada celda, y recuerda el valor por defecto.
+        hints:
+          - "`picked[0][2]` es la fila 0, columna 2: la tercera semana del bancal 0. Recibe la tercera semana del bancal 1 más uno, así que 4."
+          - "`picked[1][0]++` suma uno a una celda que contenía el 0 por defecto. Las celdas que nunca se asignan, como `picked[0][1]`, quedan en 0."
+      - task: |
+          La sala de un cine tiene 5 filas de 8 asientos. Escribe su programa de reservas. Lee reservas, una por línea, hasta la línea `end`. Una reserva es una fila y un asiento, contados desde 1 como los cuenta la gente, con un espacio entre ellos, como `3 4`. Toda fila va de 1 a 5 y todo asiento de 1 a 8. Lleva la cuenta de los asientos reservados en una cuadrícula de filas `BooleanArray`:
+
+          - un asiento libre se reserva, y el programa imprime `Booked row 3, seat 4`
+          - un asiento ya reservado se queda como está, y el programa imprime `Row 3, seat 4 is taken`
+
+          Al final, imprime cuántos asientos se reservaron. Para la entrada `3 4`, `1 1`, `3 4`, `5 8` y `end` el programa imprime:
+
+          ```
+          Booked row 3, seat 4
+          Booked row 1, seat 1
+          Row 3, seat 4 is taken
+          Booked row 5, seat 8
+          Seats booked: 3
+          ```
+        hints:
+          - 'Crea el mapa con `Array(5) { BooleanArray(8) }`. Por cada línea, `split` sobre el espacio da la fila y el asiento como texto, y `toInt()` convierte cada uno en un número.'
+          - "Fila `row`, asiento `seat` como los cuenta la gente es `booked[row - 1][seat - 1]`. Si es `true`, el asiento está ocupado; si no, ponlo a `true` y suma uno a un contador."
+  - id: multidimensional-arrays-loops
+    slug: going-through-a-grid
+    title: Bucles anidados y longitudes
+    text: |
+      Una cuadrícula es un array de arrays, un array bidimensional: los elementos del array exterior son filas. Eso te da dos longitudes con las que trabajar, el número de filas y la longitud de cada fila, y dos bucles anidados uno dentro del otro para recorrer las celdas.
+
+      ### Las dos longitudes
+
+      Aquí vuelve la cuadrícula de brillo del primer paso. `image.size` es cuántas filas tiene, y `image[row].size` cuántas columnas tiene esa fila:
+
+      ```java main
+      val image = arrayOf(
+          intArrayOf(0, 3, 7, 3),
+          intArrayOf(3, 8, 9, 8),
+          intArrayOf(0, 3, 7, 3)
+      )
+      println(image.size)
+      println(image[1].size)
+      val middle = image[1]
+      println(middle[2])
+      println(image[2].contentToString())
+      ```
+
+      ```output
+      3
+      4
+      9
+      [0, 3, 7, 3]
+      ```
+
+      - `image.size` es el tamaño del array exterior: el número de **filas**, 3.
+      - `image[1].size` es el tamaño de la fila 1: el número de **columnas** de esa fila, 4.
+      - `image[1]` es un `IntArray` de los de siempre. Puede guardarse en una variable `IntArray`, o imprimirse con `contentToString`, como cualquier array.
+
+      ### Bucles anidados
+
+      Para visitar cada celda, pon un bucle dentro de otro. El bucle exterior recorre las filas, y por cada fila, el interior recorre las columnas de esa fila:
+
+      ```java main
+      val image = arrayOf(
+          intArrayOf(0, 3, 7, 3),
+          intArrayOf(3, 8, 9, 8),
+          intArrayOf(0, 3, 7, 3)
+      )
+      for (row in image.indices) {
+          for (column in image[row].indices) {
+              if (column > 0) {
+                  print(" ")
+              }
+              print(image[row][column])
+          }
+          println()
+      }
+      ```
+
+      ```output
+      0 3 7 3
+      3 8 9 8
+      0 3 7 3
+      ```
+
+      - El bucle exterior se ejecuta 3 veces, una por fila. Cada vez, el interior se ejecuta 4 veces, una por columna, así que el cuerpo del bucle interior se ejecuta 12 veces en total: una por celda.
+      - `print` no termina la línea, así que los valores de una fila se quedan en una línea. El `println()` después del bucle interior termina la línea. Está dentro del bucle exterior, así que se ejecuta una vez por fila.
+          - El `if` pone un espacio entre dos valores, pero no antes del primero, así que ninguna línea termina con un espacio.
+
+      Los nombres `row` y `column` dejan claro qué índice es cuál. El código que lees en otros sitios suele decir `i` y `j`, o `y` y `x`, donde `y` es la fila (contada desde arriba) y `x` la columna.
+
+      ### Rellenar una cuadrícula
+
+      Los mismos dos bucles pueden rellenar una cuadrícula. Aquí cada celda recibe su número de fila por su número de columna, ambos contados desde 1, lo que hace una tabla de multiplicar:
+
+      ```java main
+      val table = Array(3) { IntArray(5) }
+      for (row in table.indices) {
+          for (column in table[row].indices) {
+              table[row][column] = (row + 1) * (column + 1)
+          }
+      }
+      println(table[0].contentToString())
+      println(table[2].contentToString())
+      println(table[1][4])
+      ```
+
+      ```output
+      [1, 2, 3, 4, 5]
+      [3, 6, 9, 12, 15]
+      10
+      ```
+
+      ### for-each sobre una cuadrícula
+
+      Cuando necesitas los valores pero no sus posiciones, los bucles for-each son más cortos. El bucle exterior recorre las filas, así que su variable es un `IntArray`. El interior recorre los valores de esa fila:
+
+      ```java main
+      val image = arrayOf(
+          intArrayOf(0, 3, 7, 3),
+          intArrayOf(3, 8, 9, 8),
+          intArrayOf(0, 3, 7, 3)
+      )
+      var bright = 0
+      for (row in image) {
+          for (value in row) {
+              if (value >= 5) {
+                  bright++
+              }
+          }
+      }
+      println("$bright bright pixels")
+      ```
+
+      ```output
+      5 bright pixels
+      ```
+
+      ### Filas y columnas cruzadas
+
+      El bucle sobre las filas se detiene en `image.size`, y el de las columnas en el tamaño de una fila. Intercámbialos, y una cuadrícula que no es cuadrada se estrella:
+
+      ```java run crash
+      fun main() {
+          val image = Array(3) { IntArray(4) }
+          for (row in image[0].indices) {
+              for (column in image.indices) {
+                  image[row][column] = 5
+              }
+          }
+          println("Done")
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+      	at MainKt.main(Main.kt:5)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El bucle de las filas se detiene en 4, el número de columnas, pero la cuadrícula solo tiene 3 filas, así que cuando `row` llega a 3, `image[3]` queda pasado el final del array exterior. (El bucle de las columnas, que se detiene en 3, también habría saltado la columna 3 sin decir nada.) En una cuadrícula cuadrada el error no se ve, así que vale la pena probar tu código en una cuadrícula con más columnas que filas, o más filas que columnas.
+
+      **Tu turno:** el programa dibuja una imagen a partir de sus valores de brillo, una línea por fila: `#` para un píxel de 5 o más, y `.` para los demás. Rellena los huecos, para que los bucles recorran toda fila, y toda columna de cada fila. El programa imprime:
+
+      ```
+      ..#..
+      .###.
+      #####
+      ..#..
+      ```
+    hints:
+      - "El bucle exterior recorre las filas, y los índices de las filas son `image.indices`."
+      - "El bucle interior recorre las columnas de la fila `row`, así que sus índices son `image[row].indices`."
+    more:
+      - task: |
+          Una app de fotos puede voltear una imagen de izquierda a derecha, como un espejo. Escribe una función `mirrored(image: Array<IntArray>)` que devuelva una cuadrícula **nueva** del mismo tamaño, donde cada fila contiene los valores de la misma fila de `image`, en orden inverso. La cuadrícula que recibe debe quedarse como estaba. La comprobación pasa esta cuadrícula:
+
+          ```java fragment
+          val image = arrayOf(
+              intArrayOf(1, 2, 3),
+              intArrayOf(4, 5, 6)
+          )
+          ```
+
+          e imprime cada fila de la cuadrícula que devuelve tu función con `contentToString`:
+
+          ```
+          [3, 2, 1]
+          [6, 5, 4]
+          ```
+        hints:
+          - "La función empieza `fun mirrored(image: Array<IntArray>): Array<IntArray> {` y crea la cuadrícula nueva con `Array(image.size) { IntArray(image[0].size) }`."
+          - "En la fila `row`, el valor para la columna `column` viene del otro extremo de la misma fila: `image[row][image[row].size - 1 - column]`."
+      - task: |
+          ¿Qué imprime este programa? Calcula qué ponen los primeros bucles en cada celda, y cuántas veces se ejecuta el interior de los últimos bucles por cada fila.
+        hints:
+          - "Cada celda recibe su fila por 10 más su columna, así que `grid[2][1]` es 21. `grid.size` cuenta las filas, y `grid[0].size` las columnas de la fila 0."
+          - "En los últimos bucles, la columna empieza en el número de fila: la fila 0 cuenta las columnas 0 a 3, la fila 1 las columnas 1 a 3, y la fila 2 las columnas 2 y 3."
+  - id: multidimensional-arrays-totals
+    slug: rows-columns-and-totals
+    title: Filas, columnas y totales
+    text: |
+      Una empresa de colchones tiene tres tiendas. Su tabla de ventas tiene una fila por tienda y una columna por mes de enero a abril, y cada celda es el número de colchones que esa tienda vendió ese mes:
+
+      ```java fragment
+      val stores = arrayOf("Riverside", "Station", "Market")
+      val months = arrayOf("Jan", "Feb", "Mar", "Apr")
+      val sales = arrayOf(
+          intArrayOf(12, 15, 9, 20),
+          intArrayOf(8, 11, 14, 10),
+          intArrayOf(20, 18, 22, 25)
+      )
+      ```
+
+      Los nombres están en dos arrays corrientes que casan con la cuadrícula: `stores[row]` nombra una fila, y `months[column]` nombra una columna. Este paso responde las preguntas que responde una hoja de cálculo: el total de cada fila, el total de cada columna, y el mayor valor y dónde está.
+
+      ### El total de cada fila
+
+      El total de una tienda es la suma de una fila. La suma debe volver a empezar en 0 por cada fila, así que se crea dentro del bucle exterior:
+
+      ```java main
+      val stores = arrayOf("Riverside", "Station", "Market")
+      val sales = arrayOf(
+          intArrayOf(12, 15, 9, 20),
+          intArrayOf(8, 11, 14, 10),
+          intArrayOf(20, 18, 22, 25)
+      )
+      for (row in sales.indices) {
+          var total = 0
+          for (column in sales[row].indices) {
+              total += sales[row][column]
+          }
+          println("${stores[row]}: $total")
+      }
+      ```
+
+      ```output
+      Riverside: 56
+      Station: 43
+      Market: 85
+      ```
+
+      Con `var total = 0` antes del bucle exterior, cada línea seguiría desde la tienda anterior, e imprimiría 56, 99 y 184. El último de ellos es el total de toda la tabla, que también es útil, pero no es lo que dice cada línea.
+
+      ### El total de cada columna
+
+      El total de un mes baja por una columna. Los bucles intercambian papeles: el exterior recorre las columnas, y el interior las filas. El número de columnas es el tamaño de una fila, `sales[0].size`:
+
+      ```java main
+      val months = arrayOf("Jan", "Feb", "Mar", "Apr")
+      val sales = arrayOf(
+          intArrayOf(12, 15, 9, 20),
+          intArrayOf(8, 11, 14, 10),
+          intArrayOf(20, 18, 22, 25)
+      )
+      for (column in sales[0].indices) {
+          var total = 0
+          for (row in sales.indices) {
+              total += sales[row][column]
+          }
+          println("${months[column]}: $total")
+      }
+      ```
+
+      ```output
+      Jan: 40
+      Feb: 44
+      Mar: 45
+      Apr: 55
+      ```
+
+      La celda sigue siendo `sales[row][column]`, primero la fila: solo cambió el orden de los bucles. `sales[0].size` supone que toda fila mide lo mismo que la primera. Es cierto en esta tabla y en toda cuadrícula hecha con `Array(3) { IntArray(4) }`. El paso 5 se encuentra con cuadrículas donde no.
+
+      ### El mayor valor, y dónde está
+
+      La búsqueda del mayor valor del módulo 15 funciona también en una cuadrícula. Solo recuerda dos índices en lugar de uno:
+
+      ```java main
+      val stores = arrayOf("Riverside", "Station", "Market")
+      val months = arrayOf("Jan", "Feb", "Mar", "Apr")
+      val sales = arrayOf(
+          intArrayOf(12, 15, 9, 20),
+          intArrayOf(8, 11, 14, 10),
+          intArrayOf(20, 18, 22, 25)
+      )
+      var best = sales[0][0]
+      var bestRow = 0
+      var bestColumn = 0
+      for (row in sales.indices) {
+          for (column in sales[row].indices) {
+              if (sales[row][column] > best) {
+                  best = sales[row][column]
+                  bestRow = row
+                  bestColumn = column
+              }
+          }
+      }
+      println("Best: ${stores[bestRow]} in ${months[bestColumn]}, $best mattresses")
+      ```
+
+      ```output
+      Best: Market in Apr, 25 mattresses
+      ```
+
+      Igual que en el módulo 15, la búsqueda parte de un valor real, la primera celda, y no de 0. Con `>`, el primero de dos valores iguales gana, y "primero" significa primero en el orden en que van los bucles: fila a fila, y de izquierda a derecha en cada fila.
+
+      ### Totales en un array
+
+      Una función puede devolver todos los totales de columna a la vez, en un array nuevo con un elemento por columna. Aquí los bucles van en el orden de siempre, y cada valor se suma al total de su propia columna, `totals[column]`:
+
+      ```java run
+      fun main() {
+          val sales = arrayOf(
+              intArrayOf(12, 15, 9, 20),
+              intArrayOf(8, 11, 14, 10),
+              intArrayOf(20, 18, 22, 25)
+          )
+          println(columnTotals(sales).contentToString())
+      }
+
+      fun columnTotals(grid: Array<IntArray>): IntArray {
+          val totals = IntArray(grid[0].size)
+          for (row in grid.indices) {
+              for (column in grid[row].indices) {
+                  totals[column] += grid[row][column]
+              }
+          }
+          return totals
+      }
+      ```
+
+      ```output
+      [40, 44, 45, 55]
+      ```
+
+      Un `IntArray` nuevo empieza con ceros, así que todo total parte de 0 sin un bucle extra.
+
+      **Tu turno:** aquí tienes la tabla de otro año. Rellena los huecos, para que el programa imprima la tienda que vendió más colchones en cada mes. El bucle exterior recorre los meses (las columnas), y el interior compara cada tienda (una fila) con la mejor hasta entonces. El programa imprime:
+
+      ```
+      Jan: Riverside
+      Feb: Station
+      Mar: Market
+      Apr: Riverside
+      ```
+    hints:
+      - "El bucle exterior recorre las columnas, y los índices de las columnas son `sales[0].indices`."
+      - "La venta de cada tienda en el mes se compara con la venta de la mejor tienda en ese mismo mes, que está en la fila `bestRow`."
+    more:
+      - task: |
+          Escribe una función `rowTotals(grid: Array<IntArray>)` que devuelva un array nuevo con un elemento por cada fila de la cuadrícula: el total de esa fila. La comprobación pasa las ventas de colchones de este año, la tabla del principio del paso, e imprime lo que devuelve tu función con `contentToString`:
+
+          ```
+          [56, 43, 85]
+          ```
+        hints:
+          - "La función empieza `fun rowTotals(grid: Array<IntArray>): IntArray {`. El array que devuelve tiene un elemento por fila: `IntArray(grid.size)`."
+          - "Recorre cada celda, y suma cada valor al total de su propia fila: `totals[row] += grid[row][column]`"
+      - task: |
+          La empresa quiere un informe a partir de cualquier tabla de ventas. El programa lee el número de tiendas y el número de meses en la primera línea, con un espacio entre ellos. Luego lee una línea por tienda, con las ventas de esa tienda para cada mes, separadas por espacios. Imprime el total de toda la tabla, luego la mejor tienda y el mejor mes: la fila y la columna con el mayor total, numeradas desde 1, cada una con su total. Cuando dos empatan, gana la primera. Para la tabla de este paso como entrada:
+
+          ```text
+          3 4
+          12 15 9 20
+          8 11 14 10
+          20 18 22 25
+          ```
+
+          el programa imprime:
+
+          ```
+          Total: 184
+          Best store: 3 (85 mattresses)
+          Best month: 4 (55 mattresses)
+          ```
+        hints:
+          - "Lee primero los tamaños, crea `Array(stores) { IntArray(months) }`, y rellénalo fila a fila: parte cada línea por el espacio, y pon `parts[column].toInt()` en `sales[row][column]`."
+          - "Las funciones pequeñas ayudan: `rowTotal(sales, row)` y `columnTotal(sales, column)`. Entonces la mejor tienda es una búsqueda sobre las filas con `>`, desde la fila 0, y el mejor mes la misma búsqueda sobre las columnas."
+  - id: multidimensional-arrays-neighbors
+    slug: neighbors
+    title: "Vecinos: las celdas alrededor de una celda"
+    text: |
+      En el juego Buscaminas, un campo de casillas esconde unas pocas minas. Toda casilla sin mina muestra un número: cuántas de las casillas que la rodean esconden una mina. Un programa puede guardar las minas en una cuadrícula de filas `BooleanArray`, con `true` donde hay una mina, y calcular cada número a partir de la cuadrícula.
+
+      ### Las ocho celdas alrededor de una celda
+
+      Las celdas alrededor de la fila `row`, columna `column` están en las filas `row - 1` a `row + 1` y las columnas `column - 1` a `column + 1`: un bloque de celdas de 3 por 3, sin la del centro.
+
+      | | columna - 1 | columna | columna + 1 |
+      |---|---|---|---|
+      | **fila - 1** | vecina | vecina | vecina |
+      | **fila** | vecina | la celda misma | vecina |
+      | **fila + 1** | vecina | vecina | vecina |
+
+      Dos bucles recorren el bloque, y `continue` (del módulo 8) se salta la celda del centro. Esta versión funciona en medio del campo, y se estrella en su borde:
+
+      ```java run crash
+      fun main() {
+          val mines = arrayOf(
+              booleanArrayOf(true, false, false, false),
+              booleanArrayOf(false, false, true, false),
+              booleanArrayOf(true, true, false, false)
+          )
+          println(countAround(mines, 1, 1))
+          println(countAround(mines, 1, 2))
+          println(countAround(mines, 0, 3))
+      }
+
+      fun countAround(mines: Array<BooleanArray>, row: Int, column: Int): Int {
+          var count = 0
+          for (r in row - 1..row + 1) {
+              for (c in column - 1..column + 1) {
+                  if (r == row && c == column) {
+                      continue
+                  }
+                  if (mines[r][c]) {
+                      count++
+                  }
+              }
+          }
+          return count
+      }
+      ```
+
+      ```output
+      4
+      1
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 3
+      	at MainKt.countAround(Main.kt:19)
+      	at MainKt.main(Main.kt:9)
+      	at MainKt.main(Main.kt)
+      ```
+
+      La fila 1, columna 1 tiene cuatro minas alrededor: arriba a la izquierda, a la derecha, abajo, y abajo a la izquierda. La fila 0, columna 3 está en la esquina superior derecha. Las filas que la rodean empiezan en -1, y `mines[-1]` no existe.
+
+      ### Quedarse dentro de la cuadrícula
+
+      Una celda del borde tiene menos vecinas: 5 en un lateral, 3 en una esquina. Antes de leer una celda, el programa comprueba ambos índices: la fila de 0 a `mines.size - 1`, y la columna de 0 al tamaño de esa fila menos uno. Aquí esa comprobación es una función propia, que además le da nombre a la regla: fuera del campo, no hay minas.
+
+      ```java run
+      fun main() {
+          val mines = arrayOf(
+              booleanArrayOf(true, false, false, false),
+              booleanArrayOf(false, false, true, false),
+              booleanArrayOf(true, true, false, false)
+          )
+          println(hasMine(mines, 2, 0))
+          println(hasMine(mines, -1, 2))
+          println(hasMine(mines, 1, 4))
+      }
+
+      fun hasMine(mines: Array<BooleanArray>, row: Int, column: Int): Boolean {
+          if (row < 0 || row >= mines.size) {
+              return false
+          }
+          if (column < 0 || column >= mines[row].size) {
+              return false
+          }
+          return mines[row][column]
+      }
+      ```
+
+      ```output
+      true
+      false
+      false
+      ```
+
+      El orden de las comprobaciones importa: `mines[row].size` se estrellaría él solo para la fila -1, así que la fila se comprueba primero. En una sola condición, `r >= 0 && r < mines.size && c >= 0 && c < mines[r].size && mines[r][c]` hace lo mismo: `&&` se detiene en la primera parte falsa, así que las partes después de un índice malo nunca se ejecutan.
+
+      ### Arriba, abajo, izquierda y derecha
+
+      Algunas cuadrículas solo cuentan cuatro vecinas: las celdas de arriba, abajo, izquierda y derecha. Dos arrays pequeños pueden listar los pasos hasta cada una, el mismo índice en ambos arrays formando un paso:
+
+      ```java fragment
+      val rowSteps = intArrayOf(-1, 1, 0, 0)
+      val columnSteps = intArrayOf(0, 0, -1, 1)
+      for (i in rowSteps.indices) {
+          val r = row + rowSteps[i]
+          val c = column + columnSteps[i]
+          // check that r and c are inside the grid, then use grid[r][c]
+      }
+      ```
+
+      El paso -1 en la fila es la celda de arriba, el 1 la de abajo; el paso -1 en la columna es la celda a la izquierda, el 1 la de la derecha. Con ocho parejas, el mismo bucle cubriría también las vecinas diagonales.
+
+      **Tu turno:** haz que `countAround` funcione para toda celda del campo, en los bordes y en las esquinas también: un lugar fuera del campo no tiene mina. Comprueba los índices en los bucles, o escribe una función como `hasMine` y llámala. La comprobación ejecuta:
+
+      ```java fragment
+      val mines = arrayOf(
+          booleanArrayOf(true, false, false, false),
+          booleanArrayOf(false, false, true, false),
+          booleanArrayOf(true, true, false, false)
+      )
+      println(countAround(mines, 0, 3))
+      println(countAround(mines, 1, 1))
+      println(countAround(mines, 2, 2))
+      println(countAround(mines, 0, 0))
+      ```
+
+      y espera:
+
+      ```
+      1
+      4
+      2
+      0
+      ```
+    hints:
+      - "Lee `mines[r][c]` solo cuando `r` va de 0 a `mines.size - 1` y `c` de 0 a `mines[r].size - 1`."
+      - "Pon las comprobaciones delante de la celda en una sola condición: `r >= 0 && r < mines.size && c >= 0 && c < mines[r].size && mines[r][c]`. `&&` se detiene en la primera parte falsa, así que un índice malo nunca se usa."
+    more:
+      - task: |
+          Ahora el campo entero, como lo muestra el juego al final. Escribe una función `printField(mines: Array<BooleanArray>)` que imprima el campo con una fila por línea: `*` para una mina, y para toda otra casilla el número de minas que la rodean, sin nada entre las casillas. `countAround` está lista, con la comprobación de los índices. Para el campo de este paso, la comprobación imprime:
+
+          ```
+          *211
+          34*1
+          **21
+          ```
+        hints:
+          - "La función empieza `fun printField(mines: Array<BooleanArray>) {`. Recorre las celdas con un bucle sobre las filas y, dentro, un bucle sobre las columnas de esa fila."
+          - "En cada celda, imprime o el carácter de una mina o `countAround(mines, row, column)`. Tras el bucle interior, `println()` termina la fila."
+      - task: |
+          Un mapa de senderismo da la altura del terreno en cada casilla, en metros. Una casilla es una **cima** cuando es más alta que cada una de sus vecinas de arriba, abajo, izquierda y derecha. Las casillas diagonales no cuentan aquí, y una casilla del borde simplemente tiene menos vecinas. Escribe una función `printHilltops(heights: Array<IntArray>)` que imprima toda cima, fila a fila desde arriba y de izquierda a derecha en cada fila, como `Row 1, column 1: 140 m` (filas y columnas contadas desde 0), y luego el número de cimas. La comprobación pasa este mapa:
+
+          ```java fragment
+          val heights = arrayOf(
+              intArrayOf(120, 135, 130, 110),
+              intArrayOf(125, 140, 128, 132),
+              intArrayOf(118, 122, 126, 121)
+          )
+          printHilltops(heights)
+          ```
+
+          y espera:
+
+          ```
+          Row 1, column 1: 140 m
+          Row 1, column 3: 132 m
+          Hilltops: 2
+          ```
+        hints:
+          - "Recorre cada casilla. Por cada una, parte de `var hilltop = true` y mira las cuatro vecinas, con los arrays de pasos de este paso o con cuatro comprobaciones separadas."
+          - "Una vecina que está dentro del mapa y al menos igual de alta (`>=`) que la casilla significa que no es cima. Tras las cuatro vecinas, imprime la casilla si sigue siendo cima, y cuéntala."
+  - id: multidimensional-arrays-uneven-rows-and-objects
+    slug: rows-of-different-lengths
+    title: Filas de longitudes distintas, y cuadrículas de objetos
+    text: |
+      ### Filas de longitudes distintas
+
+      El paso 2 mostró que una cuadrícula es un array de filas, y cada fila un array propio. Nada obliga a que las filas midan lo mismo. Una clínica pequeña anota cuántos minutos esperó cada paciente, día a día. Algunos días tienen más pacientes que otros, y un día que la clínica está cerrada no tiene ninguno:
+
+      ```java main
+      val waits = arrayOf(
+          intArrayOf(12, 25, 8),
+          intArrayOf(),
+          intArrayOf(30, 15),
+          intArrayOf(5, 20, 10, 18)
+      )
+      for (day in waits.indices) {
+          print("Day ${day + 1}:")
+          for (patient in waits[day].indices) {
+              print(" ${waits[day][patient]}")
+          }
+          println()
+      }
+      ```
+
+      ```output
+      Day 1: 12 25 8
+      Day 2:
+      Day 3: 30 15
+      Day 4: 5 20 10 18
+      ```
+
+      El bucle interior le pide su propio tamaño a cada fila, `waits[day].size`, así que encaja con toda fila: 3 pacientes, ninguno, 2 y 4. Con `waits[0].size`, el bucle interior probaría 3 pacientes cada día. Son demasiados para los días 2 y 3 y demasiado pocos para el día 4. El programa se estrella el día 2, que no tiene pacientes, así que nunca llega más lejos. Por eso los bucles de este módulo dicen `grid[row].indices`: funciona para cuadrículas de cualquier forma. (Los totales por columna del paso 3 usaban `sales[0].size`, que solo vale cuando todas las filas miden lo mismo.)
+
+      ### Imprimir una cuadrícula entera
+
+      `contentToString` ayuda poco con una cuadrícula:
+
+      ```java fragment
+      val waits = arrayOf(intArrayOf(12, 25), intArrayOf(30))
+      println(waits.contentToString())
+      ```
+
+      Esto imprime algo parecido a texto estilo `[Ljava.lang.String;@4e50df2e`: los elementos del array exterior son filas, y un array impreso como él mismo solo muestra un código que no dice nada de los valores, uno que puede cambiar de una ejecución a otra. `contentDeepToString` entra también en las filas:
+
+      ```java main
+      val waits = arrayOf(
+          intArrayOf(12, 25, 8),
+          intArrayOf(),
+          intArrayOf(30, 15)
+      )
+      println(waits.contentDeepToString())
+      ```
+
+      ```output
+      [[12, 25, 8], [], [30, 15]]
+      ```
+
+      Es una forma cómoda de comprobar qué contiene una cuadrícula mientras trabajas en un programa, igual que `contentToString` lo es para un array unidimensional.
+
+      ### Crear las filas una a una
+
+      `arrayOfNulls<IntArray>(4)`, con las filas mismas fuera, crea solo el array exterior: cuatro sitios para filas, cada uno `null` hasta que se pone una fila ahí. Luego cada fila puede crearse con su propia longitud:
+
+      ```java main
+      val stairs = arrayOfNulls<IntArray>(4)
+      for (row in stairs.indices) {
+          stairs[row] = IntArray(row + 1)
+          for (column in stairs[row]!!.indices) {
+              stairs[row]!![column] = column + 1
+          }
+      }
+      println(stairs.contentDeepToString())
+      ```
+
+      ```output
+      [[1], [1, 2], [1, 2, 3], [1, 2, 3, 4]]
+      ```
+
+      El `!!` le dice al compilador que el sitio ya contiene una fila, no `null` (módulo 10). La forma más simple es construir la cuadrícula entera de una vez, con una lambda por fila: `Array(4) { row -> IntArray(row + 1) { column -> column + 1 } }` hace la misma escalera, y `Array(4) { IntArray(row + 1) }` llena la fila `row` de ceros. Pero saber que una cuadrícula es un array de referencias a filas te ayuda a entender qué hace tal lambda, y qué puedes hacer a mano cuando un programa rellena sus filas de una en una.
+
+      ### Una fila es un array propio
+
+      Cada sitio del array exterior guarda una referencia a una fila, igual que una variable `IntArray` (módulo 15). Así que `grid[1] = grid[0]` no copia la fila 0: después ambos sitios llevan a la misma fila, y un cambio hecho por uno se ve por el otro.
+
+      ```java main
+      val grid = arrayOf(
+          intArrayOf(1, 2),
+          intArrayOf(3, 4)
+      )
+      grid[1] = grid[0]
+      grid[1][0] = 7
+      println(grid.contentDeepToString())
+      ```
+
+      ```output
+      [[7, 2], [7, 2]]
+      ```
+
+      Una copia de verdad de una fila es un array nuevo de la misma longitud, con los valores copiados en un bucle.
+
+      ### Cuadrículas de Strings
+
+      Las celdas pueden ser de cualquier tipo. Un tablero de tres en raya es un `Array<Array<String?>>`, y uno nuevo contiene `null` en cada celda, lo que funciona bien como "aquí todavía no hay nada":
+
+      ```java main
+      val board = Array(3) { arrayOfNulls<String>(3) }
+      board[1][1] = "X"
+      board[0][2] = "O"
+      board[2][0] = "X"
+      println(board.contentDeepToString())
+      var free = 0
+      for (row in board.indices) {
+          for (column in board[row].indices) {
+              if (board[row][column] == null) {
+                  free++
+              }
+          }
+      }
+      println("$free free squares")
+      println("${"X" == board[0][0]} ${"X" == board[1][1]}")
+      ```
+
+      ```output
+      [[null, null, O], [null, X, null], [X, null, null]]
+      6 free squares
+      false true
+      ```
+
+      `== null` encuentra una celda vacía. Leer `board[0]!![0]` entero dice "la fila está, y la celda también", que es como esta cuadrícula dice "aquí aún no hay valor". El `==` sobre Strings en Kotlin funciona como el `equals` de Java y compara las letras, así que `"X" == board[1]!![1]` es `true`, y `"X" == board[0]!![0]` es simplemente `false` para una celda vacía.
+
+      ### Cuadrículas de objetos propios
+
+      Los objetos de tus propias clases van en una cuadrícula igual. Una caja de bombones los guarda en filas:
+
+      ```java run
+      fun main() {
+          val box = Array(2) { arrayOfNulls<Chocolate>(3) }
+          box[0][0] = Chocolate("praline", 12)
+          box[0][1] = Chocolate("truffle", 15)
+          box[1][2] = Chocolate("nougat", 10)
+          println(box.contentDeepToString())
+
+          val eaten = box[0][1]
+          box[0][1] = null
+          println("Ate the $eaten, ${eaten!!.grams} g")
+          println(box.contentDeepToString())
+      }
+
+      class Chocolate(val name: String, val grams: Int) {
+          override fun toString(): String {
+              return this.name
+          }
+      }
+      ```
+
+      ```output
+      [[praline, truffle, null], [null, null, nougat]]
+      Ate the truffle, 15 g
+      [[praline, null, null], [null, null, nougat]]
+      ```
+
+      - `Array(2) { arrayOfNulls<Chocolate>(3) }` crea la cuadrícula, pero ningún bombón: los seis sitios son `null`. Cada bombón se crea con `Chocolate(...)` y se pone en su sitio.
+      - `contentDeepToString` escribe cada objeto con su propio `toString`, y `null` para un sitio vacío.
+      - Poner un sitio a `null` lo vacía. El bombón mismo sigue existiendo mientras una variable, aquí `eaten`, se refiera a él.
+
+      **Tu turno:** las filas de un teatro al aire libre se alargan hacia el fondo: la primera fila tiene 4 asientos, y cada fila tiene un asiento más que la de delante. Rellena los huecos: crea el array exterior para 3 filas, con las filas mismas fuera, da a cada fila su longitud, e imprime la cuadrícula entera. El programa imprime:
+
+      ```
+      [[1, 2, 3, 4], [1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 6]]
+      ```
+    hints:
+      - "El array exterior tiene un sitio para cada una de las 3 filas: `arrayOfNulls<IntArray>(3)`. La fila 0 tiene 4 asientos, la fila 1 tiene 5, así que la fila `row` tiene `row + 4`."
+      - "La función que imprime también los valores dentro de las filas es `contentDeepToString`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Ten presente qué sitios del array exterior llevan a la misma fila.
+        hints:
+          - "`grid[2] = grid[1]` hace que la fila 2 y la fila 1 sean el mismo array, así que `grid[2]!![0] = 9` también cambia `grid[1]!![0]`. La fila 0 es un array nuevo de dos enteros, ambos 0."
+          - "El array exterior tiene 3 sitios, y la fila 2 es la fila `4, 5, 6` (ahora empezando en 9), que tiene 3 elementos."
+      - task: |
+          Una caja de bombones otra vez. `Chocolate.kt` está listo: un bombón tiene un nombre y un peso en gramos, y su `toString` devuelve el nombre. En `ChocolateBox.kt`, escribe la clase `ChocolateBox`, que guarda sus bombones en una cuadrícula de filas `Chocolate?`, con `null` para un sitio vacío:
+
+          - un constructor `ChocolateBox(rows: Int, columns: Int)`, que crea una caja vacía de ese tamaño
+          - `put(row: Int, column: Int, chocolate: Chocolate)`, que pone el bombón en ese sitio
+          - `take(row: Int, column: Int)`, que devuelve el bombón de ese sitio y deja el sitio vacío, o devuelve `null` cuando el sitio ya está vacío
+          - `gramsLeft()`, que devuelve el peso total de los bombones de la caja
+          - `toString()`, que devuelve la cuadrícula tal como la escribe `contentDeepToString`
+
+          `Main.kt` es una prueba, e imprime:
+
+          ```
+          [[praline, null, truffle], [null, caramel, null]]
+          Grams left: 36
+          Took: truffle
+          Took: null
+          [[praline, null, null], [null, caramel, null]]
+          Grams left: 21
+          ```
+        hints:
+          - "La caja necesita una propiedad, `private val places = Array(rows) { arrayOfNulls<Chocolate>(columns) }`, que crea el constructor. `take` guarda el bombón en una variable, pone el sitio a `null`, y devuelve la variable."
+          - "`gramsLeft` recorre cada sitio, y suma `grams` solo para un sitio que no sea `null`: usar un `null` se estrellaría. `toString` devuelve `places.contentDeepToString()`."
+
+  - id: multidimensional-arrays-end-of-part-12
+    slug: end-of-part-12
+    title: Cuatro en raya, y el final de la parte 12
+    text: |
+      Este último paso construye un pequeño juego de mesa con las herramientas de este módulo, y luego mira atrás a toda la parte 12.
+
+      ### Los arrays bidimensionales de un vistazo
+
+      | Quieres | Escribe |
+      | --- | --- |
+      | una cuadrícula de 3 filas y 4 columnas | `val grid = Array(3) { IntArray(4) }` |
+      | una cuadrícula con sus valores | `val grid = arrayOf(intArrayOf(1, 2), intArrayOf(3, 4))` |
+      | la celda en la fila `r`, columna `c` | `grid[r][c]` |
+      | el número de filas | `grid.size` |
+      | el número de celdas de la fila `r` | `grid[r].size` |
+      | toda celda | un bucle sobre las filas, con un bucle sobre las columnas de la fila dentro |
+      | las celdas alrededor de una celda | las filas `r - 1` a `r + 1` y las columnas `c - 1` a `c + 1`, cada índice comprobado antes |
+      | filas de longitudes distintas | `arrayOfNulls<IntArray>(3)`, luego cada fila con su propio `IntArray(...)` |
+      | la cuadrícula entera como texto | `grid.contentDeepToString()` |
+
+      ### Cuatro en raya
+
+      En el juego Cuatro en raya, dos jugadores van alternándose dejando caer fichas en las columnas de un tablero vertical, a menudo 6 filas por 7 columnas. Una ficha cae por su columna hasta el sitio libre más bajo. El primer jugador con cuatro fichas en línea, horizontal, vertical o diagonal, gana.
+
+      El tablero puede ser un `Array<CharArray>`, con `'.'` para un sitio libre y la letra de un jugador, `'X'` o `'O'`, para una ficha. Un `CharArray` nuevo contiene el carácter de código 0 en cada celda, que no se imprime como nada útil, así que el constructor llena el tablero de `'.'` primero. La fila 0 es la fila de arriba, tal como se imprime el tablero, así que el sitio libre más bajo de una columna se encuentra subiendo por la columna desde la fila de abajo, `board.size - 1`.
+
+      Una línea de cuatro parte de alguna celda y da el mismo paso tres veces. Un paso es un número de filas y un número de columnas, como en el paso 4: `0` filas y `1` columna va en horizontal, `1` y `0` hacia abajo, `1` y `1` hacia abajo a la derecha, y `1` y `-1` hacia abajo a la izquierda. Toda celda del camino debe estar dentro del tablero y contener la misma ficha.
+
+      ### ¿Array o mapa hash?
+
+      Un array encuentra una celda directamente desde sus índices, sin `hashCode`, sin `equals` y sin cubo que buscar, como tiene el mapa hash del módulo 45. A cambio, una cuadrícula reserva sitio para toda celda al crearse. Una cuadrícula donde casi todo sitio queda vacío, como un mapa de una ciudad entera con unos pocos puntos marcados, podría guardar solo las celdas usadas en un HashMap, con claves como `"120,45"` para la fila 120, columna 45. Para un tablero de juego, donde se usan muchas celdas y el tamaño es pequeño y fijo, el array es la elección más simple.
+
+      ### El final de la parte 12
+
+      Este paso termina el material de la parte doce del MOOC. El módulo 44 dio parámetros de tipo a las clases: una clase escrita una vez con `<T>` y usada como `Box<String>` o `Box<Int>`, clases con varios parámetros de tipo, e interfaces genéricas. El módulo 45 te hizo construir tu propio ArrayList y HashMap: una lista sobre un array que crece, `remove` que arrastra el resto, y un mapa hash con un array de cubos elegidos por códigos hash, que es la razón de que sus búsquedas sigan siendo rápidas. El módulo 46 trajo los números aleatorios: `Random` y `nextInt`, rangos como 1 a 6, semillas que dan otra vez los mismos números, `nextDouble` y `Random.nextDouble()`, barajar y simulaciones. Este módulo añadió las cuadrículas: arrays bidimensionales, sus filas y columnas, bucles anidados y vecinas. La parte 13 viene a continuación, con interfaces gráficas de usuario. La parte 12 termina con [la página de resumen del MOOC](https://java-programming.mooc.fi/part-12/5-summary) en su propio sitio.
+
+      **Tu turno:** `FourInARow.kt` tiene el tablero, su constructor, que lo llena de `'.'`, y `toString`, que muestra el tablero con una fila por línea. Escribe `drop(column: Int, piece: Char)`: pone la ficha en el sitio libre más bajo de la columna y devuelve la fila donde cayó, o, cuando la columna está llena, no cambia nada y devuelve -1. La comprobación ejecuta:
+
+      ```java fragment
+      val game = FourInARow(4, 5)
+      println(game.drop(1, 'X'))
+      println(game.drop(1, 'O'))
+      println(game.drop(3, 'X'))
+      println(game)
+      ```
+
+      y espera:
+
+      ```
+      3
+      2
+      3
+      .....
+      .....
+      .O...
+      .X.X.
+      ```
+    hints:
+      - "Sube por la columna desde la fila de abajo: `for (row in board.size - 1 downTo 0)`. La columna se queda igual todo el camino."
+      - "En el primer sitio que contiene `'.'`, pon ahí la ficha y `return row` enseguida. Si el bucle termina sin encontrar uno, la columna está llena: `return -1`"
+    more:
+      - task: |
+          ¿Qué imprime este programa? `inLine` cuenta las celdas en línea, desde una celda inicial, que contienen la misma ficha que la celda inicial.
+        hints:
+          - "Cada vuelta del bucle cuenta una celda y luego da un paso. Se detiene en la primera celda que contiene otra ficha, o en el borde del tablero."
+          - "La primera llamada empieza en la esquina inferior izquierda y va hacia arriba y a la derecha: filas 3, 2, 1, 0 y columnas 0, 1, 2, 3. La última va hacia abajo y a la izquierda desde la fila 1, columna 3."
+      - task: |
+          Para terminar la parte 12, el juego necesita un ganador. Añade una función `wins(piece: Char)` a `FourInARow`: devuelve `true` cuando el tablero tiene cuatro de esa ficha en línea, en horizontal, en vertical, o en diagonal en cualquiera de las dos direcciones, y `false` en caso contrario. `drop` es la de la primera tarea. `Main.kt` es una prueba en la que los jugadores van dejando caer sus fichas por turnos, X primero, e imprime:
+
+          ```
+          .......
+          .......
+          ......X
+          .....XX
+          ....XXO
+          O..XOOO
+          X wins: true
+          O wins: false
+          ```
+        hints:
+          - "Prueba cada celda como inicio de una línea, en cuatro direcciones: horizontal (`0`, `1`), hacia abajo (`1`, `0`), abajo a la derecha (`1`, `1`) y abajo a la izquierda (`1`, `-1`). Ir en la otra dirección encontraría las mismas líneas otra vez, desde su otro extremo."
+          - "Una función de ayuda como `fourFrom(row, column, rowStep, columnStep, piece)` puede mirar las celdas `row + i * rowStep`, `column + i * columnStep` para `i` de 0 a 3, y devolver `false` en cuanto una quede fuera del tablero o contenga otra cosa."

@@ -1,0 +1,551 @@
+id: return-values
+summary: Funciones que devuelven un valor. Devolver valores, calcularlos a partir de parámetros, devolver desde ramas, variables locales, funciones que llaman a funciones, la pila de llamadas, y texto construido en un bucle para dibujar formas. El final de la parte 2 del MOOC.
+steps:
+  - id: return-values-returning
+    slug: returning-a-value
+    title: Devolver un valor
+    text: |
+      Las funciones hasta ahora hacían su trabajo y no devolvían nada: no tenían tipo de retorno. Una función puede en cambio **devolver** un valor al código que la llamó. El tipo del valor va después de los parámetros, y una sentencia `return` dice qué entregar. (Java llama método a una función y escribe `void` donde no se escribe ningún tipo de retorno; ese hueco vacío es lo que llena "sin tipo de retorno".)
+
+      ```java run
+      fun main() {
+          val weeks = 3
+          val days = weeks * daysInWeek()
+          println("$weeks weeks is $days days")
+          println(daysInWeek())
+      }
+
+      fun daysInWeek(): Int {
+          return 7
+      }
+      ```
+
+      ```output
+      3 weeks is 21 days
+      7
+      ```
+
+      - `fun daysInWeek(): Int` dice que la función devuelve un `Int`.
+      - `return 7` termina la función y entrega 7 a la llamada.
+      - La llamada `daysInWeek()` representa entonces ese valor, en cualquier sitio donde pueda ir un valor: en un cálculo, en una línea de impresión o guardado en una variable (`val d = daysInWeek()`).
+
+      Una llamada cuyo valor no se usa, como `daysInWeek()` en una línea propia, ejecuta la función, y el valor simplemente se pierde.
+
+      ### return termina la función
+
+      Nada después de un `return` se ejecuta. Kotlin marca el código al que nunca se llega como un aviso y no como un error, y el programa se ejecuta igualmente:
+
+      ```java fragment
+      fun daysInWeek(): Int {
+          return 7
+          println("Counted the days")   // never runs
+      }
+      ```
+
+      La línea después de `return` nunca se ejecuta: el `return` termina la función en ese punto, y Kotlin avisa del código inalcanzable pero aún así compila el programa.
+
+      Una función que no devuelve nada puede usar un `return` a secas para detenerse pronto.
+
+      **Tu turno:** rellena los huecos para que `luckyNumber` devuelva 7. La comprobación ejecuta `println(luckyNumber())` y espera:
+
+      ```
+      7
+      ```
+    hints:
+      - "El primer hueco es el tipo del valor que la función devuelve: un número entero."
+      - "El segundo hueco es la palabra que entrega el valor: `return`."
+    more:
+      - task: |
+          Escribe una función `favouriteLanguage()` que devuelva el String `Kotlin`. La comprobación guarda lo que devuelve y lo imprime en una frase:
+
+          ```
+          I like Kotlin
+          ```
+        hints:
+          - "El tipo de retorno va después de los paréntesis: `fun favouriteLanguage(): String {`."
+          - "Su única línea: `return \"Kotlin\"`"
+      - task: |
+          Esta función debería imprimir `Checked!` y después devolver si 10 es mayor que 3, pero la línea después de `return` nunca se ejecuta. Arréglalo, conservando ambas líneas. La comprobación ejecuta `println(isBigger())` y espera:
+
+          ```
+          Checked!
+          true
+          ```
+        hints:
+          - Nada se ejecuta después de un `return`, así que la línea de impresión nunca se ejecutará donde está.
+          - Intercambia las dos líneas, para que la función imprima primero y devuelva al final.
+
+  - id: return-values-computing
+    slug: computing-return-values
+    title: Calcular el valor de retorno
+    text: |
+      El valor devuelto normalmente se calcula, a menudo a partir de los parámetros:
+
+      ```java run
+      fun main() {
+          val area = rectangleArea(4, 3)
+          println("Area: $area")
+          println("Two rooms: ${rectangleArea(4, 3) + rectangleArea(5, 2)}")
+      }
+
+      fun rectangleArea(width: Int, height: Int): Int {
+          val area = width * height
+          return area
+      }
+      ```
+
+      ```output
+      Area: 12
+      Two rooms: 22
+      ```
+
+      `return` puede devolver cualquier expresión del tipo correcto: `return width * height` haría lo mismo sin la variable. Una función cuyo cuerpo es una sola expresión puede incluso escribirla con `=`: `fun rectangleArea(width: Int, height: Int) = width * height`.
+
+      Una función que devuelve su resultado, en vez de imprimirlo, es más útil: quien llama decide qué hacer con el valor, ya sea imprimirlo, sumarlo a algo o compararlo. `rectangleArea` sirve para una habitación, para dos, o en un bucle sobre una casa entera.
+
+      Las comprobaciones de este paso imprimen lo que tu función devuelve. Si la función además imprime algo por su cuenta, esa salida extra hace fallar la comprobación, así que deja la impresión a quien llama.
+
+      **Tu turno:** escribe una función `perimeter(width: Int, height: Int)` que devuelva el perímetro de un rectángulo: dos anchos más dos altos. La comprobación ejecuta `println(perimeter(4, 3))` y espera:
+
+      ```
+      14
+      ```
+    hints:
+      - "`fun perimeter(width: Int, height: Int): Int {`"
+      - "`return 2 * width + 2 * height`"
+    more:
+      - task: |
+          Escribe una función `celsius(fahrenheit: Double)` que devuelva la temperatura en Celsius: (fahrenheit - 32) * 5 / 9, como `Double`. La comprobación ejecuta `println(celsius(212.0))` y espera:
+
+          ```
+          100.0
+          ```
+        hints:
+          - "Tanto el parámetro como el tipo de retorno son `Double`."
+          - "`return (fahrenheit - 32) * 5 / 9` (los paréntesis hacen que la resta vaya primero)"
+      - task: |
+          Escribe una función `secondsOf(hours: Int, minutes: Int, seconds: Int)` que devuelva la duración completa en segundos. La comprobación ejecuta `println(secondsOf(1, 2, 3))` y espera:
+
+          ```
+          3723
+          ```
+        hints:
+          - Una hora tiene 3600 segundos y un minuto tiene 60.
+          - "`return hours * 3600 + minutes * 60 + seconds`"
+
+  - id: return-values-branches
+    slug: returning-from-branches
+    title: Devolver desde ramas
+    text: |
+      Una función puede tener varias sentencias `return`, una en cada rama. El primer `return` que se ejecuta termina la función:
+
+      ```java run
+      fun main() {
+          println(result(72))
+          println(result(35))
+      }
+
+      fun result(points: Int): String {
+          if (points >= 50) {
+              return "pass"
+          }
+          return "fail"
+      }
+      ```
+
+      ```output
+      pass
+      fail
+      ```
+
+      Con 72 se ejecuta el primer `return`, y la función termina ahí. Con 35 el `if` se salta y se ejecuta el segundo `return`. No hace falta `else`, porque la función nunca pasa de un `return`.
+
+      Kotlin comprueba que todos los caminos por la función terminen en un `return`. Sin la última línea, la función no tiene ningún valor que devolver cuando los puntos están por debajo de 50, y no compila:
+
+      ```java error
+      fun main() {
+          println(result(72))
+      }
+
+      fun result(points: Int): String {
+          if (points >= 50) {
+              return "pass"
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:9:1: error: missing return statement.
+      }
+      ^
+      ```
+
+      **Tu turno:** escribe una función `isAdult(age: Int)` que devuelva `true` a partir de 18 años, y `false` en caso contrario. La comprobación ejecuta `println(isAdult(18))` y espera:
+
+      ```
+      true
+      ```
+    hints:
+      - "El tipo de retorno es `Boolean`."
+      - "Un `if` con `return true`, y `return false` después. (También vale una forma más corta: `return age >= 18`)"
+    more:
+      - task: |
+          Escribe una función `sign(number: Int)` que devuelva -1 para un número negativo, 0 para el cero y 1 para un número positivo. La comprobación ejecuta `println(sign(-8))` y espera:
+
+          ```
+          -1
+          ```
+        hints:
+          - Tres casos, cada uno con su propio `return`.
+          - "El último caso no necesita `if`: lo que pase las dos primeras comprobaciones es positivo."
+      - task: |
+          Escribe una función `clamp(value: Int, low: Int, high: Int)` que mantenga `value` dentro del rango de `low` a `high`: por debajo, devuelve `low`; por encima, devuelve `high`; si no, devuelve el propio valor. La comprobación ejecuta `println(clamp(130, 0, 100))` y espera:
+
+          ```
+          100
+          ```
+        hints:
+          - "Como el control de volumen del módulo 7, pero con los límites como parámetros y un `return` en cada caso."
+          - "`if (value < low) { return low }`, lo mismo para `high`, y `return value` al final."
+
+  - id: return-values-local-variables
+    slug: variables-inside-methods
+    title: Variables dentro de funciones
+    text: |
+      Una variable creada dentro de una función pertenece a esa función: es una **variable local**. Existe mientras la función se ejecuta y desaparece cuando la función termina. Otras funciones no pueden verla, ni siquiera `main`. Lo mismo vale para los parámetros.
+
+      ```java error
+      fun main() {
+          addTax(100.0)
+          println(withTax)
+      }
+
+      fun addTax(price: Double): Double {
+          val withTax = price * 1.25
+          return withTax
+      }
+      ```
+
+      ```javac
+      Main.kt:3:13: error: unresolved reference 'withTax'.
+          println(withTax)
+                  ^^^^^^^
+      ```
+
+      `withTax` vive solo dentro de `addTax`. Para sacar su valor, usa el valor de retorno: guarda lo que devuelve la llamada en una variable propia de `main`.
+
+      ```java run
+      fun main() {
+          val withTax = addTax(100.0)
+          println(withTax)
+      }
+
+      fun addTax(price: Double): Double {
+          val withTax = price * 1.25
+          return withTax
+      }
+      ```
+
+      ```output
+      125.0
+      ```
+
+      Las dos variables `withTax` son variables distintas que casualmente comparten nombre, una en cada función.
+
+      Otro error da el mismo error `unresolved reference`: usar el nombre de una función sin los paréntesis ni los argumentos, como `square` en vez de `square(5)`. Sin ellos, Kotlin busca una variable llamada `square`.
+
+      **Tu turno:** `main` intenta usar la variable `total` de la función, así que el programa no compila. Arregla `main` usando el valor que devuelve `calculateTotal`. El programa imprime:
+
+      ```
+      Total: 7
+      ```
+    hints:
+      - "El `total` de dentro de `calculateTotal` no existe en `main`."
+      - "Guarda el valor devuelto: `val total = calculateTotal(3, 4)`"
+    more:
+      - task: |
+          `main` debería imprimir el cuadrado de 9, pero no compila. Arregla la llamada. El programa imprime:
+
+          ```
+          81
+          ```
+        hints:
+          - Una función se llama con paréntesis, y `square` necesita un número dentro.
+          - "`val result = square(9)`"
+      - task: |
+          Un billete cuesta lo que devuelva `ticketPrice()`. Lámala solo una vez, guarda el precio en una variable, e imprime el precio de uno, dos y tres billetes. El programa imprime:
+
+          ```
+          One ticket: 12
+          Two tickets: 24
+          Three tickets: 36
+          ```
+        hints:
+          - "`val price = ticketPrice()` llama a la función una vez y conserva el valor."
+          - "Luego usa `price` en las tres líneas, por ejemplo `${2 * price}`."
+
+  - id: return-values-calling-methods
+    slug: methods-calling-methods
+    title: Funciones que llaman a funciones
+    text: |
+      Cualquier función puede llamar a otras funciones, no solo `main`. Una función grande puede entonces construirse a partir de otras más pequeñas que hacen cada una una sola cosa:
+
+      ```java run
+      fun main() {
+          println(distance(3, 4))
+      }
+
+      fun square(number: Int): Int {
+          return number * number
+      }
+
+      fun distance(x: Int, y: Int): Double {
+          return kotlin.math.sqrt((square(x) + square(y)).toDouble())
+      }
+      ```
+
+      ```output
+      5.0
+      ```
+
+      `distance` llama a `square` dos veces y usa lo que devuelve. Cada función pequeña se puede comprobar por separado, y una vez que `square` funciona, toda función que la use puede fiarse de ella.
+
+      Las funciones que imprimen también pueden llamarse entre sí. Una función que imprime una tabla puede llamar a una función que imprime una fila, una vez por cada fila. La función de las filas solo tiene que saber imprimir una fila suelta.
+
+      **Tu turno:** escribe `daysInYear(year: Int)`, que devuelve 366 para un año bisiesto y 365 en caso contrario. Usa la función `isLeapYear` que ya está ahí (sigue las reglas de bisiestos del módulo 6). La comprobación ejecuta `println(daysInYear(2024))` y espera:
+
+      ```
+      366
+      ```
+    hints:
+      - "`isLeapYear(year)` da `true` o `false`, así que puede ser la condición de un `if`."
+      - "`if (isLeapYear(year)) { return 366 }` y después `return 365`"
+    more:
+      - task: |
+          Escribe `priceWithTax(price: Double)`, que devuelve el precio más su impuesto. Usa la función `tax` que ya está ahí. La comprobación ejecuta `println(priceWithTax(100.0))` y espera:
+
+          ```
+          125.0
+          ```
+        hints:
+          - "`tax(price)` devuelve el impuesto del precio."
+          - "`return price + tax(price)`"
+      - task: |
+          Escribe `printTable(from: Int, to: Int)`, que imprime las filas desde `from` hasta `to` llamando a la función `printRow` que ya está ahí. La comprobación ejecuta `printTable(2, 4)` y espera:
+
+          ```
+          2 squared is 4
+          3 squared is 9
+          4 squared is 16
+          ```
+        hints:
+          - "`printTable` no devuelve nada: imprime."
+          - "Un bucle desde `from` hasta `to` que llama a `printRow(i)`"
+
+  - id: return-values-call-stack
+    slug: the-call-stack
+    title: La pila de llamadas
+    text: |
+      Cuando una función llama a otra, Kotlin tiene que recordar adónde volver. Mantiene una **pila de llamadas**: una pila de las funciones que se están ejecutando ahora mismo. Una llamada pone la función nueva encima, con sus propios parámetros y variables. Cuando esa función devuelve, se quita de la pila, y la función de debajo continúa justo después de la llamada.
+
+      ```java run
+      fun main() {
+          println("main starts")
+          val result = half(10)
+          println("main got $result")
+      }
+
+      fun half(number: Int): Int {
+          println("half starts with $number")
+          return number / 2
+      }
+      ```
+
+      ```output
+      main starts
+      half starts with 10
+      main got 5
+      ```
+
+      Mientras `half` se ejecuta, la pila mantiene `half` encima de `main`. `main` está pausada en mitad de la línea `val result = half(10)`, y termina esa línea con el 5 devuelto.
+
+      Quizá ya hayas visto la pila de llamadas: cuando un programa peta, el entorno de ejecución la imprime. Aquí `share` divide entre cero:
+
+      ```
+      Exception in thread "main" java.lang.ArithmeticException: / by zero
+      	at MainKt.share(Main.kt:8)
+      	at MainKt.main(Main.kt:4)
+      ```
+
+      Cada línea `at` es una función de la pila, con la línea en la que estaba, la de arriba primero: el fallo ocurrió en `share` en la línea 8, que fue llamada desde `main` en la línea 4.
+
+      Los desafíos de este paso son de trazado: sigue las llamadas y los retornos, y escribe lo que se imprime, en orden.
+
+      **Tu turno:** ¿qué imprime este programa?
+    hints:
+      - Cada llamada a `greet` imprime B, y después `main` continúa desde donde estaba.
+      - "`main` imprime A, llama a greet (B), imprime C, y llama otra vez a greet (B)."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Tres funciones se llaman entre sí.
+        hints:
+          - "`first` no termina hasta que `second` ha acabado."
+          - "El orden es: main starts, first starts, second, first ends, main ends."
+      - task: |
+          ¿Qué imprime este programa? Un valor se devuelve a través de dos llamadas.
+        hints:
+          - "`outer(3)` llama a `inner(4)`, que imprime primero y devuelve 40."
+          - "Después `outer` imprime lo que recibió y devuelve 80 a `main`."
+
+  - id: return-values-building-text
+    slug: returning-text
+    title: Devolver texto construido en un bucle
+    text: |
+      Una función puede construir un String en un bucle y devolverlo. Empieza con el String vacío `""`, y añade un trozo en cada vuelta:
+
+      ```java run
+      fun main() {
+          println(dashes(5))
+          println("[${dashes(3)}]")
+          println("[${dashes(0)}]")
+      }
+
+      fun dashes(count: Int): String {
+          var line = ""
+          for (i in 1..count) {
+              line += "-"
+          }
+          return line
+      }
+      ```
+
+      ```output
+      -----
+      [---]
+      []
+      ```
+
+      Devolver el texto, en vez de imprimirlo, permite a quien llama ponerlo en cualquier sitio: en una línea propia, entre corchetes, o delante de otro texto en la misma línea. El paso siguiente usa exactamente eso para dibujar formas.
+
+      (Kotlin tiene una forma hecha de sobra, `"-".repeat(5)`. Aquí lo importante es el bucle, así que los desafíos te piden escribirlo tú.)
+
+      **Tu turno:** escribe una función `repeat(text: String, times: Int)` que devuelva `text` repetido `times` veces. La comprobación ejecuta `println(repeat("ab", 3))` y espera:
+
+      ```
+      ababab
+      ```
+    hints:
+      - "Como `dashes`, con `text` en lugar de `\"-\"` y `times` en lugar de `count`."
+      - "Empieza con `var result = \"\"`, añade `text` en cada vuelta, y devuelve `result` después del bucle."
+    more:
+      - task: |
+          Escribe `printStripes(width: Int, rows: Int)`, que imprime `rows` líneas, cada una de `width` caracteres. Las líneas se turnan: primero `=`, luego `-`, luego `=` otra vez, y así sucesivamente. Usa la función `repeat` que ya está ahí. La comprobación ejecuta `printStripes(5, 3)` y espera:
+
+          ```
+          =====
+          -----
+          =====
+          ```
+        hints:
+          - "Un bucle sobre las filas. Las filas impares (1, 3, 5, ...) son `=`, las pares son `-`: `row % 2 == 1` las distingue."
+          - "Cada fila es una línea: `println(repeat(\"=\", width))`"
+      - task: |
+          Escribe `printFrame(width: Int, height: Int)`, que imprime un marco de `#`: las líneas de arriba y de abajo van llenas, y las del medio tienen un `#` en cada extremo con espacios en medio. Width y height son siempre al menos 2. Usa `repeat`. La comprobación ejecuta `printFrame(5, 4)` y espera:
+
+          ```
+          #####
+          #   #
+          #   #
+          #####
+          ```
+        hints:
+          - "Las líneas de arriba y de abajo son `repeat(\"#\", width)`. Las del medio son `height - 2`."
+          - "Una línea del medio es `\"#\" + repeat(\" \", width - 2) + \"#\"`."
+
+  - id: return-values-shapes
+    slug: drawing-shapes
+    title: Dibujar formas con funciones
+    text: |
+      Las formas de texto son un buen ejercicio de bucles y funciones juntos. El truco es mirar una forma fila a fila, y escribir de qué está hecha cada fila. Aquí tienes una pirámide de altura 3:
+
+      ```
+        ^
+       ^^^
+      ^^^^^
+      ```
+
+      | Fila | Espacios | Símbolos |
+      |---|---|---|
+      | 1 | 2 | 1 |
+      | 2 | 1 | 3 |
+      | 3 | 0 | 5 |
+
+      Los espacios bajan de uno en uno por fila: para una altura `h`, la fila `r` tiene `h - r`. Los símbolos suben de dos en dos: `2 * r - 1`. Con una función que devuelve texto repetido, cada fila es entonces una línea de código:
+
+      ```java run
+      fun main() {
+          printPyramid(3)
+      }
+
+      fun printPyramid(height: Int) {
+          for (row in 1..height) {
+              println(repeat(" ", height - row) + repeat("^", 2 * row - 1))
+          }
+      }
+
+      fun repeat(text: String, times: Int): String {
+          var result = ""
+          for (i in 1..times) {
+              result += text
+          }
+          return result
+      }
+      ```
+
+      ```output
+        ^
+       ^^^
+      ^^^^^
+      ```
+
+      Los espacios al principio de una línea cuentan, así que las comprobaciones los comparan exactamente. (Los espacios al final de una línea se ignoran.)
+
+      ### El final de la parte 2
+
+      Este paso termina el material de la segunda parte del MOOC. Mirando atrás, casi todo trataba de dos herramientas. Un bucle ejecuta las mismas líneas tantas veces como haga falta, así que un programa nunca tiene que repetirse. Una función le da nombre a un trozo de código, así que un programa largo se convierte en un conjunto de piezas pequeñas que se pueden leer y comprobar cada una por separado. Las formas de arriba usan las dos. El MOOC cierra la parte con [un breve cuestionario de autoevaluación](https://java-programming.mooc.fi/part-2/5-end-questionnaire) en su propia web.
+
+      **Tu turno:** escribe `printDiagonal(size: Int)`, que imprime `size` filas con una `o` en cada una, cada fila un espacio más a la derecha. Usa `repeat` para los espacios. La comprobación ejecuta `printDiagonal(3)` y espera:
+
+      ```
+      o
+       o
+        o
+      ```
+    hints:
+      - "La fila 1 no tiene espacios antes de la `o`, la fila 2 tiene uno, la fila 3 tiene dos: la fila `r` tiene `r - 1`."
+      - "`println(repeat(\" \", row - 1) + \"o\")` dentro de un bucle sobre las filas."
+    more:
+      - task: |
+          Escribe `printStairs(height: Int)`, que imprime escaleras que suben hacia la derecha. Cada peldaño mide dos `#` de ancho, y cada fila es un peldaño más larga que la de arriba: la fila `r` tiene `2 * r` símbolos, empujados al borde derecho con espacios. La comprobación ejecuta `printStairs(3)` y espera:
+
+          ```
+              ##
+            ####
+          ######
+          ```
+        hints:
+          - "Haz una tabla como la de la pirámide: para una altura de 3, los espacios van 4, 2, 0 y los símbolos 2, 4, 6."
+          - "La fila `r` tiene `2 * (height - r)` espacios y `2 * r` símbolos."
+      - task: |
+          Escribe `printDiamond(size: Int)`: una pirámide de `o` con `size` filas, seguida de la misma pirámide del revés sin su fila más ancha, así el rombo tiene `2 * size - 1` filas. La comprobación ejecuta `printDiamond(3)` y espera:
+
+          ```
+            o
+           ooo
+          ooooo
+           ooo
+            o
+          ```
+        hints:
+          - "La mitad de arriba es la pirámide de la lección. La mitad de abajo son las mismas filas otra vez, desde `size - 1` hasta 1."
+          - "Una función auxiliar `printRow(size: Int, row: Int)` que imprime una fila de la pirámide mantiene cortos los dos bucles."

@@ -1,0 +1,96 @@
+topic: class-design
+drills:
+  - type: predict
+    after: from-variables-to-objects
+    why: "Cada colmena es un objeto con sus propias `bees`. A `east` le quitan la mitad, 200, y luego crece a 300, mientras `west` solo crece, hasta 500. Sin la clase, esto necesitaría una variable por colmena, y la división iría escrita donde hiciera falta."
+
+  - type: choice
+    after: from-variables-to-objects
+    prompt: "Un programa sobre dos mascotas guarda `var firstPet`, `var firstAge`, `var secondPet` y `var secondAge`, y copia cada línea que los usa. ¿Cuál es el mejor diseño?"
+    choices:
+      - "Una clase `Pet` con un nombre y una edad, y un objeto Pet por cada mascota"
+      - "Una clase `FirstPet` para la primera mascota y una clase `SecondPet` para la segunda"
+      - "Un String que guarde los cuatro valores, partiéndolos cuando hagan falta"
+    why: "Una clase representa una idea del problema, una mascota, y cada objeto guarda juntos el nombre y la edad de una. Una clase crea tantos objetos como el programa necesite, así que una tercera mascota es un `Pet(...)` más, y el código que usa una mascota se escribe una vez, en las funciones de la clase."
+
+  - type: predict
+    after: designing-a-class
+    why: "`capacity()` calcula el espacio a partir de los estantes cada vez que se le llama. `before` guarda la respuesta de cuando había 2 estantes, 60, y una variable no cambia sola. Tras `addShelf()`, la función lo recalcula: 3 * 30 es 90."
+
+  - type: bug
+    after: designing-a-class
+    prompt: "Los postes van separados 2 metros, así que una valla de 4 postes mide 6 metros. `addPost()` solo debería cambiar `posts`, y el programa debería imprimir `8`. ¿Qué línea está mal?"
+    why: "`meters` se calcula una vez, en `init`, y nada lo actualiza cuando se añade un poste, así que `length()` sigue diciendo 6. La longitud se deduce de los postes, así que `length()` debería calcularla a partir de ellos cada vez que se le llama. Entonces el `meters` guardado sobra por completo."
+
+  - type: predict
+    after: several-constructors
+    why: "Kotlin elige el constructor que encaja con los valores de la llamada. `4` es un Int, así que ejecuta `constructor(row: Int)`. `\"4\"` es un String, así que ejecuta `constructor(name: String)`, que guarda el texto tal cual. Dos Int ejecutan `constructor(row: Int, number: Int)`."
+
+  - type: choice
+    after: several-constructors
+    prompt: "La clase `Poster` tiene el constructor `constructor(width: Int, height: Int)`. ¿Cuál de estos constructores puede tener además?"
+    choices:
+      - "`constructor(height: Int, width: Int)`"
+      - "`constructor(w: Int, h: Int)`"
+      - "`constructor(side: Int)`"
+    why: "Los constructores tienen que distinguirse por los tipos de sus parámetros, y los nombres no cuentan. Los dos primeros reciben dos Int, igual que el que ya está, así que el compilador dice `conflicting overloads`. `constructor(side: Int)` recibe un Int, así que `Poster(50)` solo puede significar ese."
+
+  - type: predict
+    after: constructor-calling-constructor
+    why: "`Pancake()` empieza con `this(20)`, así que el otro constructor se ejecuta primero e imprime `size 20`. Después se ejecuta el cuerpo de `Pancake()` e imprime `plain`. `Pancake(15)` ejecuta solo el constructor con parámetro."
+
+  - type: fill
+    after: constructor-calling-constructor
+    prompt: "Rellena el hueco para que el constructor de un parámetro le pase el trabajo al otro."
+    why: "`: this(color, 150)` en la cabecera ejecuta el constructor que recibe un String y un Int, sobre la bufanda que se está creando, con 150 como longitud por defecto. La llamada va en la cabecera, tras dos puntos, antes de cualquier cuerpo."
+
+  - type: bug
+    after: constructor-calling-constructor
+    prompt: "El programa debería imprimir `green hammock for 1`. ¿Qué línea está mal?"
+    why: "Sin la delegación en su cabecera, el segundo constructor se ejecuta con el cuerpo vacío: la hamaca se queda con sus valores por defecto e imprime `null hammock for 0`. Un constructor que le pasa el trabajo a otro tiene que decirlo en su cabecera, `constructor(color: String) : this(color, 1)`, no dentro de sus llaves."
+
+  - type: compiles
+    after: constructor-calling-constructor
+    why: "No. Un constructor que llama a otro debe poner la llamada en su cabecera, tras dos puntos, y aquí un print va primero dentro del cuerpo con `this(5)` detrás. El compilador dice `constructor call must be the first statement in the body of a constructor`. El arreglo es `constructor() : this(5)`, con el print en el cuerpo."
+
+  - type: predict
+    after: overloaded-methods
+    why: "Kotlin elige la función por el tipo del valor. `7 / 2` divide dos Int, así que es el Int 3, y ejecuta `read(value: Int)`. `7 / 2.0` lleva un Double, así que es el Double 3.5, y ejecuta `read(value: Double)`."
+
+  - type: fill
+    after: overloaded-methods
+    prompt: "Rellena el nombre de la segunda función, para que `sign.make(5)` funcione."
+    why: "Dos funciones pueden compartir nombre cuando sus parámetros difieren. `make(\"Exit\")` ejecuta la que recibe un String, y `make(5)` la que recibe un Int, que construye el texto `#5` y se lo pasa a la otra `make`."
+
+  - type: compiles
+    after: overloaded-methods
+    why: "No. Las dos funciones se llaman `roll` y no reciben parámetros, y un tipo de retorno distinto no las hace distintas: el compilador dice `conflicting overloads`. Desde la llamada `dice.roll()`, Kotlin no podría saber cuál ejecutar."
+
+  - type: choice
+    after: overloaded-methods
+    prompt: "Una clase tiene la función `fun total(a: Int, b: Int): Int`. ¿Cuál de estas funciones puede tener además?"
+    choices:
+      - "`fun total(a: Int, b: Int): Double`"
+      - "`fun total(b: Int, a: Int): Int`"
+      - "`fun total(a: Int, b: Int, c: Int): Int`"
+    why: "Solo los tipos de los parámetros distinguen funciones del mismo nombre: cuántos hay, y de qué tipos, en orden. La primera solo cambia el tipo de retorno y la segunda solo los nombres de los parámetros, así que las dos chocan con la que ya está. Tres parámetros Int hacen una función distinta."
+
+  - type: boss
+    after: overloaded-methods
+    prompt: |
+      Escribe la clase `Ribbon`, para un rollo de cinta medido en centímetros enteros:
+
+      - `Ribbon(cm: Int)` crea un rollo de esos centímetros, y `Ribbon()` uno de 500 cm. Haz que `Ribbon()` llame al otro constructor.
+      - `cut(cm: Int)` corta `cm` centímetros. Cuando queda menos, corta lo que hay, y el rollo queda vacío (0 cm).
+      - `cut(pieces: Int, cm: Int)` corta `pieces` trozos de `cm` centímetros cada uno, llamando a `cut(cm: Int)` por cada trozo.
+      - `toString()` devuelve la longitud restante, como en la salida de abajo.
+
+      La comprobación corta 120 cm y luego 5 trozos de 10 cm de un rollo nuevo de 500, y 3 trozos de 15 cm de un rollo de 40, e imprime los dos:
+
+      ```
+      Ribbon: 330 cm
+      Ribbon: 0 cm
+      ```
+    hints:
+      - "Basta una propiedad: los centímetros que quedan. `Ribbon()` es una línea, `constructor() : this(500)`, que ejecuta `Ribbon(cm: Int)`."
+      - "`cut(cm: Int)` resta y devuelve la longitud a 0 si bajó de 0. `cut(pieces: Int, cm: Int)` es un bucle que ejecuta `cut(cm)` una vez por trozo."
