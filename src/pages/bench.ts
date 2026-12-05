@@ -16,6 +16,7 @@ import {
   type CompileRunResult,
 } from "../engine/client";
 import { explainCrash, explainDiagnostic } from "../engine/friendly";
+import { tt } from "../i18n.ts";
 import { registerServiceWorker } from "./sw-register";
 
 registerServiceWorker();
@@ -108,7 +109,7 @@ const allowMobile = () => {
 // ---- Engine card ----
 // Only the status line is a live region, and it changes only when the state changes; the download
 // amount and progress bar update quietly, so screen readers aren't flooded during a download.
-const UNSUPPORTED = `<p role="status" class="bad"><b>This browser can't run the engine.</b> It needs WebAssembly features (garbage collection and exception handling) that current versions of Chrome, Edge, Firefox and Safari have. Please update your browser.</p>`;
+const UNSUPPORTED = `<p role="status" class="bad">${tt("bench_unsupported")}</p>`;
 let asked = false;
 let shown = "";
 async function renderEngine() {
@@ -134,15 +135,15 @@ async function renderEngine() {
   }
   if (s.state === "idle") {
     if (!asked) {
-      el.innerHTML = `<p role="status">Checking the connection...</p>`;
+      el.innerHTML = `<p role="status">${tt("bench_checking")}</p>`;
       return;
     }
     const size = await downloadMegabytes();
-    const why = mobileData() === "yes" ? "<b>You're on mobile data.</b>" : "<b>This browser doesn't say whether you're on mobile data or Wi-Fi.</b>";
+    const why = mobileData() === "yes" ? tt("bench_mobile_yes") : tt("bench_mobile_unknown");
     el.classList.add("warn");
-    el.innerHTML = `<p role="status">${why} Running programs needs the engine, a one-time download${size ? ` of about ${size} MB` : ""}. After that it's saved on this device and works offline.</p>
-      <div class="row"><button id="dl" class="primary">Download the engine</button></div>
-      <label class="inline"><input type="checkbox" id="always" ${allowMobile() ? "checked" : ""}> Always download without asking</label>`;
+    el.innerHTML = `<p role="status">${why} ${tt("bench_need", { size: size ? tt("bench_size", { n: size }) : "" })}</p>
+      <div class="row"><button id="dl" class="primary">${tt("bench_download_btn")}</button></div>
+      <label class="inline"><input type="checkbox" id="always" ${allowMobile() ? "checked" : ""}> ${tt("bench_always")}</label>`;
     $("dl").onclick = () => startEngine();
     ($("always") as HTMLInputElement).onchange = (e) => {
       try {
@@ -152,12 +153,12 @@ async function renderEngine() {
       }
     };
   } else if (s.state === "loading") {
-    const what = s.stage === "start" ? "Starting the engine..." : s.stage === "cache" ? "Loading the engine saved on this device..." : "Downloading the engine...";
-    el.innerHTML = `<p role="status">${what}</p>${s.stage === "download" ? `<p class="small muted amount">${mb(s.loaded)} of ${mb(s.total)} MB</p>` : ""}<progress max="${s.total}" value="${s.loaded}" aria-label="Engine progress"></progress>`;
+    const what = s.stage === "start" ? tt("bench_starting") : s.stage === "cache" ? tt("bench_cache") : tt("bench_download");
+    el.innerHTML = `<p role="status">${what}</p>${s.stage === "download" ? `<p class="small muted amount">${tt("bench_of", { loaded: mb(s.loaded), total: mb(s.total) })}</p>` : ""}<progress max="${s.total}" value="${s.loaded}" aria-label="${tt("bench_progress")}"></progress>`;
   } else if (s.state === "ready") {
-    el.innerHTML = `<p role="status" class="ok"><b>Ready.</b> The engine is saved on this device${navigator.onLine ? "" : " and running offline"}.</p>`;
+    el.innerHTML = `<p role="status" class="ok">${tt("bench_ready", { offline: navigator.onLine ? "" : tt("bench_offline") })}</p>`;
   } else {
-    el.innerHTML = `<p role="status" class="bad"><b>The engine couldn't start.</b> ${esc(s.message)}</p><div class="row"><button id="retry">Try again</button></div>`;
+    el.innerHTML = `<p role="status" class="bad">${tt("bench_failed", { message: esc(s.message) })}</p><div class="row"><button id="retry">${tt("bench_try_again")}</button></div>`;
     $("retry").onclick = () => startEngine();
   }
 }
@@ -217,10 +218,10 @@ code.addEventListener("keydown", (e) => {
 
 function renderResult(r: CompileRunResult, wallMs: number): string {
   const c = r.compile;
-  if (c.internalError) return `<div class="card"><p class="bad"><b>The compiler failed:</b> ${esc(c.internalError)}</p></div>`;
+  if (c.internalError) return `<div class="card"><p class="bad">${tt("bench_compiler_failed", { message: esc(c.internalError) })}</p></div>`;
   if (!c.ok) {
     const errors = c.diagnostics.filter((d) => d.kind === "error");
-    return `<div class="card"><p class="bad"><b>It didn't compile.</b> ${errors.length === 1 ? "1 error" : `${errors.length} errors`}.</p>${errors
+    return `<div class="card"><p class="bad">${tt("bench_no_compile", { n: errors.length === 1 ? tt("bench_1_error") : tt("bench_n_errors", { n: errors.length }) })}</p>${errors
       .slice(0, 4)
       .map((d) => {
         const why = explainDiagnostic(d);
@@ -232,18 +233,18 @@ function renderResult(r: CompileRunResult, wallMs: number): string {
   let html = "";
   const warnings = c.diagnostics.filter((d) => d.kind !== "error");
   if (warnings.length) html += warnings.map((d) => `<pre class="muted">${esc(d.formatted)}</pre>`).join("");
-  if (run.internalError) return html + `<div class="card"><p class="bad"><b>The runner failed:</b> ${esc(run.internalError)}</p></div>`;
-  html += `<p class="small muted">Compiled in ${Math.round(c.ms)} ms, ran in ${Math.round(run.ms)} ms (${Math.round(wallMs)} ms in all). Exit code ${run.exitCode ?? "none"}.</p>`;
-  html += `<p><b>Output</b></p><pre>${esc(run.stdout) || '<span class="muted">(nothing printed)</span>'}</pre>`;
-  if (run.timedOut) html += `<div class="card warn"><p><b>Stopped after ${DEFAULT_TIME_LIMIT_MS / 1000} seconds.</b> The program was still running${run.stdout ? " (the output above is what it printed until then)" : ""}. Is there a loop whose condition never becomes false?</p></div>`;
-  if (run.truncated) html += `<p class="small">The output was cut off at 64 KB.</p>`;
+  if (run.internalError) return html + `<div class="card"><p class="bad">${tt("bench_runner_failed", { message: esc(run.internalError) })}</p></div>`;
+  html += `<p class="small muted">${tt("bench_compiled_in", { c: Math.round(c.ms), r: Math.round(run.ms), w: Math.round(wallMs), e: run.exitCode ?? tt("bench_none") })}</p>`;
+  html += `<p>${tt("bench_output")}</p><pre>${esc(run.stdout) || `<span class="muted">${tt("bench_nothing")}</span>`}</pre>`;
+  if (run.timedOut) html += `<div class="card warn"><p>${tt("bench_stopped", { n: DEFAULT_TIME_LIMIT_MS / 1000, out: run.stdout ? tt("bench_stopped_out") : "" })}</p></div>`;
+  if (run.truncated) html += `<p class="small">${tt("bench_cutoff")}</p>`;
   const crash = explainCrash(run.stderr);
   if (crash && run.stderr.startsWith("Error: ")) {
-    html += `<div class="card"><p class="bad"><b>The program didn't start.</b></p><p>${esc(crash.explanation)}</p><pre>${esc(run.stderr)}</pre></div>`;
+    html += `<div class="card"><p class="bad">${tt("bench_no_start")}</p><p>${esc(crash.explanation)}</p><pre>${esc(run.stderr)}</pre></div>`;
   } else if (crash) {
-    html += `<div class="card"><p class="bad"><b>The program crashed${crash.line ? ` on line ${crash.line}` : ""}${crash.method ? ` (in ${esc(crash.method)})` : ""}</b> with ${esc(crash.exception)}.</p><p>${esc(crash.explanation)}</p><pre>${esc(run.stderr)}</pre></div>`;
+    html += `<div class="card"><p class="bad">${tt("bench_crashed", { line: crash.line ? tt("bench_on_line", { n: crash.line }) : "", method: crash.method ? tt("bench_in_method", { m: esc(crash.method) }) : "", exception: esc(crash.exception) })}</p><p>${esc(crash.explanation)}</p><pre>${esc(run.stderr)}</pre></div>`;
   } else if (run.stderr) {
-    html += `<p><b>Error output</b></p><pre>${esc(run.stderr)}</pre>`;
+    html += `<p>${tt("bench_error_output")}</p><pre>${esc(run.stderr)}</pre>`;
   }
   return html;
 }
@@ -255,7 +256,7 @@ function waitingForConsent(out: HTMLElement): boolean {
     return true;
   }
   if (getEngineStatus().state !== "idle" || !asked) return false;
-  out.innerHTML = `<div class="card warn"><p>Running programs needs the one-time engine download first. Use <b>Download the engine</b> above.</p></div>`;
+  out.innerHTML = `<div class="card warn"><p>${tt("bench_needs_first")}</p></div>`;
   document.getElementById("dl")?.focus();
   return true;
 }
@@ -267,7 +268,7 @@ $("run").onclick = async () => {
   running = true;
   const button = $("run");
   button.setAttribute("aria-busy", "true");
-  $("run-note").textContent = getEngineStatus().state === "ready" ? "Running..." : "Waiting for the engine...";
+  $("run-note").textContent = getEngineStatus().state === "ready" ? tt("bench_running_status") : tt("bench_waiting");
   const t = performance.now();
   try {
     const r = await compileAndRun([{ path: "Main.java", text: code.value }], [{ stdin: stdin.value }]);
@@ -429,7 +430,7 @@ $("copy").onclick = async () => {
     const area = document.createElement("textarea");
     area.value = report;
     area.rows = 10;
-    area.setAttribute("aria-label", "Benchmark results");
+    area.setAttribute("aria-label", tt("bench_results_label"));
     $("bench-out").append(area);
     area.select();
   }

@@ -14,6 +14,7 @@ import type { WindowState } from "../grader/window";
 import { canvasSvg } from "./window-canvas";
 import { cssText, drawWindows, windowAsDrawn, type Drawn } from "./window-drawing";
 import { FrameStates } from "./window-frames";
+import { tt } from "../i18n.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SVG_TAGS = new Set(["svg", "g", "polygon", "circle", "rect", "line", "text", "tspan"]);
@@ -124,7 +125,7 @@ const ICONS = {
 };
 
 /** The words of the counter: "frame 45 of 120". */
-export const frameWords = (k: number, n: number) => `frame ${k} of ${n}`;
+export const frameWords = (k: number, n: number) => tt("win_frame_of", { k, n });
 
 /** Whether the learner asked their system for less motion. */
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -173,7 +174,7 @@ export function attachPlayer({ controls, anim, window: w, autoplay = false, from
   const box = document.createElement("div");
   box.className = "fx-player";
   box.setAttribute("role", "group");
-  box.setAttribute("aria-label", "The animation of the frames");
+  box.setAttribute("aria-label", tt("win_anim_label"));
   const row = document.createElement("div");
   row.className = "fx-pl-row";
   const button = (act: string, label: string, svg: string) => {
@@ -187,16 +188,16 @@ export function attachPlayer({ controls, anim, window: w, autoplay = false, from
     row.append(b);
     return b;
   };
-  button("restart", "Restart", ICONS.restart);
-  button("back", "Back one frame", ICONS.back);
-  const playB = button("play", "Play", ICONS.play);
-  button("forward", "Forward one frame", ICONS.forward);
+  button("restart", tt("win_restart"), ICONS.restart);
+  button("back", tt("win_back"), ICONS.back);
+  const playB = button("play", tt("win_play"), ICONS.play);
+  button("forward", tt("win_forward"), ICONS.forward);
   const counter = document.createElement("span");
   counter.className = "fx-pl-count";
   const speedLabel = document.createElement("label");
   speedLabel.className = "fx-pl-speed";
   const speedWord = document.createElement("span");
-  speedWord.textContent = "Speed";
+  speedWord.textContent = tt("win_speed");
   const select = document.createElement("select");
   for (const s of SPEEDS) select.add(new Option(`${s}x`, String(s)));
   speedLabel.append(speedWord, select);
@@ -207,7 +208,7 @@ export function attachPlayer({ controls, anim, window: w, autoplay = false, from
   slider.min = "1";
   slider.max = String(kept);
   slider.step = "1";
-  slider.setAttribute("aria-label", "Frame");
+  slider.setAttribute("aria-label", tt("win_frame"));
   slider.disabled = kept < 2;
   // Said only when the learner steps (not every frame while playing).
   const said = document.createElement("p");
@@ -217,7 +218,7 @@ export function attachPlayer({ controls, anim, window: w, autoplay = false, from
   if (states.count > kept) {
     const note = document.createElement("p");
     note.className = "fx-note";
-    note.textContent = `The animation keeps the first ${kept} of the ${states.count} frames that ran; at its end the window is the one after all of them.`;
+    note.textContent = tt("win_keeps_note", { kept, count: states.count });
     box.append(note);
   }
   controls.replaceChildren(box);
@@ -239,8 +240,8 @@ export function attachPlayer({ controls, anim, window: w, autoplay = false, from
   };
   const setPlaying = (on: boolean) => {
     playing = on;
-    playB.setAttribute("aria-label", on ? "Pause" : "Play");
-    playB.title = on ? "Pause" : "Play";
+    playB.setAttribute("aria-label", on ? tt("win_pause") : tt("win_play"));
+    playB.title = on ? tt("win_pause") : tt("win_play");
     playB.innerHTML = on ? ICONS.pause : ICONS.play;
     playB.dataset.act = on ? "pause" : "play";
   };

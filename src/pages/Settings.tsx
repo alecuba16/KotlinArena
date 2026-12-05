@@ -1,22 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { clearEngineCache, downloadMegabytes, engineCached, engineSupported, ensureEngine } from "../engine/client";
-import { patchSettings, resetProgress, useStore, type Theme } from "../state/store";
+import { patchSettings, resetProgress, useStore, type Lang, type Theme } from "../state/store";
 import { challengesDone, stepsDone } from "../state/derived";
 import { TEXT_SIZES } from "../lib/appearance";
 import { useTitle } from "../lib/title";
 import { useEngineStatus } from "../components/Engine";
 import { ProgressTransfer } from "../components/Transfer";
 import SyncPanel from "../components/SyncPanel";
+import { useT } from "../i18n";
 
-const THEMES: { value: Theme; label: string }[] = [
-  { value: "system", label: "Same as my device" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
+const THEMES: { value: Theme; key: string }[] = [
+  { value: "system", key: "set_theme_system" },
+  { value: "light", key: "set_theme_light" },
+  { value: "dark", key: "set_theme_dark" },
+];
+
+const LANGS: { value: Lang; label: string }[] = [
+  { value: "en", label: "English" },
+  { value: "es", label: "Español" },
 ];
 
 export default function Settings() {
-  useTitle("Settings");
+  const T = useT();
+  useTitle(T("footer_settings"));
   const s = useStore((x) => x);
   const status = useEngineStatus();
   const [mb, setMb] = useState<number | null>(null);
@@ -30,27 +37,35 @@ export default function Settings() {
   return (
     <div className="narrow settings">
       <div className="page-head">
-        <h1>Settings</h1>
-        <p className="muted">Everything here is saved in this browser only.</p>
+        <h1>{T("footer_settings")}</h1>
+        <p className="muted">{T("set_lead")}</p>
       </div>
 
       <section className="card" aria-labelledby="look-h">
         <h2 id="look-h" className="h3">
-          Appearance
+          {T("set_appearance")}
         </h2>
         <fieldset className="radio-row">
-          <legend>Theme</legend>
+          <legend>{T("app_theme")}</legend>
           {THEMES.map((t) => (
             <label key={t.value}>
-              <input type="radio" name="theme" value={t.value} checked={s.settings.theme === t.value} onChange={() => patchSettings({ theme: t.value })} /> {t.label}
+              <input type="radio" name="theme" value={t.value} checked={s.settings.theme === t.value} onChange={() => patchSettings({ theme: t.value })} /> {T(t.key)}
             </label>
           ))}
         </fieldset>
         <fieldset className="radio-row">
-          <legend>Text size</legend>
+          <legend>{T("set_text_size")}</legend>
           {TEXT_SIZES.map((t) => (
             <label key={t.value}>
-              <input type="radio" name="size" value={t.value} checked={s.settings.textScale === t.value} onChange={() => patchSettings({ textScale: t.value })} /> {t.label}
+              <input type="radio" name="size" value={t.value} checked={s.settings.textScale === t.value} onChange={() => patchSettings({ textScale: t.value })} /> {T("set_size_" + t.value)}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="radio-row">
+          <legend>Language / Idioma</legend>
+          {LANGS.map((l) => (
+            <label key={l.value}>
+              <input type="radio" name="lang" value={l.value} checked={s.settings.lang === l.value} onChange={() => patchSettings({ lang: l.value })} /> {l.label}
             </label>
           ))}
         </fieldset>
@@ -58,23 +73,23 @@ export default function Settings() {
 
       <section className="card" aria-labelledby="engine-h">
         <h2 id="engine-h" className="h3">
-          In-browser engine
+          {T("set_engine")}
         </h2>
         {!engineSupported() ? (
-          <p>This browser can't run the engine: it needs WebAssembly garbage collection and exception handling, which recent Chrome, Edge, Firefox and Safari have.</p>
+          <p>{T("set_engine_unsupported")}</p>
         ) : (
           <>
             <p>
-              The compiler and virtual machine are a one-time download of {mb ? `${mb} MB` : "about 15 MB"}, kept in this browser.{" "}
-              {status.state === "ready" ? "It's running now." : cached ? "It's saved in this browser." : cached === false ? "It isn't downloaded yet." : ""}
+              {T("set_engine_dl", { mb: mb ? `${mb} MB` : T("set_about_15") })}{" "}
+              {status.state === "ready" ? T("set_engine_running") : cached ? T("set_engine_saved") : cached === false ? T("set_engine_not_dl") : ""}
             </p>
             <label className="inline-check">
-              <input type="checkbox" checked={s.settings.mobileData} onChange={(e) => patchSettings({ mobileData: e.target.checked })} /> Download without asking, even on mobile data
+              <input type="checkbox" checked={s.settings.mobileData} onChange={(e) => patchSettings({ mobileData: e.target.checked })} /> {T("set_mobile_data")}
             </label>
             <div className="actions">
               {status.state !== "ready" && status.state !== "loading" && (
                 <button type="button" className="btn" onClick={() => ensureEngine()}>
-                  Download now
+                  {T("set_download_now")}
                 </button>
               )}
               {cached && (
@@ -84,15 +99,15 @@ export default function Settings() {
                   onClick={async () => {
                     await clearEngineCache();
                     setCached(false);
-                    setMessage("The saved engine was removed. It downloads again the next time it's needed.");
+                    setMessage(T("set_engine_removed"));
                   }}
                 >
-                  Remove the saved engine
+                  {T("set_remove_engine")}
                 </button>
               )}
             </div>
             <p className="muted small">
-              <a href={import.meta.env.BASE_URL + "bench/"}>Engine test page</a>: run example programs and a speed test.
+              <a href={import.meta.env.BASE_URL + "bench/"}>{T("set_bench")}</a>{T("set_bench_p")}
             </p>
           </>
         )}
@@ -100,27 +115,27 @@ export default function Settings() {
 
       <section className="card" aria-labelledby="progress-h" id="your-progress">
         <h2 id="progress-h" className="h3">
-          Your progress
+          {T("set_your_progress")}
         </h2>
         <p>
-          {stepsDone(s)} {stepsDone(s) === 1 ? "step" : "steps"} and {challengesDone(s)} {challengesDone(s) === 1 ? "challenge" : "challenges"} done. Progress is saved in this browser. To continue on another device, move it there with a transfer link or a progress file.
+          {T("set_progress_stats", { steps: stepsDone(s), step_steps: T(stepsDone(s) === 1 ? "set_step" : "set_steps"), ch: challengesDone(s), challenge_challenges: T(challengesDone(s) === 1 ? "set_challenge" : "set_challenges") })}
         </p>
         <p>
-          <Link to="/record/">Your record</Link> lists the modules and projects you finished, with their dates, and prints or saves as a PDF.
+          <Link to="/record/">{T("about_record_link")}</Link>{T("record_p_settings")}
         </p>
         <ProgressTransfer />
-        <h3 className="h4">Start over</h3>
+        <h3 className="h4">{T("set_start_over")}</h3>
         <div className="actions">
           <button
             type="button"
             className="btn btn-danger"
             onClick={() => {
-              if (!confirm("Delete all your progress and saved code on this device, including your Playground program? This can't be undone.")) return;
+              if (!confirm(T("set_confirm_reset"))) return;
               resetProgress();
-              setMessage("All progress and saved code on this device were deleted.");
+              setMessage(T("set_reset_done"));
             }}
           >
-            Delete all progress
+            {T("set_delete_all")}
           </button>
         </div>
       </section>

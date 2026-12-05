@@ -7,7 +7,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import raw from "../generated/topics.json";
 import { moduleById, stepPath } from "../content";
 import { useTitle } from "../lib/title";
-import { JAVA_API_URL, KIND_LABEL, TOPICS_LEAD, aboutParts, filterTopics, matchCount, topicLetter, type Topic } from "../lib/topics";
+import { JAVA_API_URL, aboutParts, filterTopics, topicLetter, type Topic } from "../lib/topics";
+import { useT, tt } from "../i18n";
 
 const topics = raw as unknown as Topic[];
 
@@ -20,24 +21,25 @@ function About({ text }: { text: string }) {
 }
 
 function Entry({ t }: { t: Topic }) {
+  const T = useT();
   return (
     <li id={t.id} className="topic">
       <div className="topic-head">
         <h3 className="topic-term">{t.kind === "idea" || t.kind === "tool" ? t.term : <code>{t.term}</code>}</h3>
-        <span className="topic-kind">{KIND_LABEL[t.kind]}</span>
+        <span className="topic-kind">{tt("topic_kind_" + t.kind)}</span>
       </div>
       <p className="topic-about">
         <About text={t.about} />
       </p>
-      <ul className="topic-links" aria-label={`Where to learn ${t.term}`}>
+      <ul className="topic-links" aria-label={T("topic_where_aria", { term: t.term })}>
         {t.steps.map((s) => (
           <li key={s.id}>
-            <Link to={stepPath({ id: s.module }, s)}>{s.title}</Link> <span className="muted">(module {moduleById.get(s.module)?.number}, {s.moduleTitle})</span>
+            <Link to={stepPath({ id: s.module }, s)}>{s.title}</Link> <span className="muted">{T("topic_module_paren", { n: moduleById.get(s.module)?.number ?? 0, title: s.moduleTitle })}</span>
           </li>
         ))}
         {t.drills && (
           <li>
-            <Link to={`/deathmatch/?topic=${encodeURIComponent(t.drills.topic)}`}>Drills in Deathmatch</Link> <span className="muted">(topic: {t.drills.title})</span>
+            <Link to={`/deathmatch/?topic=${encodeURIComponent(t.drills.topic)}`}>{T("topic_drills_dm")}</Link> <span className="muted">{T("topic_topic_paren", { title: t.drills.title })}</span>
           </li>
         )}
       </ul>
@@ -46,7 +48,8 @@ function Entry({ t }: { t: Topic }) {
 }
 
 export default function Topics() {
-  useTitle("Topics A to Z");
+  const T = useT();
+  useTitle(T("about_topics_link"));
   // On a page loaded at /topics/, the pre-rendered search box works before the app starts, and the
   // app replaces it. Read what was typed there, and whether it had the focus, while the app renders
   // (its first render comes before the pre-rendered page is replaced); elsewhere there's no such box.
@@ -103,30 +106,30 @@ export default function Topics() {
   const searching = query.trim() !== "";
   return (
     <div className="topics-page narrow">
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/learn/">Learn</Link> <ChevronRight className="icon" aria-hidden="true" /> <span>Topics A to Z</span>
+      <nav className="crumbs" aria-label={T("nav_breadcrumb")}>
+        <Link to="/learn/">{T("step_breadcrumb")}</Link> <ChevronRight className="icon" aria-hidden="true" /> <span>{T("about_topics_link")}</span>
       </nav>
       <div className="page-head">
-        <h1>Topics A to Z</h1>
+        <h1>{T("about_topics_link")}</h1>
         <p className="lead">
-          {TOPICS_LEAD}{" "}
+          {T("topics_lead")}{" "}
           <a href={JAVA_API_URL} target="_blank" rel="noopener noreferrer">
-            Kotlin API documentation<span className="visually-hidden"> (opens in a new tab)</span>
+            {T("topics_api_docs")}<span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>
           </a>
           .
         </p>
       </div>
       <div className="topics-search" role="search">
-        <label htmlFor="topics-q">Search the topics</label>
+        <label htmlFor="topics-q">{T("topics_search")}</label>
         <input ref={box} id="topics-q" type="search" value={query} onChange={(e) => search(e.target.value)} autoComplete="off" spellCheck={false} aria-describedby="topics-count" />
         <p id="topics-count" className="muted small" role="status">
-          {matchCount(shown.length, topics.length, query)}
+          {!query.trim() ? T("topics_count_all", { m: topics.length }) : shown.length === 0 ? T("topics_count_none", { q: query.trim() }) : T("topics_count_some", { n: shown.length, m: topics.length, q: query.trim() })}
         </p>
       </div>
       {searching ? (
         <section aria-labelledby="topics-results">
           <h2 id="topics-results" className="visually-hidden">
-            Search results
+            {T("topics_results")}
           </h2>
           {shown.length > 0 && (
             <ul className="topic-list">
@@ -138,11 +141,11 @@ export default function Topics() {
         </section>
       ) : (
         <>
-          <nav className="topics-letters" aria-label="Letters">
+          <nav className="topics-letters" aria-label={T("topics_letters")}>
             <ul>
               {letters.map(([l]) => (
                 <li key={l}>
-                  <a href={`#letter-${l === "#" ? "symbols" : l}`} aria-label={l === "#" ? "Operators and symbols" : undefined}>
+                  <a href={`#letter-${l === "#" ? "symbols" : l}`} aria-label={l === "#" ? T("topics_operators") : undefined}>
                     {l}
                   </a>
                 </li>
@@ -152,7 +155,7 @@ export default function Topics() {
           {letters.map(([l, list]) => (
             <section key={l} aria-labelledby={`letter-${l === "#" ? "symbols" : l}`}>
               <h2 id={`letter-${l === "#" ? "symbols" : l}`} className="topics-letter">
-                {l === "#" ? "Operators and symbols" : l}
+                {l === "#" ? T("topics_operators") : l}
               </h2>
               <ul className="topic-list">
                 {list.map((t) => (

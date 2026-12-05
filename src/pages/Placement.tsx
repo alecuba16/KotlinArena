@@ -10,6 +10,7 @@ import { update, useStore } from "../state/store";
 import { Rep } from "../practice/Reps";
 import { useTitle } from "../lib/title";
 import ExtraTag from "../components/ExtraTag";
+import { useT } from "../i18n";
 
 type Answer = { ok: boolean; given: string };
 
@@ -22,7 +23,8 @@ export function placementResult(questions: PlacementQuestion[], answers: Answer[
 }
 
 export default function Placement() {
-  useTitle("Placement quiz");
+  const T = useT();
+  useTitle(T("pl_title"));
   const set = useDrills();
   const placed = useStore((s) => s.placed);
   const [phase, setPhase] = useState<"intro" | "quiz" | "done">("intro");
@@ -46,9 +48,9 @@ export default function Placement() {
   if (set === "error" || !questions.length)
     return (
       <div className="narrow">
-        <h1>Placement quiz</h1>
+        <h1>{T("pl_title")}</h1>
         <p className="banner banner-fail" role="alert">
-          The questions couldn't be loaded. Check the connection and reload the page.
+          {T("pl_load_error")}
         </p>
       </div>
     );
@@ -58,19 +60,19 @@ export default function Placement() {
       <Intro count={questions.length}>
         <div className="actions">
           <button type="button" className="btn btn-primary btn-lg" onClick={() => setPhase("quiz")}>
-            Start the quiz
+            {T("pl_start")}
           </button>
           {first && (
             <Link className="btn btn-lg" to={stepPath(first, first.steps[0])}>
-              I'm new: start with lesson 1
+              {T("pl_im_new")}
             </Link>
           )}
         </div>
         {placed.length > 0 && (
           <p className="small">
-            You're skipping {placed.length} {placed.length === 1 ? "module" : "modules"} after an earlier quiz.{" "}
+            {T("pl_skipping", { n: placed.length, module_modules: T(placed.length === 1 ? "pl_module" : "pl_modules") })}{" "}
             <button type="button" className="linkish" onClick={() => update((s) => ({ ...s, placed: [], placedAt: Date.now() }))}>
-              Stop skipping them
+              {T("pl_stop_skipping")}
             </button>
           </p>
         )}
@@ -82,19 +84,19 @@ export default function Placement() {
     return (
       <div className="narrow">
         <h1 className="h2" id="quiz-h" tabIndex={-1}>
-          Question {i + 1} of {questions.length}
+          {T("pl_question_n", { n: i + 1, m: questions.length })}
         </h1>
         <div className="bar" aria-hidden="true">
           <div style={{ width: `${(i / questions.length) * 100}%` }} />
         </div>
         <p className="muted small">
-          Topic: {moduleById.get(q.module)?.title}
+          {T("pl_topic", { title: moduleById.get(q.module)?.title ?? "" })}
           <ExtraTag module={moduleById.get(q.module)} />
         </p>
         <Rep key={q.id} drill={q} onAnswer={(given, ok) => record(i, { ok, given })} />
         <div className="actions">
           <button type="button" className="btn btn-ghost" onClick={() => record(i, { ok: false, given: "(skipped)" })}>
-            I don't know this yet
+            {T("pl_dont_know")}
           </button>
         </div>
       </div>
@@ -107,20 +109,20 @@ export default function Placement() {
     <div className="narrow">
       <div className="page-head">
         <h1 id="quiz-h" tabIndex={-1}>
-          Your starting point
+          {T("pl_starting_point")}
         </h1>
         <p>
-          You got {right} of {questions.length} right.{" "}
+          {T("pl_you_got", { n: right, m: questions.length })}{" "}
           {r.start ? (
             <>
-              Start at <b>{r.start.title}</b>
+              {T("pl_start_at")} <b>{r.start.title}</b>
               <ExtraTag module={r.start} />
-              {r.skip.length ? `, skipping the ${r.skip.length} ${r.skip.length === 1 ? "module" : "modules"} before it.` : "."}
+              {r.skip.length ? T("pl_skipping_before", { n: r.skip.length, module_modules: T(r.skip.length === 1 ? "pl_module" : "pl_modules") }) : "."}
             </>
           ) : (
             modules.length === plan.length
-              ? "You know everything the site teaches. Deathmatch has drills for every module."
-              : "You know everything the site teaches so far. The next modules come in later updates; until then, Deathmatch has drills for every module."
+              ? T("pl_know_everything")
+              : T("pl_know_so_far")
           )}
         </p>
       </div>
@@ -129,7 +131,7 @@ export default function Placement() {
           <li key={q.id} className={answers[k]?.ok ? "ok" : "miss"}>
             <span className="res-icon">{answers[k]?.ok ? <Check className="icon" aria-hidden="true" /> : <X className="icon" aria-hidden="true" />}</span> {moduleById.get(q.module)?.title}
             <ExtraTag module={moduleById.get(q.module)} />
-            <span className="visually-hidden">{answers[k]?.ok ? ": right" : ": missed"}</span>
+            <span className="visually-hidden">{answers[k]?.ok ? T("pl_colon_right") : T("pl_colon_missed")}</span>
           </li>
         ))}
       </ol>
@@ -143,16 +145,16 @@ export default function Placement() {
               setApplied(true);
             }}
           >
-            Skip {r.skip.length} {r.skip.length === 1 ? "module" : "modules"} and unlock their drills
+            {T("pl_skip_unlock", { n: r.skip.length, module_modules: T(r.skip.length === 1 ? "pl_module" : "pl_modules") })}
           </button>
         )}
         {r.start ? (
           <Link className={"btn btn-lg" + (applied || !r.skip.length ? " btn-primary" : "")} to={modulePath(r.start)}>
-            Go to {r.start.title}
+            {T("pl_go_to", { title: r.start.title })}
           </Link>
         ) : (
           <Link className={"btn btn-lg" + (applied ? " btn-primary" : "")} to="/deathmatch/">
-            Go to Deathmatch
+            {T("pl_go_to_dm")}
           </Link>
         )}
         <button
@@ -164,23 +166,24 @@ export default function Placement() {
             setPhase("quiz");
           }}
         >
-          Take it again
+          {T("pl_again")}
         </button>
       </div>
-      <p role="status">{applied ? "Done. The skipped modules stay open on the course page if you want to review them, and their drills are now in Deathmatch." : ""}</p>
+      <p role="status">{applied ? T("pl_done_status") : ""}</p>
     </div>
   );
 }
 
 function Intro({ count, loading, children }: { count?: number; loading?: boolean; children?: React.ReactNode }) {
+  const T = useT();
   return (
     <div className="narrow">
       <div className="page-head">
-        <h1>Placement quiz</h1>
-        <p>Already know some Java? {loading ? "Answer a few quick questions" : `Answer ${count} quick questions`}, one for each module{modules.length === plan.length ? "" : " written so far"}. The first one you miss shows where to start, and you can skip the modules before it.</p>
-        <p className="muted small">Take your time and don't guess: a wrong answer only means starting a little earlier, while a lucky guess could skip something you need. You can take it again at any time.</p>
+        <h1>{T("pl_title")}</h1>
+        <p>{T("pl_intro_1")}{loading ? T("pl_answer_few") : T("pl_answer_n", { n: count ?? 0 })}{T("pl_intro_2")}{modules.length === plan.length ? "" : T("pl_written_so_far")}{T("pl_intro_3")}</p>
+        <p className="muted small">{T("pl_intro_take_time")}</p>
       </div>
-      {loading ? <p className="muted">Loading the questions…</p> : children}
+      {loading ? <p className="muted">{T("pl_loading")}</p> : children}
     </div>
   );
 }

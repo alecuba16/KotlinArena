@@ -29,6 +29,7 @@
 // compiling: no enums, namespaces or JSX.
 import { describeEvents, quoteText, windowOutline, type DrawCall, type WindowExample, type WindowNode, type WindowNumber, type WindowStage, type WindowState } from "../grader/window.ts";
 import { canvasSvg, cssFamily, imageScale, pngDataUrl } from "./window-canvas.ts";
+import { tt } from "../i18n.ts";
 import { chartSize, chartSvg, textWidth, tickLabel, tickValues, unitDecimals } from "./window-charts.ts";
 
 /** CSS properties, camelCase (as React takes them). */
@@ -230,7 +231,7 @@ function countKind(counts: Counts, type: string): number {
   return k;
 }
 
-const NAMES = { field: "Text field", password: "Password field", area: "Text area", button: "Button" };
+const NAMES = { field: () => tt("win_name_field"), password: () => tt("win_name_password"), area: () => tt("win_name_area"), button: () => tt("win_name_button") };
 
 // ------------------------------------------------------------------ the tree
 
@@ -367,7 +368,7 @@ function drawControl(node: WindowNode, style: Css, attrs: Record<string, string>
   if (node.type === "Canvas" && node.calls) return drawCanvas(node, style, attrs, key, path, counts, disabled);
   if (node.type === "ImageView" && node.image !== undefined) return drawImageView(node, style, attrs, key, path, counts, disabled);
   if (node.type === "Slider" && node.min !== undefined) return drawSlider(node, style, attrs, key, path, counts, disabled);
-  if (CHARTS.has(node.type) && node.xAxis) return drawChart(node, style, attrs, key, disabled);
+  if (node.type in CHART_NAMES && node.xAxis) return drawChart(node, style, attrs, key, disabled);
   const text = node.text ?? "";
   const font = fontStyle(node.font);
   Object.assign(style, font);
@@ -391,7 +392,7 @@ function drawControl(node: WindowNode, style: Css, attrs: Record<string, string>
       path,
       text,
       prompt,
-      name: prompt.trim() || `${NAMES[kind]} ${number}`,
+      name: prompt.trim() || `${NAMES[kind]()} ${number}`,
       disabled,
       editable: node.editable !== false,
       onAction: !!node.onAction,
@@ -405,7 +406,7 @@ function drawControl(node: WindowNode, style: Css, attrs: Record<string, string>
   }
   if (node.type === "Button" || node.type === "ButtonBase") {
     counts.button++;
-    const control: DrawnControl = { kind: "button", n: node.n, target: targetOf(node, counts.names), path, text, prompt: "", name: text.trim() || `${NAMES.button} ${counts.button}`, disabled, editable: true, onAction: !!node.onAction, wrap: !!node.wrapText, style: { ...font } };
+    const control: DrawnControl = { kind: "button", n: node.n, target: targetOf(node, counts.names), path, text, prompt: "", name: text.trim() || `${NAMES.button()} ${counts.button}`, disabled, editable: true, onAction: !!node.onAction, wrap: !!node.wrapText, style: { ...font } };
     return { tag: "span", cls: `fx-button${node.wrapText ? " fx-wrap" : ""}${off}`, key, style, attrs, control, kids: [{ tag: "span", cls: "fx-text", key: "t", text }] };
   }
   // A Label (or another kind of node with text): its text, on one line unless it wraps.
@@ -414,8 +415,7 @@ function drawControl(node: WindowNode, style: Css, attrs: Record<string, string>
 
 // ------------------------------------------------------------------ the nodes of part 14
 
-const CHARTS = new Set(["LineChart", "BarChart", "ScatterChart"]);
-const CHART_NAMES: Record<string, string> = { LineChart: "Line chart", BarChart: "Bar chart", ScatterChart: "Scatter chart" };
+const CHART_NAMES: Record<string, string> = { LineChart: "win_name_line_chart", BarChart: "win_name_bar_chart", ScatterChart: "win_name_scatter_chart" };
 /** A number of the JSON when it is a finite one. */
 const finite = (v: WindowNumber | undefined): number | undefined => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 /** Whether a canvas or image view has a mouse handler, so the window panel lets the learner use the mouse on it. */
@@ -433,7 +433,7 @@ function drawCanvas(node: WindowNode, style: Css, attrs: Record<string, string>,
   const d: Drawn = { tag: "span", cls: "fx-canvas" + off(disabled), key, style, attrs, canvas: { width, height, calls: node.calls ?? [] } };
   if (disabled) attrs["aria-disabled"] = "true";
   if (hasMouse(node)) {
-    const name = `Canvas ${k}, ${javaSize(width)} x ${javaSize(height)}`;
+    const name = tt("win_name_canvas", { n: k, w: javaSize(width), h: javaSize(height) });
     d.control = { kind: "canvas", n: node.n, target: targetOf(node, counts.names, k), path, text: "", prompt: "", name, disabled, editable: true, onAction: true, wrap: false, style: {}, pointer: { width, height, scale: 1, draws: drawsOn(node) } };
   }
   return d;
@@ -443,7 +443,7 @@ function drawCanvas(node: WindowNode, style: Css, attrs: Record<string, string>,
 const javaSize = (v: number) => String(Math.round(v * 100) / 100);
 
 /** The words under an image view's image drawn larger: "drawn 8 times larger". */
-export const scaleWords = (k: number) => `drawn ${k} times larger`;
+export const scaleWords = (k: number) => tt("win_scale_words", { n: k });
 
 /**
  * An image view: its image from its pixels, drawn larger when small (crisp), with the scale under
@@ -570,7 +570,7 @@ function drawSlider(node: WindowNode, style: Css, attrs: Record<string, string>,
     path,
     text: "",
     prompt: "",
-    name: `Slider ${k}`,
+    name: tt("win_name_slider", { n: k }),
     disabled,
     editable: true,
     onAction: true,
@@ -586,7 +586,7 @@ function drawChart(node: WindowNode, style: Css, attrs: Record<string, string>, 
   const { width, height } = chartSize(node);
   Object.assign(style, { width: px(width), height: px(height) });
   if (disabled) attrs["aria-disabled"] = "true";
-  const name = `${CHART_NAMES[node.type]}${node.title ? ` ${quoteText(node.title)}` : ""}: its points are in the window as text`;
+  const name = tt("win_chart_points", { name: `${tt(CHART_NAMES[node.type])}${node.title ? ` ${quoteText(node.title)}` : ""}` });
   return { tag: "span", cls: "fx-chart" + off(disabled), key, style, attrs: { ...attrs, role: "img", "aria-label": name }, markup: chartSvg(node) };
 }
 
@@ -1038,16 +1038,16 @@ export function windowAsDrawn(w: DrawnWindow): Drawn {
 
 function windowHtml(w: DrawnWindow): string {
   const title = w.title == null ? "" : esc(w.title);
-  const scene = w.scene ? html(w.scene) : '<p class="fx-no-scene">(no scene)</p>';
+  const scene = w.scene ? html(w.scene) : `<p class="fx-no-scene">${esc(tt("win_no_scene"))}</p>`;
   return `<div class="fx-window"${w.style && cssText(w.style) ? ` style="${esc(cssText(w.style))}"` : ""}><div class="fx-titlebar"><span class="fx-title">${title}</span>${TITLE_BUTTONS_SVG}</div><div class="fx-scene"${cssText(w.sceneStyle) ? ` style="${esc(cssText(w.sceneStyle))}"` : ""}>${scene}</div></div>`;
 }
 
 /** What a drawing is called for screen readers: the windows' titles. */
 export function drawingLabel(w: WindowState | null | undefined): string {
   const stages = w?.windows ?? [];
-  const name = (s: WindowStage) => (s.title == null ? "a window without a title" : `the window ${quoteText(s.title)}`);
-  if (stages.length === 1) return `Drawing of ${name(stages[0])}`;
-  return `Drawing of ${stages.length} windows: ${stages.map(name).join(", ")}`;
+  const name = (s: WindowStage) => (s.title == null ? tt("win_no_title") : tt("win_the_window_quoted", { title: quoteText(s.title) }));
+  if (stages.length === 1) return tt("win_drawing_of", { name: name(stages[0]) });
+  return tt("win_drawing_of_n", { n: stages.length, names: stages.map(name).join(", ") });
 }
 
 /**
@@ -1055,7 +1055,7 @@ export function drawingLabel(w: WindowState | null | undefined): string {
  * area): shown only then, by watchFrame in ./window-frame.ts, which also fades the frame's right
  * edge until it is scrolled to the end. Scrollbars on phones show only while scrolling.
  */
-export const WIDE_NOTE = "This window is wider than the screen: scroll it sideways, or read it as text below.";
+export const WIDE_NOTE = tt("win_wide_note");
 
 /**
  * A window JSON drawn, as HTML that can't be used (lesson text and pre-rendered pages): the windows
@@ -1088,7 +1088,7 @@ const lineHtml = (l: { text: string; indent: number }) => `<span class="fx-line"
 
 /** "The window as text": the outline in a closed details element, one element per line. */
 export function windowTextHtml(outline: string): string {
-  return `<details class="fx-astext"><summary>The window as text</summary><pre><code>${outlineLines(outline).map(lineHtml).join("\n")}</code></pre></details>`;
+  return `<details class="fx-astext"><summary>${esc(tt("win_text_summary"))}</summary><pre><code>${outlineLines(outline).map(lineHtml).join("\n")}</code></pre></details>`;
 }
 
 /**
@@ -1098,6 +1098,6 @@ export function windowTextHtml(outline: string): string {
  * pre-rendered pages show only the window after the last event.
  */
 export function windowFigureHtml(ex: WindowExample, play?: number): string {
-  const after = ex.events.length ? `<p class="fx-events">After: ${esc(describeEvents(ex.events))}</p>` : "";
-  return `<figure class="fx-figure"><figcaption>The window</figcaption>${after}${windowDrawingHtml(ex.window, play)}${windowTextHtml(ex.outline)}</figure>\n`;
+  const after = ex.events.length ? `<p class="fx-events">${esc(tt("win_after") + describeEvents(ex.events))}</p>` : "";
+  return `<figure class="fx-figure"><figcaption>${esc(tt("win_figure_caption"))}</figcaption>${after}${windowDrawingHtml(ex.window, play)}${windowTextHtml(ex.outline)}</figure>\n`;
 }

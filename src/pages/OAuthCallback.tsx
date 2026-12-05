@@ -3,12 +3,14 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { finishOAuthLogin, oauthReturnPath } from "../lib/ghOAuth";
 import { setGistToken, loadFromGist, saveToGist, gistConfig } from "../lib/sync";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
 
 // GitHub sends the learner back here with ?code=... after they approve.
 // We exchange the code for a token right away (it expires in ~10 minutes and
 // can only be used once), save it, sync the gist, and go back where they came from.
 export default function OAuthCallback() {
-  useTitle("GitHub login");
+  const T = useT();
+  useTitle(T("oa_title"));
   const [state, setState] = useState<"working" | "done" | "error">("working");
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
@@ -23,7 +25,7 @@ export default function OAuthCallback() {
       const ghError = params.get("error_description") ?? params.get("error");
       if (!code) {
         setState("error");
-        setMessage(ghError || "GitHub did not send a login code back. Start the login again.");
+        setMessage(ghError || T("oa_no_code"));
         return;
       }
       const result = await finishOAuthLogin(code);
@@ -41,7 +43,7 @@ export default function OAuthCallback() {
       }
       if (!gistConfig()) {
         setState("error");
-        setMessage("The login worked but the token could not be saved in this browser.");
+        setMessage(T("oa_token_unsaved"));
         return;
       }
       setState("done");
@@ -53,16 +55,16 @@ export default function OAuthCallback() {
   return (
     <section className="card" aria-labelledby="oauth-cb-h">
       <h2 className="h3" id="oauth-cb-h">
-        GitHub login
+        {T("oa_title")}
       </h2>
       {state === "working" && (
         <p className="small" role="status">
-          Finishing the GitHub login…
+          {T("oa_working")}
         </p>
       )}
       {state === "done" && (
         <p className="small" role="status">
-          Logged in. Your progress is syncing. Going back…
+          {T("oa_done")}
         </p>
       )}
       {state === "error" && (
@@ -72,7 +74,7 @@ export default function OAuthCallback() {
           </p>
           <div className="actions">
             <Link className="btn" to="/settings">
-              Back to sync settings
+              {T("oa_back_settings")}
             </Link>
           </div>
         </>

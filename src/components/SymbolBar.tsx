@@ -1,36 +1,37 @@
 import { useEffect, useRef, type RefObject } from "react";
+import { tt } from "../i18n.ts";
 import { EditorView } from "@codemirror/view";
 
 // Keys that are slow to reach on a phone keyboard. `caret` is where the cursor ends up inside the
 // inserted text (for pairs, between the two characters); `move` moves the cursor instead.
 type Key = { label: string; text: string; name: string; caret?: number; move?: number };
 const KEYS: Key[] = [
-  { label: "println", text: "println()", name: "println, Kotlin print line", caret: 8 },
-  { label: "Tab", text: "    ", name: "Tab, indent" },
-  { label: "{ }", text: "{}", name: "braces", caret: 1 },
-  { label: "( )", text: "()", name: "parentheses", caret: 1 },
-  { label: '" "', text: '""', name: "double quotes", caret: 1 },
-  { label: ";", text: ";", name: "semicolon" },
-  { label: ".", text: ".", name: "dot" },
-  { label: "+", text: "+", name: "plus" },
-  { label: "=", text: "=", name: "equals" },
-  { label: "[ ]", text: "[]", name: "square brackets", caret: 1 },
-  { label: "' '", text: "''", name: "single quotes", caret: 1 },
-  { label: "<", text: "<", name: "less than" },
-  { label: ">", text: ">", name: "greater than" },
-  { label: "!", text: "!", name: "exclamation mark" },
-  { label: "&&", text: "&&", name: "and" },
-  { label: "||", text: "||", name: "or" },
-  { label: "%", text: "%", name: "percent" },
-  { label: "/", text: "/", name: "slash" },
-  { label: "*", text: "*", name: "star" },
-  { label: "->", text: "->", name: "arrow" },
-  { label: "::", text: "::", name: "double colon" },
-  { label: "@", text: "@", name: "at sign" },
-  { label: "_", text: "_", name: "underscore" },
-  { label: "\\n", text: "\\n", name: "newline escape" },
-  { label: "←", text: "", name: "cursor left", move: -1 },
-  { label: "→", text: "", name: "cursor right", move: 1 },
+  { label: "println", text: "println()", name: "sym_println", caret: 8 },
+  { label: "Tab", text: "    ", name: "sym_tab" },
+  { label: "{ }", text: "{}", name: "sym_braces", caret: 1 },
+  { label: "( )", text: "()", name: "sym_parens", caret: 1 },
+  { label: '" "', text: '""', name: "sym_dquotes", caret: 1 },
+  { label: ";", text: ";", name: "sym_semicolon" },
+  { label: ".", text: ".", name: "sym_dot" },
+  { label: "+", text: "+", name: "sym_plus" },
+  { label: "=", text: "=", name: "sym_equals" },
+  { label: "[ ]", text: "[]", name: "sym_square", caret: 1 },
+  { label: "' '", text: "''", name: "sym_squotes", caret: 1 },
+  { label: "<", text: "<", name: "sym_less" },
+  { label: ">", text: ">", name: "sym_greater" },
+  { label: "!", text: "!", name: "sym_excl" },
+  { label: "&&", text: "&&", name: "sym_and" },
+  { label: "||", text: "||", name: "sym_or" },
+  { label: "%", text: "%", name: "sym_percent" },
+  { label: "/", text: "/", name: "sym_slash" },
+  { label: "*", text: "*", name: "sym_star" },
+  { label: "->", text: "->", name: "sym_arrow" },
+  { label: "::", text: "::", name: "sym_dcolon" },
+  { label: "@", text: "@", name: "sym_at" },
+  { label: "_", text: "_", name: "sym_underscore" },
+  { label: "\\n", text: "\\n", name: "sym_newline" },
+  { label: "←", text: "", name: "sym_left", move: -1 },
+  { label: "→", text: "", name: "sym_right", move: 1 },
 ];
 
 type Editable = HTMLInputElement | HTMLTextAreaElement | HTMLElement;
@@ -91,13 +92,13 @@ export default function SymbolBar({ container }: { container: RefObject<HTMLElem
   };
 
   return (
-    <div className="symbar" role="toolbar" aria-label="Insert symbols">
+    <div className="symbar" role="toolbar" aria-label={tt("sym_toolbar")}>
       {KEYS.map((k) => (
         <button
           key={k.name}
           type="button"
           className="symkey"
-          aria-label={k.name}
+          aria-label={tt(k.name)}
           // Keep focus (and the phone keyboard) in the editor.
           onPointerDown={(e) => e.preventDefault()}
           onClick={() => {

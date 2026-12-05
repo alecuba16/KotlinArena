@@ -28,7 +28,7 @@ import {
 } from "../src/lib/transfer.ts";
 import { QR_MAX_CHARS, QR_MAX_VERSION, qrFor } from "../src/lib/qr.ts";
 
-const SETTINGS = { theme: "system", textScale: 1, mobileData: false, sound: false, unlockAll: false, topicsOff: [], boss: true, keys: true };
+const SETTINGS = { theme: "system", textScale: 1, mobileData: false, sound: false, unlockAll: false, topicsOff: [], boss: true, keys: true, lang: "en" };
 const emptyDm = () => ({ best: { deathmatch: 0, casual: 0, warmup: 0, interview: 0 }, runs: [], reps: 0, kills: 0, bossKills: 0, days: {} });
 const state = (over = {}) => ({ version: 1, steps: {}, projects: {}, pro: {}, drills: {}, dm: emptyDm(), daily: {}, placed: [], settings: { ...SETTINGS }, ...over });
 const ch = (over = {}) => ({ done: false, hintsUsed: 0, attempts: 0, ...over });

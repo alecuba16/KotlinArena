@@ -1,13 +1,14 @@
 import { ArrowRight, BookOpen, CalendarCheck, Check, Compass, Cpu, Crosshair, Lightbulb, ListChecks, Smartphone, WifiOff } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useEffect } from "react";
-import { course, modules, plan, prefetchStep, projects, stepPath, totalChallenges, totalSteps, modulePath } from "../content";
+import { course, modules, plan, prefetchStep, projects, stepPath, totalChallenges, totalSteps, modulePath, stepTitle } from "../content";
 import { localDay, useStore } from "../state/store";
 import { nextStep, stepsDone } from "../state/derived";
 import { useTitle } from "../lib/title";
 import { loadStepPage } from "./editorPages";
 import { MOOC_URL } from "../lib/site";
 import { highlight } from "../components/highlight";
+import { useT } from "../i18n";
 
 const SAMPLE = `import java.util.Scanner;
 
@@ -20,6 +21,7 @@ public class Main {
 }`;
 
 export default function Home() {
+  const T = useT();
   useTitle(null);
   const s = useStore((x) => x);
   const next = nextStep(s);
@@ -39,36 +41,34 @@ export default function Home() {
         <div className="hero-bg" aria-hidden="true" />
         <div className="container hero-grid">
           <div>
-            <div className="eyebrow">Free and non-commercial</div>
+            <div className="eyebrow">{T("home_eyebrow")}</div>
             <h1>
-              Learn Kotlin by writing <span className="hero-accent">real</span> Kotlin
+              {T("home_hero_1")} <span className="hero-accent">{T("home_hero_real")}</span> {T("home_hero_2")}
             </h1>
-            <p className="hero-lead">
-              The lessons of Java Programming I and II follow the University of Helsinki's Java Programming MOOC, with their own explanations and exercises; the extra modules after them are Kotlin Arena's own.
-            </p>
+            <p className="hero-lead">{T("home_hero_lead")}</p>
             <div className="hero-actions">
               {next && (
                 <Link className="btn btn-brand btn-lg" to={done ? stepPath(next.module, next.step) : modulePath(first)}>
-                  {done ? `Continue: ${next.step.title}` : "Start with module 1"} <ArrowRight className="icon" aria-hidden="true" />
+                  {done ? T("home_continue", { title: stepTitle(next.step) }) : T("home_start_module_1")} <ArrowRight className="icon" aria-hidden="true" />
                 </Link>
               )}
               <Link className="btn btn-lg" to="/learn/">
-                See all modules
+                {T("home_see_all_modules")}
               </Link>
             </div>
             <ul className="hero-points">
               <li>
-                <Check className="icon" aria-hidden="true" /> No account, no ads
+                <Check className="icon" aria-hidden="true" /> {T("home_point_1")}
               </li>
               <li>
-                <Check className="icon" aria-hidden="true" /> Works on phones
+                <Check className="icon" aria-hidden="true" /> {T("home_point_2")}
               </li>
               <li>
-                <Check className="icon" aria-hidden="true" /> Works offline after one download
+                <Check className="icon" aria-hidden="true" /> {T("home_point_3")}
               </li>
             </ul>
           </div>
-          <figure className="shot" aria-label="Example: a program that reads a name and greets it, with its tests passing">
+          <figure className="shot" aria-label={T("home_shot_aria")}>
             <div className="shot-bar">
               <span className="shot-dots" aria-hidden="true">
                 <i />
@@ -82,14 +82,14 @@ export default function Home() {
             </pre>
             <div className="shot-result">
               <span className="shot-pass">
-                <Check className="icon" aria-hidden="true" /> All tests passed
+                <Check className="icon" aria-hidden="true" /> {T("home_all_tests_passed")}
               </span>
               <ul>
                 <li>
-                  <Check className="icon ic-good" aria-hidden="true" /> Input Ada prints Hello, Ada!
+                  <Check className="icon ic-good" aria-hidden="true" /> {T("home_input_ada")}
                 </li>
                 <li>
-                  <Check className="icon ic-good" aria-hidden="true" /> Hidden test
+                  <Check className="icon ic-good" aria-hidden="true" /> {T("home_hidden_test")}
                 </li>
               </ul>
             </div>
@@ -102,22 +102,22 @@ export default function Home() {
           <div className="card card-callout status-card">
             {allLive ? (
               <>
-                <h2 className="h3">The whole course is online</h2>
+                <h2 className="h3">{T("home_all_online")}</h2>
                 <p>
-                  All {plan.length} modules are online: {moocCount} following the MOOC (Java Programming I and II){extraCount > 0 && ` and ${extraCount} extra ${extraCount === 1 ? "module" : "modules"} of Kotlin Arena's own`}, with {totalSteps} steps, {totalChallenges} challenges and {drillCount} practice drills. <Link to="/learn/">The course page</Link> lists them all.
+                  {T("home_online_lead", { n: plan.length, mooc: moocCount })}{extraCount > 0 && T("home_online_extra", { n: extraCount, module_modules: T(extraCount === 1 ? "home_one" : "home_many")})}{T("home_online_tail", { steps: totalSteps, ch: totalChallenges, drills: drillCount })} <Link to="/learn/">{T("home_course_page")}</Link>{T("home_lists_all")}
                 </p>
                 <p>
-                  {projects.length ? `${projects.length === 1 ? "A project lets" : `${projects.length} projects let`} you build a larger program over several milestones.` : "Projects, larger programs built over several milestones, are on their way."} <Link to="/projects/">See the projects</Link>
+                  {projects.length ? T(projects.length === 1 ? "home_project_lets" : "home_projects_let", { n: projects.length }) : T("home_projects_way")} <Link to="/projects/">{T("home_see_projects")}</Link>
                 </p>
                 <p>
-                  After the course, the Pro Track has projects to build on your own computer with a JDK 21, Maven and JUnit 5 tests. <Link to="/pro/">See the Pro Track</Link>
+                  {T("home_pro_lead")} <Link to="/pro/">{T("home_see_pro")}</Link>
                 </p>
               </>
             ) : (
               <>
-                <h2 className="h3">Being built</h2>
+                <h2 className="h3">{T("home_being_built")}</h2>
                 <p>
-                  Kotlin Arena is new. {modules.length} of {plan.length} modules are online so far ({totalSteps} steps, {totalChallenges} challenges, and {drillCount} practice drills); the rest of the course is added in batches. <Link to="/learn/">The course page</Link> lists every planned module.
+                  {T("home_new_lead", { online: modules.length, total: plan.length, steps: totalSteps, ch: totalChallenges, drills: drillCount })} <Link to="/learn/">{T("home_course_page")}</Link>{T("home_lists_planned")}
                 </p>
               </>
             )}
@@ -128,30 +128,30 @@ export default function Home() {
       <section className="section">
         <div className="container">
           <div className="section-head">
-            <h2>How it works</h2>
-            <p className="section-lead">Read a short lesson, then solve three challenges on the same idea. Each challenge is checked the moment you press Check.</p>
+            <h2>{T("home_how_it_works")}</h2>
+            <p className="section-lead">{T("home_how_lead")}</p>
           </div>
           <ol className="how">
             <li>
               <span className="how-icon" aria-hidden="true">
                 <BookOpen className="icon" />
               </span>
-              <h3>Read</h3>
-              <p>A short explanation with example programs. Every example was compiled and run on a real JDK when the site was built, so the outputs shown are what the program really prints.</p>
+              <h3>{T("home_read")}</h3>
+              <p>{T("home_read_p")}</p>
             </li>
             <li>
               <span className="how-icon" aria-hidden="true">
                 <ListChecks className="icon" />
               </span>
-              <h3>Write</h3>
-              <p>Fill in blanks, fix broken programs, or write whole programs. Tests compare your output with the expected output, including hidden tests with other inputs.</p>
+              <h3>{T("home_write")}</h3>
+              <p>{T("home_write_p")}</p>
             </li>
             <li>
               <span className="how-icon" aria-hidden="true">
                 <Lightbulb className="icon" />
               </span>
-              <h3>Learn from mistakes</h3>
-              <p>Compiler errors and crashes come with a plain-English explanation of what they mean. Hints unlock one at a time, and a solution after a few tries.</p>
+              <h3>{T("home_learn_mistakes")}</h3>
+              <p>{T("home_learn_mistakes_p")}</p>
             </li>
           </ol>
         </div>
@@ -160,30 +160,30 @@ export default function Home() {
       <section className="section section-practice">
         <div className="container">
           <div className="section-head">
-            <h2>Practice</h2>
-            <p className="section-lead">Quick drills unlock as you finish the lessons, and the ones you miss come back more often until you know them.</p>
+            <h2>{T("home_practice")}</h2>
+            <p className="section-lead">{T("home_practice_lead")}</p>
           </div>
           <div className="features">
             <Link className="feature" to="/deathmatch/">
               <span className="feature-icon" aria-hidden="true">
                 <Crosshair className="icon" />
               </span>
-              <h3>Deathmatch</h3>
-              <p>Endless reps: predict the output, fill the blank, spot the bug, will it compile, and small programs to write. One miss ends a run, or play with three lives. Interview prep is open to everyone.</p>
+              <h3>{T("home_dm")}</h3>
+              <p>{T("home_dm_p")}</p>
             </Link>
             <Link className="feature" to="/daily/">
               <span className="feature-icon" aria-hidden="true">
                 <CalendarCheck className="icon" />
               </span>
-              <h3>Daily challenge</h3>
-              <p>{dailyDone ? "Done for today. A new question comes at midnight." : "One question a day, the same for everyone. Answer it to keep your streak going."}</p>
+              <h3>{T("home_daily")}</h3>
+              <p>{dailyDone ? T("home_daily_done") : T("home_daily_p")}</p>
             </Link>
             <Link className="feature" to="/placement/">
               <span className="feature-icon" aria-hidden="true">
                 <Compass className="icon" />
               </span>
-              <h3>Placement quiz</h3>
-              <p>Already know some programming? One question per module shows where to start, and which modules you can skip.</p>
+              <h3>{T("home_placement")}</h3>
+              <p>{T("home_placement_p")}</p>
             </Link>
           </div>
         </div>
@@ -192,29 +192,29 @@ export default function Home() {
       <section className="section section-alt">
         <div className="container">
           <div className="section-head">
-            <h2>The course runs on your device</h2>
+            <h2>{T("home_runs_on_device")}</h2>
           </div>
           <div className="features">
             <div className="feature">
               <span className="feature-icon" aria-hidden="true">
                 <Cpu className="icon" />
               </span>
-              <h3>In your browser</h3>
-              <p>The site has no backend: nothing you write is sent to a server. Error messages come with plain-English explanations.</p>
+              <h3>{T("home_in_browser")}</h3>
+              <p>{T("home_in_browser_p")}</p>
             </div>
             <div className="feature">
               <span className="feature-icon" aria-hidden="true">
                 <WifiOff className="icon" />
               </span>
-              <h3>Offline after one download</h3>
-              <p>The engine is about 15 MB, downloaded once and kept in your browser. On mobile data the site asks first.</p>
+              <h3>{T("home_offline")}</h3>
+              <p>{T("home_offline_p")}</p>
             </div>
             <div className="feature">
               <span className="feature-icon" aria-hidden="true">
                 <Smartphone className="icon" />
               </span>
-              <h3>Made for phones too</h3>
-              <p>A row of symbol keys under the editor (with a key for System.out.println), and your progress saved in this browser.</p>
+              <h3>{T("home_phones")}</h3>
+              <p>{T("home_phones_p")}</p>
             </div>
           </div>
         </div>
@@ -223,28 +223,28 @@ export default function Home() {
       <section className="section">
         <div className="container faq-wrap">
           <div className="section-head">
-            <h2>Questions</h2>
+            <h2>{T("home_questions")}</h2>
           </div>
           <div className="faq">
             <details>
-              <summary>Is this the University of Helsinki's course?</summary>
+              <summary>{T("home_faq1_q")}</summary>
               <p>
-                No. Kotlin Arena follows the order and topics of their free <a href={MOOC_URL}>Java Programming MOOC</a> and credits it on every lesson that follows it, but it's an independent project with its own explanations and exercises. It isn't affiliated with or endorsed by the university, and it doesn't give MOOC credits or certificates.
+                {T("home_faq1_a_1")}<a href={MOOC_URL}>{T("home_faq1_link")}</a>{T("home_faq1_a_2")}
               </p>
             </details>
             <details>
-              <summary>Do I need to install anything?</summary>
+              <summary>{T("home_faq2_q")}</summary>
               <p>
-                No. A recent browser is enough: Chrome, Edge, Firefox or Safari. After the course, the optional <Link to="/pro/">Pro Track</Link> has projects for your own computer, with a JDK 21 and Maven.
+                {T("home_faq2_a_1")}<Link to="/pro/">{T("home_faq2_link")}</Link>{T("home_faq2_a_2")}
               </p>
             </details>
             <details>
-              <summary>Where is my progress saved?</summary>
-              <p>In this browser only (its local storage). There's no account and nothing is sent to a server. Clearing the browser's site data removes it.</p>
+              <summary>{T("home_faq3_q")}</summary>
+              <p>{T("home_faq3_a")}</p>
             </details>
             <details>
-              <summary>I found a mistake. What should I do?</summary>
-              <p>Every challenge has a "Report a problem" link that opens a GitHub issue with your code filled in. Thank you!</p>
+              <summary>{T("home_faq4_q")}</summary>
+              <p>{T("home_faq4_a")}</p>
             </details>
           </div>
         </div>

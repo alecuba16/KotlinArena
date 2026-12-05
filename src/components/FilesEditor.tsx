@@ -1,6 +1,7 @@
 // The code editor for a program of one or more files: one file is a plain editor; several get a
 // row of tabs (one per file), each file in its own editor with its own javac marks. A file in a
 // package's folders (library/domain/Book.java) shows its folders in small letters above its name.
+import { useT } from "../i18n";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { FileCode, Plus, X } from "lucide-react";
 import CodeEditor, { type SavedEditor } from "./CodeEditor";
@@ -40,6 +41,7 @@ function newClass(input: string, files: SourceFile[]): SourceFile | string {
 }
 
 export default function FilesEditor({ value, onChange, onRun, diagnostics = [], minHeight, label = "Kotlin code editor", runAction, canAddFiles = false }: Props) {
+  const T = useT();
   // Each file's exact text is kept here while typing (the joined string tidies line breaks between
   // files); a new value from outside, such as Reset, replaces it.
   const [files, setFiles] = useState(() => splitFiles(value) as SourceFile[]);
@@ -98,7 +100,7 @@ export default function FilesEditor({ value, onChange, onRun, diagnostics = [], 
     requestAnimationFrame(() => tabs.current[files.length]?.focus());
   };
   const removeFile = (i: number) => {
-    if (!confirm(`Remove ${files[i].path}? Its code will be lost.`)) return;
+    if (!confirm(T("fe_confirm_remove", { file: files[i].path }))) return;
     emit(files.filter((_, j) => j !== i));
     setActive(0);
     requestAnimationFrame(() => (tabs.current[0] ?? document.querySelector<HTMLElement>(".editor .cm-content"))?.focus());
@@ -113,16 +115,16 @@ export default function FilesEditor({ value, onChange, onRun, diagnostics = [], 
             addFile();
           }}
         >
-          <label htmlFor="new-class">New class</label>
+          <label htmlFor="new-class">{T("fe_new_class")}</label>
           <input id="new-class" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Person" autoComplete="off" autoCapitalize="words" spellCheck={false} aria-describedby={nameError ? "new-class-hint new-class-error" : "new-class-hint"} autoFocus />
           <button type="submit" className="btn btn-sm">
-            Add
+            {T("common_add")}
           </button>
           <button type="button" className="btn btn-sm btn-ghost" onClick={() => (setAdding(false), setNameError(""))}>
-            Cancel
+            {T("common_cancel")}
           </button>
           <p id="new-class-hint" className="file-add-hint">
-            For a class in a package, write the package first: shop.model.Item.
+            {T("fe_hint")}
           </p>
           {nameError && (
             <p id="new-class-error" className="field-error" role="alert">
@@ -132,7 +134,7 @@ export default function FilesEditor({ value, onChange, onRun, diagnostics = [], 
         </form>
       ) : (
         <button type="button" className="linkish" onClick={() => setAdding(true)}>
-          <Plus className="icon" aria-hidden="true" /> Add a class
+          <Plus className="icon" aria-hidden="true" /> {T("fe_add_class")}
         </button>
       )}
     </div>
@@ -161,7 +163,7 @@ export default function FilesEditor({ value, onChange, onRun, diagnostics = [], 
 
   return (
     <div className="files-editor">
-      <div className="file-tabs" role="tablist" aria-label="Files">
+      <div className="file-tabs" role="tablist" aria-label={T("fe_files")}>
         {files.map((f, i) => {
           const n = errorsIn(f);
           return (

@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { highlight } from "./highlight";
 import { lineTokens, slotOptions, lineOptions } from "./tokens";
+import { useT } from "../i18n";
 
 type Props = {
   seed: string;
@@ -119,6 +120,7 @@ function joinAt(toks: LineToken[], index: number, text: string): string {
 }
 
 export default function LineCode({ seed, solution, value, onChange, disabled = false, lineKey, onTypeMode }: Props) {
+  const T = useT();
   const { cur, slots } = useMemo(() => slotMap(value, solution, lineKey), [value, solution, lineKey]);
   const seedLines = useMemo(() => seed.split("\n"), [seed]);
   const tokOf = useMemo(() => cur.map((l) => lineTokens(l, lineKey)), [cur, lineKey]);
@@ -139,10 +141,10 @@ export default function LineCode({ seed, solution, value, onChange, disabled = f
   const prevSolved = useRef<number | null>(null);
   useEffect(() => {
     if (prevSolved.current !== null && prevSolved.current !== solved) {
-      setAnnounce(solved === total ? "All slots filled. Run when ready." : `Filled. ${solved} of ${total} slots done.`);
+      setAnnounce(solved === total ? T("lc_all_slots") : T("lc_filled", { n: solved, m: total }));
     }
     prevSolved.current = solved;
-  }, [solved, total]);
+  }, [solved, total, T]);
 
   // A pick can shrink or reorder the slot list; drop the open row if its slot is gone
   // or solved, and keep focus on the chip the open slot still points at.
@@ -218,7 +220,7 @@ export default function LineCode({ seed, solution, value, onChange, disabled = f
                 className={"lc-slot lc-slot-line" + (lineOpen ? " lc-slot-open" : "")}
                 aria-pressed={lineOpen}
                 aria-expanded={lineOpen}
-                aria-label="Whole line differs: pick the right line"
+                aria-label={T("lc_line_differs")}
                 disabled={disabled}
                 onClick={() => setOpen(lineOpen ? null : slots.indexOf(lineSlot))}
               >
@@ -248,7 +250,7 @@ export default function LineCode({ seed, solution, value, onChange, disabled = f
                     data-tok={t.text}
                     aria-pressed={isOpen}
                     aria-expanded={isOpen}
-                    aria-label={`Slot: ${filled ? "filled" : "pick a token"}`}
+                    aria-label={T("lc_slot_aria", { state: filled ? T("lc_slot_filled") : T("lc_slot_pick") })}
                     disabled={disabled}
                     onClick={() => setOpen(isOpen ? null : slots.indexOf(slot))}
                   >
@@ -258,23 +260,23 @@ export default function LineCode({ seed, solution, value, onChange, disabled = f
               })
             )}
             {isRem && !disabled && (
-              <button className="lc-slot lc-slot-rem" aria-label="This line is not in the solution: remove it" disabled={disabled} onClick={() => removeLine(li)}>
-                ✕ remove line
+              <button className="lc-slot lc-slot-rem" aria-label={T("lc_remove_line_aria")} disabled={disabled} onClick={() => removeLine(li)}>
+                {T("lc_remove_line")}
               </button>
             )}
             {insHere.map((s, k) => (
-              <button key={`ins${k}`} className="lc-slot lc-slot-ins" aria-label={`Add the missing line: ${s.solLine.trim()}`} disabled={disabled} onClick={() => insertLine(s)}>
+              <button key={`ins${k}`} className="lc-slot lc-slot-ins" aria-label={T("lc_add_line_aria", { code: s.solLine.trim() })} disabled={disabled} onClick={() => insertLine(s)}>
                 <span className="lc-ins-plus" aria-hidden="true">+ </span>
                 {s.solLine.trim()}
               </button>
             ))}
             {line !== seedLines[li] && !disabled && seedLines[li] !== undefined && (
               <button className="lc-undo" onClick={() => undoLine(li)} disabled={disabled}>
-                Undo
+                {T("lc_undo")}
               </button>
             )}
             {optionsOpen && open !== null && (
-              <div className="lc-options" role="group" aria-label="Token options">
+              <div className="lc-options" role="group" aria-label={T("lc_token_options")}>
                 {openSlot.kind === "tok"
                   ? slotOptions(tokOf[openSlot.line][openSlot.index].text, cur[openSlot.line], `${lineKey}:${openSlot.line}:${openSlot.index}`, openSlot.solText)
                       .filter((opt) => lineTokens(opt, lineKey).length === 1)
@@ -295,7 +297,7 @@ export default function LineCode({ seed, solution, value, onChange, disabled = f
       })}
       {onTypeMode && (
         <button type="button" className="lc-typemode" onClick={onTypeMode}>
-          Type instead
+          {T("fill_type_instead")}
         </button>
       )}
       <p className="visually-hidden" role="status" aria-live="polite">

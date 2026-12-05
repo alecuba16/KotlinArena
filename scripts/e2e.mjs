@@ -633,6 +633,29 @@ const lessonSession = await newPage();
     await page.check('input[name="size"][value="1"]');
     await page.check('input[name="theme"][value="system"]');
   });
+  await test('settings: the language switch swaps the lesson for Spanish and back (code stays English)', async () => {
+    await page.goto(BASE + 'settings/');
+    await page.locator('fieldset.radio-row legend', { hasText: 'Language / Idioma' }).waitFor();
+    await page.check('input[name="lang"][value="es"]');
+    await page.reload();
+    // The choice is kept, and the page still has its language row.
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('kotlin-arena-v1')).settings?.lang)) === 'es', 'language kept');
+    await page.locator('fieldset.radio-row legend', { hasText: 'Language / Idioma' }).waitFor();
+    // The lesson page: step title and task in Spanish, code untouched.
+    await page.goto(BASE + 'learn/printing/first-program/');
+    await page.locator('h1', { hasText: 'Tu primer programa en Kotlin' }).waitFor();
+    const task = await page.locator('.task-card').innerText();
+    expect(task.includes('Rellena el hueco') && task.includes('Grace Hopper'), `the task is Spanish: ${task.slice(0, 120)}`);
+    const code = await page.locator('.step-text pre').first().innerText();
+    expect(code.includes('fun main()') && code.includes('println'), `the code stays English: ${code}`);
+    // Back to English: the same page recovers its English lesson.
+    await page.goto(BASE + 'settings/');
+    await page.check('input[name="lang"][value="en"]');
+    await page.goto(BASE + 'learn/printing/first-program/');
+    await page.locator('h1', { hasText: 'Your first Kotlin program' }).waitFor();
+    const taskEn = await page.locator('.task-card').innerText();
+    expect(taskEn.includes('Fill in the blank') && taskEn.includes('Grace Hopper'), `the task is English again: ${taskEn.slice(0, 120)}`);
+  });
   await test('sync: the header shows the GitHub mark with a status dot only while connected', async () => {
     // Logged out: no icon in the top bar.
     await page.goto(BASE + 'settings/');

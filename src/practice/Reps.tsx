@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { Skull } from "lucide-react";
 import type { Drill } from "../content/types";
 import { getState, useStore } from "../state/store";
-import { checkAnswer, TYPE_LABEL, topicTitle } from "./engine";
+import { checkAnswer, topicTitle } from "./engine";
 import { CodeView, lineNodes } from "../components/highlight";
 import { codePieces, deepestIndent, indentOf } from "../components/code-lines";
 import FillCode from "../components/FillCode";
@@ -20,6 +20,7 @@ import { engineSupported, setEngineModule } from "../engine/client";
 import { grade, type GradeResult } from "../grader/grade";
 import { fillTemplate } from "../grader/assemble.js";
 import { usesJavaFX } from "../grader/javafx.js";
+import { useT, tt } from "../i18n";
 
 type Answer = (given: string, ok: boolean) => void;
 
@@ -55,7 +56,7 @@ export function Rep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   return (
     <div className={"rep rep-" + drill.type} data-drill={drill.id} ref={box}>
       <div className="rep-head">
-        <span className={"rep-type type-" + drill.type}>{TYPE_LABEL[drill.type]}</span>
+        <span className={"rep-type type-" + drill.type}>{tt("rep_type_" + drill.type)}</span>
         <span className="rep-topic">{topicTitle(drill.topic)}</span>
       </div>
       {drill.type !== "boss" && (
@@ -75,6 +76,7 @@ export function Rep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
 }
 
 function PredictRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
+  const T = useT();
   const [v, setV] = useState("");
   const lines = drill.answer.split("\n").length;
   const submit = () => v.trim() && onAnswer(v, checkAnswer(drill, v));
@@ -82,11 +84,11 @@ function PredictRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
   return (
     <>
-      <CodeView wrap code={drill.display} label="The code" />
+      <CodeView wrap code={drill.display} label={T("rep_the_code")} />
       <WordBank
         output={drill.answer}
         bankKey={drill.id}
-        label="Or tap the output pieces:"
+        label={T("rep_tap_pieces")}
         onToken={(t: string) => setV((prev) => prev + t)}
         onUndo={() => setV((prev) => prev.replace(/(\n|\s)?[^\n]*$/, ""))}
       />
@@ -99,19 +101,20 @@ function PredictRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
         }}
       >
         <label className="visually-hidden" htmlFor="rep-input">
-          What it prints{lines > 1 ? `, ${lines} lines (spaces between them are fine)` : ""}
+          {T("rep_what_it_prints")}{lines > 1 ? T("rep_lines_hint", { n: lines }) : ""}
         </label>
-        <input id="rep-input" className="answer-input" autoFocus={!coarse} placeholder={lines > 1 ? `The ${lines} lines it prints, with spaces between` : "What it prints"} value={v} onChange={(e) => setV(e.target.value)} spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off" enterKeyHint="send" />
+        <input id="rep-input" className="answer-input" autoFocus={!coarse} placeholder={lines > 1 ? T("rep_lines_ph", { n: lines }) : T("rep_what_it_prints")} value={v} onChange={(e) => setV(e.target.value)} spellCheck={false} autoCapitalize="off" autoComplete="off" autoCorrect="off" enterKeyHint="send" />
         <button type="submit" className="btn btn-primary">
-          Fire <kbd aria-hidden="true">↵</kbd>
+          {T("rep_fire")} <kbd aria-hidden="true">↵</kbd>
         </button>
       </form>
-      <p className="muted small">Line breaks and runs of spaces all count as one space, so the lines 1, 2 and 3 can be typed as "1 2 3".</p>
+      <p className="muted small">{T("rep_spaces_note")}</p>
     </>
   );
 }
 
 function FillRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
+  const T = useT();
   const [v, setV] = useState<string[]>([""]);
   const submit = () => v[0].trim() && onAnswer(v[0], checkAnswer(drill, v[0]));
   const coarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
@@ -123,13 +126,13 @@ function FillRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
       <FillCode wrap template={drill.display} values={v} onChange={setV} onSubmit={submit} fields={coarse && !typing} onTypeMode={() => setTyping(true)} fieldKey={drill.id} autoFocus />
       {coarse && typing && (
         <button type="button" className="fc-typemode" onClick={() => setTyping(false)}>
-          Tap to fill instead
+          {T("rep_tap_fill")}
         </button>
       )}
       <InputBlock stdin={drill.stdin} />
       {drill.output && (
         <div className="rep-io">
-          <span className="lbl">it should print</span>
+          <span className="lbl">{T("rep_it_should_print")}</span>
           <pre tabIndex={0} className="console tiny">
             {drill.output}
           </pre>
@@ -137,7 +140,7 @@ function FillRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
       )}
       <div className="rep-answer">
         <button type="button" className="btn btn-primary" onClick={submit}>
-          Fire <kbd aria-hidden="true">↵</kbd>
+          {T("rep_fire")} <kbd aria-hidden="true">↵</kbd>
         </button>
       </div>
     </>
@@ -145,6 +148,7 @@ function FillRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
 }
 
 function ChoiceRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
+  const T = useT();
   const choices = drill.choices ?? [];
   // A new order for every showing, so the right answer isn't always in the same place.
   const order = useMemo(() => {
@@ -166,7 +170,7 @@ function ChoiceRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   return (
     <>
       {drill.display && <CodeView wrap code={drill.display} label="The code" />}
-      <div className="choices" role="group" aria-label="Answers">
+      <div className="choices" role="group" aria-label={T("rep_answers")}>
         {order.map((ci, k) => (
           <button type="button" key={ci} className="choice" data-choice={ci + 1} onClick={() => pick(k)}>
             <span className="choice-key" aria-hidden="true">
@@ -178,7 +182,7 @@ function ChoiceRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
           </button>
         ))}
       </div>
-      <p className="muted small">{keys ? `Tap an answer, or press A to ${"ABCD"[choices.length - 1]}.` : "Tap an answer."}</p>
+      <p className="muted small">{keys ? T("rep_tap_or_press", { k: "ABCD"[choices.length - 1] }) : T("rep_tap_answer")}</p>
     </>
   );
 }
@@ -189,6 +193,7 @@ const BugCode = ({ line, deep }: { line: string; deep: number }) => <code style=
 const pickableLine = (l: string) => l.trim() !== "" && !/^\/\/ inside (main|start):$/.test(l.trim()) && !/^[{}]\s*;?$/.test(l.trim());
 
 function BugRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
+  const T = useT();
   const lines = drill.display.split("\n");
   const pickable = lines.map(pickableLine);
   const deep = deepestIndent(lines);
@@ -215,17 +220,17 @@ function BugRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
     <>
       {drill.output && (
         <div className="rep-io">
-          <span className="lbl">it should print</span>
+          <span className="lbl">{T("rep_it_should_print")}</span>
           <pre tabIndex={0} className="console tiny">
             {drill.output}
           </pre>
         </div>
       )}
       <InputBlock stdin={drill.stdin} />
-      <div className="buglines" role="group" aria-label="Lines of code">
+      <div className="buglines" role="group" aria-label={T("rep_lines_of_code")}>
         {lines.map((l, i) =>
           pickable[i] ? (
-            <button type="button" key={i} className="bugline" aria-label={`Line ${i + 1}: ${l.trim()}`} onClick={() => pick(i + 1)}>
+            <button type="button" key={i} className="bugline" aria-label={T("rep_line_aria", { n: i + 1, line: l.trim() })} onClick={() => pick(i + 1)}>
               <span className="ln">{i + 1}</span>
               <BugCode line={l} deep={deep} />
             </button>
@@ -237,12 +242,13 @@ function BugRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
           ),
         )}
       </div>
-      <p className="muted small">{keys ? "Tap the line, or type its number." : "Tap the line."}</p>
+      <p className="muted small">{keys ? T("rep_tap_or_number") : T("rep_tap_line")}</p>
     </>
   );
 }
 
 function CompilesRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
+  const T = useT();
   const say = (a: "yes" | "no") => onAnswer(a, checkAnswer(drill, a));
   const keys = useStore((s) => s.settings.keys);
   useKeys((key) => {
@@ -251,21 +257,22 @@ function CompilesRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   });
   return (
     <>
-      <CodeView wrap code={drill.display} label="The code" />
+      <CodeView wrap code={drill.display} label={T("rep_the_code")} />
       <div className="yn">
         <button type="button" className="btn btn-yes" onClick={() => say("yes")}>
-          Compiles {keys && <kbd aria-hidden="true">Y</kbd>}
+          {T("rep_compiles")} {keys && <kbd aria-hidden="true">Y</kbd>}
         </button>
         <button type="button" className="btn btn-no" onClick={() => say("no")}>
-          Compile error {keys && <kbd aria-hidden="true">N</kbd>}
+          {T("rep_compile_error")} {keys && <kbd aria-hidden="true">N</kbd>}
         </button>
       </div>
-      <p className="muted small">Statements shown on their own run inside {usesJavaFX([{ text: drill.display }]) ? "the start method of a JavaFX application" : "a main method"}, with the imports they need. Warnings don't count as errors.</p>
+      <p className="muted small">{T("rep_statements_1")}{usesJavaFX([{ text: drill.display }]) ? T("rep_statements_fx") : T("rep_statements_main")}{T("rep_statements_2")}</p>
     </>
   );
 }
 
 function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
+  const T = useT();
   const ex = drill.exercise!;
   // A boss rep's engine follows its topic module's routing (minikotlin when its module is flipped).
   useEffect(() => setEngineModule(drill.topic || null), [drill.topic]);
@@ -307,18 +314,18 @@ function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
   return (
     <>
       <h2 className="boss-banner" id="rep-prompt" tabIndex={-1}>
-        <Skull className="icon" aria-hidden="true" /> Boss rep · {shots} {shots === 1 ? "shot" : "shots"} left
+        <Skull className="icon" aria-hidden="true" /> {T("rep_boss_banner", { n: shots, shot_shots: T(shots === 1 ? "rep_shot" : "rep_shots") })}
       </h2>
       <Markdown text={drill.prompt} className="rep-task" wrapCode />
-      {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what="A boss rep" now="read the task now" button="Fire" />}
+      {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what={T("rep_dc_what")} now={T("rep_dc_now")} button={T("rep_fire")} />}
       {engine.state === "error" && !unsupported && <EngineErrorCard message={engine.message} />}
-      <FilesEditor value={code} onChange={setCode} onRun={fire} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="12rem" label="Kotlin code editor" />
+      <FilesEditor value={code} onChange={setCode} onRun={fire} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="12rem" label={T("rep_code_editor")} />
       <div className="actions">
         <button type="button" id="check" className="btn btn-primary" onClick={fire} disabled={unsupported} aria-busy={busy || undefined}>
-          {busy ? (engine.state === "ready" ? "Checking…" : "Starting Java…") : <>Fire <kbd aria-hidden="true">Ctrl ↵</kbd></>}
+          {busy ? (engine.state === "ready" ? T("rep_checking") : T("rep_starting_java")) : <>{T("rep_fire")} <kbd aria-hidden="true">Ctrl ↵</kbd></>}
         </button>
         <button type="button" className="btn btn-ghost" onClick={() => onAnswer("(gave up)", false)}>
-          Give up
+          {T("rep_give_up")}
         </button>
       </div>
       {result && result.status !== "pass" && <Results result={result} />}
@@ -328,6 +335,7 @@ function BossRep({ drill, onAnswer }: { drill: Drill; onAnswer: Answer }) {
 
 // ---------------------------------------------------------------- review after a miss (or a solved Daily)
 export function Death({ drill, given, title, sub, cleared = false, children }: { drill: Drill; given: string; title: string; sub: string; cleared?: boolean; children: ReactNode }) {
+  const T = useT();
   const choice = (n: string) => drill.choices?.[parseInt(n, 10) - 1];
   return (
     <div className={cleared ? "death cleared" : "death"}>
@@ -337,43 +345,43 @@ export function Death({ drill, given, title, sub, cleared = false, children }: {
       <p className="death-sub">{sub}</p>
       <div className="death-card">
         <div className="rep-head">
-          <span className={"rep-type type-" + drill.type}>{TYPE_LABEL[drill.type]}</span>
+          <span className={"rep-type type-" + drill.type}>{tt("rep_type_" + drill.type)}</span>
           <span className="rep-topic">{topicTitle(drill.topic)}</span>
         </div>
         {drill.type === "boss" ? (
           <>
             <Markdown text={drill.prompt} className="rep-task" wrapCode />
-            <div className="lbl">a solution</div>
-            <CodeView wrap code={drill.exercise!.solution} label="A solution" />
+            <div className="lbl">{T("rep_a_solution")}</div>
+            <CodeView wrap code={drill.exercise!.solution} label={T("rep_a_solution")} />
           </>
         ) : drill.type === "bug" ? (
           <>
-            <CodeView wrap code={drill.display.split("\n").map((l, i) => (String(i + 1) === drill.answer ? `${l}   // <- the bug` : l)).join("\n")} label="The code, with the bug marked" />
+            <CodeView wrap code={drill.display.split("\n").map((l, i) => (String(i + 1) === drill.answer ? `${l}   // <- the bug` : l)).join("\n")} label={T("rep_code_bug_marked")} />
             <p className="answer-cmp">
               {given ? (
                 <>
-                  You picked line <b>{given}</b>.{" "}
+                  {T("rep_you_picked", { n: given })}{" "}
                 </>
               ) : null}
-              The bug is on line <b>{drill.answer}</b>. The fix: <code>{drill.fix}</code>
+              {T("rep_bug_is_on", { n: drill.answer })} <code>{drill.fix}</code>
             </p>
           </>
         ) : drill.type === "choice" ? (
           <>
-            {drill.display && <CodeView wrap code={drill.display} label="The code" />}
+            {drill.display && <CodeView wrap code={drill.display} label={T("rep_the_code")} />}
             <p className="muted">
               <InlineMd text={drill.prompt} />
             </p>
             <dl className="answer-cmp">
               {choice(given) && (
                 <>
-                  <dt>You said</dt>
+                  <dt>{T("rep_you_said")}</dt>
                   <dd>
                     <InlineMd text={choice(given)!} />
                   </dd>
                 </>
               )}
-              <dt>The answer</dt>
+              <dt>{T("rep_the_answer")}</dt>
               <dd className="good">
                 <InlineMd text={choice(drill.answer) ?? ""} />
               </dd>
@@ -381,21 +389,21 @@ export function Death({ drill, given, title, sub, cleared = false, children }: {
           </>
         ) : (
           <>
-            <CodeView wrap code={drill.type === "fill" ? fillTemplate(drill.display, [drill.answer]) : drill.display} label="The code" />
+            <CodeView wrap code={drill.type === "fill" ? fillTemplate(drill.display, [drill.answer]) : drill.display} label={T("rep_the_code")} />
             {drill.stdin && <InputBlock stdin={drill.stdin} />}
             <dl className="answer-cmp">
               {given && (
                 <>
-                  <dt>You said</dt>
+                  <dt>{T("rep_you_said")}</dt>
                   <dd>
                     <code>{given}</code>
                   </dd>
                 </>
               )}
-              <dt>The answer</dt>
+              <dt>{T("rep_the_answer")}</dt>
               <dd>
                 {drill.type === "compiles" ? (
-                  <b className="good">{drill.answer === "yes" ? "It compiles" : "Compile error"}</b>
+                  <b className="good">{drill.answer === "yes" ? T("rep_it_compiles") : T("rep_compile_error")}</b>
                 ) : drill.type === "predict" ? (
                   <pre tabIndex={0} className="console tiny good">
                     {drill.answer}
@@ -413,7 +421,7 @@ export function Death({ drill, given, title, sub, cleared = false, children }: {
           </div>
         )}
         <p className="report-row">
-          <ReportLink info={() => ({ kind: "Drill", title: `${topicTitle(drill.topic)}: ${TYPE_LABEL[drill.type]}`, id: drill.id, code: drill.display || drill.exercise?.seed, result: given ? `I answered: ${given}` : "Answered on an earlier visit" })} />
+          <ReportLink info={() => ({ kind: T("rep_report_kind"), title: `${topicTitle(drill.topic)}: ${tt("rep_type_" + drill.type)}`, id: drill.id, code: drill.display || drill.exercise?.seed, result: given ? T("rep_i_answered", { given }) : T("rep_answered_earlier") })} />
         </p>
       </div>
       <div className="death-actions">{children}</div>
