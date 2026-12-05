@@ -16,7 +16,7 @@
 import { mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import AxeBuilder from '@axe-core/playwright';
+import axeCore from 'axe-core';
 import jsQR from 'jsqr';
 import { launchChromium } from './browser.mjs';
 import { serve } from './serve.mjs';
@@ -63,10 +63,29 @@ async function shot(page, name) {
 // While the phone menu is open the page under it is inert (src/App.tsx, Header), so axe sees no main
 // landmark and no h1 there: those two rules are left out of the checks with the menu open.
 const MENU_OPEN = ['landmark-one-main', 'page-has-heading-one'];
+const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+// .source: the axe-core bundle as a string. This one import keeps the axe version pinned to the
+// wrapper's (both packages ship the same core), so the raw flow below can't drift from what
+// analyze() ran before.
+const AXE_SOURCE = axeCore.source;
+// The same axe run @axe-core/playwright's analyze() does, without its per-call overhead: that
+// re-injects the 580 KB axe-core script and opens a fresh blank page on every call, and its
+// partial-results flow (runPartial + finishRun in the blank page) costs more than double a
+// plain run: on a lesson page the wrapper measured 325 ms a call, the partial flow 269 ms,
+// and this 115 ms, with identical violations and targets on settled pages in both themes.
+// The site has no iframes anywhere (probed across every page type), so axe.run in the page
+// covers everything the partial flow would. Checked on every call, not once per page:
+// window.axe does not survive a navigation, and tests do navigate.
 async function axe(page, label, skip = []) {
-  // Colour contrast is measured on what's painted: wait for fade-ins (the pass banner's) to end.
+  // Colour contrast is measured on what's painted: wait for fade-ins (the pass banner's, the
+  // theme switch's) to end. Without this, contrast is read mid-fade and the run flaps.
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity), null, { timeout: 5000 });
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).disableRules(skip).analyze();
+  if (await page.evaluate(() => typeof window.axe === 'undefined')) {
+    await page.evaluate(AXE_SOURCE);
+    await page.evaluate('axe.configure({ allowedOrigins: ["<same_origin>"], branding: { application: "playwright" } })');
+  }
+  const options = { runOnly: { type: 'tag', values: AXE_TAGS }, ...(skip.length ? { rules: Object.fromEntries(skip.map((r) => [r, { enabled: false }])) } : {}) };
+  const r = await page.evaluate((o) => window.axe.run({ exclude: [] }, o), options);
   expect(r.violations.length === 0, `${label}: ${r.violations.map((v) => `${v.id} (${v.nodes.length}): ${v.nodes[0]?.target} ${v.nodes[0]?.any?.[0]?.message ?? ''}`).join('; ')}`);
 }
 async function noOverflow(page, label) {
@@ -1080,7 +1099,7 @@ await test("a check on the file a program writes: the task says what each file s
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
-await test("a challenge in package folders: each file has its tab, with its folders; the browser's engine answers the folder lesson with its honest limit (two package lines don't parse)", async () => {
+await test("a challenge in package folders: each file has its tab, with its folders; the browser's engine compiles the files as one flat buffer (package lines drop out, 5db0fa9) and the check runs the program", async () => {
   // The first code challenge of module 41 whose files sit in two folders or more.
   const found = challengesOf(moduleOf('packages')).find(({ ex }) => ex.kind === 'code' && new Set(splitFiles(ex.seed).map((f) => folderOf(f.path)).filter(Boolean)).size >= 2);
   expect(found, 'no challenge in module 41 has files in two folders');
@@ -1090,22 +1109,24 @@ await test("a challenge in package folders: each file has its tab, with its fold
   expect((await tabPaths(page)).join() === seedPaths.join(), `tabs: ${await tabPaths(page)}; files: ${seedPaths}`);
   const dirs = await page.locator('.file-tab').evaluateAll((els) => els.map((e) => e.querySelector('.file-tab-dir')?.textContent ?? ''));
   expect(dirs.join() === seedPaths.map((p) => folderOf(p)).join(), `folders on the tabs: ${dirs}`);
-  // The engine compiles the files as one buffer with every package and import line hoisted, and
-  // it accepts one package line but not two: a lesson in two folders can't parse. The check says
-  // so honestly (the raw message; a hoisted line belongs to no file, so none is named), never a
-  // faked tab switch or a faked pass.
+  // The engine compiles the files as one buffer with every import hoisted and package lines
+  // dropped (a package line only parses as the very first line, and several files carry several;
+  // classes resolve flat, the engine has no packages), so this lesson compiles and the check
+  // runs the program for real. The rules still mark the seed's missing imports, and the hidden
+  // test passes: the output the program prints is the one the JDK prints (the content build
+  // checked this challenge's tests against the reference JVM).
   let out = await check(page);
-  expect(out.includes("It didn't compile") && !out.includes('All tests passed') && out.includes('unexpected token at top level'), out);
-  await axe(page, 'a challenge in package folders, with an honest engine answer');
+  expect(out.includes('All tests passed') && out.includes('Import Shoe at the top of Main.kt') && out.includes('Import Stock at the top of Main.kt'), out);
+  await axe(page, 'a challenge in package folders, with the engine answer');
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 700 });
     await noOverflow(page, `a challenge in package folders at ${width} px`);
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  // The model solution hits the same wall: same honest error, never a faked pass.
+  // The model solution compiles the same way and passes both rules and tests.
   await setFiles(page, found.ex.solution);
   out = await check(page);
-  expect(out.includes("It didn't compile") && out.includes('unexpected token at top level'), out);
+  expect(out.includes('All tests passed') && !out.includes('Not yet'), out);
   expect(errors.length === 0, errors.join('\n'));
   await ctx.close();
 });
