@@ -43,7 +43,10 @@ writeFileSync(swPath, sw);
 console.log(`finish-build: service worker ${version} with ${assets.length} files`);
 
 // Lighthouse's script budget only sees the page's own scripts, so the workers get their own budget.
-const WORKER_BUDGET = { 'compile.worker': 100_000, 'run.worker': 600_000 };
+// The compile worker bundles the whole engine (minikotlin.ts), and the exception passes it grew
+// for module 42 (catch twins, crash frames, the shadow-exception preludes) put it past the
+// original 100 KB; 150 KB is the size that work actually needs, kept as the new line to hold.
+const WORKER_BUDGET = { 'compile.worker': 150_000, 'run.worker': 600_000 };
 for (const f of files.filter((f) => /^assets\/(compile|run)\.worker-.*\.js$/.test(f))) {
   const name = f.includes('compile.worker') ? 'compile.worker' : 'run.worker';
   const size = statSync(join(dist, f)).size;

@@ -39,6 +39,7 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
   let output = "";
   let truncated = false;
   let trapped = false;
+  let exit1 = false;
   let pendingTimers = 0;
   const emit = (stream: "stdout" | "stderr", text: string) => {
     if (truncated) return;
@@ -95,26 +96,46 @@ async function runKotlin(classes: { path: string; bytes: Uint8Array }[], t: RunI
       return io.jsIoFileExists(f) ? io.jsIoFileReadText(f) : "";
     };
     const oob = /^(-?\d+)\/(\d+)$/.exec(marker(".arena/oob.marker"));
-    if (oob) emit("stderr", `Exception in thread "main" java.lang.IndexOutOfBoundsException: Index ${oob[1]} out of bounds for length ${oob[2]}\n`);
-    else if (marker(".arena/eof.marker") === "eof") emit("stderr", "Exception in thread \"main\" kotlin.io.ReadAfterEOFException: EOF has already been reached\n");
-    else {
-      // No attribution (a division by zero, say): one fixed sentence. The trap flag lets grade.ts
-      // say it plainly, and exitCode stays null: grade.ts would name it a System.exit otherwise,
-      // which a trap never is.
-      trapped = true;
-      emit("stderr", "The program stopped with an error (uncaught exception).\n");
+    if (oob) {
+      emit("stderr", `Exception in thread "main" java.lang.IndexOutOfBoundsException: Index ${oob[1]} out of bounds for length ${oob[2]}\n`);
+      exit1 = true;
+    } else if (marker(".arena/eof.marker") === "eof") {
+      emit("stderr", "Exception in thread \"main\" kotlin.io.ReadAfterEOFException: EOF has already been reached\n");
+      exit1 = true;
+    } else {
+      const exc = marker(".arena/exc.marker");
+      if (exc && marker(".arena/inflight.marker")) {
+        // The shadow family's crash (minikotlin.ts): the throwing helper recorded the JVM's
+        // headline text and the in-flight flag before throwing, and the frame-pair pass left
+        // the stack of the statements the throw unwound through. No stack crosses the wasm
+        // boundary, so the worker rebuilds the JVM's stderr byte for byte: the headline, then
+        // one tab-prefixed `at` line per frame innermost first (frames.marker is innermost-
+        // last), then the unnumbered main frame from bottom.marker, which arenaAck never
+        // clears. Every uncaught exception ends a JVM run with exit code 1.
+        emit("stderr", `Exception in thread "main" ${exc}\n`);
+        for (const fr of marker(".arena/frames.marker").split("\n").filter(Boolean).reverse()) emit("stderr", `\tat ${fr}\n`);
+        const bottom = marker(".arena/bottom.marker");
+        if (bottom) emit("stderr", `\tat ${bottom}\n`);
+        exit1 = true;
+      } else {
+        // No attribution (a division by zero, say): one fixed sentence. The trap flag lets grade.ts
+        // say it plainly, and exitCode stays null: grade.ts would name it a System.exit otherwise,
+        // which a trap never is.
+        trapped = true;
+        emit("stderr", "The program stopped with an error (uncaught exception).\n");
+      }
     }
   }
   // .stdin, .arena/args.txt and the crash markers are this host's bookkeeping, not program
   // output; the grader compares all files.
   if (stdinFile) io.jsIoFileDelete(io.jsIoFileNew(stdinFile));
   if (argsFile) io.jsIoFileDelete(io.jsIoFileNew(argsFile));
-  for (const p of [".arena/oob.marker", ".arena/eof.marker"]) {
+  for (const p of [".arena/oob.marker", ".arena/eof.marker", ".arena/exc.marker", ".arena/frames.marker", ".arena/inflight.marker", ".arena/bottom.marker"]) {
     const f = io.jsIoFileNew(p);
     if (io.jsIoFileExists(f)) io.jsIoFileDelete(f);
   }
   const files = vfsReadAll(io);
-  return { stdout, stderr, output, exitCode: stderr ? null : 0, timedOut: false, truncated, ms: 0, files, ...(trapped ? { trap: true } : {}) };
+  return { stdout, stderr, output, exitCode: exit1 ? 1 : stderr ? null : 0, timedOut: false, truncated, ms: 0, files, ...(trapped ? { trap: true } : {}) };
 }
 
 /** The run case being worked on, for output messages routed with its index. */
