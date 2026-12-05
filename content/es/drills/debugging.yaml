@@ -1,0 +1,97 @@
+topic: debugging
+drills:
+  - type: choice
+    after: reading-a-crash
+    prompt: ¿Qué excepción detiene este programa?
+    choices:
+      - "`ArithmeticException`"
+      - "`NullPointerException`"
+      - "`IndexOutOfBoundsException`"
+      - "Ninguna: imprime `5` y luego `0`"
+    why: "La primera llamada imprime 5. La segunda divide un número entero entre cero, algo que Kotlin no puede hacer: una `ArithmeticException` con el mensaje `/ by zero` detiene el programa dentro de `perBox`."
+
+  - type: choice
+    after: reading-a-crash
+    prompt: "La primera línea `at` de un mensaje de fallo es `at MainKt.share(Main.kt:12)`. ¿Qué es el 12?"
+    choices:
+      - "La línea donde ocurrió el fallo"
+      - "Cuántas veces se llamó a `share`"
+      - "El valor que causó el fallo"
+      - "El número de la excepción"
+    why: "Cada línea `at` nombra una función y la línea en la que estaba, como `(File.kt:line)`. La primera línea `at` es donde ocurrió el fallo."
+
+  - type: choice
+    after: reading-a-crash
+    prompt: "Un fallo lista `at MainKt.check(Main.kt:20)` y, debajo, `at MainKt.main(Main.kt:5)`. ¿Qué te dice eso?"
+    choices:
+      - "`check` falló en la línea 20, y la habían llamado desde la línea 5 de `main`"
+      - "`main` falló en la línea 5, y después `check` falló en la 20"
+      - "Se llamó a `check` en la línea 20 de `main`"
+      - "El programa falló dos veces"
+    why: "La lista es la pila de llamadas en el momento del fallo, la función más interna primero: el fallo está en `check` en la línea 20, y `check` se ejecutaba porque la línea 5 de `main` la llamó."
+
+  - type: predict
+    after: names-and-comments
+    why: "Kotlin se salta los comentarios: el doblado tras el `//` y el `score = 0` entre `/*` y `*/` nunca se ejecutan. Solo se ejecuta `score + 5`, así que imprime 15."
+
+  - type: predict
+    after: names-and-comments
+    why: "Dentro de las comillas, `//` son solo dos caracteres del texto, no un comentario. Tras la segunda sentencia sí empieza un comentario de verdad, que no imprime nada."
+
+  - type: compiles
+    after: names-and-comments
+    why: "Un comentario que empieza con `/*` sigue hasta `*/`. Sin uno, se traga el resto del archivo, llaves de cierre incluidas, y el compilador de Kotlin informa de un comentario sin cerrar."
+
+  - type: compiles
+    after: names-and-comments
+    why: "Un nombre de variable puede contener dígitos, pero no puede empezar por uno. `secondPlace` o `place2` sí funcionarían."
+
+  - type: fill
+    after: print-debugging
+    prompt: Este bucle debería sumar de 1 a 5. Rellena el hueco para que lo haga.
+    why: "Con `1 until 5` el bucle para después del 4 e imprime 10. `1..5` añade también el 5, con lo que son 15."
+
+  - type: predict
+    after: print-debugging
+    why: "10 / 2 es 5, 5 / 2 es 2 (números enteros), 2 / 2 es 1. Entonces `n > 1` es false y el bucle termina, así que la impresión de depuración se ejecutó tres veces."
+
+  - type: bug
+    after: print-debugging
+    prompt: Esto debería contar los múltiplos de 3 del 0 al 9, que son 0, 3, 6 y 9. ¿Qué línea está mal?
+    why: "`count = 1` pone el contador a 1 cada vez en vez de sumar uno, así que imprime 1. `count++` suma uno por múltiplo e imprime 4."
+
+  - type: bug
+    after: print-debugging
+    prompt: La media de 1, 2, 3 y 4 es 2,5, y `sum` debe seguir siendo un Int. ¿Qué línea está mal?
+    why: "`sum / 4` divide dos valores `Int`, así que 10 / 4 es 2 antes de guardarse como 2.0. Con `4.0` la división conserva los decimales: 2.5."
+
+  - type: predict
+    after: testing-with-inputs
+    why: "El bucle ve -3, -2 y -1, y ninguno es mayor que el 0 inicial, así que `largest` se queda en 0: un valor que nunca apareció. Empezar por el primer valor evita esto."
+
+  - type: choice
+    after: testing-with-inputs
+    prompt: "Una piscina es gratis para los menores de 7 años, comprobado con `age < 7`. ¿Qué par de edades prueba mejor el borde de esa regla?"
+    choices:
+      - "`6` y `7`"
+      - "`3` y `30`"
+      - "`1` y `100`"
+      - "`0` y `-1`"
+    why: "Los bugs de un límite se esconden justo al lado: el 6 debe ser gratis y el 7 no. Un error como `age <= 7` pasa con 3 y 30 pero falla con el 7."
+
+  - type: bug
+    after: testing-with-inputs
+    prompt: A los 18 ya cuentas como adulto. ¿Qué línea está mal?
+    why: "`age > 18` es false para exactamente 18, así que a un joven de 18 se le llama menor. `>=` incluye el propio límite."
+
+  - type: boss
+    after: testing-with-inputs
+    prompt: |
+      La función `countDigits(number: Int)` debería devolver cuántos dígitos tiene un número de 0 o más. Funciona con el ejemplo de abajo, pero no con todos los números que prueba la comprobación. Pruébala en los bordes, encuentra la entrada que falla y arréglala. La comprobación ejecuta `println(countDigits(4096))` y espera:
+
+      ```
+      4
+      ```
+    hints:
+      - "Prueba el borde: ¿qué hace el bucle cuando `number` es 0 desde el principio?"
+      - "Para el 0 el bucle nunca se ejecuta y la función devuelve 0, pero el 0 tiene un dígito. Trátalo antes del bucle."

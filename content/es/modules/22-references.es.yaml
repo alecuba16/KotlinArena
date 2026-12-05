@@ -1,0 +1,499 @@
+id: references
+summary: Qué guarda de verdad una variable. Una variable de un tipo básico guarda su valor, mientras que una variable de un tipo de clase guarda una referencia a un objeto. Qué significa eso para asignar una variable a otra, para `===` y `==`, y para los parámetros de las funciones, y el valor `null`, que no apunta a ningún objeto, con la NullPointerException que Kotlin aún tiene cuando la fuerzas con `!!`.
+steps:
+  - id: references-primitives
+    slug: primitive-variables
+    title: Variables de tipos básicos
+    text: |
+      Toda variable de Kotlin es de una de dos clases, y esa clase decide qué copia `=`, qué puede cambiar una función y qué compara `===`. Este módulo va de la diferencia, empezando por la clase más sencilla.
+
+      ### Los tipos básicos
+
+      Kotlin tiene ocho **tipos básicos**. Cuatro los has usado desde el principio:
+
+      | Tipo | Contiene | Ejemplos |
+      |---|---|---|
+      | `Int` | números enteros, de unos -2100 millones a 2100 millones | `42`, `-7` |
+      | `Double` | números con punto decimal | `3.75`, `-0.5` |
+      | `Boolean` | verdadero o falso | `true`, `false` |
+      | `Char` | un carácter, entre comillas simples | `'A'`, `'?'` |
+
+      Los otros cuatro apenas los necesitarás: `Long` guarda enteros demasiado grandes para un `Int`, `Float` es un número decimal menos preciso, y `Byte` y `Short` guardan enteros con rangos pequeños. Los ocho nombres empiezan con mayúscula. (Java llama a estos ocho sus tipos primitivos, y escribe `int`, `long`, `double`, `boolean` y `char` con minúscula; allí todo otro tipo es una clase, mientras que Kotlin también hace clases de los ocho.)
+
+      Cualquier otro tipo es un **tipo de referencia**: `String`, `MutableList`, arrays como `IntArray`, y cada clase que escribas. De ellos va el paso siguiente.
+
+      ### Una variable básica guarda su valor
+
+      Una variable de un tipo básico guarda el valor en sí. Imagina una caja con un número dentro. Asignar una variable a otra copia el valor a la otra caja, y a partir de ahí las dos cajas no tienen nada que ver:
+
+      ```java main
+      var planned = 12
+      var done = planned
+      done = done - 5
+      planned++
+      println("Planned: $planned")
+      println("Done: $done")
+      ```
+
+      ```output
+      Planned: 13
+      Done: 7
+      ```
+
+      - `var done = planned` copia el valor 12 en `done`. No liga `done` a `planned` de ninguna manera.
+      - Cambiar `done` no toca `planned`, y cambiar `planned` no toca `done`.
+
+      Lo mismo vale para un valor calculado a partir de otras variables. `val total = a + b` guarda la suma tal como es en ese momento, y si `a` cambia después, `total` conserva la suma antigua.
+
+      ### Intercambiar dos valores
+
+      Asignar pone un valor nuevo en la caja, y el antiguo desaparece. Por eso intercambiar los valores de dos variables lleva tres pasos y una tercera variable:
+
+      ```java main
+      var left = 3
+      var right = 8
+      val temp = left
+      left = right
+      right = temp
+      println("$left $right")
+      ```
+
+      ```output
+      8 3
+      ```
+
+      Con solo `left = right` y `right = left`, la primera línea sobrescribe el 3, y ambas variables acaban valiendo 8. `temp` guarda una copia del valor antiguo hasta que hace falta.
+
+      **Tu turno:** ¿qué imprime este programa? Lleva en papel el valor de cada variable, línea a línea.
+    hints:
+      - "`var second = first` copia el 7 en `second`. Duplicar `first` después no cambia `second`, y `second++` lo lleva a 8."
+      - "`sum` se calcula una sola vez, a partir de 14 y 8. Poner `first` a 1 después no lo cambia. Los caracteres funcionan igual: `copy` conserva la `'B'` que recibió."
+    more:
+      - task: |
+          En un juego, el jugador empieza con unas vidas. El programa lee el número inicial, y luego un evento por línea hasta `end`: `hit` quita una vida y `heart` da una. La primera línea y los dos println del final ya están listos. Declara `lives` como copia de `start`, y cambia solo `lives` en el bucle, para que al final `start` siga guardando el número inicial. Para la entrada `3`, `hit`, `hit`, `heart`, `hit` y `end`, una por línea, el programa imprime:
+
+          ```
+          Lives at the start: 3
+          Lives now: 1
+          ```
+        hints:
+          - "`var lives = start` copia el número inicial. Desde entonces las dos variables son independientes, así que cambiar `lives` deja `start` como estaba."
+          - "En un bucle `while (true)`, lee una línea y `break` en `end`. Para `hit` haz `lives--`, para `heart` haz `lives++`."
+      - task: |
+          El programa lee dos números enteros, los extremos de un rango, e imprime todos los números del menor hasta el mayor. El usuario puede escribir los extremos en cualquier orden. El bucle ya está listo, y cuenta desde `low` hasta `high`: cuando `low` es el número mayor, intercambia los valores de `low` y `high` antes del bucle, con una tercera variable como en el ejemplo. Para la entrada `6` y `3` el programa imprime:
+
+          ```
+          3
+          4
+          5
+          6
+          ```
+        hints:
+          - "Intercambia solo cuando hace falta: `if (low > high) { ... }`."
+          - "Dentro del `if`, tres líneas: `val temp = low`, luego `low = high`, luego `high = temp`."
+
+  - id: references-objects
+    slug: reference-variables
+    title: Variables de referencia
+    text: |
+      El módulo 14 mostró que una variable de lista no guarda la lista en sí, sino una **referencia** a ella: el lugar que ocupa la lista en la memoria del ordenador. Eso es cierto en toda variable cuyo tipo es una clase, no solo en las listas. Una variable `Bike` no guarda una bici. Guarda una referencia que lleva hasta un objeto Bike, y el objeto en sí está en otro sitio de la memoria.
+
+      Llamar al constructor `Bike("blue", 120)` crea el objeto y devuelve una referencia a él, y `=` guarda esa referencia en la variable. Imagina la variable con una flecha que apunta al objeto.
+
+      ### Dos variables, un objeto
+
+      Asignar una variable de referencia a otra copia la referencia (la flecha), no el objeto. Las dos variables apuntan entonces al mismo objeto, y un cambio hecho a través de una se ve por la otra:
+
+      ```java run
+      fun main() {
+          val mine = Bike("blue", 120)
+          val borrowed = mine
+          borrowed.ride(35)
+          println(mine)
+          println(borrowed)
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
+          }
+
+          override fun toString(): String {
+              return "The $color bike, $km km"
+          }
+      }
+      ```
+
+      ```output
+      The blue bike, 155 km
+      The blue bike, 155 km
+      ```
+
+      - Solo hay una llamada al constructor, así que solo hay una bici. `val borrowed = mine` le da un segundo nombre. Es como prestarle tu bici a un amigo: no recibe una bici propia, monta en la tuya.
+      - `borrowed.ride(35)` cambia esa única bici, y `mine` muestra también los kilómetros nuevos.
+
+      Para dos bicis separadas hacen falta dos llamadas al constructor. `val borrowed = Bike("blue", 120)` construye una segunda bici que solo parece igual, y montarla deja la tuya intacta.
+
+      ### Apuntar a otro sitio, y ===
+
+      Para los objetos, `===` compara las referencias: es `true` cuando ambos lados apuntan exactamente al mismo objeto. Y asignar una referencia nueva a una variable cambia a dónde apunta esa variable, mientras que el objeto al que apuntaba antes queda como estaba:
+
+      ```java run
+      fun main() {
+          val mine = Bike("blue", 120)
+          var borrowed = mine
+          println(mine === borrowed)
+          borrowed = Bike("blue", 120)
+          println(mine === borrowed)
+          borrowed.ride(10)
+          println(mine)
+          println(borrowed)
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
+          }
+
+          override fun toString(): String {
+              return "The $color bike, $km km"
+          }
+      }
+      ```
+
+      ```output
+      true
+      false
+      The blue bike, 120 km
+      The blue bike, 130 km
+      ```
+
+      - Al principio ambas variables apuntan a la misma bici, así que `mine === borrowed` es `true`.
+      - `borrowed = Bike("blue", 120)` apunta `borrowed` a una bici nueva. Las dos bicis tienen el mismo color y los mismos kilómetros, pero son dos objetos, así que ahora `mine === borrowed` es `false`.
+      - `borrowed.ride(10)` monta en la bici nueva, y `mine` sigue apuntando a la antigua, sin cambios.
+
+      No los confundas: `borrowed.ride(10)` cambia el objeto al que apunta `borrowed`, mientras que `borrowed = ...` cambia la variable, y ningún objeto cambia. Un objeto al que ya no apunta nada (ninguna variable, ninguna lista, ningún otro objeto) queda fuera del alcance del programa. El **recolector de basura** puede liberar su memoria más tarde, aunque también puede que no llegue a hacerlo antes de que el programa termine.
+
+      Kotlin también tiene `==`, con dos caracteres. Compara valores a través de `equals`, que tus propias clases reciben en el módulo 23. Por ahora `==` sobre dos objetos de tu propia clase da la misma respuesta que `===`, pero la pregunta directa "¿mismo objeto o no?" es `===`, y es la que usa este módulo. Es también la razón por la que en Kotlin los Strings se comparan con `==` y no con `===`: `==` compara el texto.
+
+      ### Los Strings también son objetos
+
+      Una variable String guarda también una referencia. Pero un String no puede cambiar nunca una vez que existe: `uppercase()` y `trim()` devuelven su resultado, y `+` crea un String nuevo, mientras que el String de partida queda como estaba. Así que dos variables que comparten un String nunca se enteran la una de la otra:
+
+      ```java main
+      var first = "tea"
+      var second = first
+      second = second + " with milk"
+      println(first)
+      println(second)
+      ```
+
+      ```output
+      tea
+      tea with milk
+      ```
+
+      `second + " with milk"` crea un String nuevo, y `second` pasa a apuntar a él. `first` sigue apuntando a `"tea"`.
+
+      **Tu turno:** ¿qué imprime este programa? Cuenta primero las llamadas al constructor: ese es el número de baterías.
+    hints:
+      - "Hay dos baterías. Al principio `spare` apunta a la batería del teléfono, así que tanto `phone.use(30)` como `spare.use(20)` usan esa."
+      - "`spare = camera` apunta `spare` a la batería de la cámara, así que `spare.use(10)` usa la de la cámara. Después de eso, `phone` y `spare` apuntan a baterías distintas."
+    more:
+      - task: |
+          Ana y Ben tienen cada uno una hucha. El programa lee cuánto pone Ana en la suya y luego cuánto pone Ben en la suya, e imprime ambas huchas. Pero imprime la misma hucha dos veces, con las dos cantidades dentro. Encuentra la línea que deja a Ben sin hucha propia, y arréglala. Para la entrada `5` y `3` el programa imprime:
+
+          ```
+          Ana: 5 euros
+          Ben: 3 euros
+          ```
+        hints:
+          - "`val ben = ana` no construye una hucha. Copia la referencia, así que `ben` apunta a la de Ana."
+          - "Constrúyele una propia a Ben: `val ben = PiggyBank(\"Ben\")`."
+      - task: |
+          En un quiz, dos equipos responden por turnos, primero el rojo. El programa lee los puntos de cada respuesta, uno por línea, hasta `end`: la primera respuesta es del rojo, la segunda del azul, la tercera del rojo otra vez, y así sucesivamente. `Main` ya tiene una variable `current` que apunta al equipo cuyo turno es. Por cada respuesta, suma los puntos con `current.addPoints(...)`, y luego apunta `current` al otro equipo, usando `===` para ver a cuál apunta ahora. Al final, imprime ambos equipos. Para la entrada `3`, `2`, `4`, `1` y `end`, una por línea, el programa imprime:
+
+          ```
+          Red: 7 points
+          Blue: 3 points
+          ```
+        hints:
+          - "En un bucle `while (true)`: lee una línea, `break` en `end`, y en caso contrario `current.addPoints(line.toInt())`. Los puntos van al equipo al que apunte `current`."
+          - "Luego pasa el turno: `if (current === red) { current = blue } else { current = red }`. Eso solo cambia a dónde apunta `current`, y ambos equipos conservan sus puntos."
+
+  - id: references-parameters
+    slug: values-and-references-as-parameters
+    title: Valores y referencias como parámetros
+    text: |
+      La regla del módulo 10 sigue siendo toda la historia: un parámetro recibe una copia del argumento. Qué se copia depende de la clase de variable. Para un tipo básico es el valor, y para un objeto es la referencia.
+
+      ```java run
+      fun main() {
+          var km = 120
+          val bike = Bike("blue", 120)
+          addToNumber(km)
+          addToBike(bike)
+          println(km)
+          println(bike)
+      }
+
+      fun addToNumber(km: Int) {
+          var own = km
+          own = own + 50
+      }
+
+      fun addToBike(bike: Bike) {
+          bike.ride(50)
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
+          }
+
+          override fun toString(): String {
+              return "The $color bike, $km km"
+          }
+      }
+      ```
+
+      ```output
+      120
+      The blue bike, 170 km
+      ```
+
+      - `addToNumber` recibe una copia del número 120. Cambia su propia copia, y el `km` de `main` sigue en 120. Kotlin lo vigila por partida doble: un parámetro es un `val`, así que `km = km + 50` dentro de la función ni siquiera compila, y la variable local `own` es la forma honesta de mostrar qué pasaría.
+      - `addToBike` recibe una copia de la referencia. La copia apunta a la misma bici que la variable de `main`, así que `bike.ride(50)` monta en la bici de `main`. Es también la razón por la que una función puede cambiar una lista o un array que le pasan, como en los módulos 14 y 15.
+
+      ### Un objeto nuevo para el parámetro
+
+      Una función puede cambiar el objeto al que apunta su parámetro, pero no puede cambiar a qué objeto apunta la variable de quien la llama. Kotlin lo pone difícil hasta escribirlo: el parámetro es un `val`, así que apuntarlo a otro sitio es un error de compilación. Una variable local sí puede apuntar a otro sitio, y eso solo mueve la flecha de la propia local:
+
+      ```java run
+      fun main() {
+          val bike = Bike("blue", 120)
+          replace(bike)
+          println(bike)
+      }
+
+      fun replace(bike: Bike) {
+          var ownBike = bike
+          ownBike = Bike("green", 0)
+          ownBike.ride(5)
+          println("In the function: $ownBike")
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
+          }
+
+          override fun toString(): String {
+              return "The $color bike, $km km"
+          }
+      }
+      ```
+
+      ```output
+      In the function: The green bike, 5 km
+      The blue bike, 120 km
+      ```
+
+      Después de `ownBike = Bike("green", 0)` la variable local apunta a una bici verde nueva, y `ride(5)` monta en esa. La variable de `main` nunca se tocó, así que sigue apuntando a la bici azul. Cuando quien llama debe acabar con un objeto distinto, la función lo devuelve y quien llama lo asigna a su variable: `bike = newBike()`. Una función puede devolver un objeto, como hacía `findOldest` en el módulo 19.
+
+      En resumen:
+
+      | El tipo del parámetro | La función recibe | Lo que la función puede cambiar |
+      |---|---|---|
+      | un tipo básico (`Int`, `Double`, `Boolean`, `Char`, ...) | una copia del valor | solo su propia copia |
+      | una clase (un objeto) | una copia de la referencia | el estado del objeto, a través de sus funciones, pero no a qué objeto apunta la variable de quien llama |
+
+      **Tu turno:** `Jug.kt` ya está listo. En `Main`, escribe una función `pourAll(from: Jug, to: Jug)` que vierta toda el agua de una jarra en la otra: `to` recibe todo lo que tenía `from`, y `from` queda vacía. No devuelve nada, porque cambia las dos jarras en sí. La comprobación ejecuta:
+
+      ```java fragment
+      val big = Jug(300)
+      val small = Jug(150)
+      pourAll(small, big)
+      println("$big and $small")
+      ```
+
+      y espera:
+
+      ```
+      450 ml and 0 ml
+      ```
+    hints:
+      - "La función cambia las jarras a través de sus funciones, así que no devuelve nada: `fun pourAll(from: Jug, to: Jug) {`."
+      - "El orden importa: primero `to.add(from.getMilliliters())`, y solo después `from.empty()`. Vaciar primero vertería 0 ml."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Vigila a qué acuario va cada `add`.
+        hints:
+          - "`stock` añade 3 peces al acuario de `main` a través de la referencia, así que tiene 8. `ownFish = 0` cambia solo la copia propia de la función, así que el `fish` de `main` sigue en 3. (Asignar al parámetro en sí ni siquiera compilaría: los parámetros son `val`.)"
+          - "En `swapTank`, el primer `tank.add(1)` sigue yendo al acuario de `main`. Después de `ownTank = Aquarium(20)` la variable local apunta a un acuario nuevo, y el segundo `add` va allí."
+      - task: |
+          Al final de cada día, `endOfDay` imprime los pasos del día y debería poner el contador a 0 para el día siguiente. Pero se niega a compilar: intenta apuntar el parámetro a un contador nuevo, y Kotlin no te deja asignar a un parámetro. Aunque te dejara, la variable de `main` seguiría apuntando al contador antiguo con todos sus pasos. Arregla `endOfDay` reiniciando el contador en sí: `StepCounter` tiene una función para esto. El programa entonces imprime:
+
+          ```
+          Today: 6500 steps
+          Today: 3000 steps
+          ```
+        hints:
+          - "`counter = StepCounter()` no compila: los parámetros son `val`. Y un contador nuevo tampoco ayudaría, porque la variable de `main` seguiría apuntando al antiguo, con todos sus pasos."
+          - "Reinicia el contador al que apunta el parámetro: sustituye esa línea por `counter.reset()`."
+
+  - id: references-null
+    slug: null-and-nullpointerexception
+    title: null y NullPointerException
+    text: |
+      Una variable de referencia también puede no apuntar a ningún objeto. Su valor es entonces `null`:
+
+      ```java main
+      val nickname: String? = null
+      println(nickname)
+      println("Nickname: $nickname")
+      ```
+
+      ```output
+      null
+      Nickname: null
+      ```
+
+      `null` es un valor por sí solo, escrito sin comillas. Imprimirlo, o unirlo en una plantilla de String, muestra la palabra `null`. En Kotlin el propio tipo dice si se permite `null`: `String` nunca es null, y el signo de interrogación de `String?` marca un String que puede ser null. Un tipo básico tampoco es nunca null: `val count: Int = null` no compila, porque un `Int` siempre guarda un número. Un `Int?` sí existe, pero es una referencia que envuelve al número.
+
+      ### Llamar a una función sobre null
+
+      Java te deja llamar a un método sobre una referencia null y peta en tiempo de ejecución. Kotlin se niega al compilar: sobre un `Bike?`, que sí puede ser null, `bike.ride(10)` no compila, con el error `only safe (?.) or non-null asserted (!!.) calls are allowed`. Para ejecutarlo de todos modos, tienes que insistir con `!!`, que promete que el valor no es null y lanza una **NullPointerException** cuando lo es:
+
+      ```java run crash
+      fun main() {
+          val bike: Bike? = null
+          println("Ready to ride")
+          bike!!.ride(10)
+          println(bike)
+      }
+      // ==== Bike.kt ====
+      class Bike(private val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
+          }
+
+          override fun toString(): String {
+              return "The $color bike, $km km"
+          }
+      }
+      ```
+
+      ```output
+      Ready to ride
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NullPointerException
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      La traza no tiene mensaje, solo el tipo de la excepción: con `!!` sobre una variable local, esta versión del compilador de Kotlin imprime una NullPointerException sin más. El número de línea te dice dónde mirar: `Main.kt` línea 4, la llamada `bike!!`. (La última línea `at` es el frame del punto de entrada propio del compilador para las funciones del archivo, sin número de línea.) Cada `!!` de un programa es un sitio donde le prometiste al compilador "esto no puede ser null" y la promesa se rompió, así que la traza merece leerse con cuidado.
+
+      Nadie escribe `val bike: Bike? = null` y luego le fuerza un `!!` a propósito. En los programas reales el null llega de sitios menos evidentes:
+
+      - **Una búsqueda que no encontró nada.** Una función que busca un objeto suele devolver `null` cuando nada coincide.
+      - **Una propiedad que nunca se asignó.** Una propiedad de un tipo de clase empieza como `null` y sigue así hasta que el constructor o una función le dan un objeto. Una asignación olvidada en `init` también la deja `null`.
+      - **Un elemento de un array que nunca se rellenó.** `arrayOfNulls<Bike>(3)` crea un array de tres `null`, no tres bicis.
+
+      El pete ocurre donde se usa el null, que puede estar lejos de donde nació. Así que después de leer el mensaje, pregúntate de dónde se suponía que esa variable iba a recibir su objeto.
+
+      ### Comprobar si es null
+
+      Cuando una variable puede ser `null`, compruébalo antes de llamar a sus funciones. `==` y `!=` dicen si una referencia es `null`:
+
+      ```java run
+      fun main() {
+          val bikes = mutableListOf<Bike>()
+          bikes.add(Bike("blue", 120))
+          bikes.add(Bike("red", 45))
+
+          val found = find(bikes, "red")
+          if (found != null) {
+              found.ride(5)
+              println(found)
+          }
+
+          val missing = find(bikes, "yellow")
+          if (missing == null) {
+              println("No yellow bike")
+          }
+      }
+
+      fun find(bikes: List<Bike>, color: String): Bike? {
+          for (bike in bikes) {
+              if (bike.color == color) {
+                  return bike
+              }
+          }
+          return null
+      }
+      // ==== Bike.kt ====
+      class Bike(val color: String, private var km: Int) {
+          fun ride(km: Int) {
+              this.km = this.km + km
+          }
+
+          override fun toString(): String {
+              return "The $color bike, $km km"
+          }
+      }
+      ```
+
+      ```output
+      The red bike, 50 km
+      No yellow bike
+      ```
+
+      - `find` devuelve la primera bici del color, o `null` cuando el bucle no encuentra ninguna. Devolver `null` es una forma habitual de decir "no encontrado", y entonces cada llamador tiene que comprobarlo: el tipo de retorno `Bike?` lo obliga.
+      - Después de `if (found != null)`, Kotlin hace **smart cast** de `found` de `Bike?` a `Bike`, así que `found.ride(5)` no necesita `!!`. La comprobación y el uso se mantienen dentro del alcance de la misma condición.
+      - `found` apunta a la bici roja de la lista, no a una copia, así que `found.ride(5)` monta en la bici de la lista.
+
+      Una comprobación de null puede compartir condición con una prueba sobre el objeto, porque `&&` mira su lado derecho solo cuando el izquierdo es `true`. En `if (bike != null && bike.color == "red")`, `color` nunca se lee de un null. Del mismo modo, `||` mira su lado derecho solo cuando el izquierdo es `false`.
+
+      **Tu turno:** `Coat.kt` ya está listo, y la función `find` devuelve el abrigo con el número de ticket dado, o `null` cuando ningún abrigo lo tiene. El programa lee un número de ticket y entrega el abrigo, pero no compila: `find` puede devolver `null`, y Kotlin se niega a llamar a `description` sobre un `Coat?`. Comprueba lo que devolvió `find` antes de usarlo, y cuando sea `null`, imprime `No coat with ticket` y el número. Con la entrada `7` el programa imprime `Here is your gray wool coat`, y con la entrada `5` imprime:
+
+      ```
+      No coat with ticket 5
+      ```
+    hints:
+      - "Para el ticket 5, `find` devuelve `null`, y `coat.description` no tiene entonces ningún abrigo sobre el que ejecutarse, que es exactamente por lo que el compilador te detiene. Comprueba primero: `if (coat == null) { ... } else { ... }`."
+      - "Cuando es `null`, imprime `\"No coat with ticket $ticket\"`. Si no, imprime la línea que ya está; dentro del `else`, Kotlin hace smart cast de `coat` a un `Coat`."
+    more:
+      - task: |
+          Un perfil muestra su apodo cuando lo tiene, y el nombre completo si no. El programa no compila con Tom, que nunca puso apodo: su `nickname` sigue siendo `null`, no el String vacío `""`, y Kotlin se niega a llamar a `isEmpty()` sobre un `String?`. Arregla `getDisplayName` para que el programa imprima:
+
+          ```
+          Mia
+          Tom Berg
+          ```
+        hints:
+          - "El constructor nunca le da valor a `nickname`, así que para Tom sigue siendo `null`, y `isEmpty()` no tiene ningún String sobre el que ejecutarse. Kotlin lo dice al compilar, antes de que el programa pueda petar."
+          - "Pregunta si hay apodo: cópialo primero a una local, `val nick = nickname`, y luego `if (nick == null) { return name }`. Después de la comprobación, `nick` es seguro un `String`. (Hace falta la copia local: después de `if (nickname == null)`, una propiedad mutable no puede recibir smart cast, porque otro hilo podría cambiarla entre la comprobación y el return. Darle a `nickname` un valor inicial de `\"\"` también funcionaría.)"
+      - task: |
+          Un pequeño parking guarda sus plazas en un array: `spots[0]` es la plaza 1, `spots[1]` la plaza 2, y así sucesivamente, y una plaza libre es `null`. `Car.kt` ya está listo. En `Main`, escribe una función `printSpots(spots: Array<Car?>)` que imprima todas las plazas, con la matrícula del coche que hay en ella o `free`. La comprobación ejecuta:
+
+          ```java fragment
+          val spots: Array<Car?> = arrayOfNulls(4)
+          spots[0] = Car("KLM-204")
+          spots[2] = Car("XT-9981")
+          printSpots(spots)
+          ```
+
+          y espera:
+
+          ```
+          Spot 1: KLM-204
+          Spot 2: free
+          Spot 3: XT-9981
+          Spot 4: free
+          ```
+        hints:
+          - "Recorre con `for ((i, spot) in spots.withIndex())`, así conoces el número de cada plaza: `i + 1`."
+          - "Comprueba `spot == null` antes de leer `spot.plate`. Kotlin hace smart cast de la variable del bucle, así que no hace falta ningún `!!` dentro del `else`. Pon `i + 1` dentro de las `{ }` de la plantilla, o el `+` une los dígitos como texto."

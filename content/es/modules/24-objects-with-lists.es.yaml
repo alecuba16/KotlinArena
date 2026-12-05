@@ -1,0 +1,1271 @@
+id: objects-with-lists
+summary: Objetos que guardan una lista propia. Una lista como propiedad, hecha cuando se crea el objeto; funciones que añaden a la lista, la recorren, la imprimen, la vacían y quitan de ella; totales y búsquedas sobre los objetos de la lista; y reglas que el objeto comprueba antes de añadir nada. El comienzo de la parte 6 del MOOC.
+steps:
+  - id: objects-with-lists-review
+    slug: lists-review
+    title: Las listas, un repaso rápido
+    text: |
+      La parte 6 empieza con una herramienta que usas desde el módulo 13, la lista, y la pone en un sitio nuevo: dentro de un objeto. Primero, un vistazo rápido a lo que ya sabes.
+
+      ### Una lista de Strings
+
+      ```java main
+      val stops = mutableListOf<String>()
+      stops.add("Harbor")
+      stops.add("Market")
+      stops.add("Old Town")
+      println("${stops.size} stops, the second is ${stops[1]}")
+      for (stop in stops) {
+          println("Next: $stop")
+      }
+      ```
+
+      ```output
+      3 stops, the second is Market
+      Next: Harbor
+      Next: Market
+      Next: Old Town
+      ```
+
+      - `mutableListOf<String>()` hace una lista nueva y vacía de Strings.
+      - `add` pone un valor al final, `size` dice cuántos valores hay, y `stops[1]` da el valor del índice 1. Los índices empiezan en 0.
+      - El bucle for recorre los valores en orden.
+
+      El módulo 14 añadió más: `contains`, `indexOf`, `remove`, `isEmpty` y `clear`. Una lista de números enteros es una `MutableList<Int>`.
+
+      ### Una lista de objetos
+
+      El módulo 19 puso objetos de tus propias clases en una lista. El bucle entonces recibe un objeto cada vez, y le pide sus valores con sus propiedades y su toString:
+
+      ```java run
+      fun main() {
+          val books = mutableListOf<Book>()
+          books.add(Book("Emma", 474))
+          books.add(Book("Dracula", 418))
+          books.add(Book("Kindred", 264))
+
+          var pages = 0
+          for (book in books) {
+              println(book)
+              pages = pages + book.pages
+          }
+          println("In all: $pages pages")
+      }
+      // ==== Book.kt ====
+      class Book(private val title: String, val pages: Int) {
+          override fun toString(): String {
+              return "$title, $pages pages"
+          }
+      }
+      ```
+
+      ```output
+      Emma, 474 pages
+      Dracula, 418 pages
+      Kindred, 264 pages
+      In all: 1156 pages
+      ```
+
+      ### ¿De quién es la lista?
+
+      En estos programas, la lista es una variable local de `main`. Para una sola lista, vale. Ahora imagina una casa con dos estanterías, una en el salón y otra en el dormitorio. `main` necesitaría dos listas, y dos variables más para los nombres de las habitaciones, y cada función tomaría una lista como parámetro: `printBooks(bedroom)`, `totalPages(livingRoom)`. Nada ata el nombre de una habitación a su lista, y cualquier línea del programa podría cambiar cualquier lista.
+
+      El módulo 21 tenía la respuesta a este tipo de desorden: un objeto cuida de sus propios datos. Una lista también son datos, así que puede ser una propiedad de un objeto:
+
+      ```java fragment
+      class Bookshelf(private val room: String) {
+          private val books = mutableListOf<Book>()
+
+          // functions that add books, print them, count them...
+      }
+      ```
+
+      Cada Bookshelf guarda entonces su propia habitación y sus propios libros, y `main` solo llama a funciones como `shelf.add(book)`. El resto de este módulo construye clases como esta, pieza a pieza. Primero, un calentamiento con las listas tal como las conoces.
+
+      **Tu turno:** `Runner.kt` ya está listo: un corredor tiene un nombre y un tiempo en minutos, como las propiedades de solo lectura `name` y `minutes`, y un toString que da, por ejemplo, `Ada, 27 min`. En `Main.kt`, escribe la función `printFaster(runners: List<Runner>, limit: Int)`. Imprime cada corredor cuyo tiempo sea menor que `limit` minutos, uno por línea, en el orden de la lista. La comprobación ejecuta:
+
+      ```java fragment
+      val runners = mutableListOf<Runner>()
+      runners.add(Runner("Ada", 27))
+      runners.add(Runner("Bo", 35))
+      runners.add(Runner("Cy", 22))
+      printFaster(runners, 30)
+      ```
+
+      y espera:
+
+      ```
+      Ada, 27 min
+      Cy, 22 min
+      ```
+    hints:
+      - "La función empieza `fun printFaster(runners: List<Runner>, limit: Int) {`. Dentro, recorre la lista con `for (runner in runners) {`."
+      - "En el bucle, `runner.minutes` es el tiempo de este corredor. Cuando es menor que `limit`, imprime el corredor: `println(runner)` usa el toString de Runner."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Una lista es un objeto, así que una variable de lista guarda una referencia a ella, igual que una variable de tus propias clases (módulo 22).
+        hints:
+          - "`val tuesday = monday` no hace ninguna lista nueva. Copia la referencia, así que `monday` y `tuesday` se refieren a la única lista, y las tres llamadas a `add` sobre ellas van a esa lista."
+          - "`friday` es una lista nueva e independiente, hecha con `mutableListOf`. Solo contiene `swim`. En Kotlin, `==` compara con `equals` (y dos listas con los mismos valores serían iguales), mientras que `===` pregunta si dos variables se refieren al mismo objeto."
+      - task: |
+          Lee corredores hasta una línea vacía. Cada línea tiene un nombre y un tiempo en minutos, separados por un espacio, como `Ada 27`. Haz un `Runner` de cada línea y añádelo a la lista `runners`. `Runner.kt` es la clase del primer desafío.
+
+          Después imprime cuántos corredores hay, como `Runners: 3`, y a continuación cada corredor, empezando por el último leído y terminando por el primero. Para la entrada que se muestra abajo, el programa imprime:
+
+          ```
+          Runners: 3
+          Cy, 22 min
+          Bo, 35 min
+          Ada, 27 min
+          ```
+        hints:
+          - "Lee en un bucle `while (true)` y haz `break` en la línea vacía. `line.split(\" \")` separa `Ada 27` en el nombre y los minutos, y `parts[1].toInt()` convierte los minutos en un número: `runners.add(Runner(parts[0], parts[1].toInt()))`"
+          - "Un bucle for solo va hacia delante. Para empezar por el último corredor, recorre los índices hacia atrás: `for (i in runners.size - 1 downTo 0)`, e imprime `runners[i]`."
+
+  - id: objects-with-lists-instance-variable
+    slug: list-as-instance-variable
+    title: Una lista como propiedad
+    text: |
+      Una clase puede guardar una lista en una propiedad, igual que guarda un String o un Int. Aquí una receta tiene un nombre y una lista de ingredientes:
+
+      ```java run
+      fun main() {
+          val pancakes = Recipe("Pancakes")
+          pancakes.addIngredient("flour")
+          pancakes.addIngredient("milk")
+          pancakes.addIngredient("eggs")
+
+          val toast = Recipe("Toast")
+          toast.addIngredient("bread")
+          toast.addIngredient("butter")
+
+          println("${pancakes.name} needs ${pancakes.ingredientCount()} ingredients")
+          println("${toast.name} needs ${toast.ingredientCount()} ingredients")
+      }
+      // ==== Recipe.kt ====
+      class Recipe(val name: String) {
+          private val ingredients = mutableListOf<String>()
+
+          fun addIngredient(ingredient: String) {
+              ingredients.add(ingredient)
+          }
+
+          fun ingredientCount(): Int {
+              return ingredients.size
+          }
+      }
+      ```
+
+      ```output
+      Pancakes needs 3 ingredients
+      Toast needs 2 ingredients
+      ```
+
+      - `private val ingredients = mutableListOf<String>()` declara la propiedad y le da su primer valor en una sola línea. Como las demás, es privada, así que el código de fuera de Recipe no puede llegar a la lista.
+      - El inicializador se ejecuta cuando se crea el objeto, una vez por cada Recipe nuevo, así que cada receta recibe una lista nueva y vacía propia. Los tres ingredientes de los pancakes nunca se mezclan con los dos del toast.
+      - Las funciones usan la lista como cualquier otra propiedad, solo que escrita como `ingredients`. `addIngredient` le pasa el ingrediente al `add` de la lista, e `ingredientCount` devuelve el `size` de la lista.
+
+      `main` nunca toca la lista: le pregunta a la receta. Así que las funciones de la receta deciden qué se puede hacer con sus ingredientes. Esta Recipe puede añadirlos y contarlos, y nada más. No hay forma de quitar un ingrediente, porque Recipe no tiene ninguna función para eso.
+
+      ### Olvidar hacer la lista
+
+      El compilador de Kotlin no te deja declarar una propiedad de tipo lista y dejarla sin valor: `private val ingredients: MutableList<String>` por sí solo es un error, la propiedad tiene que inicializarse. La única forma de aplazar la inicialización es `lateinit`, y es una promesa al compilador: confía en mí, la voy a asignar antes de que alguien la use. El compilador no puede comprobar esa promesa, así que si se rompe y se usa la lista antes de hacerla, el programa peta:
+
+      ```java run crash
+      fun main() {
+          val salad = Recipe("Salad")
+          salad.addIngredient("lettuce")
+          println(salad.ingredientCount())
+      }
+      // ==== Recipe.kt ====
+      class Recipe(val name: String) {
+          private lateinit var ingredients: MutableList<String>
+
+          fun addIngredient(ingredient: String) {
+              ingredients.add(ingredient)
+          }
+
+          fun ingredientCount(): Int {
+              return ingredients.size
+          }
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" kotlin.UninitializedPropertyAccessException: lateinit property ingredients has not been initialized
+      	at Recipe.addIngredient(Recipe.kt:5)
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El mensaje nombra la propiedad que nunca se hizo, `ingredients`. La primera línea con `at` dice dónde ocurrió: en `addIngredient`, línea 5 de `Recipe.kt`. La línea de debajo dice quién la llamó: `main`, en la línea 3. (La última línea `at` no lleva número de línea: es el frame del punto de entrada propio del compilador para las funciones del archivo.) La solución no está en ninguno de los dos sitios. Está en el inicializador que falta, donde la receta debería haber recibido su lista.
+
+      **Tu turno:** un álbum de fotos tiene un título y una lista de nombres de fotos. En `PhotoAlbum.kt`, añade una propiedad privada `photos`, una lista de Strings, y dale una lista nueva y vacía como inicializador. Después escribe dos funciones: `add(photo: String)` añade la foto a la lista, y `count()` devuelve cuántas fotos guarda el álbum. La comprobación ejecuta:
+
+      ```java fragment
+      val trip = PhotoAlbum("Summer trip")
+      trip.add("beach.jpg")
+      trip.add("tent.jpg")
+      val winter = PhotoAlbum("Winter")
+      println("${trip.title}: ${trip.count()}")
+      println("${winter.title}: ${winter.count()}")
+      ```
+
+      y espera:
+
+      ```
+      Summer trip: 2
+      Winter: 0
+      ```
+    hints:
+      - "Declara la lista junto a `title`, con su inicializador: `private val photos = mutableListOf<String>()`. El inicializador se ejecuta una vez por cada PhotoAlbum nuevo."
+      - "`add` le pasa la foto a la lista, `photos.add(photo)`, y `count` devuelve `photos.size`."
+    more:
+      - task: |
+          Ahora una clase entera tuya. `Mailbox.kt` está vacío: escribe en él la clase `Mailbox`, desde la primera línea. Un buzón tiene un dueño y una lista de cartas, que son Strings.
+
+          - El constructor primario `Mailbox(owner: String)` guarda el dueño, y las cartas empiezan como una lista nueva y vacía.
+          - `deliver(letter: String)` añade una carta a la lista.
+          - `count()` devuelve cuántas cartas hay.
+          - `toString()` devuelve el dueño, dos puntos y la lista, como `Ana: [bill, magazine]`. Unir la lista en un String la escribe entre corchetes, igual que imprimirla.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val ana = Mailbox("Ana")
+          val leo = Mailbox("Leo")
+          ana.deliver("bill")
+          leo.deliver("postcard")
+          ana.deliver("magazine")
+          println("${ana.count()} ${leo.count()}")
+          println(ana)
+          println(leo)
+          ```
+
+          y espera:
+
+          ```
+          2 1
+          Ana: [bill, magazine]
+          Leo: [postcard]
+          ```
+        hints:
+          - "Empieza con `class Mailbox(private val owner: String) {`, después una propiedad privada para las cartas: `private val letters = mutableListOf<String>()`. La receta de arriba tiene la misma forma."
+          - "`deliver` llama a `letters.add(letter)`, `count` devuelve `letters.size`, y toString devuelve `\"$owner: $letters\"`."
+      - task: |
+          Este programa peta, porque la lista de `Choir` está declarada `lateinit` pero nunca se hace. Lee el mensaje, busca la causa y arréglala en `Choir.kt`. Después añade una función `isEmpty()` a Choir: devuelve `true` cuando todavía no se ha apuntado nadie al coro. `Main.kt` ya está listo, y cuando están las dos cosas imprime:
+
+          ```
+          true
+          false
+          2
+          ```
+        hints:
+          - "El mensaje dice que la propiedad `lateinit` `singers` nunca se inicializó: la clase nunca hace la lista. Dale a la propiedad su propia lista: `private val singers = mutableListOf<String>()`."
+          - "`isEmpty` puede preguntárselo a la lista: `fun isEmpty(): Boolean { return singers.isEmpty() }`. `singers.size == 0` también funciona."
+
+  - id: objects-with-lists-going-through
+    slug: going-through-the-list
+    title: Funciones que recorren la lista
+    text: |
+      Las funciones de un objeto pueden hacer con su lista todo lo que podría hacer el código de `main`: recorrerla con un bucle, buscar un valor, contar cosas. Aquí la receta gana dos funciones más:
+
+      ```java run
+      fun main() {
+          val soup = Recipe("Tomato soup")
+          soup.addIngredient("tomatoes")
+          soup.addIngredient("onion")
+          soup.addIngredient("salt")
+          soup.printIngredients()
+          println(soup.needs("onion"))
+          println(soup.needs("milk"))
+      }
+      // ==== Recipe.kt ====
+      class Recipe(private val name: String) {
+          private val ingredients = mutableListOf<String>()
+
+          fun addIngredient(ingredient: String) {
+              ingredients.add(ingredient)
+          }
+
+          fun printIngredients() {
+              println("$name:")
+              for (ingredient in ingredients) {
+                  println("- $ingredient")
+              }
+          }
+
+          fun needs(ingredient: String): Boolean {
+              return ingredients.contains(ingredient)
+          }
+      }
+      ```
+
+      ```output
+      Tomato soup:
+      - tomatoes
+      - onion
+      - salt
+      true
+      false
+      ```
+
+      - `for (ingredient in ingredients)` recorre la lista propia de la receta. Es el bucle que conoces de `main`; solo que la lista es ahora la propiedad de la receta.
+      - `printIngredients` imprime y no devuelve nada. Imprime primero el nombre de la receta, porque una función puede usar juntas todas las propiedades de su objeto.
+      - `needs` le pasa la pregunta a la lista. `contains` recorre la lista por ti y compara con `equals` (módulo 23), así que encuentra `"onion"` se haya hecho el String como se haya hecho.
+
+      Una función con nombre propio, como `needs`, también dice qué significa la pregunta para una receta. `soup.needs("onion")` se lee mejor que una llamada a la lista en `main`, y `main` ni siquiera necesita saber que los ingredientes se guardan en una lista.
+
+      ### Un bucle tuyo
+
+      `contains` responde una sola pregunta: ¿está este valor exacto en la lista? Para cualquier otra pregunta, escribe tú el bucle. Esta función dice si algún ingrediente contiene una palabra, de modo que `needsAny("cheese")` sea verdadero para una receta con `goat cheese`:
+
+      ```java fragment
+      fun needsAny(word: String): Boolean {
+          for (ingredient in ingredients) {
+              if (ingredient.contains(word)) {
+                  return true
+              }
+          }
+          return false
+      }
+      ```
+
+      Aquí `ingredient.contains(word)` es la función de String del módulo 16: busca la palabra dentro del nombre de un ingrediente. Para un pastel con `goat cheese` y `spinach`, `needsAny("cheese")` es `true`, mientras que `needs("cheese")` es `false`, porque ningún ingrediente es exactamente `cheese`. El `return true` del bucle termina la función en cuanto un ingrediente encaja, y el `return false` después del bucle se ejecuta solo cuando ninguno lo hizo (módulo 11).
+
+      **Tu turno:** un jardín guarda una lista de las plantas que crecen en él. `Garden.kt` tiene la lista y la función `plant(name: String)`. Escribe dos funciones más en él:
+
+      - `print()` imprime cada planta en una línea propia, empezando con `* `.
+      - `grows(name: String)` devuelve `true` cuando esa planta está en el jardín.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val garden = Garden()
+      garden.plant("rose")
+      garden.plant("mint")
+      garden.plant("fern")
+      garden.print()
+      println(garden.grows("mint"))
+      println(garden.grows("oak"))
+      ```
+
+      y espera:
+
+      ```
+      * rose
+      * mint
+      * fern
+      true
+      false
+      ```
+    hints:
+      - "`print` es un bucle for sobre la lista propia del jardín, `plants`. `grows` puede pasarle su pregunta a una de las funciones propias de la lista."
+      - '`for (plant in plants) { println("* $plant") }` imprime las plantas, y `return plants.contains(name)` responde a `grows`.'
+    more:
+      - task: |
+          ¿Qué imprime este programa? Fíjate en qué `contains` usa cada función: el de la lista, o el del String.
+        hints:
+          - "`has` le pregunta a la lista, y el `contains` de la lista busca un valor igual al String entero. Ningún item es exactamente `coat`, pero uno es exactamente `scarf`."
+          - "`count` usa el `contains` del String, que busca la palabra dentro de cada item: `blue coat` y `red coat` tienen `coat`, y `red scarf` y `red coat` tienen `red`."
+      - task: |
+          Un libro de visitas guarda un nombre por cada visita, así que el mismo nombre puede aparecer muchas veces. `Guestbook.kt` tiene la lista y la función `sign(name: String)`. Escribe dos funciones más:
+
+          - `visits(name: String)` devuelve cuántas veces está el nombre en el libro. `contains` no sabe contar, así que recorre la lista tú mismo, y compara los nombres con `==` (el `==` de Kotlin compara con `equals`).
+          - `printNames()` imprime cada nombre una sola vez, en el orden de sus primeras visitas.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val book = Guestbook()
+          book.sign("Ada")
+          book.sign("Leo")
+          book.sign("Ada")
+          book.sign("Mia")
+          book.sign("Ada")
+          println("${book.visits("Ada")} ${book.visits("Leo")} ${book.visits("Zed")}")
+          book.printNames()
+          ```
+
+          y espera:
+
+          ```
+          3 1 0
+          Ada
+          Leo
+          Mia
+          ```
+        hints:
+          - "`visits` cuenta en un bucle: empieza con `var count = 0`, recorre `names`, y suma uno cuando `visitor == name`. Devuelve el recuento después del bucle."
+          - "Para `printNames`, guarda en una lista local los nombres ya impresos. Por cada nombre del libro: si `printed` todavía no lo contiene, imprímelo y añádelo a `printed`."
+
+  - id: objects-with-lists-objects-in-list
+    slug: objects-on-the-list
+    title: Objetos en la lista del objeto
+    text: |
+      La lista de dentro de un objeto también puede guardar objetos de tus propias clases. Una estantería guarda libros, y cada libro tiene un título, un autor y un número de páginas. Eso hace un programa de tres archivos:
+
+      ```java run
+      fun main() {
+          val shelf = Bookshelf("Living room")
+          shelf.add(Book("Emma", "Austen", 474))
+          shelf.add(Book("Persuasion", "Austen", 249))
+          shelf.add(Book("Dracula", "Stoker", 418))
+          shelf.printAll()
+          println("By Austen:")
+          shelf.printBy("Austen")
+      }
+      // ==== Bookshelf.kt ====
+      class Bookshelf(private val room: String) {
+          private val books = mutableListOf<Book>()
+
+          fun add(book: Book) {
+              books.add(book)
+          }
+
+          fun printAll() {
+              println("$room:")
+              for (book in books) {
+                  println(book)
+              }
+          }
+
+          fun printBy(author: String) {
+              for (book in books) {
+                  if (book.author == author) {
+                      println(book)
+                  }
+              }
+          }
+      }
+      // ==== Book.kt ====
+      class Book(private val title: String, val author: String, private val pages: Int) {
+          override fun toString(): String {
+              return "$title by $author, $pages pages"
+          }
+      }
+      ```
+
+      ```output
+      Living room:
+      Emma by Austen, 474 pages
+      Persuasion by Austen, 249 pages
+      Dracula by Stoker, 418 pages
+      By Austen:
+      Emma by Austen, 474 pages
+      Persuasion by Austen, 249 pages
+      ```
+
+      - El tipo de la lista nombra la clase de sus objetos: `MutableList<Book>`. Solo pueden ir Book en ella.
+      - `add(book: Book)` toma un objeto como parámetro (módulo 23) y lo pone en la lista.
+      - En los bucles, `book` es un Book cada vez, y la estantería lo usa a través de los miembros públicos de Book. `println(book)` llama al toString del libro, y `book.author` a su propiedad pública. Escribir `book.title` en Bookshelf no compila, porque `title` es privado a Book.
+      - Cada clase hace su propio trabajo. Book sabe cómo se escribe un libro, y Bookshelf sabe qué libros guarda. `main` solo hace los libros y llama a las funciones de la estantería.
+
+      ### La lista guarda referencias
+
+      La lista no guarda copias de los libros. Como cualquier variable de tipo clase, cada hueco de una `MutableList<Book>` guarda una referencia a un objeto Book (módulo 22). Así que después de
+
+      ```java fragment
+      val emma = Book("Emma", "Austen", 474)
+      shelf.add(emma)
+      ```
+
+      la variable `emma` y la lista de la estantería se refieren al mismo Book. Si Book tuviera una función que cambiara el libro, un cambio hecho a través de `emma` también se vería en la estantería, y al revés.
+
+      ### Hacer el objeto dentro de la función
+
+      Una estantería también podría recibir los valores de un libro y hacer el Book ella misma. Con la sobrecarga del módulo 21, las dos funciones pueden llamarse `add`, y Kotlin elige la cuyos parámetros encajan:
+
+      ```java fragment
+      fun add(title: String, author: String, pages: Int) {
+          books.add(Book(title, author, pages))
+      }
+      ```
+
+      Entonces `shelf.add("Kindred", "Butler", 264)` también funciona, y `main` nunca tiene que hacer un Book.
+
+      **Tu turno:** un parking guarda una lista de los coches aparcados en él. `Car.kt` ya está listo: un coche tiene una matrícula y un color, como las propiedades `plate` y `color`. En `Garage.kt`, añade una lista privada de coches como propiedad, con su lista nueva propia. Después escribe dos funciones: `park(car: Car)` añade el coche a la lista, y `printColor(color: String)` imprime cada coche de ese color, uno por línea, en el orden en que se aparcaron. La comprobación ejecuta:
+
+      ```java fragment
+      val garage = Garage()
+      garage.park(Car("ABC-123", "red"))
+      garage.park(Car("XYZ-789", "blue"))
+      garage.park(Car("JKL-456", "red"))
+      garage.printColor("red")
+      ```
+
+      y espera:
+
+      ```
+      ABC-123 (red)
+      JKL-456 (red)
+      ```
+    hints:
+      - "La lista guarda objetos Car: `private val cars = mutableListOf<Car>()`. `park` añade el coche que le dan: `cars.add(car)`."
+      - "`printColor` recorre los coches con `for (car in cars)`, e imprime un coche cuando `car.color == color`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Un tren guarda sus vagones en una lista, y los vagones son objetos Wagon que todavía pueden cambiar después de engancharse.
+        hints:
+          - "La lista guarda referencias a los vagones, no copias. Los pasajeros que suben al vagón `a` después de engancharlo siguen en el vagón que ve el tren, así que lo que cuenta es el total cuando se ejecuta `print()`."
+          - "`a` se engancha dos veces, así que la lista tiene tres huecos, y dos se refieren al mismo vagón. Ese vagón aparece dos veces, con los 35 pasajeros enteros las dos veces."
+      - task: |
+          Una orquesta guarda una lista de sus músicos. `Musician.kt` ya está listo: un músico tiene un nombre y un instrumento, como las propiedades `name` e `instrument`. `Orchestra.kt` tiene la lista. Escribe dos funciones en él:
+
+          - `hire(name: String, instrument: String)` hace un Musician nuevo con esos valores y lo añade a la lista.
+          - `count(instrument: String)` devuelve cuántos músicos tocan ese instrumento.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val orchestra = Orchestra()
+          orchestra.hire("Ines", "violin")
+          orchestra.hire("Karl", "cello")
+          orchestra.hire("Lena", "violin")
+          println(orchestra.count("violin"))
+          println(orchestra.count("flute"))
+          ```
+
+          y espera:
+
+          ```
+          2
+          0
+          ```
+        hints:
+          - "`hire` hace el objeto y lo añade en una línea: `musicians.add(Musician(name, instrument))`."
+          - "`count` recorre `musicians` y suma uno a un contador cuando `musician.instrument == instrument`. Devuelve el contador después del bucle."
+
+  - id: objects-with-lists-to-string
+    slug: printing-the-owner
+    title: Imprimir un objeto que guarda una lista
+    text: |
+      `println(shelf)` llama al toString de la estantería (módulo 18). Para un objeto que guarda una lista, la lista también pertenece a ese texto. Lo más corto es unir la propia lista en el texto:
+
+      ```java fragment
+      override fun toString(): String {
+          return "$room: $books"
+      }
+      ```
+
+      La lista se escribe entre corchetes, con el toString propio de cada libro y comas entre ellos: `Hallway: [Emma by Austen, 474 pages, Dracula by Stoker, 418 pages]`. Eso cuesta de leer cuando los textos de los libros traen comas propias. Un bucle te da control total sobre el texto.
+
+      ### Construir el texto en un bucle
+
+      Este toString empieza con la habitación y el número de libros, y después añade cada libro en una línea propia:
+
+      ```java run
+      fun main() {
+          val shelf = Bookshelf("Living room")
+          shelf.add(Book("Emma", "Austen", 474))
+          shelf.add(Book("Persuasion", "Austen", 249))
+          shelf.add(Book("Dracula", "Stoker", 418))
+          println(shelf)
+          val empty = Bookshelf("Hallway")
+          println(empty)
+      }
+      // ==== Bookshelf.kt ====
+      class Bookshelf(private val room: String) {
+          private val books = mutableListOf<Book>()
+
+          fun add(book: Book) {
+              books.add(book)
+          }
+
+          override fun toString(): String {
+              if (books.isEmpty()) {
+                  return "$room: no books"
+              }
+              var text = "$room: ${books.size} books"
+              for (book in books) {
+                  text = text + "\n" + book
+              }
+              return text
+          }
+      }
+      // ==== Book.kt ====
+      class Book(private val title: String, private val author: String, private val pages: Int) {
+          override fun toString(): String {
+              return "$title by $author, $pages pages"
+          }
+      }
+      ```
+
+      ```output
+      Living room: 3 books
+      Emma by Austen, 474 pages
+      Persuasion by Austen, 249 pages
+      Dracula by Stoker, 418 pages
+      Hallway: no books
+      ```
+
+      - Conociste `\n` en el módulo 20: dentro de un String, es un **salto de línea**. Un String puede guardar varias líneas, e imprimirlo imprime cada una en su propia línea.
+      - `text` empieza siendo la primera línea, y cada vuelta del bucle añade un salto de línea y un libro. `+ book` llama al toString propio del libro.
+      - El salto de línea va *antes* de cada libro, no después, para que el texto no termine con una línea vacía. `println` añade el último salto de línea él mismo.
+      - Una estantería vacía recibe su propio texto, comprobado primero con `isEmpty()`. Sin esa comprobación diría `Hallway: 0 books`, que también vale. Lo que dice un objeto vacío es parte de diseñar la clase.
+
+      toString solo construye el texto y lo devuelve; no imprime nada. Quien llama decide qué hacer con él: `println(shelf)` lo imprime, y una plantilla como `"Found: $shelf"` hace de él un String más largo.
+
+      **Tu turno:** `Aquarium.kt` tiene un nombre y una lista de peces, y `Fish.kt` ya está listo (su toString da, por ejemplo, `Finn the clownfish`). Escribe el toString de Aquarium. La primera línea es el nombre del acuario y el número de peces, como `Reef tank: 2 fish`, y después viene cada pez en una línea propia. No hay salto de línea al final del texto: eso lo añade `println`. Un acuario sin peces es simplemente `Reef tank: empty`. La comprobación ejecuta:
+
+      ```java fragment
+      val tank = Aquarium("Reef tank")
+      println(tank)
+      tank.add(Fish("Finn", "clownfish"))
+      tank.add(Fish("Coral", "blue tang"))
+      println(tank)
+      ```
+
+      y espera:
+
+      ```
+      Reef tank: empty
+      Reef tank: 2 fish
+      Finn the clownfish
+      Coral the blue tang
+      ```
+    hints:
+      - "Comprueba primero el acuario vacío: `if (fish.isEmpty()) { return \"$name: empty\" }`."
+      - "Después empieza con la primera línea, `var text = \"$name: ${fish.size} fish\"`, añade `\"\\n\"` y un pez en cada vuelta de un bucle sobre `fish`, y devuelve `text` después del bucle."
+    more:
+      - task: |
+          ¿Qué imprime este programa? El toString de un collar une los colores de sus cuentas con guiones, usando un bucle de índices.
+        hints:
+          - "El guion va delante de cada cuenta menos la primera (índice 0), así que no hay guion en ningún extremo. Un collar vacío se salta el bucle, y solo quedan los paréntesis."
+          - "Unir `a` en una plantilla de String llama a su toString, igual que `println(a)`."
+      - task: |
+          `Bus.kt` guarda el número de línea del autobús y una lista de nombres de pasajeros. Escribe su toString: el número de línea, dos puntos, y los nombres en el orden en que subieron, como se escribirían en una frase. Las comas van entre los nombres, salvo que los dos últimos se unen con `and`, como `Bus 42: Ada, Ben and Cleo`. Con un solo pasajero, es simplemente `Bus 42: Ada`. La comprobación solo imprime autobuses con al menos un pasajero:
+
+          ```java fragment
+          val bus = Bus(42)
+          bus.board("Ada")
+          println(bus)
+          bus.board("Ben")
+          println(bus)
+          bus.board("Cleo")
+          println(bus)
+          ```
+
+          y espera:
+
+          ```
+          Bus 42: Ada
+          Bus 42: Ada and Ben
+          Bus 42: Ada, Ben and Cleo
+          ```
+        hints:
+          - "Recorre los índices, como hace el collar, para saber dónde está cada nombre. El primer nombre no lleva nada delante, el último (cuando no es también el primero) lleva `and` con un espacio a cada lado, y los demás una coma y un espacio."
+          - "En `for (i in passengers.indices)`: `if (i > 0 && i == passengers.size - 1)` añade `\" and \"`, `else if (i > 0)` añade `\", \"`, y después se añade el nombre `passengers[i]`."
+
+  - id: objects-with-lists-removing
+    slug: clearing-and-removing
+    title: Vaciar y quitar
+    text: |
+      La lista de un objeto puede encoger igual que crecer. Hay tres formas habituales: vaciar la lista entera, quitar un objeto, o quitar todos los objetos que cumplan una regla.
+
+      ### Vaciar la lista
+
+      Lo hace el `clear()` propio de la lista:
+
+      ```java fragment
+      fun clear() {
+          books.clear()
+      }
+      ```
+
+      Otra forma es reemplazar la lista por una nueva y vacía. En Kotlin eso exige una propiedad `var`: `var books = mutableListOf<Book>()` y más tarde `books = mutableListOf()`. De una forma u otra, la estantería queda vacía después.
+
+      ### Quitar un objeto
+
+      Una función puede pasarle un objeto al `remove` de la lista:
+
+      ```java fragment
+      fun remove(book: Book) {
+          books.remove(book)
+      }
+      ```
+
+      `remove` busca el libro con `equals` (módulo 23). Book no tiene un `equals` propio, así que el que toda clase recibe solo encuentra el mismo objeto exacto: quien llama tiene que dar un libro que esté en la estantería, no un Book nuevo con el mismo título. A menudo es más cómodo quitar por un valor, como el título. Esta función quita el primer libro con ese título, y dice si encontró alguno:
+
+      ```java fragment
+      fun removeTitle(title: String): Boolean {
+          for (i in books.indices) {
+              if (books[i].title == title) {
+                  books.removeAt(i)
+                  return true
+              }
+          }
+          return false
+      }
+      ```
+
+      `books.removeAt(i)` quita por índice, porque `i` es un `Int` (módulo 14). El bucle nunca sigue después de una eliminación, porque `return true` termina la función en el momento.
+
+      ### Quitar todos los objetos que cumplan una regla
+
+      El módulo 14 avisó de esta: eliminar dentro de un bucle for. Peta dentro de una clase igual que en `main`:
+
+      ```java run crash
+      fun main() {
+          val shelf = Bookshelf("Attic")
+          shelf.add(Book("Poems", "Dickinson", 96))
+          shelf.add(Book("Emma", "Austen", 474))
+          shelf.add(Book("Dracula", "Stoker", 418))
+          shelf.removeShorterThan(100)
+          println(shelf)
+      }
+      // ==== Bookshelf.kt ====
+      class Bookshelf(private val room: String) {
+          private val books = mutableListOf<Book>()
+
+          fun add(book: Book) {
+              books.add(book)
+          }
+
+          fun removeShorterThan(pages: Int) {
+              for (book in books) {
+                  if (book.pages < pages) {
+                      books.remove(book)
+                  }
+              }
+          }
+
+          override fun toString(): String {
+              return "$room: $books"
+          }
+      }
+      // ==== Book.kt ====
+      class Book(private val title: String, private val author: String, val pages: Int) {
+          override fun toString(): String {
+              return "$title by $author, $pages pages"
+          }
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.util.ConcurrentModificationException
+      	at Bookshelf.removeShorterThan(Bookshelf.kt:9)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      La línea 9 de `Bookshelf.kt` es la línea del bucle for: la lista cambió mientras el bucle la recorría, y la excepción salta cuando el bucle intenta pasar al libro siguiente. (La última línea `at` es el frame del punto de entrada propio del compilador para `Main.kt`, sin número de línea.) La solución es la misma del módulo 14, un bucle de índices hacia atrás:
+
+      ```java fragment
+      fun removeShorterThan(pages: Int) {
+          for (i in books.size - 1 downTo 0) {
+              if (books[i].pages < pages) {
+                  books.removeAt(i)
+              }
+          }
+      }
+      ```
+
+      Yendo desde el final, una eliminación solo mueve libros que el bucle ya ha comprobado. Con esta versión, la estantería del desván conserva Emma y Dracula.
+
+      **Tu turno:** una nevera guarda una lista de alimentos, y cada alimento sabe cuántos días le quedan. `Food.kt` ya está listo, con la propiedad `daysLeft`. En `Fridge.kt`, escribe la función `throwOutOld()`: quita todo alimento con menos de 1 día, y conserva los demás en su orden. La comprobación ejecuta:
+
+      ```java fragment
+      val fridge = Fridge()
+      fridge.put(Food("cheese", 12))
+      fridge.put(Food("milk", 0))
+      fridge.put(Food("yogurt", -1))
+      fridge.put(Food("jam", 90))
+      fridge.throwOutOld()
+      println(fridge)
+      ```
+
+      y espera:
+
+      ```
+      Fridge: [cheese (12 days), jam (90 days)]
+      ```
+    hints:
+      - "Un bucle for sencillo no puede quitar de la lista que recorre. Recorre los índices hacia atrás: `for (i in foods.size - 1 downTo 0)`."
+      - "En el bucle, `foods[i].daysLeft` son los días que le quedan al alimento. Cuando son menos de 1, `foods.removeAt(i)` lo quita por su índice."
+    more:
+      - task: |
+          ¿Qué imprime este programa? `Toy` no tiene un `equals` propio, y el `remove` de la caja de juguetes le pasa el juguete al `remove` de la lista.
+        hints:
+          - "Sin `equals` propio, un Toy solo es igual a sí mismo. El `Toy(\"kite\")` de la llamada a remove es un objeto distinto de la cometa de la caja, así que no se quita nada."
+          - "`box.remove(ball)` da el mismo objeto exacto al que se refiere `ball`, el primer juguete de la caja, así que ese se va. La otra pelota es otro objeto y se queda. `empty()` vacía la lista."
+      - task: |
+          Una hoja de inscripción para una excursión del colegio guarda una lista de nombres, y alguien puede haberse apuntado más de una vez por error. `SignUpSheet.kt` tiene la lista, `signUp(name: String)` y toString. Escribe dos funciones:
+
+          - `cancel(name: String)` quita todas las entradas de ese nombre, y devuelve cuántas quitó.
+          - `reset()` vacía la hoja.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val sheet = SignUpSheet()
+          sheet.signUp("Ada")
+          sheet.signUp("Ben")
+          sheet.signUp("Ada")
+          sheet.signUp("Ada")
+          sheet.signUp("Cleo")
+          println(sheet.cancel("Ada"))
+          println(sheet)
+          println(sheet.cancel("Zoe"))
+          sheet.reset()
+          println(sheet)
+          ```
+
+          y espera:
+
+          ```
+          3
+          Signed up: [Ben, Cleo]
+          0
+          Signed up: []
+          ```
+        hints:
+          - "`names.remove(name)` solo quita la primera copia. Para quitarlas todas y contarlas, recorre los índices hacia atrás, y cuando `names[i] == name`, quita el índice `i` y suma uno a un contador."
+          - "`reset` necesita una línea: `names.clear()`."
+
+  - id: objects-with-lists-totals
+    slug: totals-from-the-list
+    title: Totales de los objetos de la lista
+    text: |
+      Una clase que guarda una lista de objetos puede responder preguntas sobre todos juntos: cuántas páginas tienen los libros en total, cuál es su media, cuántas páginas escribió un autor. Cada respuesta es un bucle sobre la lista:
+
+      ```java run
+      fun main() {
+          val shelf = Bookshelf("Study")
+          shelf.add(Book("Emma", "Austen", 474))
+          shelf.add(Book("Persuasion", "Austen", 249))
+          shelf.add(Book("Dracula", "Stoker", 418))
+          shelf.add(Book("Kindred", "Butler", 264))
+          println("Pages: ${shelf.totalPages()}")
+          println("Average: ${shelf.averagePages()}")
+          println("By Austen: ${shelf.pagesBy("Austen")}")
+          val empty = Bookshelf("Hallway")
+          println("Pages: ${empty.totalPages()}")
+          println("Average: ${empty.averagePages()}")
+      }
+      // ==== Bookshelf.kt ====
+      class Bookshelf(private val room: String) {
+          private val books = mutableListOf<Book>()
+
+          fun add(book: Book) {
+              books.add(book)
+          }
+
+          fun totalPages(): Int {
+              var total = 0
+              for (book in books) {
+                  total = total + book.pages
+              }
+              return total
+          }
+
+          fun averagePages(): Double {
+              if (books.isEmpty()) {
+                  return 0.0
+              }
+              return totalPages() * 1.0 / books.size
+          }
+
+          fun pagesBy(author: String): Int {
+              var total = 0
+              for (book in books) {
+                  if (book.author == author) {
+                      total = total + book.pages
+                  }
+              }
+              return total
+          }
+      }
+      // ==== Book.kt ====
+      class Book(private val title: String, val author: String, val pages: Int)
+      ```
+
+      ```output
+      Pages: 1405
+      Average: 351.25
+      By Austen: 723
+      Pages: 0
+      Average: 0.0
+      ```
+
+      - `totalPages` es el patrón de suma que conoces, sobre la lista propia de la estantería: una variable local empieza en 0, y cada libro suma sus páginas.
+      - `averagePages` no escribe otra vez el bucle. Llama al `totalPages()` del propio objeto (módulo 18), y divide por el número de libros. El `* 1.0` hace que la división conserve sus decimales: multiplicar por un `Double` convierte primero el total en un `Double`, así que la división es de `Double` (módulo 4). Sin él, `1405 / 4` sería `351`.
+      - La comprobación de lista vacía va primero. Sin libros, la división sería 0 dividido entre 0, que para un `Double` da `NaN`, "no es un número". Devolver 0 es la decisión tomada aquí, y como la función devuelve un `Double`, sale como `0.0`.
+      - `pagesBy` es un total con condición: solo los libros que encajan suman sus páginas.
+
+      ### Contado al preguntar, no guardado
+
+      La estantería podría guardar el total en una propiedad propia, y sumar en `add`. Pero entonces toda función que cambie la lista, como una que quite libros, tendría que acordarse de cambiar el total también, y una que lo olvide lo deja mal. Contar desde la lista cada vez no puede quedar desfasado: la lista siempre está bien, así que el total también.
+
+      **Tu turno:** un viaje se compone de tramos, y `Leg.kt` ya está listo: un tramo va de un sitio a otro, y su propiedad `km` guarda su longitud en kilómetros. En `Trip.kt`, escribe la función `totalKm()`: devuelve la longitud del viaje entero, la suma de sus tramos. Un viaje sin tramos son 0 km. La comprobación ejecuta:
+
+      ```java fragment
+      val trip = Trip()
+      trip.add(Leg("Harbor", "Mill", 12))
+      trip.add(Leg("Mill", "Pine Hill", 30))
+      trip.add(Leg("Pine Hill", "Camp", 8))
+      println(trip.totalKm())
+      println(Trip().totalKm())
+      ```
+
+      y espera:
+
+      ```
+      50
+      0
+      ```
+    hints:
+      - "La función devuelve un número entero: `fun totalKm(): Int`. Empieza un total local en 0 antes del bucle."
+      - "En `for (leg in legs)`, suma la longitud de cada tramo: `total = total + leg.km`. Devuelve el total después del bucle."
+    more:
+      - task: |
+          `Squad.kt` tiene una función `averageGoals()`, pero con dos bugs. Para un equipo cuyos jugadores marcaron 3 y 4 goles devuelve `3.0`, no `3.5`, y para un equipo sin jugadores peta. Arréglala, para que devuelva la media con sus decimales, y 0 para un equipo sin jugadores. `Player.kt` y `Main.kt` ya están listos, y con la función arreglada el programa imprime:
+
+          ```
+          3.5
+          0.0
+          ```
+        hints:
+          - "`totalGoals()` y `players.size` son los dos números enteros, así que la división pierde los decimales antes de que el resultado sea un `Double`. Sin jugadores, divide entre cero, y una división entera entre cero peta."
+          - "Comprueba primero `if (players.isEmpty()) { return 0 }`. Después `return totalGoals() * 1.0 / players.size`: multiplicar por `1.0` convierte el total en un `Double` antes de la división, como el `averagePages` de la lección."
+      - task: |
+          Un entrenamiento es una lista de ejercicios. `Exercise.kt` ya está listo: un ejercicio tiene un nombre, un número de minutos y las calorías que quema por minuto, como las propiedades `minutes` y `caloriesPerMinute`. En `Workout.kt`, escribe tres funciones:
+
+          - `totalMinutes()` devuelve los minutos de todos los ejercicios juntos.
+          - `totalCalories()` devuelve las calorías de todos los ejercicios juntos. Cada ejercicio quema sus minutos por sus calorías por minuto.
+          - `averageMinutes()` devuelve la duración media de un ejercicio como `Double`, o 0 para un entrenamiento sin ejercicios.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val workout = Workout()
+          workout.add(Exercise("rowing", 20, 8))
+          workout.add(Exercise("cycling", 15, 7))
+          workout.add(Exercise("stretching", 10, 3))
+          println(workout.totalMinutes())
+          println(workout.totalCalories())
+          println(workout.averageMinutes())
+          println(Workout().averageMinutes())
+          ```
+
+          y espera:
+
+          ```
+          45
+          295
+          15.0
+          0.0
+          ```
+        hints:
+          - "Los dos totales son bucles sobre `exercises` que suman a un total local. Para las calorías, suma `exercise.minutes * exercise.caloriesPerMinute` en cada vuelta."
+          - "`averageMinutes` devuelve primero 0 cuando `exercises.isEmpty()`. Si no, devuelve `totalMinutes() * 1.0 / exercises.size`: sin el `* 1.0`, 25 / 2 sería 12."
+
+  - id: objects-with-lists-finding
+    slug: finding-an-object
+    title: Encontrar un objeto en la lista
+    text: |
+      Una función también puede recorrer la lista para encontrar un objeto y devolverlo: el más grande, o el primero que encaje. Su tipo de retorno es entonces la clase de los objetos. Cuando no hay nada que devolver, devuelve `null`, "ningún objeto" (módulo 22):
+
+      ```java run
+      fun main() {
+          val shelf = Bookshelf("Study")
+          shelf.add(Book("Emma", "Austen", 474))
+          shelf.add(Book("Kindred", "Butler", 264))
+          shelf.add(Book("Middlemarch", "Eliot", 880))
+          println("Thickest: ${shelf.thickest()}")
+          val found = shelf.find("Kindred")
+          if (found != null) {
+              println("Found it, by ${found.author}")
+          }
+          if (shelf.find("Ulysses") == null) {
+              println("No Ulysses here")
+          }
+          val hall = Bookshelf("Hallway")
+          println(hall.thickest())
+      }
+      // ==== Bookshelf.kt ====
+      class Bookshelf(private val room: String) {
+          private val books = mutableListOf<Book>()
+
+          fun add(book: Book) {
+              books.add(book)
+          }
+
+          fun thickest(): Book? {
+              if (books.isEmpty()) {
+                  return null
+              }
+              var thickest = books[0]
+              for (book in books) {
+                  if (book.pages > thickest.pages) {
+                      thickest = book
+                  }
+              }
+              return thickest
+          }
+
+          fun find(title: String): Book? {
+              for (book in books) {
+                  if (book.title == title) {
+                      return book
+                  }
+              }
+              return null
+          }
+      }
+      // ==== Book.kt ====
+      class Book(val title: String, val author: String, val pages: Int) {
+          override fun toString(): String {
+              return "$title by $author, $pages pages"
+          }
+      }
+      ```
+
+      ```output
+      Thickest: Middlemarch by Eliot, 880 pages
+      Found it, by Butler
+      No Ulysses here
+      null
+      ```
+
+      - `thickest` guarda en una variable local de tipo Book el libro más grueso hasta el momento, empezando por el primero de la lista. Cada libro con más páginas ocupa su sitio. Es la búsqueda del valor más grande del módulo 13, con objetos: las páginas deciden, pero se guarda el Book entero.
+      - Empezar desde `books[0]` exige un primer libro, así que la comprobación de lista vacía va primero. Sin ella, `books[0]` sobre una lista vacía petaría con una IndexOutOfBoundsException.
+      - Con `>`, un libro solo ocupa el sitio del guardado cuando es más grueso, así que de dos libros igual de gruesos gana el primero. Con `>=`, ganaría el último.
+      - `find` devuelve el libro en cuanto lo encuentra, y eso también termina el bucle. El `return null` después del bucle se ejecuta solo cuando ningún libro encajó.
+      - Las dos funciones se escriben con un `?` en su tipo de retorno, `Book?`. Es la forma de Kotlin de decir "un Book, o null". Java no pone ningún `?` en el tipo y deja que cualquier variable de objeto guarde `null` en silencio; Kotlin exige el `?` por escrito, y el compilador controla qué valores pueden ser `null`. También comprueba cada uso: `found.author` después de `if (found != null)` va bien, pero fuera de esa comprobación el compilador lo rechaza.
+
+      ### Comprobar el resultado
+
+      Una función que puede devolver `null` le encarga un trabajo a quien la llama: comprobar antes de usar el resultado. `found.author` petaría con una NullPointerException si `found` fuera `null`, así que `main` comprueba primero `found != null`. Imprimir un `null` sí va bien: `println(hall.thickest())` imprime `null`.
+
+      La función devuelve el objeto mismo, no una copia. `shelf.find("Emma") === shelf.find("Emma")` es `true`: las dos llamadas devuelven una referencia al único Book de la estantería. Así que si Book pudiera cambiar, un cambio hecho a través de la referencia devuelta cambiaría el libro de la estantería.
+
+      **Tu turno:** un hotel guarda una lista de sus habitaciones. `Room.kt` ya está listo: una habitación tiene un número y un número de camas, como la propiedad `beds`. En `Hotel.kt`, escribe la función `findRoom(people: Int)`: devuelve la primera habitación de la lista con al menos esa muchas camas, o `null` cuando no existe. La comprobación ejecuta:
+
+      ```java fragment
+      val hotel = Hotel()
+      hotel.add(Room(101, 1))
+      hotel.add(Room(102, 2))
+      hotel.add(Room(201, 4))
+      println(hotel.findRoom(2))
+      println(hotel.findRoom(3))
+      println(hotel.findRoom(5))
+      ```
+
+      y espera:
+
+      ```
+      Room 102, 2 beds
+      Room 201, 4 beds
+      null
+      ```
+    hints:
+      - "El tipo de retorno de la función es la clase de lo que encuentra, con un `?`: `Room?`. Recorre las habitaciones y devuelve la primera suficientemente grande. Si el bucle termina sin devolver nada, no había tal habitación."
+      - '`fun findRoom(people: Int): Room? {`, después en `for (room in rooms)`, `if (room.beds >= people) { return room }`. Tras el bucle: `return null`.'
+    more:
+      - task: |
+          ¿Qué imprime este programa? `find` y `oldest` devuelven las dos un Horse de la lista del establo, o `null`.
+        hints:
+          - "`find` devuelve el objeto Horse de la lista, no una copia. Así que los dos cumpleaños a través de `pepper` dejan a la Pepper del establo en 8, mayor que Storm. (`?.` ejecuta el cumpleaños solo cuando `pepper` no es `null`, que es lo que el compilador exige aquí.)"
+          - "No hay ningún caballo llamado Ghost, así que `find` devuelve `null`, e imprimirlo imprime `null`. Storm ya no es el mayor, así que las dos llamadas devuelven objetos distintos."
+      - task: |
+          Una elección tiene una lista de candidatos. `Candidate.kt` ya está listo: un candidato tiene un nombre y un número de votos que empieza en 0, como `name`, `votes` y `addVote()`. En `Election.kt`, escribe dos funciones:
+
+          - `vote(name: String)` da un voto al candidato con ese nombre. Un nombre que no es de ningún candidato no hace nada.
+          - `leader()` devuelve el candidato con más votos. Cuando no hay candidatos, o cuando dos o más empatan con más votos, no hay líder, y devuelve `null`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val election = Election()
+          election.add(Candidate("Ines"))
+          election.add(Candidate("Omar"))
+          election.add(Candidate("Yuki"))
+          println(election.leader())
+          election.vote("Omar")
+          election.vote("Ines")
+          election.vote("Omar")
+          election.vote("Zed")
+          println(election.leader())
+          ```
+
+          y espera:
+
+          ```
+          null
+          Omar, 2 votes
+          ```
+        hints:
+          - "`vote` recorre los candidatos, y llama a `candidate.addVote()` sobre el cuyo `name` es el nombre dado. El voto cambia el objeto Candidate de la propia lista."
+          - "En `leader`, guarda el mejor candidato hasta el momento (empezando en `null`) y un booleano `shared`. Un candidato con más votos que el mejor pasa a ser el mejor, y `shared` vuelve a false; uno con los mismos votos pone `shared` en true. Tras el bucle, devuelve `null` si `shared` es true, y si no el mejor."
+
+  - id: objects-with-lists-rules
+    slug: rules-for-adding
+    title: Reglas que impone el dueño
+    text: |
+      Hasta ahora cada `add` ponía su objeto en la lista sin preguntas. Pero el objeto dueño de la lista también puede tener reglas sobre lo que entra en ella. Un parking tiene un número fijo de plazas, y el mismo coche no puede estar aparcado dos veces:
+
+      ```java run
+      fun main() {
+          val garage = ParkingGarage(2)
+          println(garage.park(Car("ABC-123")))
+          println(garage.park(Car("ABC-123")))
+          println(garage.park(Car("XYZ-789")))
+          println(garage.park(Car("JKL-456")))
+          garage.leave("ABC-123")
+          println(garage.park(Car("JKL-456")))
+          println(garage)
+      }
+      // ==== ParkingGarage.kt ====
+      class ParkingGarage(private val spots: Int) {
+          private val cars = mutableListOf<Car>()
+
+          fun park(car: Car): Boolean {
+              if (cars.size >= spots) {
+                  return false
+              }
+              if (isParked(car.plate)) {
+                  return false
+              }
+              cars.add(car)
+              return true
+          }
+
+          fun isParked(plate: String): Boolean {
+              for (car in cars) {
+                  if (car.plate == plate) {
+                      return true
+                  }
+              }
+              return false
+          }
+
+          fun leave(plate: String) {
+              for (i in cars.size - 1 downTo 0) {
+                  if (cars[i].plate == plate) {
+                      cars.removeAt(i)
+                  }
+              }
+          }
+
+          override fun toString(): String {
+              return "${cars.size}/$spots spots taken: $cars"
+          }
+      }
+      // ==== Car.kt ====
+      class Car(val plate: String) {
+          override fun toString(): String {
+              return plate
+          }
+      }
+      ```
+
+      ```output
+      true
+      false
+      true
+      false
+      true
+      2/2 spots taken: [XYZ-789, JKL-456]
+      ```
+
+      - `park` comprueba sus reglas primero, y añade el coche solo cuando se cumplen todas: hay una plaza libre, y no hay ningún coche aparcado con la misma matrícula. Cada regla que falla devuelve `false` en el momento.
+      - El `Boolean` que devuelve le dice a quien llama si el coche entró. Aquí `main` lo imprime; un programa de verdad podría imprimir `Garage full`.
+      - `park` usa otra función del mismo objeto, `isParked(...)`. Funciones pequeñas como esta también pueden servirle a quien llama: `garage.isParked("ABC-123")`.
+      - Después de `leave`, vuelve a haber plaza, y el coche que se quedó fuera entra.
+
+      Las reglas siempre se cumplen porque la lista es privada. La única forma de entrar en la lista es a través de `park`, y `park` comprueba cada coche. Ninguna otra parte del programa puede colar un coche saltándose las reglas, por cómo esté escrita.
+
+      ### No entregar la lista
+
+      Supón que ParkingGarage tuviera un getter para su lista:
+
+      ```java fragment
+      fun getCars(): MutableList<Car> {
+          return cars
+      }
+      ```
+
+      Devuelve una referencia a la lista propia del parking, no una copia (módulo 22). Con él, `garage.getCars().add(Car("NEW-001"))` mete un coche directamente en la lista, saltándose todas las reglas, incluso en un parking lleno. Así que quédate la lista para la clase, y dale a la clase funciones para lo que el resto del programa necesita: `park`, `leave`, `isParked`, un toString.
+
+      ### Las herramientas del módulo
+
+      | Herramienta | Ejemplo |
+      | --- | --- |
+      | Una lista como propiedad | `private val books = mutableListOf<Book>()` |
+      | Un bucle sobre la lista del objeto | `for (book in books)` |
+      | Un toString construido en un bucle | `text = text + "\n" + book` |
+      | Quitar mientras se recorre | un bucle de índices hacia atrás |
+      | Un total de los objetos | `total = total + book.pages` |
+      | Una búsqueda que puede no encontrar nada | devuelve el objeto, o `null` |
+      | Una regla comprobada antes de añadir | `if (cars.size >= spots)` |
+
+      **Tu turno:** una agenda guarda reuniones, y dos reuniones no pueden ser a la misma hora. Una reunión tiene un título, y una hora de inicio y otra de fin: `Meeting("Review", 10, 12)` va de 10 a 12. `Meeting.kt` ya está listo, con las propiedades `start` y `end`. En `DayPlan.kt`, escribe la función `add(meeting: Meeting)`. Añade la reunión solo cuando no se solapa con ninguna reunión ya en la agenda, y devuelve `true` cuando la añadió, `false` cuando no.
+
+      Dos reuniones se solapan cuando cada una empieza antes de que termine la otra. Una reunión de 9 a 10 y otra de 10 a 12 no se solapan: la primera termina justo cuando la segunda empieza. La comprobación ejecuta:
+
+      ```java fragment
+      val plan = DayPlan()
+      println(plan.add(Meeting("Standup", 9, 10)))
+      println(plan.add(Meeting("Review", 10, 12)))
+      println(plan.add(Meeting("Lunch talk", 11, 13)))
+      println(plan.add(Meeting("Call", 8, 9)))
+      println(plan)
+      ```
+
+      y espera:
+
+      ```
+      true
+      true
+      false
+      true
+      Booked: [Standup (9 to 10), Review (10 to 12), Call (8 to 9)]
+      ```
+    hints:
+      - "Comprueba la regla antes de añadir: recorre las reuniones ya reservadas, y devuelve `false` en cuanto una se solape con la nueva. Solo después del bucle, cuando ninguna lo hizo, añade la reunión y devuelve `true`."
+      - "En `for (other in meetings)`, las dos se solapan cuando `meeting.start < other.end && other.start < meeting.end`. Con `<`, una reunión que empieza justo cuando otra termina sigue encajando."
+    more:
+      - task: |
+          ¿Qué imprime este programa? La mesa de cena solo deja sentarse a un invitado cuando hay una silla libre, pero también tiene un getter que devuelve su lista.
+        hints:
+          - "`seat` comprueba las sillas: Ada y Ben ocupan las dos, y a Cleo no la dejan entrar."
+          - "`getGuests()` devuelve una referencia a la lista propia de la mesa, no una copia. Así que `guests.add(\"Dan\")` añade a Dan a la lista de la mesa, y a la regla de `seat` no le preguntan nunca."
+      - task: |
+          Un equipo de fútbol sala guarda una plantilla de sus jugadores, y cada jugador tiene un número de camiseta. `Player.kt` ya está listo, con `name` y `number`, y un toString como `#7 Ada`. `Roster.kt` tiene el nombre del equipo, el máximo de jugadores permitido, y la lista. Escribe tres funciones en él:
+
+          - `add(player: Player)` añade al jugador y devuelve `true`, salvo cuando la plantilla ya está completa, o cuando algún jugador de ella ya tiene el mismo número de camiseta. Entonces no añade nada y devuelve `false`.
+          - `remove(number: Int)` quita al jugador con ese número de camiseta y devuelve `true`, o devuelve `false` cuando no existe.
+          - `toString()` da el nombre del equipo y cuántos jugadores tiene de los máximos permitidos, como `Otters: 2/3 players`, y después cada jugador en una línea propia.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val roster = Roster("Otters", 3)
+          println(roster.add(Player("Ada", 7)))
+          println(roster.add(Player("Ben", 7)))
+          println(roster.add(Player("Ben", 9)))
+          println(roster.add(Player("Cleo", 4)))
+          println(roster.add(Player("Dan", 11)))
+          println(roster.remove(9))
+          println(roster.remove(5))
+          println(roster)
+          ```
+
+          y espera:
+
+          ```
+          true
+          false
+          true
+          true
+          false
+          true
+          false
+          Otters: 2/3 players
+          #7 Ada
+          #4 Cleo
+          ```
+        hints:
+          - "`add` comprueba dos reglas antes de añadir: `players.size >= maxPlayers` significa completa, y un bucle sobre los jugadores busca uno cuyo `number` sea el número del nuevo. Cualquiera de las dos devuelve `false`. Los números de camiseta son valores `Int`, así que `==` los compara."
+          - "`remove` recorre los índices, y cuando `players[i].number == number`, quita el índice `i` y devuelve `true` en el momento. Para toString, empieza con la primera línea y añade `\"\\n\" + player` por cada jugador, como en el paso 5."

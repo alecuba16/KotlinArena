@@ -4,6 +4,7 @@ import { forgetGist, gistConfig, loadFromGist, progressSummary, saveToGist, setG
 import { useGistToken } from "./SyncIndicator";
 import { loginWithGitHub, ghClientId, setGhClientId, type DeviceLoginInfo } from "../lib/ghDevice";
 import { startOAuthLogin } from "../lib/ghOAuth";
+import { useT } from "../i18n";
 
 /** The GitHub login of the connected account, for display only. Errors ignored. */
 async function ghLoginName(token: string): Promise<string | null> {
@@ -24,6 +25,7 @@ const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&descriptio
  * Settings next to the transfer link and the progress file, which stay the offline options.
  */
 export default function SyncPanel({ onMessage }: { onMessage: (m: string) => void }) {
+  const T = useT();
   useGistToken(); // re-render this panel when login/logout happens elsewhere (the header indicator)
   const [cfg, setCfg] = useState(gistConfig());
   const [token, setToken] = useState("");
@@ -61,20 +63,20 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
       const tok = await loginWithGitHub(
         (info) => {
           setGhState({ phase: "waiting", info });
-          onMessage(`Enter this code at github.com/login/device: ${info.userCode}`);
+          onMessage(T("sp_enter_code", { code: info.userCode }));
         },
         abort.signal
       );
       setGistToken(tok, true);
       setGhState({ phase: "idle" });
       setCfg(gistConfig());
-      onMessage("Logged in with GitHub. Syncing your gist.");
+      onMessage(T("sp_logged_in"));
       await gist("load");
       await gist("save");
     } catch (e) {
       if ((e as Error).name === "AbortError") {
         setGhState({ phase: "idle" });
-        onMessage("GitHub login cancelled.");
+        onMessage(T("sp_cancelled"));
         return;
       }
       setGhState({ phase: "error", message: (e as Error).message });
@@ -89,10 +91,10 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
     try {
       if (what === "save") {
         await saveToGist();
-        onMessage("Saved to your private gist.");
+        onMessage(T("sp_saved"));
       } else {
         const found = await loadFromGist();
-        onMessage(found ? "Loaded from your gist and merged: " + progressSummary(getState()) + "." : "No saved progress in your gists yet. Press Save to create it.");
+        onMessage(found ? T("sp_loaded", { summary: progressSummary(getState()) }) : T("sp_no_progress"));
       }
       setCfg(gistConfig());
     } catch (e) {
@@ -105,21 +107,21 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
   return (
     <section className="card sync-card" aria-labelledby="sync-h">
       <h2 className="h3" id="sync-h">
-        GitHub backup and sync
+        {T("sp_title")}
       </h2>
       <p className="muted small">
-        Progress is saved in this browser. A private gist in your GitHub account keeps a backup with your saved code and moves it between your devices on its own.
+        {T("sp_lead")}
       </p>
 
       {ghState.phase === "waiting" && ghState.info && (
         <div className="transfer">
           <p className="small">
             <label htmlFor="gh-user-code">
-              Enter this code at{" "}
+              {T("sp_enter_1")}{" "}
               <a href={ghState.info.verificationUrl} target="_blank" rel="noopener noreferrer">
-                github.com/login/device<span className="visually-hidden"> (opens in a new tab)</span>
+                github.com/login/device<span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>
               </a>
-              , then come back here:
+              {T("sp_enter_2")}
             </label>
           </p>
           <div id="gh-user-code" className="user-code" tabIndex={0} aria-readonly="true" onFocus={(e) => window.getSelection()?.selectAllChildren(e.currentTarget)}>
@@ -130,17 +132,17 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
               className="btn"
               onClick={async () => {
                 await navigator.clipboard.writeText(ghState.info!.userCode);
-                onMessage("Code copied. Paste it at github.com/login/device.");
+                onMessage(T("sp_code_copied"));
               }}
             >
-              Copy code
+              {T("sp_copy_code")}
             </button>
             <button className="btn btn-ghost" onClick={() => ghAbort.current?.abort()}>
-              Cancel
+              {T("common_cancel")}
             </button>
           </div>
           <p className="small muted" role="status">
-            Waiting for GitHub…
+            {T("sp_waiting")}
           </p>
         </div>
       )}
@@ -148,22 +150,22 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
         <p className="small bad" role="status">
           {ghState.message}{" "}
           <button className="btn" onClick={() => setGhState({ phase: "idle" })}>
-            Try again
+            {T("eng_try_again")}
           </button>
         </p>
       )}
       {cfg ? (
         <>
           <p className="small">
-            Connected{ghName ? ` as @${ghName}` : ""}. Progress is stored in a secret gist in your GitHub account, including your saved code.
-            {cfg.last ? ` Last synced ${new Date(cfg.last).toLocaleString()}.` : ""}
+            {T("sp_connected", { as: ghName ? T("sp_as", { name: ghName }) : ""})}
+            {cfg.last ? " " + T("sp_last_synced", { when: new Date(cfg.last).toLocaleString() }) : ""}
           </p>
           <div className="actions">
             <button className="btn" onClick={() => gist("save")} disabled={busy}>
-              Save now
+              {T("sp_save_now")}
             </button>
             <button className="btn" onClick={() => gist("load")} disabled={busy}>
-              Load and merge
+              {T("sp_load_merge")}
             </button>
             <label className="inline-check">
               <input
@@ -174,17 +176,17 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
                   setCfg(gistConfig());
                 }}
               />{" "}
-              Sync automatically
+              {T("sp_sync_auto")}
             </label>
             <button
               className="btn btn-ghost"
               onClick={() => {
                 forgetGist();
                 setCfg(null);
-                onMessage("Token removed from this browser. Your gist is still on GitHub.");
+                onMessage(T("sp_token_removed"));
               }}
             >
-              Disconnect
+              {T("sp_disconnect")}
             </button>
           </div>
           {status.state !== "idle" && (
@@ -199,20 +201,20 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
             <>
               <div className="actions">
                 <button className="btn btn-primary" onClick={ghLogin} disabled={busy || ghState.phase === "asking"}>
-                  Log in with GitHub
+                  {T("sp_log_in")}
                 </button>
               </div>
               <p className="muted small" role="status">
-                One tap: GitHub opens, approve there, and you are back. No tokens to copy.
+                {T("sp_one_tap")}
               </p>
               <details className="small">
-                <summary>Login without leaving this screen</summary>
+                <summary>{T("sp_login_no_leave")}</summary>
                 <div className="actions">
                   <button className="btn" onClick={ghLoginDevice} disabled={busy || ghState.phase === "asking"}>
-                    {ghState.phase === "asking" ? "Contacting GitHub…" : "Use a device code"}
+                    {ghState.phase === "asking" ? T("sp_contacting") : T("sp_device_code")}
                   </button>
                 </div>
-                <p className="muted small">Shows a code to type at github.com/login/device from any device.</p>
+                <p className="muted small">{T("sp_device_code_p")}</p>
               </details>
             </>
           )}
@@ -220,14 +222,14 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
             <div className="gh-client-setup">
               <div className="actions">
                 <button className="btn btn-primary" onClick={() => setClientSetupOpen(true)}>
-                  Log in with GitHub
+                  {T("sp_log_in")}
                 </button>
               </div>
-              <p className="muted small">One tap once set up: GitHub opens, approve there, and you are back.</p>
+              <p className="muted small">{T("sp_one_tap_setup")}</p>
               <details className="small" open={clientSetupOpen} onToggle={(e) => setClientSetupOpen((e.currentTarget as HTMLDetailsElement).open)}>
-                <summary>Set it up first (one paste, once)</summary>
+                <summary>{T("sp_setup_first")}</summary>
                 <p className="muted small">
-                  Paste the client id of a GitHub OAuth app (github.com → Settings → Developer settings → OAuth Apps). It is not a secret; it just identifies this app to GitHub.
+                  {T("sp_setup_p")}
                 </p>
                 <form
                   className="actions"
@@ -235,7 +237,7 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
                     e.preventDefault();
                     setGhClientId(clientInput);
                     setClientSaved(true);
-                    onMessage(clientInput.trim() ? "Client id saved. You can log in with GitHub now." : "Client id cleared.");
+                    onMessage(clientInput.trim() ? T("sp_client_saved") : T("sp_client_cleared"));
                   }}
                 >
                   <input
@@ -244,7 +246,7 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
                     autoComplete="off"
                     spellCheck={false}
                     placeholder="Ov23li…"
-                    aria-label="GitHub OAuth app client id"
+                    aria-label={T("sp_client_aria")}
                     value={clientInput}
                     onChange={(e) => {
                       setClientInput(e.target.value);
@@ -252,12 +254,12 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
                     }}
                   />
                   <button className="btn btn-primary" disabled={!clientInput.trim() || clientInput.trim() === ghClientIdNow}>
-                    Save
+                    {T("sp_save")}
                   </button>
                 </form>
                 {clientSaved && (
                   <p className="small" role="status">
-                    Saved in this browser. Clear the field and save again to remove it.
+                    {T("sp_client_in_browser")}
                   </p>
                 )}
               </details>
@@ -267,24 +269,24 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
             <ol className="small steps-ol">
               <li>
                 <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer">
-                  Create a GitHub token<span className="visually-hidden"> (opens in a new tab)</span>
+                  {T("sp_create_token")}<span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>
                 </a>{" "}
-                with only the <b>gist</b> box ticked. Pick an expiry you're happy with.
+                {T("sp_token_gist")}
               </li>
-              <li>Paste it below and connect. Do the same on your other devices with the same token.</li>
+              <li>{T("sp_paste_connect")}</li>
             </ol>
           )}
           <details className="small">
-            <summary>{ghClientIdNow ? "Use a token instead" : "Paste a token"}</summary>
+            <summary>{ghClientIdNow ? T("sp_token_instead") : T("sp_paste_token")}</summary>
             {ghClientIdNow && (
               <ol className="small steps-ol">
                 <li>
                   <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer">
-                    Create a GitHub token<span className="visually-hidden"> (opens in a new tab)</span>
+                    {T("sp_create_token")}<span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>
                   </a>{" "}
-                  with only the <b>gist</b> box ticked. Pick an expiry you're happy with.
+                  {T("sp_token_gist")}
                 </li>
-                <li>Paste it below and connect. Do the same on your other devices with the same token.</li>
+                <li>{T("sp_paste_connect")}</li>
               </ol>
             )}
             <form
@@ -299,13 +301,13 @@ export default function SyncPanel({ onMessage }: { onMessage: (m: string) => voi
                 await gist("save");
               }}
             >
-              <input className="answer-input" type="password" autoComplete="off" placeholder="ghp_..." aria-label="GitHub token with the gist permission" value={token} onChange={(e) => setToken(e.target.value)} />
+              <input className="answer-input" type="password" autoComplete="off" placeholder="ghp_..." aria-label={T("sp_token_aria")} value={token} onChange={(e) => setToken(e.target.value)} />
               <button className="btn btn-primary" disabled={!token.trim() || busy}>
-                Connect
+                {T("sp_connect")}
               </button>
             </form>
           </details>
-          <p className="muted small">The token stays in this browser and is only sent to GitHub. It is never included in exports or transfer links.</p>
+          <p className="muted small">{T("sp_token_note")}</p>
         </>
       )}
     </section>

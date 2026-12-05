@@ -9,6 +9,7 @@
 // in the store's own shape, as readable JSON. Both decode to a Transfer and are checked field by
 // field, so a damaged link or file is refused before anything changes.
 import type { ChallengeProgress, DmMode, DmStats, DrillStat, MilestoneProgress, ProProgress, ProTick, ProjectProgress, RunRecord, State, StepProgress, Theme } from "../state/store";
+import { tt } from "../i18n.ts";
 import { mergePro, tickCount, type ProChecklists } from "./pro.ts";
 
 /** The format version of links and files. A newer one is refused with a message to reload the site. */
@@ -100,7 +101,7 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isCount = (v: unknown): v is number => isNum(v) && Number.isInteger(v) && v >= 0;
 const damaged = (what: string): never => {
-  throw new TransferError("damaged", `This progress is damaged (${what}), so nothing was changed.`);
+  throw new TransferError("damaged", tt("tr_damaged", { what }));
 };
 const count = (v: unknown, what: string) => (isCount(v) ? v : damaged(what));
 const optTime = (v: unknown, what: string) => (v == null ? undefined : isNum(v) ? v : damaged(what));
@@ -109,89 +110,90 @@ const flag = (v: unknown, what: string) => (v == null ? false : typeof v === "bo
 const strings = (v: unknown, what: string) => (Array.isArray(v) && v.every((x) => typeof x === "string") ? (v as string[]) : damaged(what));
 
 function checkChallenge(v: unknown, withCode: boolean): ChallengeProgress {
-  if (!isObj(v)) return damaged("a challenge");
-  const c: ChallengeProgress = { done: flag(v.done, "a challenge's done"), hintsUsed: count(v.hintsUsed ?? 0, "hints used"), attempts: count(v.attempts ?? 0, "attempts") };
-  if (flag(v.sawSolution, "a challenge's solution")) c.sawSolution = true;
+  if (!isObj(v)) return damaged(tt("dmg_a_challenge"));
+  const c: ChallengeProgress = { done: flag(v.done, tt("dmg_a_challenge_s_done")), hintsUsed: count(v.hintsUsed ?? 0, tt("dmg_hints_used")), attempts: count(v.attempts ?? 0, tt("dmg_attempts")) };
+  if (flag(v.sawSolution, tt("dmg_a_challenge_s_solution"))) c.sawSolution = true;
   if (withCode) {
-    if (v.code != null) c.code = typeof v.code === "string" ? v.code : damaged("saved code");
-    if (v.blanks != null) c.blanks = strings(v.blanks, "saved blanks");
-    const at = optTime(v.savedAt, "a save time");
+    if (v.code != null) c.code = typeof v.code === "string" ? v.code : damaged(tt("dmg_saved_code"));
+    if (v.blanks != null) c.blanks = strings(v.blanks, tt("dmg_saved_blanks"));
+    const at = optTime(v.savedAt, tt("dmg_a_save_time"));
     if (at != null) c.savedAt = at;
   }
   return c;
 }
 
 function checkStep(v: unknown, withCode: boolean): StepProgress {
-  if (!isObj(v) || !isObj(v.challenges)) return damaged("a step");
+  if (!isObj(v) || !isObj(v.challenges)) return damaged(tt("dmg_a_step"));
   const challenges: Record<number, ChallengeProgress> = {};
   for (const [k, c] of Object.entries(v.challenges)) {
-    if (!/^\d{1,3}$/.test(k)) damaged("a challenge number");
+    if (!/^\d{1,3}$/.test(k)) damaged(tt("dmg_a_challenge_number"));
     challenges[Number(k)] = checkChallenge(c, withCode);
   }
-  const p: StepProgress = { done: flag(v.done, "a step's done"), challenges };
-  const at = optTime(v.doneAt, "a finishing time");
+  const p: StepProgress = { done: flag(v.done, tt("dmg_a_step_s_done")), challenges };
+  const at = optTime(v.doneAt, tt("dmg_a_finishing_time"));
   if (at != null) p.doneAt = at;
-  if (flag(v.clean, "a step's flags")) p.clean = true;
+  if (flag(v.clean, tt("dmg_a_step_s_flags"))) p.clean = true;
   return p;
 }
 
 function checkMilestone(v: unknown, withCode: boolean): MilestoneProgress {
   const c: MilestoneProgress = checkChallenge(v, withCode);
-  if (withCode && isObj(v) && v.passed != null) c.passed = typeof v.passed === "string" ? v.passed : damaged("a milestone's code");
+  if (withCode && isObj(v) && v.passed != null) c.passed = typeof v.passed === "string" ? v.passed : damaged(tt("dmg_a_milestone_s_code"));
   return c;
 }
 
 function checkProject(v: unknown, withCode: boolean): ProjectProgress {
-  if (!isObj(v) || !isObj(v.milestones)) return damaged("a project");
+  if (!isObj(v) || !isObj(v.milestones)) return damaged(tt("dmg_a_project"));
   const milestones: Record<string, MilestoneProgress> = {};
   for (const [k, c] of Object.entries(v.milestones)) milestones[k] = checkMilestone(c, withCode);
-  const p: ProjectProgress = { done: flag(v.done, "a project's done"), milestones };
-  const at = optTime(v.doneAt, "a finishing time");
+  const p: ProjectProgress = { done: flag(v.done, tt("dmg_a_project_s_done")), milestones };
+  const at = optTime(v.doneAt, tt("dmg_a_finishing_time"));
   if (at != null) p.doneAt = at;
   return p;
 }
 
 function checkPro(v: unknown): ProProgress {
-  if (!isObj(v) || !isObj(v.items)) return damaged("a Pro Track checklist");
+  if (!isObj(v) || !isObj(v.items)) return damaged(tt("dmg_a_ro_rack_checklist"));
   const items: Record<string, ProTick> = {};
   for (const [k, t] of Object.entries(v.items)) {
-    if (!isObj(t) || !isNum(t.at)) return damaged("a Pro Track checklist item");
-    items[k] = { done: flag(t.done, "a Pro Track checklist item"), at: t.at };
+    if (!isObj(t) || !isNum(t.at)) return damaged(tt("dmg_a_ro_rack_checklist_item"));
+    items[k] = { done: flag(t.done, tt("dmg_a_ro_rack_checklist_item")), at: t.at };
   }
   return { items };
 }
 
 function checkDrill(v: unknown): DrillStat {
-  if (!isObj(v)) return damaged("a drill");
-  const box = count(v.box, "a drill's box");
-  if (box < 1 || box > 5) damaged("a drill's box");
-  return { box, right: count(v.right, "a drill's count"), wrong: count(v.wrong, "a drill's count"), last: isNum(v.last) ? v.last : damaged("a drill's time"), due: isNum(v.due) ? v.due : damaged("a drill's time") };
+  if (!isObj(v)) return damaged(tt("dmg_a_drill"));
+  const box = count(v.box, tt("dmg_a_drill_s_box"));
+  if (box < 1 || box > 5) damaged(tt("dmg_a_drill_s_box"));
+  return { box, right: count(v.right, tt("dmg_a_drill_s_count")), wrong: count(v.wrong, tt("dmg_a_drill_s_count")), last: isNum(v.last) ? v.last : damaged(tt("dmg_a_drill_s_time")), due: isNum(v.due) ? v.due : damaged(tt("dmg_a_drill_s_time")) };
 }
 
 function checkDm(v: unknown): DmStats {
-  if (!isObj(v) || !isObj(v.best) || !Array.isArray(v.runs) || !isObj(v.days)) return damaged("Deathmatch");
+  if (!isObj(v) || !isObj(v.best) || !Array.isArray(v.runs) || !isObj(v.days)) return damaged(tt("dmg_eathmatch"));
   const best = {} as Record<DmMode, number>;
-  for (const m of MODES) best[m] = count(v.best[m] ?? 0, "a best streak");
+  for (const m of MODES) best[m] = count(v.best[m] ?? 0, tt("dmg_a_best_streak"));
   const runs: RunRecord[] = v.runs.map((r) => {
-    if (!isObj(r) || !MODES.includes(r.mode as DmMode)) return damaged("a Deathmatch run");
-    return { at: isNum(r.at) ? r.at : damaged("a Deathmatch run"), mode: r.mode as DmMode, streak: count(r.streak, "a run"), reps: count(r.reps, "a run"), kills: count(r.kills, "a run") };
+    if (!isObj(r) || !MODES.includes(r.mode as DmMode)) return damaged(tt("dmg_a_eathmatch_run"));
+    return { at: isNum(r.at) ? r.at : damaged(tt("dmg_a_eathmatch_run")), mode: r.mode as DmMode, streak: count(r.streak, tt("dmg_a_run")), reps: count(r.reps, tt("dmg_a_run")), kills: count(r.kills, tt("dmg_a_run")) };
   });
   const days: Record<string, number> = {};
-  for (const [d, n] of Object.entries(v.days)) days[d] = count(n, "reps of a day");
+  for (const [d, n] of Object.entries(v.days)) days[d] = count(n, tt("dmg_reps_of_a_day"));
   return { best, runs, reps: count(v.reps ?? 0, "Deathmatch reps"), kills: count(v.kills ?? 0, "Deathmatch reps"), bossKills: count(v.bossKills ?? 0, "Deathmatch reps"), days };
 }
 
 function checkSettings(v: unknown): State["settings"] {
-  if (!isObj(v)) return damaged("the settings");
+  if (!isObj(v)) return damaged(tt("dmg_the_settings"));
   return {
     theme: THEMES.includes(v.theme as Theme) ? (v.theme as Theme) : "system",
     textScale: [1, 1.125, 1.25, 1.4].includes(v.textScale as number) ? (v.textScale as number) : 1,
     mobileData: !!v.mobileData,
     sound: !!v.sound,
     unlockAll: !!v.unlockAll,
-    topicsOff: Array.isArray(v.topicsOff) ? strings(v.topicsOff, "the settings") : [],
+    topicsOff: Array.isArray(v.topicsOff) ? strings(v.topicsOff, tt("dmg_the_settings")) : [],
     boss: v.boss !== false,
     keys: v.keys !== false,
+    lang: v.lang === "es" ? "es" : "en",
     // The record page's name. Transfers leave it out (makeTransfer), but links and files made before
     // that may carry one; only when there is one, so older transfers read as before.
     ...(typeof v.name === "string" && v.name ? { name: v.name.slice(0, 80) } : {}),
@@ -200,33 +202,33 @@ function checkSettings(v: unknown): State["settings"] {
 
 function checkPlayground(v: unknown): PlaygroundSave | undefined {
   if (v == null) return undefined;
-  if (!isObj(v) || typeof v.code !== "string") return damaged("the Playground program");
+  if (!isObj(v) || typeof v.code !== "string") return damaged(tt("dmg_the_layground_program"));
   const p: PlaygroundSave = { code: v.code, stdin: typeof v.stdin === "string" ? v.stdin : "" };
-  if (Array.isArray(v.samples)) p.samples = strings(v.samples, "the Playground program");
-  const at = optTime(v.savedAt, "the Playground program");
+  if (Array.isArray(v.samples)) p.samples = strings(v.samples, tt("dmg_the_layground_program"));
+  const at = optTime(v.savedAt, tt("dmg_the_layground_program"));
   if (at != null) p.savedAt = at;
   return p;
 }
 
 /** Checks progress in the store's shape (a file's `data`, or an expanded link) and returns a clean copy. Throws a TransferError. */
 export function checkTransfer(v: unknown, withCode: boolean, madeAt: number): Transfer {
-  if (!isObj(v) || !isObj(v.steps) || !isObj(v.drills) || !isObj(v.daily)) return damaged("its parts are missing");
+  if (!isObj(v) || !isObj(v.steps) || !isObj(v.drills) || !isObj(v.daily)) return damaged(tt("dmg_its_parts_are_missing"));
   const steps: Record<string, StepProgress> = {};
   for (const [id, p] of Object.entries(v.steps)) steps[id] = checkStep(p, withCode);
   const drills: Record<string, DrillStat> = {};
   for (const [id, d] of Object.entries(v.drills)) drills[id] = checkDrill(d);
   // Projects came in Batch 19, with this format: progress without any has none.
-  if (v.projects != null && !isObj(v.projects)) damaged("the projects");
+  if (v.projects != null && !isObj(v.projects)) damaged(tt("dmg_the_projects"));
   const projects: Record<string, ProjectProgress> = {};
   for (const [id, p] of Object.entries(isObj(v.projects) ? v.projects : {})) projects[id] = checkProject(p, withCode);
   // The Pro Track came in Batch 20, with this format: progress without it has none.
-  if (v.pro != null && !isObj(v.pro)) damaged("the Pro Track");
+  if (v.pro != null && !isObj(v.pro)) damaged(tt("dmg_the_ro_rack"));
   const pro: Record<string, ProProgress> = {};
   for (const [id, p] of Object.entries(isObj(v.pro) ? v.pro : {})) pro[id] = checkPro(p);
   const daily: Record<string, boolean> = {};
-  for (const [d, ok] of Object.entries(v.daily)) daily[d] = flag(ok, "a daily answer");
-  const t: Transfer = { withCode, madeAt, steps, projects, pro, drills, dm: checkDm(v.dm), daily, placed: strings(v.placed ?? [], "the placement"), settings: checkSettings(v.settings) };
-  const placedAt = optTime(v.placedAt, "the placement");
+  for (const [d, ok] of Object.entries(v.daily)) daily[d] = flag(ok, tt("dmg_a_daily_answer"));
+  const t: Transfer = { withCode, madeAt, steps, projects, pro, drills, dm: checkDm(v.dm), daily, placed: strings(v.placed ?? [], tt("dmg_the_placement")), settings: checkSettings(v.settings) };
+  const placedAt = optTime(v.placedAt, tt("dmg_the_placement"));
   if (placedAt != null) t.placedAt = placedAt;
   const pg = withCode ? checkPlayground(v.playground) : undefined;
   if (pg) t.playground = pg;
@@ -328,41 +330,41 @@ export function fromWire(w: unknown): Transfer {
   const steps: Record<string, unknown> = {};
   let prev = 0;
   for (const row of w.s) {
-    if (!Array.isArray(row) || typeof row[0] !== "string" || !isCount(row[1]) || !Array.isArray(row[3])) return damaged("a step");
+    if (!Array.isArray(row) || typeof row[0] !== "string" || !isCount(row[1]) || !Array.isArray(row[3])) return damaged(tt("dmg_a_step"));
     const [id, flags, dt, ch] = row as [string, number, unknown, unknown[]];
     let doneAt: number | undefined;
     if (dt != null) {
-      if (!isNum(dt)) return damaged("a finishing time");
+      if (!isNum(dt)) return damaged(tt("dmg_a_finishing_time"));
       doneAt = prev + dt;
       prev = doneAt;
     }
     const challenges: Record<number, unknown> = {};
     ch.forEach((c, k) => {
       if (c === 0) return;
-      if (!Array.isArray(c) || !isCount(c[0])) return damaged("a challenge");
+      if (!Array.isArray(c) || !isCount(c[0])) return damaged(tt("dmg_a_challenge"));
       challenges[k] = { done: !!(c[0] & 1), sawSolution: !!(c[0] & 2), hintsUsed: c[1], attempts: c[2], code: c[3], blanks: c[4], savedAt: c[5] };
     });
     steps[id] = { done: !!(flags & 1), clean: !!(flags & 2), doneAt, challenges };
   }
   const projects: Record<string, unknown> = {};
-  if (w.j != null && !Array.isArray(w.j)) return damaged("the projects");
+  if (w.j != null && !Array.isArray(w.j)) return damaged(tt("dmg_the_projects"));
   for (const row of (w.j ?? []) as unknown[]) {
-    if (!Array.isArray(row) || typeof row[0] !== "string" || !isCount(row[1]) || !Array.isArray(row[3])) return damaged("a project");
+    if (!Array.isArray(row) || typeof row[0] !== "string" || !isCount(row[1]) || !Array.isArray(row[3])) return damaged(tt("dmg_a_project"));
     const milestones: Record<string, unknown> = {};
     for (const c of row[3] as unknown[]) {
-      if (!Array.isArray(c) || typeof c[0] !== "string" || !isCount(c[1])) return damaged("a milestone");
+      if (!Array.isArray(c) || typeof c[0] !== "string" || !isCount(c[1])) return damaged(tt("dmg_a_milestone"));
       milestones[c[0]] = { done: !!(c[1] & 1), sawSolution: !!(c[1] & 2), hintsUsed: c[2], attempts: c[3], code: c[4], passed: c[5], savedAt: c[6] };
     }
     projects[row[0]] = { done: !!(row[1] & 1), doneAt: row[2], milestones };
   }
   const pro: Record<string, unknown> = {};
-  if (w.k != null && !Array.isArray(w.k)) return damaged("the Pro Track");
+  if (w.k != null && !Array.isArray(w.k)) return damaged(tt("dmg_the_ro_rack"));
   for (const row of (w.k ?? []) as unknown[]) {
-    if (!Array.isArray(row) || typeof row[0] !== "string" || !Array.isArray(row[1])) return damaged("a Pro Track checklist");
+    if (!Array.isArray(row) || typeof row[0] !== "string" || !Array.isArray(row[1])) return damaged(tt("dmg_a_ro_rack_checklist"));
     const items: Record<string, unknown> = {};
     let sec = 0;
     for (const x of row[1] as unknown[]) {
-      if (!Array.isArray(x) || typeof x[0] !== "string" || (x[1] !== 0 && x[1] !== 1) || !isNum(x[2])) return damaged("a Pro Track checklist item");
+      if (!Array.isArray(x) || typeof x[0] !== "string" || (x[1] !== 0 && x[1] !== 1) || !isNum(x[2])) return damaged(tt("dmg_a_ro_rack_checklist_item"));
       sec += x[2];
       items[x[0]] = { done: x[1] === 1, at: sec * 1000 };
     }
@@ -371,7 +373,7 @@ export function fromWire(w: unknown): Transfer {
   const drills: Record<string, unknown> = {};
   prev = 0;
   for (const row of w.d) {
-    if (!Array.isArray(row) || typeof row[0] !== "string" || !isNum(row[4]) || !isNum(row[5])) return damaged("a drill");
+    if (!Array.isArray(row) || typeof row[0] !== "string" || !isNum(row[4]) || !isNum(row[5])) return damaged(tt("dmg_a_drill"));
     const last = prev + row[4];
     prev = last;
     drills[row[0]] = { box: row[1], right: row[2], wrong: row[3], last, due: last + row[5] };
@@ -768,43 +770,43 @@ export function summarize(local: State, localPlayground: PlaygroundSave | null, 
 const n = (k: number, one: string, many = one + "s") => `${k} ${k === 1 ? one : many}`;
 
 /** "a", "a and b", "a, b and c". */
-const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
+const list = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")}${tt("tr_and")}${parts[parts.length - 1]}`);
 
 /** The summary as sentences: what the import has, what Merge would change, what Replace would do. */
 export function summaryText(s: ImportSummary): { has: string; merge: string[]; replace: string } {
   // Only the counts that aren't zero.
   const parts = [
-    s.has.steps ? n(s.has.steps, "finished step") : "",
-    s.has.challenges ? n(s.has.challenges, "finished challenge") : "",
-    s.has.milestones ? n(s.has.milestones, "finished project milestone") : "",
-    s.has.drills ? n(s.has.drills, "practiced drill") : "",
-    s.has.proTicks ? n(s.has.proTicks, "Pro Track checklist item") + " marked as done" : "",
+    s.has.steps ? n(s.has.steps, tt("tr_finished_step"), tt("tr_finished_steps")) : "",
+    s.has.challenges ? n(s.has.challenges, tt("tr_finished_challenge"), tt("tr_finished_challenges")) : "",
+    s.has.milestones ? n(s.has.milestones, tt("tr_finished_milestone"), tt("tr_finished_milestones")) : "",
+    s.has.drills ? n(s.has.drills, tt("tr_practiced_drill"), tt("tr_practiced_drills")) : "",
+    s.has.proTicks ? n(s.has.proTicks, tt("tr_pro_item"), tt("tr_pro_items")) + tt("tr_marked_done") : "",
   ].filter(Boolean);
   const codeParts = [
-    s.has.code ? n(s.has.code, "challenge") : "",
-    s.has.milestoneCode ? n(s.has.milestoneCode, "project milestone") : "",
-    s.has.playground ? "a Playground program" : "",
+    s.has.code ? n(s.has.code, tt("tr_challenge"), tt("tr_challenges")) : "",
+    s.has.milestoneCode ? n(s.has.milestoneCode, tt("tr_milestone"), tt("tr_milestones")) : "",
+    s.has.playground ? tt("tr_a_playground") : "",
   ].filter(Boolean);
-  const code = !s.withCode ? ", without code" : codeParts.length ? `, with saved code in ${list(codeParts)}` : ", with no saved code";
-  const has = `${parts.length ? `It has ${list(parts)}` : "It has no finished steps, challenges or practiced drills"}${code}.`;
+  const code = !s.withCode ? tt("tr_without_code") : codeParts.length ? tt("tr_with_code", { list: list(codeParts) }) : tt("tr_no_saved_code");
+  const has = `${parts.length ? tt("tr_it_has", { list: list(parts) }) : tt("tr_it_has_none")}${code}.`;
   const m = s.merge;
   const merge: string[] = [];
-  if (m.addSteps || m.addChallenges) merge.push(`adds ${n(m.addSteps, "finished step")} and ${n(m.addChallenges, "finished challenge")}`);
-  if (m.addMilestones) merge.push(`adds ${n(m.addMilestones, "finished project milestone")}`);
-  if (m.drills) merge.push(`adds or updates ${n(m.drills, "drill")}`);
-  if (m.proItems) merge.push(`ticks or unticks ${n(m.proItems, "Pro Track checklist item")} as they were changed later there`);
-  if (m.keepSteps) merge.push(`keeps your ${n(m.keepSteps, "finished step")} that the import doesn't have`);
-  if (m.replaceCode) merge.push(`replaces your code in ${n(m.replaceCode, "challenge")} where the import's is newer`);
-  if (m.replaceCodeDone) merge.push(`replaces your code in ${n(m.replaceCodeDone, "challenge")} you haven't finished with the import's finished code`);
-  if (m.replaceMilestoneCode) merge.push(`replaces your code in ${n(m.replaceMilestoneCode, "project milestone")} where the import's is newer`);
-  if (m.replaceMilestoneCodeDone) merge.push(`replaces your code in ${n(m.replaceMilestoneCodeDone, "project milestone")} you haven't finished with the import's finished code`);
-  if (m.addCode) merge.push(`adds code in ${n(m.addCode, "challenge")} where you have none`);
-  if (m.keepCode) merge.push(`keeps your code in ${n(m.keepCode, "challenge")} where the import's is different (yours was saved later, or there's no save time to compare)`);
-  if (m.keepMilestoneCode) merge.push(`keeps your code in ${n(m.keepMilestoneCode, "project milestone")} where the import's is different (yours was saved later, or there's no save time to compare)`);
-  if (m.playground === "replace") merge.push("replaces your Playground program with the import's newer one");
-  if (m.playground === "add") merge.push("adds its Playground program");
-  if (m.playground === "keep") merge.push("keeps your Playground program, not the import's different one (yours was saved later, or there's no save time to compare)");
-  if (!merge.length) merge.push("changes nothing: you already have all of it");
-  const replace = `Replace makes this browser's progress exactly the import's (${n(s.has.steps, "finished step")} instead of your ${s.mine.steps}${s.withCode ? "" : ", and no saved code"}), and takes its settings too, apart from your name.${s.has.playground ? (s.mine.playground ? " Its Playground program replaces yours." : "") : s.mine.playground ? " Your Playground program stays." : ""}`;
+  if (m.addSteps || m.addChallenges) merge.push(tt("tr_adds_steps_challenges", { steps: n(m.addSteps, tt("tr_finished_step"), tt("tr_finished_steps")), challenges: n(m.addChallenges, tt("tr_finished_challenge"), tt("tr_finished_challenges")) }));
+  if (m.addMilestones) merge.push(tt("tr_adds_milestones", { n: n(m.addMilestones, tt("tr_finished_milestone"), tt("tr_finished_milestones")) }));
+  if (m.drills) merge.push(tt("tr_adds_drills", { n: n(m.drills, tt("tr_drill"), tt("tr_drills")) }));
+  if (m.proItems) merge.push(tt("tr_ticks_pro", { n: n(m.proItems, tt("tr_pro_item"), tt("tr_pro_items")) }));
+  if (m.keepSteps) merge.push(tt("tr_keeps_steps", { n: n(m.keepSteps, tt("tr_finished_step"), tt("tr_finished_steps")) }));
+  if (m.replaceCode) merge.push(tt("tr_replaces_code", { n: n(m.replaceCode, tt("tr_challenge"), tt("tr_challenges")) }));
+  if (m.replaceCodeDone) merge.push(tt("tr_replaces_code_done", { n: n(m.replaceCodeDone, tt("tr_challenge"), tt("tr_challenges")) }));
+  if (m.replaceMilestoneCode) merge.push(tt("tr_replaces_mcode", { n: n(m.replaceMilestoneCode, tt("tr_milestone"), tt("tr_milestones")) }));
+  if (m.replaceMilestoneCodeDone) merge.push(tt("tr_replaces_mcode_done", { n: n(m.replaceMilestoneCodeDone, tt("tr_milestone"), tt("tr_milestones")) }));
+  if (m.addCode) merge.push(tt("tr_adds_code", { n: n(m.addCode, tt("tr_challenge"), tt("tr_challenges")) }));
+  if (m.keepCode) merge.push(tt("tr_keeps_code", { n: n(m.keepCode, tt("tr_challenge"), tt("tr_challenges")) }));
+  if (m.keepMilestoneCode) merge.push(tt("tr_keeps_mcode", { n: n(m.keepMilestoneCode, tt("tr_milestone"), tt("tr_milestones")) }));
+  if (m.playground === "replace") merge.push(tt("tr_pg_replace"));
+  if (m.playground === "add") merge.push(tt("tr_pg_add"));
+  if (m.playground === "keep") merge.push(tt("tr_pg_keep"));
+  if (!merge.length) merge.push(tt("tr_changes_nothing"));
+  const replace = tt("tr_replace", { steps: n(s.has.steps, tt("tr_finished_step"), tt("tr_finished_steps")), mine: s.mine.steps, noCode: s.withCode ? "" : tt("tr_and_no_code") }) + (s.has.playground ? (s.mine.playground ? tt("tr_pg_theirs_replaces") : "") : s.mine.playground ? tt("tr_pg_yours_stays") : "");
   return { has, merge, replace };
 }

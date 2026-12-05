@@ -1,0 +1,104 @@
+topic: streams
+drills:
+  - type: predict
+    after: why-streams
+    why: "El primer filter deja pasar 60, 60 y 48, y el segundo se queda los menores de 70, así que `count` da 2. La cadena solo lee la lista: sigue con las 6 rutas."
+
+  - type: predict
+    after: lambdas
+    why: "Solo Emma y Dune tienen 4 letras, así que el `filter` tira Kindred. La lambda del `forEach` se ejecuta una vez por cada título que pasó, e imprime su primera letra en una línea propia: `E`, luego `D`."
+
+  - type: predict
+    after: terminal-operations
+    why: "`average()` divide la suma entre el recuento como Double: 75 / 3 es 25.0, impreso con su `.0`. La segunda cadena suma solo los gastos de más de 10: 25 + 40 = 65, un Int."
+
+  - type: predict
+    after: intermediate-operations
+    why: "`distinct()` tira el segundo 20, y `take(3)` se queda los tres primeros que quedan: 70, 20 y 90, que suman 180. La segunda cadena ordena primero, 20, 20, 50, 70, 90, y se queda los tres menores, copias incluidas: 20 + 20 + 50 = 90."
+
+  - type: predict
+    after: objects
+    why: "`map { it.rider }` convierte las rutas en los nombres Ines, Tom e Ines, y `distinct()` conserva dos. La segunda cadena se queda las rutas de Ines y suma sus distancias: 40 + 60 = 100."
+
+  - type: predict
+    after: reduce-and-intstream
+    why: "`map` convierte cada película en su longitud como texto: `\"2\"`, `\"4\"` y `\"4\"`. `fold` parte del String vacío y los va pegando: `2`, luego `24`, luego `244`. Los valores son Strings, así que el `+` los une en vez de sumarlos hasta 10."
+
+  - type: fill
+    after: lambdas
+    prompt: "Rellena el hueco, una referencia a función, para que imprima cada título en una línea propia."
+    why: "`::println` es la forma corta de `{ title -> println(title) }`: la cadena le entrega cada valor a `println`. Una referencia a función lleva dos puntos y no lleva paréntesis."
+
+  - type: fill
+    after: intermediate-operations
+    prompt: "Rellena el hueco, un paso de cadena, para que el programa imprima cuántas películas distintas se proyectan hoy: `3`."
+    why: "`distinct()` deja pasar cada película una vez, así que `count()` cuenta Heat, Alien y Up. Sin él, el recuento serían las 4 proyecciones."
+
+  - type: bug
+    after: terminal-operations
+    prompt: El programa debería imprimir la media de los gastos de 60 o más. Imprime otra cosa. ¿Qué línea está mal?
+    why: "La condición descarta el propio 60: el `>` solo conserva 120 y 64, cuya media es 92.0, no 81.33333333333333. `>=` conserva los tres gastos que pide el enunciado. (En Java el bug iba del `long` de `count()`; en Kotlin, `count()` devuelve un `Int`, así que el bug que hay que cazar es el del filter.)"
+
+  - type: bug
+    after: intermediate-operations
+    prompt: El programa debería imprimir los tres recuentos de entradas menores, del menor hacia arriba. ¿Qué línea está mal?
+    why: "Cada paso trabaja con lo que dejó pasar el anterior. `take(3)` primero se queda los tres primeros del día, 85, 140 y 32, y solo esos se ordenan. Ordena primero, y entonces `take(3)` se queda los tres menores: 32, 64 y 85."
+
+  - type: bug
+    after: from-input
+    prompt: "El programa debería imprimir la suma de las lecturas, dejando fuera las que faltan, que llegan como `-`. ¿Qué línea está mal?"
+    why: '"\"-\".toInt()` lanza una NumberFormatException, así que el programa peta. Un `filter` que quite los guiones tiene que ir antes del `map`: entonces solo 12 y 7 se convierten en números, y la suma es 19.'
+
+  - type: compiles
+    after: lambdas
+    why: "Sí. El cuerpo de una lambda puede ocupar varias líneas entre sus llaves, con sentencias, y la última expresión es su respuesta, como el cuerpo de una función. La lambda que recibe `count` responde un booleano, como debe ser. Imprime 1."
+
+  - type: compiles
+    after: terminal-operations
+    why: 'No. Una lista de Strings no tiene `sum`: el compilador dice `none of the following functions can be called with the arguments supplied`. `sum()` funciona sobre una lista de números, así que la cadena necesitaría antes un `map { it.length }`.'
+
+  - type: choice
+    after: reduce-and-intstream
+    prompt: "¿Qué números da `(1 until 4)`?"
+    choices:
+      - "1, 2 y 3"
+      - "1, 2, 3 y 4"
+      - "0, 1, 2 y 3"
+      - "4, 3, 2 y 1"
+    why: "`until` incluye su inicio y excluye su final, como `for (i in 1 until 4)`. `(1..4)` incluiría el 4."
+
+  - type: choice
+    after: loop-or-stream
+    prompt: ¿Cuál de estos trabajos queda más claro con un bucle que con las cadenas de este módulo?
+    choices:
+      - "Contar las rutas de más de 50 km"
+      - "Sumar los precios de los libros vendidos"
+      - "Encontrar el número del primer día con más de 100 ventas, y parar ahí"
+      - "Listar las películas de hoy, cada una una vez, en orden alfabético"
+    why: "Un bucle puede hacer `return` en cuanto encuentra el día, y su índice da el número del día. Los otros tres son trabajos de quedarse, transformar, contar o recolectar, que una cadena cuenta en una línea: `filter` y `count`, `map` y `sum`, `distinct` y `sorted`."
+
+  - type: boss
+    after: objects
+    prompt: |
+      `Expense.kt` está listo: un gasto tiene una categoría y un importe en dólares enteros. Escribe la función `averageOf(expenses: List<Expense>, category: String)`, que devuelve el importe medio de los gastos de esa categoría, tal como lo calcula el `average()` de las cadenas, o `0.0` cuando la categoría no tiene gastos. Usa cadenas. La comprobación ejecuta:
+
+      ```java fragment
+      val expenses = mutableListOf(
+          Expense("groceries", 54),
+          Expense("rent", 850),
+          Expense("groceries", 38),
+          Expense("groceries", 25)
+      )
+      println(averageOf(expenses, "groceries"))
+      println(averageOf(expenses, "phone"))
+      ```
+
+      y espera:
+
+      ```
+      39.0
+      0.0
+      ```
+    hints:
+      - "La cabecera es `fun averageOf(expenses: List<Expense>, category: String): Double`. `average()` da NaN sobre una lista vacía, que se imprime como `NaN`, no como `0.0`: cuenta primero los gastos de la categoría con `filter` y `count`, y devuelve `0.0` si no hay ninguno."
+      - "Si no, el mismo `filter`, luego `map { it.amount }` y `average()`."

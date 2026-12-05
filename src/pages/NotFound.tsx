@@ -1,14 +1,16 @@
 import { Link } from "react-router-dom";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
 
 export default function NotFound() {
-  useTitle("Page not found");
+  const T = useT();
+  useTitle(T("nf_title"));
   return (
     <div className="page-head narrow">
-      <h1>Page not found</h1>
-      <p>There's no page at this address. It may have moved, or the link may have a typo.</p>
+      <h1>{T("nf_title")}</h1>
+      <p>{T("nf_p")}</p>
       <p>
-        <Link to="/learn/">See all modules</Link> or <Link to="/">go to the home page</Link>.
+        <Link to="/learn/">{T("home_see_all_modules")}</Link> {T("nf_or")} <Link to="/">{T("nf_home")}</Link>.
       </p>
     </div>
   );

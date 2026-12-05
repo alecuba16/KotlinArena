@@ -1,0 +1,325 @@
+id: text-adventure
+title: Una aventura de texto
+after: objects-with-lists
+summary: Un juego pequeño que se juega escribiendo. Camina entre las habitaciones de un viejo faro, recoge cosas, abre una puerta con llave y enciende la lámpara, con el mundo entero leído de un archivo y la partida guardada en otro.
+intro: |-
+  En este proyecto construyes una **aventura de texto**: un juego que describe dónde estás, lee lo que quieres hacer (`go north`, `take key`) y responde con texto. El mundo no está escrito dentro del programa. Viene de un archivo, `world.txt`, así que el mismo programa puede jugar cualquier mundo que ese archivo describa.
+
+  Cuando llegas, el juego imprime la habitación en la que estás: su nombre entre corchetes y su descripción. Luego espera comandos:
+
+  ```text
+  [Shore]
+  Cold waves break on gray pebbles.
+  Exits: north, east
+  ```
+
+  ### Lo que necesitas
+
+  Todo hasta el final de la parte 12. Sobre todo leer un archivo como líneas (módulo 20), listas de tus propios objetos (módulo 37), `while (true)` con `readlnOrNull()` para un bucle de comandos (módulo 30), y el particionado de cadenas con `startsWith` (módulos 21 y 22).
+
+  ### Cómo lo construyes
+
+  El archivo del mundo tiene una línea por cosa: `room;name;description`, `exit;from;direction;to`, y más adelante también `item;thing;room`. Los dos primeros hitos construyen el juego con clases: `Room`, `Player` y `Exit`. El motor del navegador ejecuta un programa cada vez, así que desde el hito 3 cada uno empieza de cero: un programa pequeño e independiente en `Main.java` (los demás archivos conservan sus nombres pero se vacían), la tarea dice qué hace el programa nuevo, y las comprobaciones de los hitos anteriores se retiran.
+
+  1. **Habitaciones y comandos:** habitaciones desde el archivo, y un bucle que lee comandos.
+  2. **Salidas y movimientos:** `go north` te lleva a la habitación siguiente.
+  3. **Cosas que llevar:** un programa nuevo con `take`, `drop` e `inventory`.
+  4. **Una puerta con llave:** un programa nuevo donde una salida se abre con el objeto adecuado, y `use`.
+  5. **Un objetivo:** un programa nuevo que termina la partida cuando llegas a su habitación objetivo con la cosa adecuada en la mano.
+  6. **Guardar y cargar:** un programa nuevo donde `save` escribe la partida en un archivo y `load` la lee de vuelta.
+milestones:
+- id: rooms
+  title: Habitaciones y comandos
+  task: |-
+    El mundo viene de `world.txt`: cada línea dice una cosa, y una línea que empieza por `room;` es una habitación, como `room;name;description`. `main` las lee todas a una lista y luego espera comandos, pero faltan dos piezas, y ambas son tuyas.
+
+    1. `Room`: una clase con `name` y `description`, ambas del constructor. Dale un `toString()` que devuelva la habitación tal como la muestra el juego: el nombre entre corchetes, un salto de línea, y la descripción.
+
+    ```java fragment
+    return "[$name]\n$description"
+    ```
+
+    2. `Player`: una clase que guarda la habitación en la que está el jugador, `var room`, del constructor, con `moveTo(room: Room)` para cambiarla más adelante.
+
+    Luego termina el bucle de `main`, que ya está esbozado: lee un comando con `readlnOrNull()` y detente cuando devuelva `null`; `quit` imprime `Goodbye.` y para; `look` imprime otra vez la habitación del jugador; cualquier otra cosa responde `I don't understand "..."` con el comando dentro de las comillas.
+
+    El juego arranca con el mundo
+
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    ```
+
+    y una sesión va así
+
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    [Shore]
+    Cold waves break on gray pebbles.
+    I don't understand "dance".
+    Goodbye.
+    ```
+  hints:
+  - '`toString` es un único return con el nombre entre corchetes, un `\n`, y la descripción. Los corchetes y el salto de línea son texto: `"[$name]\n$description"`.'
+  - '`moveTo` sobrescribe la habitación del jugador: `this.room = room`, porque la propiedad y el parámetro comparten nombre.'
+  - 'El bucle es `while (true)` con `val command = readlnOrNull() ?: break` arriba. Compara con `==`, y para cualquier otra cosa imprime `"I don''t understand \"$command\"."` - las comillas dentro de comillas se escriben `\"`.'
+- id: exits
+  title: Salidas y movimientos
+  task: |-
+    Un mundo con una sola habitación no es una aventura. Las líneas que empiezan por `exit;` dicen a dónde lleva una puerta: `exit;from;direction;to`, así que `exit;Shore;north;Cottage` significa que puedes ir al norte desde la Orilla y llegar a la Cabaña.
+
+    Conserva todo lo que tienes y añade:
+
+    1. En `Room`, un `var exits = ""` que crece con `addExit(dir: String)`: la primera dirección entra tal cual, y cada una posterior entra después de `", "`. Cambia `toString()` para imprimir una tercera línea: `Exits: ` y luego las salidas.
+    2. En `main`, lee también las líneas `exit;`: por cada una, encuentra la habitación de la que sale (`findRoom(rooms, parts[1])`, ya escrita) y añade la dirección a esa habitación, y guarda la línea entera en una lista `targets` como `from>direction>to`.
+    3. En el bucle de `main`, atiende los comandos `go `: con `findTarget(player.room.name, dir, targets)` (también ya escrito) obtienes el nombre de la habitación a la que lleva la salida, o `""` cuando no existe esa salida. Una respuesta vacía imprime `You can't go <dir> from here.`; una real mueve al jugador con `moveToRoom(rooms, target, player)` e imprime la habitación nueva.
+
+    El mundo gana puertas:
+
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    exit;Shore;north;Cottage
+    exit;Cottage;south;Shore
+    ```
+
+    e ir al norte, probar el oeste y volver va así
+
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    Exits: north, east
+    [Cottage]
+    A keeper's cottage. The stove is cold.
+    Exits: south
+    You can't go west from here.
+    [Shore]
+    Cold waves break on gray pebbles.
+    Exits: north, east
+    Goodbye.
+    ```
+  hints:
+  - '`addExit` comprueba primero `exits`: cuando no está vacía, pon `", "` delante de la dirección nueva. Luego `toString` añade `"\nExits: $exits"` como tercera línea.'
+  - 'La línea `exit;` tiene cuatro partes. `findRoom` recorre `rooms` y devuelve la que tiene el nombre que encaja - añade la dirección a esa habitación con `addExit`, y guarda `parts[1] + ">" + parts[2] + ">" + parts[3]` en `targets`.'
+  - '`startsWith("go ")` reconoce un comando de movimiento, y `substring(3)` es la dirección. `findTarget` responde `""` o un nombre de habitación; solo un nombre real merece imprimirse.'
+- id: items
+  title: Cosas que llevar
+  task: |-
+    Algunas habitaciones guardan cosas que puedes recoger, y `world.txt` dice cuáles: una línea `item;thing;room`. El juego gana `take`, `drop` e `inventory`.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito empieza de cero: **sustituye todo el contenido de `Main.java` por el programa nuevo de abajo y termínalo**. `Room.java`, `Player.java` y `Exit.java` conservan sus nombres pero se vacían - el programa nuevo no necesita clases, guarda el mundo en cuatro listas a secas. Las comprobaciones de los hitos anteriores se retiran.
+
+    `Main.java` arranca así:
+
+    ```java fragment
+    import java.io.File
+
+    fun main() {
+        val names = mutableListOf<String>()
+        val descriptions = mutableListOf<String>()
+        val links = mutableListOf<String>()
+        val things = mutableListOf<String>()
+        try {
+            for (line in File("world.txt").readText().split("\n")) {
+                val parts = line.split(";")
+                if (parts[0] == "room") {
+                    names.add(parts[1])
+                    descriptions.add(parts[2])
+                } else if (parts[0] == "exit") {
+                    links.add(parts[1] + ">" + parts[2] + ">" + parts[3])
+                } else if (parts[0] == "item") {
+                    things.add(parts[1] + "@" + parts[2])
+                }
+            }
+        } catch (e: Exception) {
+            println("Error: ${e.message}")
+        }
+
+        var here = 0
+        var held = ""
+        println("[" + names[here] + "]")
+        println(descriptions[here])
+        while (true) {
+            // your commands here
+        }
+    }
+    ```
+
+    La habitación en la que estás es un número, `here`, un índice en `names` y `descriptions`. Lo que llevas es un único texto, `held`, con las cosas separadas por `", "`. Escribe los comandos:
+
+    1. `inventory`: `You are carrying nothing.` cuando `held` está vacío, y `You are carrying: ` más la lista en caso contrario.
+    2. `take thing`: el mundo guarda cada cosa como `thing@room`, así que `things.indexOf(thing + "@" + names[here])` la encuentra. Si no está: `There is no <thing> here.` Si está: quítala de la lista con `removeAt`, únela a `held` (`", "` entre cosas), y responde `You take the <thing>.`
+    3. `drop thing`: solo funciona cuando la llevas, `held.indexOf(thing) >= 0`. Devuélvela como `thing@room`, quítala de `held` (un `replace` de `", " + thing` y de `thing + ", "` se encarga de los dos extremos), y responde `You drop the <thing>.` Si no: `You are not carrying the <thing>.`
+    4. `go direction`, `quit` y `look` funcionan como antes; `findLink`, ya escrito abajo, encuentra el nombre de la habitación a la que lleva una dirección, y `here = names.indexOf(wanted)` es el movimiento.
+
+    El mundo es
+
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    exit;Shore;north;Cottage
+    exit;Cottage;south;Shore
+    item;shell;Shore
+    item;oil;Cottage
+    ```
+
+    y coger la concha, caminar al norte y coger el aceite va así
+
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    You are carrying nothing.
+    You take the shell.
+    You are carrying: shell
+    [Cottage]
+    A keeper's cottage. The stove is cold.
+    You take the oil.
+    You are carrying: shell, oil
+    Goodbye.
+    ```
+  hints:
+  - El primer `take` cambia `held` de `""` a la cosa; los siguientes se unen con `", "`. La misma comprobación - `if (held == "")` - va en `take` y en `inventory`.
+  - '`removeAt(idx)` quita la cosa del mundo, así que un segundo `take` de ella responde `There is no...`. Para `drop`, añádela primero, y luego limpia `held` con dos llamadas a `replace`.'
+  - '`go ` sigue usando `findLink(names[here], dir, links)`, y una respuesta vacía sigue imprimiendo `You can''t go...`. El movimiento en sí es una línea: `here = names.indexOf(wanted)`.'
+- id: locks
+  title: Una puerta con llave
+  task: |-
+    El viejo faro guarda una puerta con llave: `door;from;direction;to;key` en `world.txt` - una salida que solo se abre cuando el jugador usa en ella la cosa adecuada.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito también empieza de cero: **sustituye todo el contenido de `Main.java` por el programa de abajo y termínalo**. Los demás archivos se quedan vacíos, y las comprobaciones anteriores se retiran.
+
+    El programa nuevo lee las líneas `door;` con cuatro partes (la cuarta es la llave, vacía cuando la puerta está abierta) y guarda la habitación en la que estás por nombre, no por número. Alrededor de `main`, cuatro funciones vienen dadas: `show(here, rooms, doors, items)` imprime una habitación con sus salidas y las cosas que ves, `go(dir, here, rooms, doors, items)` mueve e imprime la habitación nueva, `takeItem(item, here, items, carry)` coge una cosa con las manos, e `inv(carry)` lista lo que llevas. Lo que falta es `useItem` y los dos retoques que necesitan las puertas:
+
+    1. Una puerta con llave bloquea el paso: en `go`, cuando la cuarta parte de la puerta que encaja no está vacía, imprime `The way <direction> is locked.` y quédate donde estás.
+    2. `use key`: cuando llevas la cosa, encuentra la puerta de tu habitación cuya llave es esa, vacía la parte de la llave de esa línea de puerta (`d[0] + ">" + d[1] + ">" + d[2] + ">"`), y responde `You unlock the way <direction> with the <key>.` Cuando no la llevas: `You aren't carrying the <thing>.` Cuando ninguna puerta le responde: `Nothing happens.`
+
+    El mundo es
+
+    ```text
+    room;Hall;A long hall with a red carpet.
+    room;Key Room;A small room with a hook on the wall.
+    room;Lamp Room;A great glass lens waits for a flame.
+    door;Hall;east;Key Room;
+    door;Key Room;west;Hall;
+    door;Hall;north;Lamp Room;key
+    item;key;Key Room
+    item;lamp;Lamp Room
+    ```
+
+    e ir al este, coger la llave, volver y probar la sala de la lámpara va así
+
+    ```text
+    [Hall]
+    A long hall with a red carpet.
+    Exits: east, north
+    [Key Room]
+    A small room with a hook on the wall.
+    Exits: west
+    You see: key
+    You take the key.
+    [Hall]
+    A long hall with a red carpet.
+    Exits: east, north
+    The way north is locked.
+    There is no lamp here.
+    Goodbye.
+    ```
+  hints:
+  - Las puertas son textos `from>direction>to>key`. Parte con `">"` y tienes cuatro partes; `d[3]` es la llave, y `""` significa que no hay llave.
+  - 'En `go`, recorre las puertas de tu habitación con la dirección en cuestión. Una puerta encontrada con una llave no vacía sigue cerrada: imprime el mensaje y devuelve la habitación en la que estás.'
+  - '`useItem` comprueba primero tus propias manos con `carry.split(", ").indexOf(item)`. Luego las puertas: `d[0] == here && d[3] == item`. Escribir la línea de vuelta sin la llave abre la puerta para el resto de la partida.'
+- id: goal
+  title: Un objetivo que alcanzar
+  task: |-
+    Un juego quiere un final. `world.txt` gana un tipo de línea más: `goal;room;thing;text` - llega a esa habitación con esa cosa en la mano, y el juego imprime el texto y termina.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito empieza de cero otra vez: **sustituye todo el contenido de `Main.java` por el programa de abajo y termínalo**. Los demás archivos se quedan vacíos, y las comprobaciones anteriores se retiran una vez más.
+
+    El programa es el de la puerta con llave, con las llaves fuera para un mundo más simple de líneas `door;from;direction;to` a secas. Todos los auxiliares vienen dados (`show`, `go`, `takeItem` y `won(here, carry, goals)`); tú escribes la lectura de objetivos y el final:
+
+    1. Lee las líneas `goal;` en la lista `goals`, como `room>thing>text`.
+    2. El bucle termina cuando `won` lo dice: después de cada comando, llama a `won(here, carry, goals)` y detén la partida cuando devuelva `true`. Ella misma imprime el texto del objetivo y `You won!`.
+
+    El mundo es
+
+    ```text
+    room;Shore;Cold waves break on gray pebbles.
+    room;Cottage;A keeper's cottage. The stove is cold.
+    room;Lamp Room;A great glass lens waits for a flame.
+    door;Shore;north;Cottage
+    door;Cottage;south;Shore
+    door;Cottage;east;Lamp Room
+    door;Lamp Room;west;Cottage
+    item;oil;Cottage
+    goal;Lamp Room;oil;You fill the lamp with oil and light it.
+    ```
+
+    y llevar el aceite a la sala de la lámpara va así
+
+    ```text
+    [Shore]
+    Cold waves break on gray pebbles.
+    Exits: north
+    [Cottage]
+    A keeper's cottage. The stove is cold.
+    Exits: south, east
+    You see: oil
+    You take the oil.
+    [Lamp Room]
+    A great glass lens waits for a flame.
+    Exits: west
+    You fill the lamp with oil and light it.
+    You won!
+    ```
+  hints:
+  - Una línea `goal;` tiene cuatro partes; guarda `p[1] + ">" + p[2] + ">" + p[3]` en `goals`, igual que las puertas pero con el texto del objetivo al final.
+  - '`won` recorre los objetivos, parte cada uno, y compara la habitación y - con `carry.split(", ").indexOf(g[1])` - tus manos. Imprime y devuelve `true` en cuanto uno encaja.'
+  - 'La comprobación después de cada comando es `if (won(here, carry, goals)) { break }`, antes de que el bucle pida el comando siguiente. La rama de `quit` se queda.'
+- id: save-and-load
+  title: Guardar y cargar
+  task: |-
+    Si cierras, pierdes tu sitio. El último hito añade `save`, que escribe en `save.txt` dónde estás y qué llevas, y `load`, que lo lee de vuelta.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito empieza de cero por última vez: **sustituye todo el contenido de `Main.java` por el programa de abajo y termínalo**. Los demás archivos se quedan vacíos, y las comprobaciones anteriores se retiran.
+
+    El programa guarda el mundo en listas otra vez, y todas las funciones `show`, `go`, `takeItem`, `saveGame` y `loadGame` vienen dadas:
+
+    - `saveGame(here, carry)` escribe `at;<room>` y `carry;<things>` en dos líneas de `save.txt` con `writeText`, y responde `Game saved.`
+    - `loadGame()` responde `There is no saved game.` cuando el archivo no está (`File("save.txt").exists()`), y en caso contrario lee las dos líneas, imprime `Game loaded.`, `You are in <room>.` y `You carry: <things>`, y devuelve `at + "|" + carry`.
+
+    Lo tuyo:
+
+    1. En el bucle, el comando `save`: pásale `here` y `carry` a `saveGame`.
+    2. El comando `load`: toma la respuesta de `loadGame()`, y cuando no es `""`, pártela por `"|"` en un `here` nuevo y un `carry` nuevo. No imprimas la habitación después - `loadGame` ya lo hizo.
+
+    El mundo es un puerto:
+
+    ```text
+    room;Docks;Fishermen mend their nets at dawn.
+    room;Market;Stalls sell salt, rope, and oranges.
+    room;Tavern;A warm fire and a low hum of talk.
+    door;Docks;east;Market
+    door;Market;west;Docks
+    door;Market;south;Tavern
+    door;Tavern;north;Market
+    item;rope;Market
+    ```
+
+    y caminar al este y guardar va así
+
+    ```text
+    [Docks]
+    Fishermen mend their nets at dawn.
+    Exits: east
+    [Market]
+    Stalls sell salt, rope, and oranges.
+    Exits: west, south
+    You see: rope
+    Game saved.
+    Goodbye.
+    ```
+  hints:
+  - '`save` es una llamada: `saveGame(here, carry)`. El estado son solo dos textos, así que un archivo pequeño lo guarda todo.'
+  - '`load` comprueba antes la respuesta: `""` significa que no había nada que cargar. Si no, `p[0]` es la habitación y `p[1]` lo que llevas - devuelve ambos a su sitio y la partida continúa desde ahí.'
+  - '`File("save.txt").writeText(...)` escribe el archivo entero de una vez, saltos de línea incluidos: `"at;" + here + "\ncarry;" + carry + "\n"`.'

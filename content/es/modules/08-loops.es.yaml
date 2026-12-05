@@ -1,0 +1,348 @@
+id: loops
+summary: "Repetir con while. Bucles que se ejecutan hasta que ocurre algo (while true y break), saltarse una ronda con continue, y las tres cosas que los bucles hacen más a menudo con lo que leen: contar, sumar y hacer medias."
+steps:
+  - id: loops-while-break
+    slug: while-and-break
+    title: while (true) y break
+    text: |
+      Un **bucle** ejecuta las mismas líneas una y otra vez. El bucle infinito más sencillo de Kotlin es `while (true)`: el bloque que va detrás se repite para siempre, hasta que un `break` en su interior termine el bucle.
+
+      ```java run
+      fun main() {
+          while (true) {
+              println("Type a word (end stops):")
+              val word = readln()
+              if (word == "end") {
+                  break
+              }
+              println("You typed $word")
+          }
+          println("Bye!")
+      }
+      ```
+
+      ```input
+      cat
+      dog
+      end
+      ```
+
+      ```output
+      Type a word (end stops):
+      You typed cat
+      Type a word (end stops):
+      You typed dog
+      Type a word (end stops):
+      Bye!
+      ```
+
+      En cada ronda, el bucle pregunta, lee una palabra y la comprueba. Con `cat` y `dog` imprime la palabra y vuelve a empezar por arriba. Con `end`, `break` salta directamente fuera del bucle, a la primera línea después de su `}` de cierre.
+
+      En Kotlin dos textos se pueden comparar con `==`: comprueba si el contenido coincide, no si son el mismo objeto. Así que `word == "end"` es la forma natural de comprobar una cadena aquí.
+
+      Un bucle `while (true)` necesita una salida. Aquí la salida es la entrada: si nunca contiene `end`, el bucle sigue leyendo hasta agotar la entrada, y `readln()` lanza un error ("there is no more input left"): pidió más entrada de la que le dieron. Un bucle que no lee nada y no tiene `break` no se detendría jamás; en esta web ese programa se detiene tras 10 segundos, con una nota de que probablemente tiene un bucle infinito.
+
+      **Tu turno:** rellena los huecos, para que el bucle siga leyendo hasta que la contraseña sea `open sesame`. Para la entrada `abracadabra` y luego `open sesame` el programa imprime:
+
+      ```
+      The door stays shut.
+      The door opens!
+      ```
+    hints:
+      - El bucle se repite para siempre hasta que algo lo detiene, así que su condición es siempre true.
+      - "La palabra que sale de un bucle es `break`."
+    more:
+      - task: |
+          Un ascensor lee números de planta. Por cada uno imprime `Going to floor X`, hasta que el número es 0: entonces imprime `Back on the ground floor` y se detiene. Usa un bucle `while (true)` y sal de él con `break`. Para las entradas `3`, `5` y `0` el programa imprime:
+
+          ```
+          Going to floor 3
+          Going to floor 5
+          Back on the ground floor
+          ```
+        hints:
+          - Lee el número dentro del bucle, para que cada ronda lea uno nuevo.
+          - "Comprueba el 0 justo después de leer y haz `break`; la última línea va después del bucle."
+      - task: |
+          Una estación meteorológica lee temperaturas. Una lectura por debajo de -50 o por encima de 60 significa que el sensor está roto. Imprime cada lectura normal como `Reading: X`; en la primera rota, imprime `Sensor error` y sal del bucle con `break`. Para las entradas `12`, `15` y `99` el programa imprime:
+
+          ```
+          Reading: 12
+          Reading: 15
+          Sensor error
+          ```
+        hints:
+          - "Una lectura rota es `reading < -50 || reading > 60`."
+          - "En ese caso imprime `Sensor error` y luego `break`, ambos dentro del `if`."
+
+  - id: loops-continue
+    slug: continue
+    title: continue
+    text: |
+      `break` sale del bucle. Su compañero `continue` solo se salta el resto de esta ronda: el bucle vuelve directamente a su principio y sigue. Es útil para saltarse entradas que no deben tratarse:
+
+      ```java run
+      fun main() {
+          while (true) {
+              val number = readln().toInt()
+              if (number == 0) {
+                  break
+              }
+              if (number % 2 != 0) {
+                  println("$number is odd, skipped")
+                  continue
+              }
+              println("Half of $number is ${number / 2}")
+          }
+      }
+      ```
+
+      ```input
+      8
+      5
+      12
+      0
+      ```
+
+      ```output
+      Half of 8 is 4
+      5 is odd, skipped
+      Half of 12 is 6
+      ```
+
+      Con el 5 se ejecuta el `continue`, así que la línea de "Half of" se salta solo en esa ronda. Después el bucle lee el 12 con normalidad.
+
+      Un bucle suele empezar con sus comprobaciones, cada una terminando en `break` o `continue`, y luego hace el trabajo de verdad con la entrada que las ha superado.
+
+      **Tu turno:** lee notas de pruebas hasta `-1`. Una nota por encima de 100 es un error de tecleo: imprime `Invalid score` y sáltala con `continue`. Imprime cada otra nota como `Score: X`. Para las entradas `85`, `120`, `70` y `-1` el programa imprime:
+
+      ```
+      Score: 85
+      Invalid score
+      Score: 70
+      ```
+    hints:
+      - "Primero comprueba el `-1` y haz `break`. Luego comprueba las notas por encima de 100."
+      - "Dentro del segundo `if`: imprime `Invalid score` y luego `continue`"
+    more:
+      - task: |
+          Lee números hasta 0. Sáltate los negativos con `continue`, sin imprimir nada, e imprime el cuadrado de cada positivo. Para las entradas `3`, `-2`, `4` y `0` el programa imprime:
+
+          ```
+          9
+          16
+          ```
+        hints:
+          - "El caso negativo solo necesita `continue`: no se imprime nada."
+          - El cuadrado es el número por sí mismo.
+      - task: |
+          Lee edades hasta 0. Una edad por debajo de 1 o por encima de 120 no es una edad real: imprime `Not a real age` y sáltala. Para las demás, imprime cuántos años tendrá la persona dentro de 10. Para las entradas `25`, `150`, `7` y `0` el programa imprime:
+
+          ```
+          In 10 years: 35
+          Not a real age
+          In 10 years: 17
+          ```
+        hints:
+          - "Comprueba primero el 0, para que detenga el bucle en vez de contar como \"not a real age\"."
+          - "En `\"In 10 years: ${age + 10}\"` las llaves hacen que la suma ocurra antes de unir el texto."
+
+  - id: loops-counting
+    slug: counting
+    title: Contar en un bucle
+    text: |
+      Para contar algo en un bucle, crea un **contador** antes del bucle, empezando en 0, y súmale uno dentro del bucle cada vez que ocurra lo que cuentas. Después del bucle, el contador guarda el total.
+
+      ```java run
+      fun main() {
+          var count = 0
+          while (true) {
+              val word = readln()
+              if (word == "end") {
+                  break
+              }
+              count++
+          }
+          println("Words: $count")
+      }
+      ```
+
+      ```input
+      apple
+      pear
+      plum
+      end
+      ```
+
+      ```output
+      Words: 3
+      ```
+
+      `count++` es la abreviatura de Kotlin para `count = count + 1`. También existe `count--`, que resta uno.
+
+      ### Dónde va el contador
+
+      El contador tiene que crearse **antes** del bucle. Creado dentro, volvería a empezar en 0 en cada ronda y nunca podría pasar de 1. El primer desafío tiene justo ese error.
+
+      **Tu turno:** este programa debería contar las palabras antes de `end`, pero siempre imprime `Words: 0`. Mueve el contador para que funcione. Para las entradas `red`, `green`, `blue` y `end` el programa imprime:
+
+      ```
+      Words: 3
+      ```
+    hints:
+      - "`var count = 0` se ejecuta cada vez que el bucle vuelve al principio, así que el contador vuelve siempre a 0."
+      - "Mueve `var count = 0` por encima de la línea del `while`."
+    more:
+      - task: |
+          El número secreto es 42. Lee intentos hasta que uno acierte, y luego imprime cuántos intentos hizo, contando el acierto. Para las entradas `10`, `50` y `42` el programa imprime:
+
+          ```
+          You needed 3 guesses
+          ```
+        hints:
+          - El intento correcto también cuenta, así que suma uno al contador antes de comprobar si es correcto.
+          - "Imprime el total después del bucle."
+      - task: |
+          Lee la temperatura mínima de cada día hasta `-99`. Imprime cuántos días hubo helada (por debajo de 0). Para las entradas `3`, `-2`, `0`, `-7` y `-99` el programa imprime:
+
+          ```
+          Frost days: 2
+          ```
+        hints:
+          - Cuenta solo cuando la temperatura baja de 0, así que `frostDays++` va dentro de un `if`.
+          - "El 0 mismo no es helada: la condición es `temperature < 0`."
+
+  - id: loops-summing
+    slug: summing
+    title: Sumar en un bucle
+    text: |
+      Sumar funciona como contar, pero en lugar de añadir uno cada vez, el bucle añade el valor que leyó. La suma empieza en 0 antes del bucle:
+
+      ```java run
+      fun main() {
+          var total = 0
+          while (true) {
+              val price = readln().toInt()
+              if (price == 0) {
+                  break
+              }
+              total += price
+          }
+          println("To pay: $total")
+      }
+      ```
+
+      ```input
+      4
+      12
+      3
+      0
+      ```
+
+      ```output
+      To pay: 19
+      ```
+
+      `total += price` es la abreviatura de `total = total + price`. Los otros operadores tienen la suya: `-=`, `*=` y `/=`.
+
+      Un bucle puede llevar varios de estos a la vez, como un contador y una suma, cada uno en su propia variable creada antes del bucle.
+
+      **Tu turno:** lee las distancias de tus salidas a correr en kilómetros hasta `0`, e imprime la distancia total. Para las entradas `5`, `10`, `8` y `0` el programa imprime:
+
+      ```
+      Total: 23 km
+      ```
+    hints:
+      - "`var total = 0` antes del bucle; `total += run` dentro."
+      - Imprime el total después del bucle.
+    more:
+      - task: |
+          Lee donaciones hasta `0`. Imprime cuántas donaciones hubo y su total. Para las entradas `20`, `5`, `50` y `0` el programa imprime:
+
+          ```
+          3 donations, 75 in total
+          ```
+        hints:
+          - Dos variables antes del bucle, un contador y un total.
+          - "Cada ronda suma uno al contador y la donación al total."
+      - task: |
+          Lee el dinero que entra y sale de una cuenta hasta `0`. Los importes positivos son ingresos, los negativos gastos. Imprime los ingresos y los gastos, los gastos como número positivo. Para las entradas `500`, `-40`, `-15` y `0` el programa imprime:
+
+          ```
+          Income: 500
+          Spending: 55
+          ```
+        hints:
+          - Dos sumas, y un `if` decide a cuál va cada importe.
+          - "El gasto es negativo, así que réstalo para obtener una suma positiva: `spending -= amount`"
+
+  - id: loops-averages
+    slug: averages
+    title: Medias después del bucle
+    text: |
+      Una media necesita una suma y un contador: es la suma dividida entre el contador. El bucle reúne las dos cosas, y la media se calcula **después** del bucle, cuando ya están todos los números:
+
+      ```java run
+      fun main() {
+          var count = 0
+          var sum = 0
+          while (true) {
+              val number = readln().toInt()
+              if (number == 0) {
+                  break
+              }
+              count++
+              sum += number
+          }
+          if (count == 0) {
+              println("No numbers")
+          } else {
+              val average = sum.toDouble() / count
+              println("Average: $average")
+          }
+      }
+      ```
+
+      ```input
+      4
+      5
+      8
+      0
+      ```
+
+      ```output
+      Average: 5.666666666666667
+      ```
+
+      Dos detalles importan:
+
+      - `sum.toDouble() / count` convierte la suma en un `Double` antes de dividir, así que los decimales se conservan (el módulo 4 explicó por qué).
+      - Si no hubo ningún número, `count` es 0 y no hay media que mostrar. El `if` lo comprueba antes de dividir.
+
+      **Tu turno:** lee valoraciones de 1 a 5 hasta `0` (siempre hay al menos una), e imprime su media. Para las entradas `4`, `5`, `3` y `0` el programa imprime:
+
+      ```
+      Average rating: 4.0
+      ```
+    hints:
+      - Un contador y una suma en el bucle, como el desafío de las donaciones.
+      - "Después del bucle: `val average = sum.toDouble() / count`"
+    more:
+      - task: |
+          Lee temperaturas hasta `-999`. Imprime la media de las que están por encima de 0 como `Average of warm days: X`, o `No warm days` si no hubo ninguna. Para las entradas `12`, `-3`, `7` y `-999` el programa imprime:
+
+          ```
+          Average of warm days: 9.5
+          ```
+        hints:
+          - Cuenta y suma solo las temperaturas por encima de 0.
+          - "Después del bucle, comprueba `count == 0` antes de dividir."
+      - task: |
+          Una encuesta recoge respuestas, `yes` o `no`, hasta `stop`. Imprime la proporción de respuestas `yes` en porcentaje, calculada como 100.0 por los sí dividido entre todas las respuestas. Siempre hay al menos una respuesta. Para las entradas `yes`, `yes`, `no`, `yes` y `stop` el programa imprime:
+
+          ```
+          75.0% said yes
+          ```
+        hints:
+          - Dos contadores, todas las respuestas y las respuestas yes.
+          - "`100.0 * yes / answers` empieza con un `Double`, así que la división conserva sus decimales."

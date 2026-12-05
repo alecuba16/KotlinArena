@@ -1,0 +1,105 @@
+topic: sorting-objects
+drills:
+  - type: predict
+    after: comparable
+    why: "`compareTo` pone delante la barra más ligera, así que el orden es 250, 400, 800, 800 gramos, con la baguette primera. Rye y sourdough empatan a 800 gramos, y el sort de Kotlin conserva los empates en el orden que tenía la lista: rye queda antes que sourdough, así que sourdough va última."
+
+  - type: predict
+    after: comparable
+    why: "Los Strings se comparan letra a letra. pear y peach comparten `pea`, y la r va después de la c, así que pear va después de peach: `false`. Toda mayúscula de la A a la Z va antes que toda minúscula de la a a la z, así que Zebra va antes que apple. Cuando un String es el principio del otro, el más corto va antes."
+
+  - type: predict
+    after: comparator
+    why: "La lambda compara la longitud de `b` con la de `a`, las dos cambiadas de sitio, así que el más largo va primero. tram y taxi tienen las dos 4 letras, y el empate conserva el orden que tenía la lista: tram estaba antes."
+
+  - type: predict
+    after: several-criteria
+    why: "La longitud va primero: los nombres de tres letras, luego los de cuatro, luego otter. Solo los nombres de la misma longitud llegan al segundo criterio, el orden alfabético: ant, emu, yak, e ibis antes que lynx."
+
+  - type: predict
+    after: several-criteria
+    why: "`b.compareTo(a)` pregunta al orden natural con los dos cambiados de sitio, así que el crucero más largo va primero: Islands, 21 km, luego Fjord, 14 km, y `take(2)` para ahí. La cadena solo ordena lo que pasa por ella, así que la lista en sí sigue empezando por Fjord."
+
+  - type: fill
+    after: comparable
+    prompt: "Rellena el hueco, una expresión, para que los concursantes con más puntos vayan primero."
+    why: "`compareValues(other.points, points)` es negativo cuando `this` tiene *más* puntos que `other`, así que el concursante con más puntos va primero. Con `points` primero, sería el orden de siempre, menos puntos primero."
+
+  - type: fill
+    after: comparator
+    prompt: "Rellena el hueco, el nombre de una función, para que los comensales queden ordenados por nombre, de la A a la Z."
+    why: "La lambda tiene que responder con un Int, como hace un comparator, y el `compareTo` de String da uno: negativo cuando el nombre de `a` va antes alfabéticamente. Diner no tiene orden natural, así que toda la regla está en la lambda."
+
+  - type: bug
+    after: comparator
+    prompt: Los gatitos deberían salir listados con el más joven primero. ¿Qué línea está mal?
+    why: 'Un comparator responde con un Int, negativo, cero o positivo, no con `true` o `false`. El compilador dice `type mismatch: inferred type is Boolean but Int was expected`. `compareValues(a.weeks, b.weeks)` da el Int, con el más joven primero.'
+
+  - type: bug
+    after: several-criteria
+    prompt: "Un robot de almacén visita los almacenes en orden: por pasillo, y por estantería dentro de un pasillo. ¿Qué línea está mal?"
+    why: "El pasillo decide el orden cuando los pasillos *difieren*, así que `byAisle` es la respuesta cuando no es 0. Tal como está, dos almacenes del mismo pasillo cuentan como empate, y los de pasillos distintos se ordenan por estantería, al revés. Con `!=`, las estanterías solo se comparan dentro de un pasillo."
+
+  - type: compiles
+    after: comparable
+    why: "No. `sort()` ordena por el orden natural de los elementos, y Ladder no lo tiene: no implementa `Comparable<Ladder>`. El compilador dice `type parameter bound for T is not satisfied`. Dale a Ladder un `compareTo`, o dale al sort un comparator con `sortWith`."
+
+  - type: compiles
+    after: comparator
+    why: "Sí. Ladder no tiene orden natural, pero este sort no lo necesita: la lambda es un comparator, que dice cómo comparar dos escaleras. Imprime 430."
+
+  - type: choice
+    after: comparable
+    prompt: "`a.compareTo(b)` devuelve -5. ¿Qué significa?"
+    choices:
+      - "`a` va antes que `b`"
+      - "`a` va después que `b`"
+      - "`a` es 5 menor que `b`"
+      - "Nada: `compareTo` debe devolver -1, 0 o 1"
+    why: "Solo cuenta el signo: cualquier número negativo significa que `a` va antes que `b`, cero significa empate, y un positivo significa después. El tamaño del número no dice nada, y el `compareTo` de String, por ejemplo, devuelve a menudo números distintos de -1 y 1."
+
+  - type: choice
+    after: several-criteria
+    prompt: "Un marcador debería mostrar primero la puntuación más alta, y los equipos con la misma puntuación de la A a la Z. ¿Qué comparator hace eso?"
+    choices:
+      - "`compareBy(Team::score).thenBy(Team::name).reversed()`"
+      - "`compareBy(Team::score).reversed().thenBy(Team::name)`"
+      - "`compareBy(Team::name).thenBy(Team::score).reversed()`"
+      - "`compareBy(Team::score).thenBy(Team::name)`"
+    why: "`reversed()` da la vuelta a todo lo que tiene a su izquierda. Justo después de la puntuación, solo da la vuelta a la puntuación, y `thenBy` añade después los nombres de la A a la Z. Al final de la cadena, daría la vuelta también a los nombres, de la Z a la A. La tercera ordena por nombre primero, y la última pone la puntuación más baja primero."
+
+  - type: choice
+    after: choosing
+    prompt: Una app de recetas lista sus recetas por tiempo de cocción en una página, por valoración en otra, y por nombre en la búsqueda. Ninguna de ellas es el orden único de una receta. ¿Dónde deberían ir los órdenes?
+    choices:
+      - "Un comparator por página, donde esa página ordena, y ningún `compareTo` en Recipe"
+      - "Un solo `compareTo` en Recipe que compare el tiempo de cocción, luego la valoración, luego el nombre"
+      - "Tres funciones `compareTo` en Recipe, una por orden"
+      - "En ningún sitio: `recipes.sort()` deduce un orden a partir de las propiedades de Recipe"
+    why: "El orden natural es para el único orden que todo el mundo espera de una clase, como el de un número de versión. Aquí cada página quiere el suyo, así que cada página ordena con su propio comparator. Una clase solo puede tener un `compareTo(other: Recipe)`, y `recipes.sort()` solo compila si Recipe implementa Comparable."
+
+  - type: boss
+    after: several-criteria
+    prompt: |
+      Un diseñador freelance imprime una lista de las facturas impagadas que ya pasaron de su fecha de vencimiento. `Invoice.kt` está listo. Escribe la función `overdueReport(invoices: List<Invoice>)`, que devuelve una lista nueva con las facturas, las más atrasadas primero, y las igual de atrasadas por cliente, de la A a la Z. La lista que recibe queda como estaba. La comprobación ejecuta:
+
+      ```java fragment
+      val invoices = mutableListOf(
+          Invoice("Pine Bakery", 3),
+          Invoice("Harbor Dental", 12),
+          Invoice("Blue Door Books", 3),
+          Invoice("Nordic Yoga", 7)
+      )
+      println(overdueReport(invoices))
+      println(invoices[0])
+      ```
+
+      y espera:
+
+      ```
+      [Harbor Dental (12 days late), Nordic Yoga (7 days late), Blue Door Books (3 days late), Pine Bakery (3 days late)]
+      Pine Bakery (3 days late)
+      ```
+    hints:
+      - "Devuelve una cadena con `sortedWith`, que ya es por naturaleza una lista nueva: la lista recibida conserva su orden. También puedes copiar y ordenar la copia, pero la cadena dice toda la regla en una línea."
+      - "Solo los días van del revés, así que `reversed()` va justo después de ellos: `compareBy(Invoice::daysLate).reversed().thenBy(Invoice::client)`."

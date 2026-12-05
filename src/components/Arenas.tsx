@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { useT } from "../i18n";
 import { useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 
@@ -95,10 +96,14 @@ export function ArenaMark({ id, className = "arena-mark" }: { id: ArenaId; class
   );
 }
 
-const newTab = <span className="visually-hidden"> (opens in a new tab)</span>;
+const NewTab = () => {
+  const T = useT();
+  return <span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>;
+};
 
 /** All the Arenas: this one marked, the others linked (in a new tab, like the site's other outside links). */
 function ArenaList({ className, onPick }: { className: string; onPick?: () => void }) {
+  const T = useT();
   return (
     <ul className={className}>
       {ARENAS.map((a) => (
@@ -108,7 +113,7 @@ function ArenaList({ className, onPick }: { className: string; onPick?: () => vo
               <ArenaMark id={a.id} />
               <span className="arena-text">
                 <span className="arena-name">{a.name}</span>
-                <span className="arena-sub">You're here</span>
+                <span className="arena-sub">{T("ar_youre_here")}</span>
               </span>
             </div>
           ) : (
@@ -117,10 +122,10 @@ function ArenaList({ className, onPick }: { className: string; onPick?: () => vo
               <span className="arena-text">
                 <span className="arena-name">{a.name}</span>
                 <span className="arena-sub">
-                  Learn {a.language} <span aria-hidden="true">·</span> {host(a)}
+                  {T("ar_learn", { lang: a.language })} <span aria-hidden="true">·</span> {host(a)}
                 </span>
               </span>
-              {newTab}
+              {<NewTab />}
             </a>
           )}
         </li>
@@ -134,6 +139,7 @@ function ArenaList({ className, onPick }: { className: string; onPick?: () => vo
  * when the list opens, so the header can close its menu and the two never cover each other.
  */
 export function ArenaSwitcher({ onOpen }: { onOpen?: () => void }) {
+  const T = useT();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const box = useRef<HTMLDivElement>(null);
@@ -173,7 +179,7 @@ export function ArenaSwitcher({ onOpen }: { onOpen?: () => void }) {
         className="arena-switch-btn"
         aria-expanded={open}
         aria-controls={panel}
-        title="Other Arena sites"
+        title={T("ar_other_sites")}
         onClick={() => {
           if (!open) onOpen?.();
           setOpen(!open);
@@ -184,12 +190,12 @@ export function ArenaSwitcher({ onOpen }: { onOpen?: () => void }) {
             <ArenaMark key={a.id} id={a.id} />
           ))}
         </span>
-        <span className="visually-hidden">Other Arena sites</span>
+        <span className="visually-hidden">{T("ar_other_sites")}</span>
         <ChevronDown className="icon arena-switch-chevron" aria-hidden="true" />
       </button>
       {/* tabIndex -1: a click on the list's text focuses the list, not the page, so the list stays open. */}
       <div className="arena-pop" id={panel} hidden={!open} tabIndex={-1}>
-        <p className="arena-pop-title">Arena sites</p>
+        <p className="arena-pop-title">{T("ar_arena_sites")}</p>
         <ArenaList
           className="arena-list"
           onPick={() => {
@@ -205,14 +211,15 @@ export function ArenaSwitcher({ onOpen }: { onOpen?: () => void }) {
 
 /** The other Arenas in the phone menu, where the header has no room for the button. */
 export function ArenaMenuLinks() {
+  const T = useT();
   return (
     <div className="nav-arenas">
-      <p className="nav-arenas-title">Other Arena sites</p>
+      <p className="nav-arenas-title">{T("ar_other_sites")}</p>
       {OTHERS.map((a) => (
         <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer">
           <ArenaMark id={a.id} />
           {a.name}
-          {newTab}
+          {<NewTab />}
         </a>
       ))}
     </div>
@@ -221,10 +228,11 @@ export function ArenaMenuLinks() {
 
 /** The footer's row of all the Arenas. */
 export function ArenaFamily() {
+  const T = useT();
   return (
     <div className="arena-family">
-      <h2>Arena sites</h2>
-      <p>Learn another language the same way, free.</p>
+      <h2>{T("ar_arena_sites")}</h2>
+      <p>{T("ar_family_p")}</p>
       <ArenaList className="arena-cards" />
     </div>
   );

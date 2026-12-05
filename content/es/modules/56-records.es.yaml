@@ -1,0 +1,722 @@
+id: records
+summary: "Un módulo extra, fuera del MOOC. Las data classes, la forma corta de Kotlin de escribir una clase que solo guarda valores. Declarar una data class y leer sus propiedades, el equals, hashCode y toString que Kotlin escribe por ti, las data classes como claves de HashMap y en un HashSet, los bloques init que comprueban o arreglan los valores, métodos y factorías en un companion object dentro de una data class, `copy` y la destructuración, y cuándo una clase normal es la mejor elección."
+steps:
+  - id: records-declaring
+    slug: declaring-a-record
+    title: Declarar una data class
+    text: |
+      Este módulo es un extra: el MOOC no lo cubre. Muchas clases que has escrito solo guardan unos valores que nunca cambian tras crear el objeto: un punto en un mapa, una cantidad de dinero, una entrada de un horario. Para cada una escribiste variables de instancia, un constructor, getters, un `toString`, y para claves de HashMap también un `equals` y un `hashCode`. Una **data class** declara una clase así en una sola línea, y Kotlin escribe por ti todas esas partes (la palabra de Java para la misma idea es `record`). Las data classes son comunes en código Kotlin, así que conviene saber leerlas y escribirlas.
+
+      ### Una entrada de horario como clase
+
+      El panel de salidas de una estación muestra, por cada tren, su nombre, su destino y su andén. Como clase al estilo del curso, eso es:
+
+      ```java fragment
+      class Departure(private val train: String, private val destination: String, private val platform: Int) {
+          fun getTrain(): String {
+              return this.train
+          }
+
+          fun getDestination(): String {
+              return this.destination
+          }
+
+          fun getPlatform(): Int {
+              return this.platform
+          }
+      }
+      ```
+
+      Quince líneas y pico, y todavía no hay `toString`, `equals` ni `hashCode`.
+
+      ### Lo mismo como data class
+
+      ```java run
+      fun main() {
+          val express = Departure("IC 27", "Tampere", 8)
+          println("${express.train} to ${express.destination}, platform ${express.platform}")
+          println(express)
+      }
+      // ==== Departure.kt ====
+      data class Departure(val train: String, val destination: String, val platform: Int)
+      ```
+
+      ```output
+      IC 27 to Tampere, platform 8
+      Departure(train=IC 27, destination=Tampere, platform=8)
+      ```
+
+      Las palabras `data class` ocupan el lugar de `class`, y tras el nombre, entre paréntesis, van las **propiedades** de la data class: los valores que guarda cada Departure, escritos en el constructor primario (módulo 51). A partir de esa sola línea, Kotlin crea una clase con:
+
+      - una propiedad `val` por cada componente, legible en todas partes como `train`, `destination`, `platform`;
+      - un constructor que recibe las propiedades en el mismo orden, `Departure("IC 27", "Tampere", 8)`, y las guarda (en Kotlin no se escribe `new`);
+      - un `toString` que muestra el nombre de la clase y cada propiedad con su valor, entre paréntesis: `Departure(train=IC 27, destination=Tampere, platform=8)`;
+      - un `equals` y un `hashCode` que usan las propiedades (el paso siguiente);
+      - un método `copy` y la destructuración, que muestran los pasos 4 y 5.
+
+      Una data class pública va en un archivo con su nombre, `Departure.kt`, igual que cualquier otra clase.
+
+      ### Sin getters
+
+      Las propiedades se leen directamente, así que el nombre de un getter no compila:
+
+      ```java error
+      fun main() {
+          val express = Departure("IC 27", "Tampere", 8)
+          println(express.getPlatform())
+      }
+      // ==== Departure.kt ====
+      data class Departure(val train: String, val destination: String, val platform: Int)
+      ```
+
+      ```javac
+      Main.kt:3:21: error: unresolved reference 'getPlatform' on receiver of type 'Departure'.
+          println(express.getPlatform())
+                          ^^^^^^^^^^^
+      ```
+
+      Las propiedades son `val`, así que tampoco se les puede asignar: una vez creado un Departure, sus valores se quedan como están, igual que los caracteres de un String. Cuando un tren cambia de andén, el programa crea un Departure nuevo (el paso 4 muestra una forma elegante de hacerlo: `copy`).
+
+      **Tu turno:** una app de mapas marca sitios con chinchetas, cada una en una columna `x` y una fila `y` del mapa. Rellena los huecos: las palabras que hacen de `Pin` una data class, su segunda propiedad, el nombre de la clase en la llamada al constructor, y la propiedad que lee la columna de la panadería. El programa imprime:
+
+      ```
+      Bakery at 3, 5
+      Library at 8, 1
+      ```
+    hints:
+      - "Una data class se declara con `data class` en lugar de `class`, y sus propiedades entre paréntesis tras el nombre: `data class Pin(val x: Int, val y: Int)`."
+      - "Cada propiedad se lee por su nombre, sin `get` delante y sin paréntesis. Una data class se crea con su nombre, como cualquier objeto en Kotlin (sin `new`)."
+    more:
+      - task: |
+          Un servicio meteorológico guarda lecturas de temperatura, cada una con el nombre de la estación y la temperatura en grados Celsius. `Reading` es una data class, en `Reading.kt`. En `Main.kt`, escribe la función `report(reading: Reading)`, que imprime una línea: la estación, dos puntos, la temperatura, la palabra `degrees` y una coma, y luego `below freezing` cuando está por debajo de 0, `at freezing` cuando es exactamente 0, y `above freezing` en el resto de casos. Lee los valores con las propiedades de la data class. La comprobación ejecuta:
+
+          ```java fragment
+          report(Reading("Oulu", -4.5))
+          report(Reading("Turku", 0.0))
+          report(Reading("Helsinki", 3.2))
+          ```
+
+          y espera:
+
+          ```
+          Oulu: -4.5 degrees, below freezing
+          Turku: 0.0 degrees, at freezing
+          Helsinki: 3.2 degrees, above freezing
+          ```
+        hints:
+          - "Las propiedades son `reading.station` y `reading.celsius`. Son propiedades, así que sin paréntesis."
+          - "Elige las palabras primero con un if, else if y else sobre `reading.celsius`, y luego imprime la línea: `\"${reading.station}: ${reading.celsius} degrees, $feel\"`."
+      - task: |
+          Una data class puede tener otra data class como propiedad. La `Cafe` de una app de mapas guarda su nombre, su `Pin` y su valoración. ¿Qué imprime este programa?
+        hints:
+          - "El `toString` de una data class escribe el nombre de la clase, y luego cada propiedad como `name=value` entre paréntesis. Una propiedad que es a su vez una data class se escribe con su propio `toString`."
+          - "Una propiedad String se escribe sin comillas. `\"Blue Door\".length` es 9 (el espacio cuenta), y la `y` de la chincheta es 7, dos enteros que se suman."
+
+  - id: records-equality
+    slug: equals-and-hashcode
+    title: Data classes como claves
+    text: |
+      En el módulo 32, una clase necesitaba su propio `equals` y `hashCode` antes de que un HashMap pudiera encontrar sus objetos como claves. Una data class tiene ambos desde el principio, escritos por Kotlin a partir de las propiedades, el mismo trato que el `record` de Java da a sus records.
+
+      ### Iguales cuando las propiedades son iguales
+
+      ```java run
+      import java.util.HashMap
+
+      fun main() {
+          val first = Pin(3, 5)
+          val second = Pin(3, 5)
+          println(first === second)
+          println(first == second)
+
+          val places = HashMap<Pin, String>()
+          places[Pin(3, 5)] = "bakery"
+          places[Pin(8, 1)] = "library"
+          println(places[Pin(8, 1)])
+          println(places.containsKey(Pin(1, 8)))
+      }
+      // ==== Pin.kt ====
+      data class Pin(val x: Int, val y: Int)
+      ```
+
+      ```output
+      false
+      true
+      library
+      false
+      ```
+
+      - `first === second` es `false`: dos llamadas al constructor crean dos objetos, y `===` pregunta si dos referencias apuntan exactamente al mismo objeto (módulo 32).
+      - `first == second` es `true`: en Kotlin, `==` llama a `equals`, y el `equals` de una data class es cierto cuando el otro objeto es del mismo tipo y todas las propiedades son iguales: las propiedades de tipo primitivo como `Int` se comparan por su valor (los Doubles también), y los objetos como los String con su propio `equals`.
+      - `places[Pin(8, 1)]` encuentra la biblioteca, aunque la clave del mapa sea otro objeto: el mapa usa el `hashCode` y el `equals` de la data class, y ambos solo miran las propiedades. `Pin(1, 8)` tiene los mismos números al revés, así que es otra clave distinta.
+
+      ### Qué da el hashCode
+
+      El `hashCode` de una data class se calcula a partir de sus propiedades, así que dos objetos iguales tienen siempre el mismo código hash, que es la regla del módulo 32 que necesita un HashMap. Eso sí, Kotlin no promete qué número es: puede cambiar de una versión de Kotlin a otra. Así que no lo imprimas ni escribas código que dependa de su valor. Lo mismo vale para imprimir un HashMap o un HashSet enteros de objetos data class: los muestra en un orden propio (módulo 31). Imprime lo que buscas, o recorre una lista.
+
+      ### Data classes en un HashSet
+
+      Un HashSet guarda cada valor una sola vez, por `equals` y `hashCode`, así que las data classes también funcionan en conjuntos. Un conjunto de chinchetas que sueltan unos amigos que se encuentran, con una chincheta soltada dos veces:
+
+      ```java run
+      import java.util.HashSet
+
+      fun main() {
+          val dropped = HashSet<Pin>()
+          println(dropped.add(Pin(3, 5)))
+          println(dropped.add(Pin(6, 2)))
+          println(dropped.add(Pin(3, 5)))
+          println("${dropped.size} different places")
+      }
+      // ==== Pin.kt ====
+      data class Pin(val x: Int, val y: Int)
+      ```
+
+      ```output
+      true
+      true
+      false
+      2 different places
+      ```
+
+      `add` devuelve `false` cuando ya hay un valor igual en el conjunto, y deja el conjunto tal como estaba.
+
+      **Tu turno:** los autobuses de una ciudad aceptan bonos de viaje, cada uno con el nombre de su titular y un número de bono. `TravelPass` es una data class. ¿Qué imprime este programa?
+    hints:
+      - "`===` solo es cierto para el mismo objeto: `same` es `mine` mismo, pero `copy` se creó con su propia llamada al constructor. `==` compara las propiedades."
+      - "Los nombres se comparan con el `equals` de String, que distingue minúsculas de mayúsculas. El `contains` de una lista usa `equals` también."
+    more:
+      - task: |
+          Un robot aspirador anota la celda de la cuadrícula del suelo en la que está, una vez por minuto. `Cell` es una data class con la columna `x` y la fila `y`. En `Main.kt`, escribe la función `countVisits(path: ArrayList<Cell>)`, que devuelve un `HashMap<Cell, Int>` de cada celda del recorrido a cuántas veces está ahí. La comprobación ejecuta:
+
+          ```java fragment
+          val path = ArrayList<Cell>()
+          path.add(Cell(0, 0))
+          path.add(Cell(0, 1))
+          path.add(Cell(0, 0))
+          path.add(Cell(2, 1))
+          path.add(Cell(0, 0))
+          val visits = countVisits(path)
+          println("${visits.size} different cells")
+          println(visits[Cell(0, 0)])
+          println(visits[Cell(2, 1)])
+          println(visits.getOrDefault(Cell(1, 0), 0))
+          ```
+
+          y espera:
+
+          ```
+          3 different cells
+          3
+          1
+          0
+          ```
+        hints:
+          - "Recorre el recorrido con un bucle for. Para cada celda, ponla en el mapa con una visita más de las que tenía: `visits.getOrDefault(cell, 0) + 1`."
+          - "Cell es una data class, así que dos objetos `Cell(0, 0)` son la misma clave: el mapa suma sus visitas sin ningún `equals` ni `hashCode` propio."
+      - task: |
+          Unos voluntarios que cuentan aves anotan cada avistamiento como el ave y la cuadrícula numerada de la reserva natural donde se vio. Cuando dos voluntarios anotan el mismo ave en la misma cuadrícula, eso es un solo avistamiento. En `Main.kt`, escribe la función `withoutRepeats(sightings: ArrayList<Sighting>)`, que devuelve una lista nueva con cada avistamiento distinto una sola vez, en el orden en que llegó por primera vez. Usa un `HashSet<Sighting>` para recordar qué avistamientos ya has tomado. La comprobación ejecuta:
+
+          ```java fragment
+          val notes = ArrayList<Sighting>()
+          notes.add(Sighting("heron", 4))
+          notes.add(Sighting("crane", 4))
+          notes.add(Sighting("heron", 4))
+          notes.add(Sighting("heron", 7))
+          notes.add(Sighting("crane", 4))
+          val unique = withoutRepeats(notes)
+          println(unique)
+          println("${notes.size} notes, ${unique.size} sightings")
+          ```
+
+          y espera:
+
+          ```
+          [Sighting(bird=heron, square=4), Sighting(bird=crane, square=4), Sighting(bird=heron, square=7)]
+          5 notes, 3 sightings
+          ```
+        hints:
+          - "Crea un `HashSet<Sighting>` vacío y un `ArrayList<Sighting>` vacío. Recorre los avistamientos en orden; uno que aún no esté en el conjunto va a ambos."
+          - "`seen.add(sighting)` devuelve `true` solo cuando el avistamiento no estaba aún en el conjunto, así que puede ser la condición del if. La lista mantiene el orden; el conjunto solo responde \"¿ya visto?\"."
+
+  - id: records-compact-constructors
+    slug: compact-constructors
+    title: Comprobar valores con init
+    text: |
+      El constructor que Kotlin escribe para una data class guarda lo que le den. A menudo algunos valores no tienen sentido: una temperatura más fría que el cero absoluto, un porcentaje de 140, un nombre con espacios alrededor. Una data class puede comprobar y arreglar sus valores en un bloque `init`. (El `record` de Java hace el mismo trabajo en un compact constructor, un constructor sin lista de parámetros.)
+
+      ### Un bloque init
+
+      ```java run crash
+      fun main() {
+          val oulu = Reading("  Oulu ", -4.5)
+          println(oulu)
+          val wrong = Reading("Kemi", -300.0)
+          println(wrong)
+      }
+      // ==== Reading.kt ====
+      data class Reading(var station: String, var celsius: Double) {
+          init {
+              if (celsius < -273.15) {
+                  throw IllegalArgumentException("colder than absolute zero: $celsius")
+              }
+              station = station.trim()
+          }
+      }
+      ```
+
+      ```output
+      Reading(station=Oulu, celsius=-4.5)
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.IllegalArgumentException: colder than absolute zero: -300.0
+      	at Reading.<init>(Reading.kt:4)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      `init { ... }` es un **bloque init**: Kotlin lo ejecuta como parte del constructor, justo después de que las propiedades reciban sus valores. Dentro de él, las propiedades ya están ahí, así que puedes:
+
+      - comprobar un valor y lanzar una excepción (módulo 42) cuando es erróneo, para que nunca pueda existir un Reading con una temperatura imposible;
+      - cambiar una propiedad antes de entregar el objeto: `station = station.trim()` le da a la propiedad un valor arreglado, y ese es el valor que guarda el Reading. Por eso `"  Oulu "` sale como `Oulu`. (Aquí las propiedades se declaran `var`, así que el bloque init puede reasignarlas.)
+
+      El arreglo solo funciona porque la propiedad es `var`. Una `val` queda fija en cuanto tiene su valor, así que un bloque init no puede volver a asignarla:
+
+      ```java error
+      fun main() {
+          println(Reading("Oulu", -4.5))
+      }
+      // ==== Reading.kt ====
+      data class Reading(val station: String, val celsius: Double) {
+          init {
+              station = station.trim()
+          }
+      }
+      ```
+
+      ```javac
+      Reading.kt:3:9: error: 'val' cannot be reassigned.
+              station = station.trim()
+              ^^^^^^^
+      ```
+
+      Fíjate en que la comprobación ocurre cuando se crea el objeto, no cuando se usa: el constructor de `wrong` lanza la excepción, así que el segundo `println` nunca se ejecuta.
+
+      ### La forma larga
+
+      El bloque init se ejecuta dentro del constructor de la clase. La misma comprobación puede escribirse en un constructor propio, con `this`:
+
+      ```java fragment
+      data class Reading(var station: String, var celsius: Double) {
+          constructor(station: String, celsius: Double) : this(station.trim(), celsius) {
+              if (celsius < -273.15) {
+                  throw IllegalArgumentException("colder than absolute zero: $celsius")
+              }
+          }
+      }
+      ```
+
+      Aquí un constructor secundario recorta la estación primero y luego llama al primario con `this(...)`. El bloque init es lo que normalmente verás, porque su gracia entera es ahorrarte lo que Kotlin puede escribir por ti.
+
+      Un valor arreglado también importa para la igualdad: como los Reading guardan `Oulu` en cualquier caso, `Reading("  Oulu ", -4.5)` es igual a `Reading("Oulu", -4.5)`.
+
+      **Tu turno:** un club de ajedrez online guarda el apodo y la valoración de cada jugador. Los apodos se escriben sin cuidado, con espacios alrededor y mayúsculas aquí y allá, pero `" Rook99 "` y `"rook99"` son el mismo jugador. En `Player.kt`, dale a la data class `Player` un bloque init que recorte el apodo y lo pase a minúsculas (`lowercase()`). La comprobación ejecuta:
+
+      ```java fragment
+      val typed = Player("  Rook99 ", 1450)
+      val stored = Player("rook99", 1450)
+      println(typed)
+      println(typed == stored)
+      println(Player("QueenSide", 1720).nickname)
+      ```
+
+      y espera:
+
+      ```
+      Player(nickname=rook99, rating=1450)
+      true
+      queenside
+      ```
+    hints:
+      - "Dentro de las llaves de la data class, escribe `init { }`, sin paréntesis tras la palabra. Kotlin lo ejecuta cuando se crea el objeto."
+      - "Dale a la propiedad su valor arreglado: `nickname = nickname.trim().lowercase()`. Por eso la propiedad se declara `var`: el bloque init puede reasignarla."
+    more:
+      - task: |
+          Un gestor de descargas muestra cuánto ha avanzado cada archivo como porcentaje. Un servidor con bugs a veces reporta valores por debajo de 0 o por encima de 100. En `Download.kt`, dale a la data class `Download(var file: String, var percent: Int)` un bloque init que mantenga el porcentaje entre 0 y 100: un valor por debajo de 0 pasa a 0, uno por encima de 100 pasa a 100, y cualquier otro se queda tal cual. La comprobación ejecuta:
+
+          ```java fragment
+          println(Download("song.mp3", 64))
+          println(Download("map.pdf", -3))
+          println(Download("film.mkv", 140))
+          ```
+
+          y espera:
+
+          ```
+          Download(file=song.mp3, percent=64)
+          Download(file=map.pdf, percent=0)
+          Download(file=film.mkv, percent=100)
+          ```
+        hints:
+          - "Escribe `init { ... }` dentro de la data class. Dentro, `percent` es la propiedad, y el valor que tenga al final es el que guarda el Download."
+          - "Dos ifs: `if (percent < 0) { percent = 0 }` y lo mismo para por encima de 100. `max(0, min(100, percent))` también valdría en una línea."
+      - task: |
+          Un diálogo de impresión pide un rango de páginas, de la primera a la última. La gente a veces escribe el rango al revés, 9 a 4, que debería imprimir las mismas páginas que 4 a 9. En `PageRange.kt`, dale a la data class `PageRange(var first: Int, var last: Int)` un bloque init que intercambie los dos números cuando `first` es mayor que `last`, para que un PageRange quede siempre en orden. La comprobación ejecuta:
+
+          ```java fragment
+          val typed = PageRange(9, 4)
+          println(typed)
+          println(typed == PageRange(4, 9))
+          println(PageRange(2, 2))
+          ```
+
+          y espera:
+
+          ```
+          PageRange(first=4, last=9)
+          true
+          PageRange(first=2, last=2)
+          ```
+        hints:
+          - "Intercambiar dos variables necesita una tercera que guarde un valor un momento: guarda `last` en una variable auxiliar, asigna `last = first`, y luego `first` recibe el valor de la auxiliar."
+          - "Hazlo solo `if (first > last)`. Un rango que ya está en orden, o de una sola página, se queda tal cual."
+
+  - id: records-methods
+    slug: methods-and-factories
+    title: Métodos y factorías
+    text: |
+      El cuerpo de una data class puede tener métodos, como el de cualquier clase. Pueden leer las propiedades, y son la manera de que una data class haga algo más que guardar sus valores.
+
+      ### Métodos que usan las propiedades
+
+      Una tienda guarda los precios en céntimos enteros, para que sumarlos nunca se encuentre con los errores de redondeo de `Double`. Una data class para una cantidad de dinero:
+
+      ```java run
+      fun main() {
+          val coffee = Money(350)
+          val bun = Money.euros(2, 5)
+          val order = coffee.plus(bun.times(2))
+          println("$coffee + 2 x $bun = $order")
+          println(order.cents)
+      }
+      // ==== Money.kt ====
+      data class Money(val cents: Int) {
+          override fun toString(): String {
+              val rest = this.cents % 100
+              var zero = ""
+              if (rest < 10) {
+                  zero = "0"
+              }
+              return "${this.cents / 100}.$zero${rest} EUR"
+          }
+
+          companion object {
+              fun euros(euros: Int, cents: Int): Money {
+                  return Money(euros * 100 + cents)
+              }
+          }
+
+          fun plus(other: Money): Money {
+              return Money(this.cents + other.cents)
+          }
+
+          fun times(count: Int): Money {
+              return Money(this.cents * count)
+          }
+      }
+      ```
+
+      ```output
+      3.50 EUR + 2 x 2.05 EUR = 7.60 EUR
+      760
+      ```
+
+      - Dentro de la clase, `this.cents` es la propiedad. `other.cents` también funciona, porque `other` es un Money y el código está dentro de Money.
+      - `plus` y `times` no cambian nada. Devuelven un Money **nuevo** con el resultado, igual que el `uppercase` de String devuelve un String nuevo. `coffee` sigue siendo 3.50 después de `plus`.
+      - Una data class puede sobrescribir `toString` (o `equals` y `hashCode`, aunque rara vez hace falta). Aquí la cantidad se muestra como euros y céntimos, con un 0 delante de unos céntimos menores de 10.
+      - `euros` es una **factoría**: una función en el `companion object` de la clase que crea un Money de otra manera distinta del constructor, `Money.euros(2, 5)` para 2 euros con 5 céntimos. A las funciones del companion object se las llama sobre el nombre de la clase, como los métodos estáticos de Java. El companion object también puede tener propiedades.
+
+      ### Una data class nunca cambia
+
+      Un método no puede reasignar una propiedad `val`:
+
+      ```java error
+      fun main() {
+          val price = Money(350)
+          price.add(Money(205))
+          println(price)
+      }
+      // ==== Money.kt ====
+      data class Money(val cents: Int) {
+          fun add(other: Money) {
+              this.cents = this.cents + other.cents
+          }
+      }
+      ```
+
+      ```javac
+      Money.kt:3:14: error: 'val' cannot be reassigned.
+              this.cents = this.cents + other.cents
+                   ^^^^^
+      ```
+
+      Una data class puede tener otras propiedades propias, pero no participan en `equals`, `hashCode` ni `toString`: solo lo hacen las que van en el constructor primario tras la palabra `data`. Por eso una data class funciona mejor cuando todo lo que guarda está en su cabecera:
+
+      ```java run
+      fun main() {
+          println(Money(350))
+      }
+      // ==== Money.kt ====
+      data class Money(val cents: Int) {
+          var timesUsed: Int = 0
+      }
+      ```
+
+      ```output
+      Money(cents=350)
+      ```
+
+      Compila, pero `timesUsed` es invisible para `toString`, `equals` y `copy`. Dos Money con distinto `timesUsed` siguen siendo iguales. Si un valor pertenece a la identidad del objeto, pertenece a la cabecera.
+
+      ### Cambiar un valor: copy
+
+      Para cambiar una propiedad, crea un objeto nuevo con ese único valor distinto y los demás copiados. Una data class tiene `copy` para eso, escrito por Kotlin:
+
+      ```java fragment
+      val cheaper = Money(350).copy(cents = 250)
+      ```
+
+      `copy` acepta cualquier propiedad por nombre y devuelve un objeto nuevo con esa propiedad sustituida y el resto igual. También nombra las partes para la destructuración (el paso siguiente). Para una data class con una propiedad, `copy` apenas acorta frente al constructor. Con varias propiedades le ahorra a quien llama copiar todas las demás, como muestra la segunda tarea de abajo.
+
+      **Tu turno:** una app de senderismo marca puntos de ruta en un mapa, cada uno en un punto `x`, `y` (en kilómetros). En `Waypoint.kt`, añade a la data class `Waypoint(val x: Double, val y: Double)` el método `distanceTo(other: Waypoint)`, que devuelve la distancia en línea recta entre este punto y el otro: la raíz cuadrada (`sqrt`) de la diferencia de x al cuadrado más la diferencia de y al cuadrado. La comprobación ejecuta:
+
+      ```java fragment
+      val camp = Waypoint(1.0, 2.0)
+      val lake = Waypoint(4.0, 6.0)
+      println(camp.distanceTo(lake))
+      println(lake.distanceTo(camp))
+      println(camp.distanceTo(camp))
+      ```
+
+      y espera:
+
+      ```
+      5.0
+      5.0
+      0.0
+      ```
+    hints:
+      - "La cabecera es `fun distanceTo(other: Waypoint): Double`, dentro de las llaves de la data class. `this.x` y `other.x` son los dos valores de x."
+      - "Guarda las diferencias en variables: `val dx = this.x - other.x` y lo mismo para y. Luego `return sqrt(dx * dx + dy * dy)` (con `import kotlin.math.sqrt`). Elevar al cuadrado vuelve positiva una diferencia negativa, así que el orden no importa."
+    more:
+      - task: |
+          Un juego muestra cada jugador como un avatar con un nombre, un color y un nivel. Los avatares guardados nunca cambian: un cambio en los ajustes crea uno nuevo. En `Avatar.kt`, añade a la data class `Avatar(val name: String, val color: String, val level: Int)` dos métodos:
+
+          - `withColor(newColor: String)`, que devuelve un Avatar nuevo con el mismo nombre y nivel y el color nuevo;
+          - `withLevel(newLevel: Int)`, que devuelve un Avatar nuevo con el mismo nombre y color y el nivel nuevo.
+
+          `copy` deja cada uno en una línea. La comprobación ejecuta:
+
+          ```java fragment
+          val saved = Avatar("Noor", "teal", 3)
+          val repainted = saved.withColor("amber")
+          val promoted = repainted.withLevel(4)
+          println(saved)
+          println(repainted)
+          println(promoted)
+          ```
+
+          y espera:
+
+          ```
+          Avatar(name=Noor, color=teal, level=3)
+          Avatar(name=Noor, color=amber, level=3)
+          Avatar(name=Noor, color=amber, level=4)
+          ```
+        hints:
+          - "Ambos métodos devuelven un Avatar: `fun withColor(newColor: String): Avatar`. `copy` hace el trabajo: acepta cualquier propiedad por nombre y conserva el resto."
+          - "`this.copy(color = newColor)` devuelve un Avatar con el color nuevo y el mismo nombre y nivel. El avatar original se queda como estaba: nada en una data class con propiedades `val` puede cambiar."
+      - task: |
+          Un horario guarda las horas del día como minutos tras la medianoche, pero las muestra como horas y minutos. En `TimeOfDay.kt`, añade a la data class `TimeOfDay(val hour: Int, val minute: Int)`:
+
+          - una factoría `fromMinutes(minutes: Int)` en el companion object, que crea el TimeOfDay de esa cantidad de minutos tras la medianoche. Da la vuelta al día: 1440 minutos (24 horas) vuelve a ser medianoche, y -15 son las 23:45;
+          - una factoría `midnight()` en el companion object, que devuelve 00:00;
+          - `toMinutes()`, que devuelve cuántos minutos tras la medianoche es esta hora;
+          - `plusMinutes(minutes: Int)`, que devuelve la hora de esa cantidad de minutos después (o antes, con un número negativo), dando también la vuelta al día;
+          - `toString()`, que muestra la hora con dos dígitos en cada parte, como `08:05`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val departure = TimeOfDay.fromMinutes(485)
+          val delayed = departure.plusMinutes(70)
+          println("$departure becomes $delayed")
+          println("${delayed.toMinutes()} ${delayed.hour}")
+          println(TimeOfDay(23, 50).plusMinutes(25))
+          println(TimeOfDay.midnight().plusMinutes(-15))
+          ```
+
+          y espera:
+
+          ```
+          08:05 becomes 09:15
+          555 9
+          00:15
+          23:45
+          ```
+        hints:
+          - "En `fromMinutes`, `minutes % 1440` devuelve una hora pasada de medianoche al día. Con un número negativo `%` da un resto negativo (-15 % 1440 es -15), así que suma 1440 cuando queda por debajo de 0. Luego la hora es `inDay / 60` y el minuto `inDay % 60`. Pon `fromMinutes` y `midnight` dentro de `companion object { }`."
+          - "`toMinutes()` es `this.hour * 60 + this.minute`, y `plusMinutes` puede reusar ambos: `return fromMinutes(this.toMinutes() + minutes)`. En `toString`, pon un `\"0\"` delante de una hora o un minuto menor de 10."
+
+  - id: records-class-or-record
+    slug: class-or-record
+    title: ¿Clase o data class?
+    text: |
+      Las data classes son una herramienta práctica, pero no sirven para cualquier clase (`record`, la versión de Java, tiene los mismos límites). Este paso muestra qué no puede hacer una data class, y cómo elegir.
+
+      ### Lo que una data class no puede hacer
+
+      - **Cambiar.** Sus propiedades `val` quedan fijas al crearse. Cualquier cosa cuyos valores cambian con el tiempo, como un contador, el saldo de una cuenta bancaria o un carrito al que se van añadiendo artículos, necesita una clase normal.
+      - **Esconder un valor o guardar uno propio.** Toda propiedad de la cabecera es pública, y las propiedades fuera de la cabecera no participan en `equals`, `hashCode`, `toString` ni `copy` (el paso anterior lo mostró).
+      - **Heredar.** Una data class es final, así que ninguna clase puede extenderla, igual que una clase normal que no es `open`:
+
+      ```java error
+      fun main() {
+          println(Tram("7A", 22))
+      }
+      // ==== Vehicle.kt ====
+      data class Vehicle(val line: String, val stops: Int)
+      // ==== Tram.kt ====
+      class Tram(line: String, stops: Int) : Vehicle(line, stops) {
+          override fun toString(): String {
+              return "Tram($line, $stops)"
+          }
+      }
+      ```
+
+      ```javac
+      Tram.kt:1:40: error: this type is final, so it cannot be extended.
+      class Tram(line: String, stops: Int) : Vehicle(line, stops) {
+                                             ^^^^^^^
+      ```
+
+      El compilador se detiene en el nombre de `Vehicle` en la lista de supertipos: una data class es final sin decirlo. (Una data class sí puede extender ella misma una clase `open`, pero no puede ser extendida.) Eso sí, una data class puede **implementar interfaces**, como una clase normal (módulo 35), y eso incluye Comparable.
+
+      Una cosa más que conviene saber: una data class es tan fija como sus propiedades. Una propiedad que es un `ArrayList` no se puede sustituir por otra lista, pero la lista en sí sigue pudiendo recibir elementos nuevos, a través de la propiedad. Las data classes funcionan mejor con propiedades que tampoco cambian: números, Strings y otras data classes.
+
+      ### Data classes y ordenación
+
+      Las propiedades sirven como selectores lambda (módulo 37) en `sortedBy` (módulo 38), y una data class puede implementar `Comparable` para su orden natural:
+
+      ```java run
+      import java.util.ArrayList
+
+      data class Departure(val train: String, val time: Int, val platform: Int) : Comparable<Departure> {
+          override fun compareTo(other: Departure): Int {
+              return this.time - other.time
+          }
+      }
+
+      fun main() {
+          val board = ArrayList<Departure>()
+          board.add(Departure("R 14", 1015, 3))
+          board.add(Departure("IC 27", 940, 8))
+          board.add(Departure("S 102", 1015, 1))
+
+          board.sort()
+          println("${board[0].train} leaves first")
+
+          val sorted = board.sortedBy { it.platform }
+          for (departure in sorted) {
+              println(departure)
+          }
+      }
+      ```
+
+      ```output
+      IC 27 leaves first
+      Departure(train=S 102, time=1015, platform=1)
+      Departure(train=R 14, time=1015, platform=3)
+      Departure(train=IC 27, time=940, platform=8)
+      ```
+
+      ### Cómo elegir
+
+      Una data class encaja cuando el objeto **es** sus valores: dos con los mismos valores son intercambiables, igual que dos billetes de 5 euros. Un punto, una cantidad de dinero, un rango de fechas, una lectura, una entrada de horario. Una clase normal encaja cuando el objeto tiene vida propia: sus valores cambian, guarda cosas escondidas, o dos objetos con los mismos valores siguen siendo cosas distintas, igual que dos cuentas bancarias que ambas tienen 0 euros.
+
+      Muchos programas usan las dos: una clase normal mantiene estado que cambia, y las data classes son los valores que guarda y reparte.
+
+      **Tu turno:** la app de un club de patchwork tiene la clase `Quilt` de abajo, escrita a lo largo, con getters y su propio `equals`, `hashCode` y `toString`. Una colcha terminada nunca cambia, así que puede ser una data class. Convierte `Quilt` en una data class con las propiedades `name` y `squares`, sin `equals` ni `hashCode` propios, y cambia `Main` para usar las propiedades. El programa debe imprimir exactamente lo que imprime ahora, salvo que `toString` escribe paréntesis en lugar de corchetes:
+
+      ```
+      true
+      Quilt(name=Starburst, squares=12)
+      21 squares in all
+      LOG CABIN
+      ```
+    hints:
+      - "Una data class pone sus propiedades entre paréntesis tras su nombre, `data class Quilt(...)`. El `equals`, `hashCode` y `toString` escritos a mano desaparecen, y también el `import` de Objects. Deja el `toString` fuera: la data class escribe uno con estilo de paréntesis, `Quilt[name]` pasa a ser `Quilt(name)`."
+      - "La clase entera queda `data class Quilt(val name: String, val squares: Int)`. El `equals` de la data class hace funcionar `contains`. En Main, `getSquares()` pasa a ser `squares` y `getName()` pasa a ser `name`."
+    more:
+      - task: |
+          La cabina de un teleférico sube a los pasajeros a la montaña, cada uno con un nombre y un peso en kilos. Los datos de un pasajero nunca cambian; quién va en la cabina cambia todo el día. Escribe ambas clases, eligiendo data class para una y clase normal para la otra:
+
+          - `Rider`, con las propiedades `name` (un String) y `kilos` (un Int);
+          - `Gondola`, con un constructor `Gondola(maxKilos: Int)` (lo máximo que puede llevar), y los métodos:
+            - `board(rider: Rider)`, que deja entrar al pasajero y devuelve `true`, salvo que el mismo pasajero ya esté en la cabina o la carga superaría `maxKilos`; entonces no entra nadie y devuelve `false`;
+            - `totalKilos()`, el peso de todos los que van en la cabina;
+            - `leave(name: String)`, que deja salir al pasajero con ese nombre y devuelve `true`, o devuelve `false` cuando no hay tal pasajero en la cabina.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val gondola = Gondola(300)
+          println(gondola.board(Rider("Anni", 70)))
+          println(gondola.board(Rider("Anni", 70)))
+          println(gondola.board(Rider("Bruno", 95)))
+          println(gondola.board(Rider("Carl", 140)))
+          println("${gondola.totalKilos()} kilos")
+          println("${gondola.leave("Anni")} ${gondola.leave("Zoe")}")
+          println("${gondola.totalKilos()} kilos")
+          ```
+
+          y espera:
+
+          ```
+          true
+          false
+          true
+          false
+          165 kilos
+          true false
+          95 kilos
+          ```
+        hints:
+          - "Vuelve a leer la segunda frase de la tarea. ¿Cuál de las dos cosas cambia durante el día, y cuál son solo unos valores que nunca cambian? Los valores que nunca cambian piden una data class."
+          - "Rider es una data class, `data class Rider(val name: String, val kilos: Int)`, y Gondola es una clase normal con un `ArrayList<Rider>` y el máximo que puede llevar. En `board`, `contains` encuentra un pasajero igual porque las data classes tienen `equals`. En `leave`, busca al pasajero cuyo `name` sea igual al nombre, elimínalo y devuelve `true` enseguida (devolver termina el bucle antes de que el cambio de la lista lo moleste)."
+      - task: |
+          La consulta de un dentista lista las citas del día por hora, y las citas de la misma hora por orden alfabético de los nombres de los pacientes. `Appointment` es una data class con las propiedades `patient` y `hour`. En `Main.kt`, escribe la función `printSchedule(appointments: ArrayList<Appointment>)`, que ordena la lista que recibe ahí mismo (con `appointments.sortWith(...)`) usando `compareBy` primero por la hora y luego por el paciente, y después imprime cada cita como la hora, dos puntos y el nombre del paciente. La comprobación ejecuta:
+
+          ```java fragment
+          val day = ArrayList<Appointment>()
+          day.add(Appointment("Otto", 11))
+          day.add(Appointment("Selma", 9))
+          day.add(Appointment("Leo", 11))
+          day.add(Appointment("Eeva", 10))
+          day.add(Appointment("Aada", 11))
+          printSchedule(day)
+          ```
+
+          y espera:
+
+          ```
+          9: Selma
+          10: Eeva
+          11: Aada
+          11: Leo
+          11: Otto
+          ```
+        hints:
+          - "`compareBy({ it.hour }, { it.patient })` compara primero por la hora y luego por el nombre del paciente entre citas de la misma hora."
+          - "Ordena con `appointments.sortWith(...)`, y luego imprime cada cita en un bucle for: `\"${appointment.hour}: ${appointment.patient}\"`."

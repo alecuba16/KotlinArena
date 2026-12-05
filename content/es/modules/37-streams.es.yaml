@@ -1,0 +1,1407 @@
+id: streams
+summary: Las funciones de colecciones, una segunda forma de recorrer los valores de una colección. Expresiones lambda y referencias a funciones, operaciones terminales (count, sum, average, forEach) e intermedias (filter, map, sorted, distinct, take, drop), cadenas sobre líneas de entrada y sobre objetos, fold y rangos, leer las líneas de un archivo como una lista, y cuándo un bucle se lee mejor que una cadena. Sección 10.1 del MOOC.
+steps:
+  - id: streams-why
+    slug: why-streams
+    title: "Para qué sirven las funciones de colecciones: filter y count"
+    text: |
+      Desde el módulo 14 has recorrido listas con bucles: un bucle for, un `if` dentro, y una variable que cuenta o suma. Kotlin tiene una segunda forma de hacer el mismo trabajo: las **funciones de colecciones**. Con ellas dices *qué* debe pasar con los valores, un paso detrás de otro, y Kotlin hace el bucle por ti. (Java llama stream a una cadena de esos pasos, y sus streams son el pariente más cercano de este módulo; Kotlin trabaja sobre la propia lista, y este curso llama a la idea funciones de colecciones.)
+
+      ### Una pregunta, dos formas
+
+      Un club de ciclismo guarda la distancia de cada salida, en kilómetros. ¿Cuántas salidas fueron de más de 50 km? Aquí está la respuesta con un bucle, como la escribirías ahora:
+
+      ```java run
+      fun main() {
+          val rides = mutableListOf(42, 65, 18, 80, 51, 30)
+
+          var count = 0
+          for (km in rides) {
+              if (km > 50) {
+                  count++
+              }
+          }
+          println("Long rides: $count")
+      }
+      ```
+
+      ```output
+      Long rides: 3
+      ```
+
+      Y aquí está la misma pregunta con funciones de colecciones:
+
+      ```java run
+      fun main() {
+          val rides = mutableListOf(42, 65, 18, 80, 51, 30)
+
+          val count = rides
+          .filter { km -> km > 50 }
+          .count()
+          println("Long rides: $count")
+      }
+      ```
+
+      ```output
+      Long rides: 3
+      ```
+
+      - `.filter { km -> km > 50 }` da una lista nueva con solo los valores para los que la condición es verdadera. `km -> km > 50` dentro de las llaves se lee "toma un valor, llámalo `km`, y responde: ¿es `km` mayor que 50?". Es una **lambda**, y el paso 2 trata entero de ellas.
+      - `.count()` cuenta los valores de la lista que recibe y da un `Int` (el `long` de Java guarda valores demasiado grandes para un `Int`; Kotlin lo escribe `Long`).
+      - Cada paso le pasa su lista al siguiente, así que los pasos se encadenan, y la cadena se lee como una sola sentencia: de las salidas, quédate con las de más de 50 km, y cuéntalas.
+
+      La cadena es una sola sentencia. Está partida en líneas antes de cada punto, para que cada línea lleve un paso. A Kotlin no le molestan los saltos de línea: `rides.filter { km -> km > 50 }.count()` en una sola línea funciona igual. Las líneas después de la primera van un poco más adentro, lo que muestra que continúan la sentencia.
+
+      ### Léela en voz alta
+
+      El bucle dice *cómo* encontrar la respuesta: haz un contador, recorre la lista, comprueba cada valor, suma uno. La cadena dice *qué* es la respuesta: de las salidas, quédate con las de más de 50 km, y cuéntalas. El contador, el bucle y el `if` siguen ahí, pero dentro del código de Kotlin, no del tuyo.
+
+      Las dos versiones son correctas, y las dos son buen Kotlin. Este módulo enseña las funciones de colecciones una a una, y el paso 9 vuelve a cuándo se lee mejor cada forma.
+
+      ### La lista se queda como estaba
+
+      `filter` no quita nada de la lista. Crea una lista nueva, y la antigua queda igual después:
+
+      ```java main
+      val rides = mutableListOf(42, 65, 18)
+      val shortRides = rides
+      .filter { km -> km < 20 }
+      .count()
+      println(shortRides)
+      println(rides)
+      ```
+
+      ```output
+      1
+      [42, 65, 18]
+      ```
+
+      ### Dos filtros seguidos
+
+      Cada paso le pasa al siguiente los valores que deja pasar. Dos filtros seguidos dejan pasar solo los valores que pasan ambos, igual que una condición con `&&`. Las salidas de 30 a 60 km:
+
+      ```java main
+      val rides = mutableListOf(42, 65, 18, 80, 51, 30)
+      val middle = rides
+      .filter { km -> km >= 30 }
+      .filter { km -> km <= 60 }
+      .count()
+      println(middle)
+      ```
+
+      ```output
+      3
+      ```
+
+      42, 51 y 30 pasan los dos filtros. `.filter { km -> km >= 30 && km <= 60 }` daría el mismo conteo.
+
+      **Tu turno:** el club cuenta las salidas de 100 km o más. Rellena los huecos: quédate con las salidas de 100 km o más, y cuéntalas. El programa imprime:
+
+      ```
+      Rides of 100 km or more: 3
+      ```
+    hints:
+      - "La cadena deja pasar solo algunos valores, y después los cuenta."
+      - "`rides.filter { km -> km >= 100 }.count()`."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "La primera cadena se queda con las salidas de al menos 25 km, y de esas, con las de menos de 60 km. La segunda se queda con las salidas de exactamente 60 km."
+          - "25, 33 y 48 pasan los dos filtros de la primera cadena, y 60 está dos veces en la lista. Las cadenas no cambian la lista: sigue teniendo 6 salidas, y el índice 2 sigue siendo 12."
+      - task: |
+          La app del club cuenta las salidas cortas, de menos de 20 km, con un bucle. Reescribe el cuerpo de `shortRides` con funciones de colecciones: `filter` y `count`, y sin bucle. Deja la cabecera de la función como está. La comprobación ejecuta:
+
+          ```java fragment
+          val rides = mutableListOf(15, 42, 8, 20)
+          println(shortRides(rides))
+          ```
+
+          y espera:
+
+          ```
+          2
+          ```
+        hints:
+          - "Todo el cuerpo puede ser una sola sentencia `return`: `return rides.filter { ... }.count()`."
+          - "`return rides.filter { km -> km < 20 }.count()`"
+
+  - id: streams-lambdas
+    slug: lambdas
+    title: Expresiones lambda y referencias a funciones
+    text: |
+      `km -> km > 50` del paso 1 es una **expresión lambda**, o lambda a secas: una función pequeña sin nombre, escrita entre llaves justo donde se usa. `filter` la llama una vez por cada valor de la lista. El valor entra en el parámetro `km`, y la respuesta de la lambda, `true` o `false`, dice si el valor pasa.
+
+      ### Las partes de una lambda
+
+      Una lambda en Kotlin son llaves, un parámetro, una flecha `->` y un cuerpo:
+
+      - Con un solo parámetro, el nombre puede omitirse por completo: Kotlin lo llama `it`. `{ it > 50 }` es lo mismo que `{ km -> km > 50 }`. Cuando importa el significado del valor, un nombre como `km` o `title` dice qué es.
+      - El nombre del parámetro lo eliges tú. En Kotlin, un parámetro de lambda no puede llamarse igual que una variable de la función donde está: después de `val km = 50`, la lambda `{ km -> km > 50 }` es un error, `conflicting declarations`. Escrita `{ x -> x > 50 }`, hace exactamente lo mismo que `{ km -> km > 50 }`.
+      - No hace falta escribir el tipo del parámetro. Kotlin sabe que una lista de valores `Int` contiene Ints.
+      - Con dos parámetros hay que escribir la flecha: `{ a, b -> a + b }`. El paso 7 usa este tipo.
+      - Un cuerpo corto es una sola expresión, sin `return` y sin punto y coma: su valor es la respuesta de la lambda.
+
+      Una librería guarda los títulos de su mesa de "recomendaciones del personal". Los títulos cortos, con `forEach`, que ejecuta una lambda por cada valor que le llega:
+
+      ```java run
+      fun main() {
+          val titles = mutableListOf("Beloved", "Emma", "Middlemarch", "Dune", "Persuasion")
+
+          titles
+          .filter { title -> title.length <= 5 }
+          .forEach { title -> println("Short title: $title") }
+      }
+      ```
+
+      ```output
+      Short title: Emma
+      Short title: Dune
+      ```
+
+      `forEach` ejecuta su lambda por cada valor y no devuelve nada: su lambda hace el trabajo, aquí imprimir. Así que la sentencia no se guarda en ninguna variable.
+
+      ### Un cuerpo entre llaves con sentencias
+
+      Cuando una lambda necesita más de una expresión, su cuerpo va en las mismas llaves, como en una función: sentencias en líneas propias, y la última expresión es la respuesta, cuando la lambda debe dar una:
+
+      ```java run
+      fun main() {
+          val titles = mutableListOf("Beloved", "Emma", "Middlemarch", "Dune", "Persuasion")
+
+          titles.filter { title ->
+              val first = title.substring(0, 1)
+              first == "D" || first == "E"
+          }.forEach { title ->
+              println(title)
+              println("  ${title.length} letters")
+          }
+      }
+      ```
+
+      ```output
+      Emma
+        4 letters
+      Dune
+        4 letters
+      ```
+
+      La lambda que se le da a `filter` debe responder `true` o `false`, así que la última expresión de su cuerpo es un booleano. La que se le da a `forEach` no responde nada. Un cuerpo de lambda con varias sentencias escribe la flecha en la línea siguiente a la de apertura cuando la lambda es lo último de la llamada, lo que hace fáciles de leer las cadenas.
+
+      ### Referencias a funciones
+
+      La lambda `{ title -> println(title) }` solo le pasa su valor a otra función. Para ese caso Kotlin tiene una forma más corta, una **referencia a función**: `::println`. (Java llama a la misma idea **method reference**, porque a sus funciones las llama métodos.) Van dos puntos dobles delante del nombre de la función, y no hay llaves ni parámetros, porque la cadena le entrega el valor:
+
+      ```java main
+      val titles = mutableListOf("Beloved", "Emma", "Dune")
+      titles
+      .filter { title -> title.length == 4 }
+      .forEach(::println)
+      ```
+
+      ```output
+      Emma
+      Dune
+      ```
+
+      Tres referencias a funciones que usarás en este módulo, y las lambdas que abrevian:
+
+      - `::println` es `{ value -> println(value) }`.
+      - `String::toInt` es `{ text -> text.toInt() }`: convierte un String como `"42"` en un número.
+      - `String::uppercase` es `{ text -> text.uppercase() }`: una función del propio valor, nombrada por su clase.
+
+      El paso 4 pone `String::uppercase` a trabajar, y el paso 5 `String::toInt`. Una referencia a función nunca es obligatoria: la lambda también funciona siempre. Usa la referencia cuando se lea mejor.
+
+      ### Variables de fuera de la lambda
+
+      Una lambda puede usar las variables de la función donde está, como un límite:
+
+      ```java main
+      val titles = mutableListOf("Beloved", "Emma", "Middlemarch")
+      val maxLength = 7
+      titles
+      .filter { title -> title.length <= maxLength }
+      .forEach(::println)
+      ```
+
+      ```output
+      Beloved
+      Emma
+      ```
+
+      Java traza una línea que Kotlin no traza: una lambda de Java solo puede tocar variables que nunca cambian después de su primer valor, *effectively final* en palabras de Java, así que contar con una variable propia dentro de `forEach` ni siquiera compila allí. Una lambda de Kotlin sí puede cambiar tal variable, así que ese error del compilador no tiene forma en Kotlin que mostrar. La costumbre sigue siendo un `val`, como `maxLength` arriba, y ninguna variable propia: la forma de contar de las cadenas es `filter` y `count`, como en el paso 1.
+
+      Una lambda debe responder el tipo de valor que su paso espera. Esta que se le da a `filter` imprime en vez de responder, así que no compila:
+
+      ```java error
+      fun main() {
+          val titles = mutableListOf("Beloved", "Emma")
+          titles.filter { title ->
+              println(title)
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:4:9: error: return type mismatch: expected 'Boolean', actual 'Unit'.
+              println(title)
+              ^^^^^^^^^^^^^^
+      ```
+
+      `filter` necesita un `true` o un `false` de su lambda, así que la última expresión del cuerpo debe ser un booleano. No es una pérdida: la forma de imprimir de las cadenas es `forEach`, como arriba, y su lambda puede contener cualquier sentencia, porque `forEach` no espera respuesta.
+
+      **Tu turno:** escribe la función `printLongTitles(titles: List<String>, limit: Int)`. Imprime, una por línea, los títulos que son más largos que `limit` caracteres, en el orden de la lista. Usa una cadena con `filter` y termínala con `forEach(::println)`. La comprobación ejecuta:
+
+      ```java fragment
+      val titles = mutableListOf("Beloved", "Emma", "Middlemarch", "Dune", "Persuasion")
+      printLongTitles(titles, 7)
+      ```
+
+      y espera:
+
+      ```
+      Middlemarch
+      Persuasion
+      ```
+    hints:
+      - "La cabecera es `fun printLongTitles(titles: List<String>, limit: Int)`. Dentro, la lambda puede usar `limit`, porque la función nunca lo cambia."
+      - "`titles.filter { title -> title.length > limit }.forEach(::println)`"
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "El primer filtro se queda con los títulos cuya longitud es impar, y `substring(0, 3)` son las tres primeras letras de un título. La segunda cadena empieza otra vez desde la lista entera, y `||` deja pasar un título cuando cualquiera de las dos comprobaciones es verdadera."
+          - "Walden y Hamlet tienen 6 letras, Candide y Ulysses tienen 7, así que la primera cadena imprime Can y Uly. Walden empieza por W y Hamlet acaba en t; Candide y Ulysses no cumplen ninguna."
+      - task: |
+          `countStartingWith` debería contar los títulos que empiezan por el texto dado, pero la cadena que lleva dentro nunca responde `true` o `false`. Lee el mensaje del compilador y reescribe el cuerpo de la función con `filter` y `count`, sin ninguna variable propia para el conteo. Deja la cabecera como está. La comprobación ejecuta:
+
+          ```java fragment
+          val titles = mutableListOf("The Hobbit", "Beloved", "The Road", "Theo")
+          println(countStartingWith(titles, "The "))
+          ```
+
+          y espera:
+
+          ```
+          2
+          ```
+        hints:
+          - "Contar con `forEach` necesita una variable y un `if` dentro de la lambda: verboso, y se lee como un bucle disfrazado. La cadena puede contar sola."
+          - "Que `filter` se quede con los títulos para los que `title.startsWith(start)` es verdadero, y devuelve lo que da `count()`: `return titles.filter { title -> title.startsWith(start) }.count()`"
+
+  - id: streams-terminal
+    slug: terminal-operations
+    title: "Terminar una cadena: count, sum, average"
+    text: |
+      Una cadena tiene dos tipos de pasos. Los pasos del medio, como `filter` y `map`, son **operaciones intermedias**: cada una da una lista nueva, así que detrás puede venir otro paso. El último paso es una **operación terminal**: termina la cadena con un resultado, como el conteo, o con una acción, como el imprimir de `forEach`. Después de una operación terminal, la cadena ya ha dado su respuesta.
+
+      Este paso recorre las operaciones terminales que más usarás. Los datos son el presupuesto de una casa: los gastos de un mes, en dólares enteros.
+
+      ### count
+
+      `count()` devuelve cuántos valores hay en la lista sobre la que se llama, como un `Int`, así que encaja directamente en una variable `Int`:
+
+      ```java main
+      val expenses = mutableListOf(54, 120)
+      val count = expenses.filter { amount -> amount > 100 }.count()
+      println(count)
+      ```
+
+      ```output
+      1
+      ```
+
+      (Los streams de Java aquí son distintos: su `count()` da un `long`, el tipo entero más grande, que no cabe en una variable `int` aunque el número sea pequeño. El `count()` de Kotlin da un `Int` normal, así que no existe esa trampa.)
+
+      `count` también tiene una forma corta con la condición dentro: `expenses.count { amount -> amount > 100 }` hace lo mismo en un paso.
+
+      ### sum
+
+      Una lista de valores `Int` tiene un `sum` propio, sin pasos extra. (Los streams de Java necesitan `mapToInt` primero, para convertir sus objetos Integer en un IntStream que tenga `sum`; las listas de Kotlin suman sus números directamente.)
+
+      ```java main
+      val expenses = mutableListOf(54, 120, 18, 35, 9, 64)
+      val total = expenses.sum()
+      val small = expenses
+      .filter { amount -> amount < 40 }
+      .sum()
+      println("Total: $total")
+      println("Under 40: $small")
+      ```
+
+      ```output
+      Total: 300
+      Under 40: 62
+      ```
+
+      - `sum()` devuelve un `Int`: 54 + 120 + 18 + 35 + 9 + 64 = 300.
+      - `filter` puede venir antes de `sum`, y entonces solo se suman los valores que pasaron: 18 + 35 + 9 = 62.
+      - La suma de una lista vacía es 0.
+
+      ### average, y su NaN
+
+      `average()` divide la suma entre el conteo, como Double:
+
+      ```java main
+      val expenses = mutableListOf(54, 120, 18, 35)
+      val average = expenses.average()
+      println("Average: $average")
+      ```
+
+      ```output
+      Average: 56.75
+      ```
+
+      227 / 4 es 56.75. Hay una trampa: una lista vacía no tiene media y, en lugar de fallar, `average()` devuelve `NaN`, "not a number", que se imprime como `NaN`:
+
+      ```java main
+      val expenses = mutableListOf(54, 120)
+      val average = expenses
+      .filter { amount -> amount > 500 }
+      .average()
+      println(average)
+      ```
+
+      ```output
+      NaN
+      ```
+
+      Así que antes de imprimir una media, asegúrate de que hay al menos un valor: comprueba que la lista no está vacía, o que el `count()` del filtro es mayor que 0.
+
+      Una cadena también puede terminar escogiendo un valor. `first()` devuelve el primer valor de la lista, y falla cuando no hay ninguno, aquí porque ningún gasto supera los 500:
+
+      ```java run crash
+      fun main() {
+          val expenses = mutableListOf(54, 120)
+          val biggest = expenses
+          .filter { amount -> amount > 500 }
+          .first()
+          println(biggest)
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.util.NoSuchElementException: List is empty.
+      	at kotlin.collections.CollectionsKt___CollectionsKt.first(_Collections.kt:222)
+      	at MainKt.main(Main.kt:5)
+      	at MainKt.main(Main.kt)
+      ```
+
+      `firstOrNull()` es la versión prudente: devuelve `null` para una lista vacía, la misma idea que el NaN de `average()`, pero como un valor que puedes comprobar con `== null`.
+
+      ### Cada paso crea una lista nueva
+
+      En Kotlin no hay paso "collect": `filter`, `map` y las demás operaciones intermedias ya devuelven listas nuevas, listas para el paso siguiente o para una variable. Los streams de Java necesitaban un `collect(Collectors.toList())` al final; una cadena de Kotlin va guardando sus listas sobre la marcha:
+
+      ```java run
+      fun main() {
+          val expenses = mutableListOf(54, 120, 18, 35, 9, 64)
+
+          val big = expenses.filter { amount -> amount >= 50 }
+          println(big)
+          println("${big.size} of ${expenses.size}")
+      }
+      ```
+
+      ```output
+      [54, 120, 64]
+      3 of 6
+      ```
+
+      La lista nueva mantiene el orden de la cadena, y la lista antigua no cambia. La lista nueva contiene los mismos valores, no copias (módulo 22): con objetos, un cambio hecho a través de una lista se ve a través de la otra.
+
+      A `forEach` ya lo conociste en el paso 2. También es una operación terminal: ejecuta su lambda por cada valor y no devuelve nada.
+
+      | Operación terminal | Da |
+      | --- | --- |
+      | `count()` | cuántos valores, como un `Int` |
+      | `sum()` | su suma, como un `Int` |
+      | `average()` | la suma entre el conteo, como Double; NaN para una lista vacía |
+      | `first()` / `firstOrNull()` | el primer valor; `first()` falla con la vacía, `firstOrNull()` devuelve null |
+      | `forEach { ... }` | nada: ejecuta la lambda por cada valor |
+
+      **Tu turno:** rellena los huecos para que el programa imprima el total del mes y el gasto medio. La media es el propio `average()` de la lista, que divide la suma entre el conteo. El programa imprime:
+
+      ```
+      Total: 240
+      Average: 48.0
+      ```
+    hints:
+      - "Una lista de Ints ya sabe su suma y su media: una llamada cada una, con nada entre la lista y la respuesta."
+      - "`expenses.sum()` y `expenses.average()`. La media llega como Double, así que `48.0`."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "`filter` crea una lista nueva con los gastos de menos de 50, en el orden de la lista antigua. Esa lista se puede sumar, contar o encadenar de nuevo como cualquier otra."
+          - "Los baratos son 40, 8 y 22, que suman 70. Solo 150 llega a 50 o más, y `expenses` sigue con los 4."
+      - task: |
+          Escribe la función `bigExpenses(expenses: List<Int>, limit: Int)`, que devuelve una lista nueva con los gastos de al menos `limit` dólares, en el mismo orden. La comprobación ejecuta:
+
+          ```java fragment
+          val expenses = mutableListOf(54, 120, 18, 64)
+          println(bigExpenses(expenses, 60))
+          ```
+
+          y espera:
+
+          ```
+          [120, 64]
+          ```
+        hints:
+          - "La cabecera es `fun bigExpenses(expenses: List<Int>, limit: Int): List<Int>`. La función puede devolver la lista filtrada tal cual."
+          - "`return expenses.filter { amount -> amount >= limit }`"
+
+  - id: streams-intermediate
+    slug: intermediate-operations
+    title: "Pasos intermedios: map, sorted, distinct, take, drop"
+    text: |
+      `filter` es una operación intermedia. Hay más, y cada una recibe una lista y da una lista nueva, así que puedes encadenar todas las que necesites antes de la operación terminal. Los datos de este paso vienen de un cine: las películas que proyecta hoy y las entradas vendidas de cada pase.
+
+      ### map
+
+      `map` convierte cada valor en otro: el resultado de la lambda sigue cadena abajo en el lugar del valor. Una entrada cuesta 12 dólares, así que la recaudación de cada pase son sus entradas por 12:
+
+      ```java main
+      val tickets = mutableListOf(85, 140, 32, 120)
+      tickets
+      .map { sold -> sold * 12 }
+      .forEach(::println)
+      ```
+
+      ```output
+      1020
+      1680
+      384
+      1440
+      ```
+
+      El valor nuevo puede ser de otro tipo. Aquí unos Strings se convierten en otros Strings, y después en números:
+
+      ```java main
+      val films = mutableListOf("Vertigo", "Alien", "Casablanca")
+      films
+      .map(String::uppercase)
+      .forEach(::println)
+      films
+      .map { film -> film.length }
+      .forEach(::println)
+      ```
+
+      ```output
+      VERTIGO
+      ALIEN
+      CASABLANCA
+      7
+      5
+      10
+      ```
+
+      El `sum` del paso 3 funciona sobre la lista que da `map`: `tickets.map { sold -> sold * 12 }.sum()` suma todas las recaudaciones. En Kotlin cada paso intermedio da una lista normal, así que `sum`, `average` y `count` están siempre en su sitio al final de una cadena.
+
+      ### sorted y distinct
+
+      `sorted()` pasa los valores en orden creciente: los números desde el más pequeño, los Strings en orden alfabético, igual que `sorted()` sobre una MutableList ordena ahí mismo (módulo 28). `distinct()` deja pasar cada valor solo una vez, la primera vez que llega, y tira las copias que llegan después. Compara valores con `equals` y `hashCode` (módulo 32), así que funciona con Strings y números.
+
+      ```java main
+      val tickets = mutableListOf(85, 140, 32, 120)
+      tickets
+          .sorted()
+          .forEach(::println)
+      val films = mutableListOf("Heat", "Alien", "Heat", "Up", "Alien")
+      films
+          .distinct()
+          .forEach(::println)
+      println(films)
+      ```
+
+      ```output
+      32
+      85
+      120
+      140
+      Heat
+      Alien
+      Up
+      [Heat, Alien, Heat, Up, Alien]
+      ```
+
+      Como siempre, la propia lista conserva su orden y sus copias: solo los valores de la lista nueva quedan ordenados o fuera.
+
+      ### take y drop
+
+      `take(n)` se queda con los primeros `n` valores y tira el resto. `drop(n)` tira los primeros `n` valores y se queda con el resto. Los pases están en el orden del día, así que `take(2)` da los dos primeros, y `drop(4)` los que van después del cuarto:
+
+      ```java main
+      val tickets = mutableListOf(85, 140, 32, 120, 64, 150)
+      tickets
+          .take(2)
+          .forEach(::println)
+      println("--")
+      tickets
+          .drop(4)
+          .forEach(::println)
+      ```
+
+      ```output
+      85
+      140
+      --
+      64
+      150
+      ```
+
+      Un `take` mayor que el número de valores no pasa nada: pasan todos. Un `drop` mayor que eso no deja nada.
+
+      ### El orden de los pasos importa
+
+      Cada paso trabaja sobre lo que dejó pasar el paso anterior. `sorted()` y luego `take(3)` da los tres valores más pequeños; `take(3)` y luego `sorted()` da los tres primeros valores, ordenados:
+
+      ```java main
+      val tickets = mutableListOf(85, 140, 32, 120, 64)
+      tickets
+          .sorted()
+          .take(3)
+          .forEach(::println)
+      println("--")
+      tickets
+          .take(3)
+          .sorted()
+          .forEach(::println)
+      ```
+
+      ```output
+      32
+      64
+      85
+      --
+      32
+      85
+      140
+      ```
+
+      Así que lee una cadena desde arriba, un paso cada vez, y pregúntate qué recibe cada paso del anterior.
+
+      ### Cada paso se ejecuta de una vez
+
+      Los pasos de Kotlin son impacientes: cada uno recorre la lista entera que recibe, enseguida, y le pasa una lista nueva ya terminada al siguiente paso. El trabajo no se guarda para el final, así que un `filter` cuya lambda imprime ejecuta la lambda una vez por valor, aunque no haya nada detrás:
+
+      ```java run
+      fun main() {
+          val tickets = mutableListOf(85, 140, 32)
+          tickets.filter { sold ->
+              println("Checking $sold")
+              sold > 100
+          }
+          println("Done")
+      }
+      ```
+
+      ```output
+      Checking 85
+      Checking 140
+      Checking 32
+      Done
+      ```
+
+      Eso es una diferencia con los streams de Java, que esperan a una operación terminal antes de hacer nada (la idea de pereza del módulo 29). En Kotlin la cadena es solo una serie de transformaciones de listas, cada una completa cuando se ejecuta su línea.
+
+      **Tu turno:** la lista del cine tiene una entrada por pase, así que una película proyectada tres veces aparece tres veces. Escribe la función `filmsOfTheDay(screenings: List<String>)`, que devuelve una lista nueva con las películas, cada una una vez, en orden alfabético. Usa `distinct`, `sorted` y la cadena de filtrado a lista. La comprobación ejecuta:
+
+      ```java fragment
+      val screenings = mutableListOf("Vertigo", "Alien", "Heat", "Alien", "Casablanca", "Vertigo")
+      println(filmsOfTheDay(screenings))
+      ```
+
+      y espera:
+
+      ```
+      [Alien, Casablanca, Heat, Vertigo]
+      ```
+    hints:
+      - "La cabecera es `fun filmsOfTheDay(screenings: List<String>): List<String>`, y la función devuelve la lista de la cadena."
+      - "`return screenings.distinct().sorted()` (`sorted()` primero y `distinct()` después también funciona)."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "Sigue cada cadena paso a paso. `distinct()` se queda con la primera copia de cada valor, `drop(1)` tira el primer valor que le llega, y `take` solo se queda con los primeros. En la segunda cadena, `sorted()` viene después de la división, y dividir valores Int tira el resto."
+          - "`distinct()` deja 90, 40, 150 y 75, que ordenados son 40, 75, 90 y 150, así que `drop(1)` tira el 40 y `take(2)` se queda con 75 y 90. La segunda cadena empieza otra vez desde la lista entera. `take(3)` se queda con 90, 40 y 150, dividir entre 10 da 9, 4 y 15, y solo entonces se ordenan."
+      - task: |
+          El cine quiere conocer sus pases más tranquilos. Escribe la función `quietest(tickets: List<Int>, n: Int)`, que devuelve una lista nueva con los `n` conteos de entradas más pequeños, del más pequeño hacia arriba. Si la lista tiene menos de `n` valores, los devuelve todos, ordenados. La lista que recibe debe quedarse como estaba. Usa una cadena. La comprobación ejecuta:
+
+          ```java fragment
+          val tickets = mutableListOf(85, 140, 32, 120, 64)
+          println(quietest(tickets, 2))
+          println(tickets)
+          ```
+
+          y espera:
+
+          ```
+          [32, 64]
+          [85, 140, 32, 120, 64]
+          ```
+        hints:
+          - "La cabecera es `fun quietest(tickets: List<Int>, n: Int): List<Int>`. Ordena primero y luego quédate con los primeros `n`: el otro orden se queda con los primeros `n` del día."
+          - "`return tickets.sorted().take(n)` Un `take` mayor que el número de valores los deja pasar todos."
+
+  - id: streams-input
+    slug: from-input
+    title: Cadenas sobre la entrada
+    text: |
+      Las cadenas hasta ahora empezaban en una lista, y la entrada llega de una línea en una vez. Así que un programa que trabaja sobre la entrada con una cadena primero lee las líneas a una lista, con el bucle que conoces del módulo 13, y luego encadena las funciones de la lista.
+
+      ### Leer primero, encadenar después
+
+      Una estación meteorológica envía sus lecturas de temperatura, en grados enteros, una por línea. Una línea vacía las termina:
+
+      ```java run
+      fun main() {
+          val lines = mutableListOf<String>()
+          while (true) {
+              val line = readlnOrNull() ?: break
+              if (line.isEmpty()) {
+                  break
+              }
+              lines.add(line)
+          }
+
+          val belowZero = lines
+          .map { it.toInt() }
+          .count { degrees -> degrees < 0 }
+          val aboveZero = lines
+          .map { it.toInt() }
+          .count { degrees -> degrees > 0 }
+          println("Readings: ${lines.size}")
+          println("Below zero: $belowZero")
+          println("Above zero: $aboveZero")
+      }
+      ```
+
+      ```input
+      -3
+      2
+      5
+      -1
+      0
+      4
+
+      ```
+
+      ```output
+      Readings: 6
+      Below zero: 2
+      Above zero: 3
+      ```
+
+      - El bucle solo lee y guarda. No cuenta ni suma nada: ese es el trabajo de las cadenas.
+      - `map { it.toInt() }` convierte cada línea en un `Int`: `toInt` es la función de String que saca un número de un texto, `String::toInt` como referencia a función. (Los streams de Java necesitan un paso `mapToInt` para el mismo trabajo, para llegar de objetos de texto a números planos.)
+      - `count { degrees -> degrees < 0 }` es la forma corta del paso 3 de `filter` y `count` en un paso.
+      - `readlnOrNull() ?: break` termina el bucle al final de la entrada, donde no hay línea que leer: `readlnOrNull()` devuelve un `String?`, y el `?:` se encarga del null.
+
+      ### Una lista de números
+
+      Cuando un programa hace varias preguntas sobre los mismos números, puede convertir las líneas en números una vez, y luego usar la lista de números tantas veces como quiera. Antes de una media, comprueba que hay al menos una lectura, porque `average()` da NaN cuando la lista está vacía (paso 3):
+
+      ```java run
+      fun main() {
+          val lines = mutableListOf<String>()
+          while (true) {
+              val line = readlnOrNull() ?: break
+              if (line.isEmpty()) {
+                  break
+              }
+              lines.add(line)
+          }
+
+          val readings = lines.map { it.toInt() }
+          if (readings.isEmpty()) {
+              println("No readings")
+          } else {
+              val average = readings.average()
+              println("Average: $average")
+              println("Frosty: ${readings.count { degrees -> degrees <= 0 }}")
+          }
+      }
+      ```
+
+      ```input
+      -3
+      2
+      5
+      -1
+      0
+      4
+
+      ```
+
+      ```output
+      Average: 1.1666666666666667
+      Frosty: 3
+      ```
+
+      La media es 7 / 6, impresa con todos los dígitos que tiene un Double, como en el módulo 29.
+
+      ### Líneas que no son números
+
+      Cuando a la estación se le escapa una lectura, envía un `-` en su lugar. `"-".toInt()` falla, así que un `filter` debe tirar esas líneas, y debe venir *antes* del paso que convierte líneas en números. Un filtro después de `toInt` llega demasiado tarde, sea lo que sea lo que deje pasar, porque el fallo llega antes:
+
+      ```java run crash
+      fun main() {
+          val lines = mutableListOf("4", "-", "6")
+          val sum = lines
+          .map { it.toInt() }
+          .count { degrees -> degrees > 0 }
+          println(sum)
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NumberFormatException: For input string: "-"
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El informe señala la línea donde se ejecuta la cadena, porque es entonces cuando se llaman las lambdas. El filtro de guiones no puede ir después de `toInt` en absoluto: para entonces los valores ya son Ints. Así que filtra los guiones primero, `.filter { it != "-" }`, y luego convierte el resto en números: la suma es 10.
+
+      **Tu turno:** el pluviómetro de la estación envía la lluvia de cada hora, en milímetros enteros, una por línea, y una línea vacía las termina. Lee las líneas a una lista y luego usa cadenas para imprimir cuántas horas hubo, cuántas fueron secas (0 mm) y la lluvia total. Para la entrada mostrada, el programa imprime:
+
+      ```
+      Hours: 6
+      Dry hours: 2
+      Total rain: 9 mm
+      ```
+    hints:
+      - "Lee con un bucle `while (true)`: `readlnOrNull() ?: break` para el final de la entrada, `break` con una línea vacía, y `lines.add(line)` en otro caso. El número de horas es el size de la lista."
+      - "`lines.map { it.toInt() }.count { mm -> mm == 0 }` cuenta las horas secas, y `lines.map { it.toInt() }.sum()` suma la lluvia."
+    more:
+      - task: |
+          La estación envía `-` por una lectura que se le escapó. Rellena el hueco, una referencia a función que convierte una línea en un número, para que el programa imprima la media de las lecturas reales. La media es el propio `average()` de la lista: la suma dividida entre el conteo. Para la entrada mostrada, imprime:
+
+          ```
+          Average: 2.5
+          ```
+        hints:
+          - "`map` necesita algo que convierta un String en un número. Como referencia a función, es el nombre de la clase, `::`, y el nombre de la función, sin paréntesis."
+          - "`String::toInt` es la abreviatura de `{ text -> text.toInt() }`."
+      - task: |
+          Un sensor de humedad envía lecturas, en porcentaje entero, una por línea, hasta la palabra `end`. Imprime las lecturas distintas de 90 o más, como una lista del más pequeño hacia arriba, cada una una vez. Lee primero las líneas a una lista, y luego usa una sola cadena con `map`, `filter`, `distinct`, `sorted`. Para la entrada mostrada, el programa imprime:
+
+          ```
+          Humid readings: [90, 94, 97]
+          ```
+        hints:
+          - "Lee hasta que la línea sea `end`, y añade todas las demás líneas a la lista. Luego convierte las líneas en números con `map { it.toInt() }`: ordenar Strings pondría `100` antes que `90`."
+          - "Después de `map`, `filter { percent -> percent >= 90 }`, `distinct()` y `sorted()`."
+
+  - id: streams-objects
+    slug: objects
+    title: Cadenas de objetos
+    text: |
+      Las cadenas también funcionan con listas de objetos, y ahí es donde más útiles son. Las lambdas llaman a las funciones de los objetos: un filtro pregunta por una propiedad, y `map` convierte cada objeto en uno de sus valores.
+
+      El club de ciclismo del paso 1 ahora guarda cada salida como un objeto, con el nombre del ciclista y la distancia:
+
+      ```java run
+      fun main() {
+          val rides = mutableListOf(
+              Ride("Noor", 42),
+              Ride("Pablo", 65),
+              Ride("Noor", 18),
+              Ride("Kaia", 80),
+              Ride("Pablo", 51)
+          )
+
+          rides
+          .filter { ride -> ride.km > 50 }
+          .forEach(::println)
+      }
+      // ==== Ride.kt ====
+      class Ride(val rider: String, val km: Int) {
+          override fun toString(): String {
+              return "$rider: $km km"
+          }
+      }
+      ```
+
+      ```output
+      Pablo: 65 km
+      Kaia: 80 km
+      Pablo: 51 km
+      ```
+
+      La lista es una lista de objetos Ride, así que `ride` en la lambda es un Ride, y la lambda puede usar sus propiedades. `forEach(::println)` imprime cada salida con su `toString`.
+
+      ### De objetos a valores
+
+      `map` puede convertir cada salida en uno de sus valores. Los nombres de los ciclistas del club, cada uno una vez, en orden alfabético:
+
+      ```java fragment
+      val riders = rides
+          .map { ride -> ride.rider }
+          .distinct()
+          .sorted()
+      println(riders)
+      ```
+
+      Para las cinco salidas de arriba, esto imprime `[Kaia, Noor, Pablo]`. Después de `map`, la lista contiene Strings, así que `distinct` y `sorted` trabajan sobre los nombres.
+
+      Una propiedad también funciona como referencia a función: `Ride::km` y `{ ride -> ride.km }` dan la misma lista, igual que `String::uppercase` era una función del propio valor, nombrada por su clase. (La **method reference** de Java es la misma idea, escrita allí `Ride::getKm`.) Con `{ ride -> ride.rider }` el código dice qué toma, así que a menudo se lee igual de bien o mejor.
+
+      ### Sumas y medias de un valor
+
+      `map` con una propiedad convierte las salidas en sus distancias, listas para `sum` y `average`:
+
+      ```java run
+      fun main() {
+          val rides = mutableListOf(
+              Ride("Noor", 42),
+              Ride("Pablo", 65),
+              Ride("Noor", 18),
+              Ride("Kaia", 80),
+              Ride("Pablo", 51)
+          )
+
+          val average = rides
+          .map { ride -> ride.km }
+          .average()
+          val noorsTotal = rides
+          .filter { ride -> ride.rider == "Noor" }
+          .map { ride -> ride.km }
+          .sum()
+          println("Average ride: $average km")
+          println("Noor: $noorsTotal km")
+      }
+      // ==== Ride.kt ====
+      class Ride(val rider: String, val km: Int) {
+          override fun toString(): String {
+              return "$rider: $km km"
+          }
+      }
+      ```
+
+      ```output
+      Average ride: 51.2 km
+      Noor: 60 km
+      ```
+
+      - La media es 256 / 5 = 51.2.
+      - El filtro compara nombres con `==`, que para los Strings pregunta por los mismos caracteres (módulo 23), y después solo las salidas de Noor llegan a `map`: 42 + 18 = 60.
+
+      ### Listas de objetos
+
+      `filter` funciona con objetos igual que con números. `rides.filter { ride -> ride.km > 50 }` da una lista de las salidas largas. La lista nueva contiene los mismos objetos Ride que la antigua, no copias (módulo 22): un cambio hecho a una salida a través de una lista se ve a través de la otra.
+
+      Una cosa todavía no funciona: `sorted()` sobre una lista de Rides. Kotlin sabe ordenar números y Strings, pero no salidas: ¿por distancia, o por nombre? El módulo 38 muestra cómo decírselo. Hasta entonces, convierte primero los objetos a valores, y ordena esos.
+
+      **Tu turno:** `Ride.kt` ya está listo. Escribe la función `totalKm(rides: List<Ride>, rider: String)`, que devuelve la distancia total de las salidas del ciclista dado, como un `Int`, y 0 si no tiene ninguna. Usa una cadena. La comprobación ejecuta:
+
+      ```java fragment
+      val rides = mutableListOf(Ride("Noor", 42), Ride("Pablo", 65), Ride("Noor", 18))
+      println(totalKm(rides, "Noor"))
+      ```
+
+      y espera:
+
+      ```
+      60
+      ```
+    hints:
+      - "La cabecera es `fun totalKm(rides: List<Ride>, rider: String): Int`. Quédate con las salidas del ciclista dado con un filtro que compara `ride.rider` con `rider` usando `==`."
+      - "Después del filtro, `map { ride -> ride.km }` y `sum()`. La suma de una lista vacía es 0."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "`>=` deja pasar una salida de exactamente 30 km. `distinct` se queda con la primera copia de cada nombre, en el orden de la lista, y nada los ordena. En la segunda cadena, cada distancia se divide entre 10 como Int antes de la suma."
+          - "Los 30 de Kaia, los 75 de Noor y los 90 de Kaia pasan el primer filtro, `map` los convierte en Kaia, Noor y Kaia, y `distinct` tira la segunda Kaia. Las de Kaia son las únicas salidas de un nombre que empieza por K, y `map` da 3 y 9 para ellas."
+      - task: |
+          `Screening.kt` ya está listo: un pase tiene una película, el número de entradas vendidas y el número de butacas, e `isSoldOut` dice si está todo vendido. Escribe la función `soldOutFilms(screenings: List<Screening>)`, que devuelve una lista nueva con las películas que tuvieron al menos un pase completo, cada una una vez, en orden alfabético. Usa una cadena, y `Screening::isSoldOut` en el filtro. La comprobación ejecuta:
+
+          ```java fragment
+          val screenings = mutableListOf(
+              Screening("Vertigo", 120, 120),
+              Screening("Heat", 64, 90),
+              Screening("Alien", 90, 90),
+              Screening("Vertigo", 80, 80)
+          )
+          println(soldOutFilms(screenings))
+          ```
+
+          y espera:
+
+          ```
+          [Alien, Vertigo]
+          ```
+        hints:
+          - "La cabecera es `fun soldOutFilms(screenings: List<Screening>): List<String>`. `filter(Screening::isSoldOut)` se queda con los pases completos: la propiedad da el `true` o `false` que el filtro necesita."
+          - "Luego `map { it.film }` convierte cada pase en su película, y `distinct()` y `sorted()` terminan el trabajo."
+
+  - id: streams-reduce
+    slug: reduce-and-intstream
+    title: fold, y rangos
+    text: |
+      Todas las operaciones terminales hasta ahora tenían un trabajo fijo: contar, sumar, hacer la media. `fold` es la general: combina todos los valores en uno, de la forma que diga su lambda. (Los streams de Java escriben la general `reduce`, y su `IntStream.range(0, 5)` cubre lo que aquí hacen los rangos de Kotlin.)
+
+      ### fold
+
+      `fold` toma dos cosas: un valor inicial, y una lambda con dos parámetros, el resultado hasta ese momento y el siguiente valor. La lambda devuelve el nuevo resultado hasta ese momento. La distancia total del club, con `fold`:
+
+      ```java main
+      val rides = mutableListOf(42, 65, 18)
+      val total = rides.fold(0) { sum, km -> sum + km }
+      println(total)
+      ```
+
+      ```output
+      125
+      ```
+
+      El resultado empieza en 0. Luego la lambda se ejecuta una vez por cada valor: 0 + 42 es 42, 42 + 65 es 107, y 107 + 18 es 125. Cuando la lista está vacía, la lambda no se ejecuta nunca, y `fold` devuelve el valor inicial.
+
+      `sum()` da el mismo total, y se lee mejor. Una lista también tiene `maxOrNull()`, que devuelve el valor más grande, o `null` para una lista vacía. `fold` puede encontrar la salida más larga con un inicial tuyo: empieza en 0, y quédate, en cada valor, con el mayor entre el resultado hasta ese momento y el valor:
+
+      ```java main
+      val rides = mutableListOf(42, 65, 18)
+      val longest = rides.fold(0) { longestSoFar, km -> maxOf(longestSoFar, km) }
+      println(longest)
+      ```
+
+      ```output
+      65
+      ```
+
+      El valor inicial forma parte del resultado, así que elige uno que no cambie nada: 0 para una suma, `""` para texto. Para la salida más larga, 0 no cambia nada solo porque ninguna salida es más corta que 0 km. Es el mismo razonamiento que el "mejor hasta ahora" del módulo 29: para la temperatura más baja, 0 sería un mal inicial, porque cualquier lectura podría estar por encima. `max` es la función de Kotlin que da el mayor de dos, importada de `kotlin.math` (`Math.max` en Java).
+
+      `fold` también funciona con Strings. Las primeras letras de los nombres de los ciclistas, unidas:
+
+      ```java main
+      val riders = mutableListOf("Noor", "Pablo", "Kaia")
+      val initials = riders
+      .map { name -> name.substring(0, 1) }
+      .fold("") { text, letter -> text + letter }
+      println(initials)
+      ```
+
+      ```output
+      NPK
+      ```
+
+      `map` convierte primero cada nombre en su primera letra, y `fold` solo une las letras. Así es como la documentación de Kotlin pide que se use `fold`: un inicial que no cambia nada, y una lambda que solo combina dos valores. Cualquier trabajo sobre cada valor va en un `map` antes del fold.
+
+      En esta forma, `fold` da un resultado del mismo tipo que su valor inicial, contenga la lista lo que contenga. Para una lista de objetos, conviértelos primero con `map` al valor que quieras combinar.
+
+      ### Rangos: números sin lista
+
+      Los números también pueden venir de un **rango**. `(1 until 5)` son los números 1, 2, 3 y 4: el final no está incluido, igual que en `for (i in 1 until 5)` y en el índice final de `substring`. `(1..5)` incluye el final, 5:
+
+      ```java run
+      fun main() {
+          (1 until 5)
+              .forEach { seat -> println("Seat $seat") }
+          println((1..10).sum())
+          val evenSeats = (1..20)
+              .count { seat -> seat % 2 == 0 }
+          println(evenSeats)
+      }
+      ```
+
+      ```output
+      Seat 1
+      Seat 2
+      Seat 3
+      Seat 4
+      55
+      10
+      ```
+
+      - La fila de un cine con butacas 1 a 4 sale de `(1 until 5)`.
+      - `(1..10).sum()` suma de 1 a 10.
+      - Un rango tiene las funciones de colecciones que ya conoces, como `count`, y sus valores son Ints normales.
+
+      Un rango puede recorrer los índices de una lista, `(0 until films.size)`, cuando la posición importa, como en una lista numerada. Kotlin también tiene `forEachIndexed`, que le pasa a la lambda ambos a la vez:
+
+      ```java run
+      fun main() {
+          val films = mutableListOf("Vertigo", "Alien", "Heat")
+          films.forEachIndexed { i, film ->
+              println("${i + 1}. $film")
+          }
+      }
+      ```
+
+      ```output
+      1. Vertigo
+      2. Alien
+      3. Heat
+      ```
+
+      La lambda usa `films` de fuera, y no pasa nada: solo lee la lista, y a `films` nunca se le da otra lista.
+
+      **Tu turno:** ¿qué imprime este programa?
+    hints:
+      - "El valor inicial de `fold` forma parte del resultado, así que con `maxOf` el resultado nunca es menor que el inicial. El final de un rango `until` no está incluido; el de un rango `..` sí."
+      - "Toda salida es más corta que 50, así que el primer `fold` se queda con 50. `map` duplica las salidas a 60, 90 y 80, y el segundo `fold` las suma desde 0. `(2 until 6)` es 2, 3, 4 y 5, y `(2..6)` tiene cinco valores, de 2 a 6."
+    more:
+      - task: |
+          La fila de un cine tiene `seats` butacas, numeradas desde el 1. Rellena el hueco para que el programa imprima una etiqueta por cada butaca de la fila C, la última incluida. Tal como está el programa, imprime:
+
+          ```
+          C1
+          C2
+          C3
+          C4
+          C5
+          C6
+          ```
+        hints:
+          - "`(1 until seats)` pararía en 5: su final no está incluido."
+          - "El tipo de rango que incluye su final es `..`, así que `(1..seats)`."
+      - task: |
+          Escribe la función `longestRide(rides: List<Int>)`, que devuelve la salida más larga, y 0 para una lista vacía. Usa `fold` con `max`. La comprobación ejecuta:
+
+          ```java fragment
+          val rides = mutableListOf(42, 65, 18)
+          println(longestRide(rides))
+          ```
+
+          y espera:
+
+          ```
+          65
+          ```
+        hints:
+          - "La cabecera es `fun longestRide(rides: List<Int>): Int`. Empieza `fold` en 0: eso es también lo que devuelve para una lista vacía."
+          - "`return rides.fold(0) { longest, km -> maxOf(longest, km) }`"
+
+  - id: streams-files
+    slug: files
+    title: Leer un archivo como una lista de líneas
+    text: |
+      El módulo 20 leía archivos línea a línea, con un Scanner y un bucle `while`. `File("expenses.csv").readLines()` da las líneas de un archivo como una lista de Strings, listas para `filter`, `map` y el resto. `File` viene de `java.io`, importado como `java.io.File`.
+
+      ### Las líneas de un archivo
+
+      El presupuesto de la casa está ahora en un archivo. Cada línea trae una categoría y una cantidad en dólares enteros, separadas por una coma:
+
+      ```file expenses.csv
+      groceries,54
+      rent,850
+      bus pass,40
+      groceries,38
+      phone,25
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          try {
+              File("expenses.csv").readLines()
+              .filter { it.startsWith("groceries") }
+              .forEach(::println)
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+      }
+      ```
+
+      ```output
+      groceries,54
+      groceries,38
+      ```
+
+      - Los valores de la lista son las líneas del archivo, en el orden del archivo, sin sus saltos de línea.
+      - Leer un archivo puede fallar, por ejemplo cuando no existe tal archivo. La lectura va en un bloque `try`, y el bloque `catch` dice qué fue mal. Para un archivo que falta, el mensaje es el nombre del archivo con el motivo detrás, así que el programa imprimiría `Error: expenses.csv (No such file or directory)`.
+
+      Kotlin exige ese `try`. Sin él, el programa no compila:
+
+      ```java error
+      fun main() {
+          File("expenses.csv").readLines().forEach(::println)
+      }
+      ```
+
+      ```javac
+      Main.kt:2:5: error: unresolved reference 'File'.
+          File("expenses.csv").readLines().forEach(::println)
+          ^^^^
+      Main.kt:2:48: error: overload resolution ambiguity between candidates:
+      fun println(message: Any?): Unit
+      fun println(message: Int): Unit
+      fun println(message: Long): Unit
+      fun println(message: Byte): Unit
+      fun println(message: Short): Unit
+      fun println(message: Char): Unit
+      fun println(message: Boolean): Unit
+      fun println(message: Float): Unit
+      fun println(message: Double): Unit
+      fun println(message: CharArray): Unit
+      fun println(): Unit
+          File("expenses.csv").readLines().forEach(::println)
+                                                     ^^^^^^^
+      ```
+
+      La razón es que `readLines` solo existe en `java.io.File`, y sin el import el nombre `File` es desconocido, así que el compilador dice primero `unresolved reference: File` (los errores de `println` que vienen detrás son la misma cascada: con el receptor desconocido, el compilador no puede decir qué println encaja). En cualquier caso, la solución es el import. (La excepción en sí la maneja la propia declaración de `readLines`, por eso el bloque `try`, y no un import, es lo que protege la lectura.)
+
+      ### Las partes de cada línea
+
+      El módulo 20 partía cada línea con `split(",")`. En una cadena, eso es un `map` de una línea a su lista de partes, y luego las partes se pueden usar:
+
+      ```file expenses.csv
+      groceries,54
+      rent,850
+      bus pass,40
+      groceries,38
+      phone,25
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          try {
+              val total = File("expenses.csv").readLines()
+              .map { it.split(",") }
+              .map { parts -> parts[1].toInt() }
+              .sum()
+              println("Total: $total")
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+      }
+      ```
+
+      ```output
+      Total: 1007
+      ```
+
+      Después de `map { it.split(",") }`, cada valor de la cadena es una lista de dos Strings, así que el `parts` de la lambda siguiente es una lista: `parts[0]` es la categoría y `parts[1]` la cantidad. `total` se crea dentro del bloque `try`, así que también se imprime allí.
+
+      ### Líneas a objetos
+
+      Un `map` cuya lambda llama a un constructor convierte cada línea en un objeto, y la lista de la cadena los contiene. Una función que lee el archivo de esta forma puede devolver la lista, y el resto del programa trabaja con objetos:
+
+      ```file expenses.csv
+      groceries,54
+      rent,850
+      bus pass,40
+      ```
+
+      ```java run
+      import java.io.File
+
+      fun main() {
+          val expenses = readExpenses("expenses.csv")
+          println(expenses)
+          val missing = readExpenses("august.csv")
+          println(missing.size)
+      }
+
+      fun readExpenses(file: String): List<Expense> {
+          var expenses = mutableListOf<Expense>()
+          try {
+              expenses = File(file).readLines()
+              .map { it.split(",") }
+              .map { parts -> Expense(parts[0], parts[1].toInt()) }
+              .toMutableList()
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          return expenses
+      }
+      // ==== Expense.kt ====
+      class Expense(val category: String, val amount: Int) {
+          override fun toString(): String {
+              return "$category $amount"
+          }
+      }
+      ```
+
+      ```output
+      [groceries 54, rent 850, bus pass 40]
+      Error: august.csv (No such file or directory)
+      0
+      ```
+
+      - `Expense(parts[0], parts[1].toInt())` es el resultado de la lambda, así que la cadena detrás de ese `map` es una lista de objetos Expense.
+      - La función empieza con una lista vacía. Si el archivo se puede leer, la lista mapeada ocupa su sitio; si no, el bloque `catch` imprime el error, y la función devuelve la lista vacía, así que el resto del programa sigue teniendo una lista con la que trabajar.
+
+      Un archivo leído con `readLines` se cierra cuando la lectura termina, así que no queda nada que recoger después. Eso es una diferencia con el `Files.lines` de Java, que mantenía el archivo abierto hasta que un `try` con paréntesis lo cerraba.
+
+      **Tu turno:** este desafío te da el archivo `expenses.csv`, mostrado abajo, con la misma forma: la categoría y la cantidad, separadas por una coma. Imprime el total de los gastos de la compra, las líneas cuya categoría es exactamente `groceries`. Usa `readLines` y una cadena, en un bloque `try`. Si el archivo no se puede leer, imprime solo `Error: ` y el mensaje de la excepción. Para el archivo mostrado, el programa imprime:
+
+      ```
+      Groceries: 92
+      ```
+    hints:
+      - 'Parte primero cada línea, `map { it.split(",") }`, y luego quédate con las partes cuya primera parte es igual a `groceries`, con `==`, porque una categoría como `groceries extra` también empieza por `groceries`.'
+      - "Luego `map { it[1].toInt() }` y `sum()`. Imprime dentro del bloque `try`: así solo se imprime el error cuando el archivo no se puede leer."
+    more:
+      - task: |
+          La exportación del banco empieza con una línea de cabecera, `category,amount`, antes de los gastos. Rellena el hueco, un paso de cadena, para que el programa deje la cabecera fuera e imprima el número de gastos y su total. Para el archivo mostrado, imprime:
+
+          ```
+          3 expenses, 136 dollars
+          ```
+        hints:
+          - '"amount".toInt() fallaría con la cabecera, así que hay que tirarla antes de ese `map`. ¿Qué operación intermedia tira los primeros valores?'
+          - "`drop(1)` tira la primera línea y se queda con el resto."
+      - task: |
+          `Expense.kt` ya está listo. Escribe la función `expensesIn(file: String, category: String)`, que lee un archivo de gastos con la forma `category,amount` y devuelve los gastos de la categoría dada como una `List<Expense>`, en el orden del archivo. La categoría debe coincidir exactamente: `groceries extra` es una categoría propia, no `groceries`. El archivo puede tener líneas vacías: déjalas fuera. Si el archivo no se puede leer, la función imprime `Error: ` y el mensaje de la excepción, y devuelve una lista vacía. Lee el archivo con `readLines` y una cadena, sin bucles. La comprobación ejecuta, con el archivo `july.csv` mostrado abajo:
+
+          ```java fragment
+          val groceries = expensesIn("july.csv", "groceries")
+          println(groceries)
+          ```
+
+          y espera:
+
+          ```
+          [groceries 54, groceries 38]
+          ```
+        hints:
+          - "La cabecera es `fun expensesIn(file: String, category: String): List<Expense>`. Empieza con una lista vacía, reemplázala con la mapeada dentro del bloque `try`, y devuélvela después del bloque `catch`. Una lambda puede usar el parámetro `category`, como mostró el paso 2."
+          - "Parte primero cada línea, y quédate con las partes cuya primera parte `== category`: la única parte de una línea vacía es `\"\"`, así que eso tira también las líneas vacías. Luego haz un Expense con cada lista de partes."
+
+  - id: streams-loop-or-stream
+    slug: loop-or-stream
+    title: ¿Un bucle o una cadena?
+    text: |
+      Ya tienes dos formas de recorrer una colección. Ninguna es la "correcta": las dos son Kotlin de cada día, y un programa usa a menudo las dos. Este paso las compara, para que elijas la que se lee mejor en cada trabajo.
+
+      ### Donde una cadena se lee bien
+
+      Una pregunta de la forma "de estos valores, quédate con algunos, cámbialos, y cuéntalos, súmalos o recógelos" es para lo que se hicieron las funciones de colecciones. La lista de una librería tiene una entrada por cada ejemplar vendido. ¿Qué títulos se vendieron hoy, cada uno una vez, en orden alfabético? Con un bucle:
+
+      ```java main
+      val sold = mutableListOf("Kindred", "Beloved", "Kindred", "Emma")
+      val titles = mutableListOf<String>()
+      for (title in sold) {
+          if (title !in titles) {
+              titles.add(title)
+          }
+      }
+      titles.sort()
+      println(titles)
+      ```
+
+      ```output
+      [Beloved, Emma, Kindred]
+      ```
+
+      Con una cadena, los mismos pasos tienen nombres:
+
+      ```java run
+      fun main() {
+          val sold = mutableListOf("Kindred", "Beloved", "Kindred", "Emma")
+          val titles = sold
+              .distinct()
+              .sorted()
+          println(titles)
+      }
+      ```
+
+      ```output
+      [Beloved, Emma, Kindred]
+      ```
+
+      La versión con bucle necesita una lista nueva, un bucle, un `if` y una ordenación, y el lector tiene que juntarlos para ver la idea. La cadena dice la idea con los nombres de sus pasos: distinct, sorted.
+
+      ### Donde un bucle se lee bien
+
+      - **Parar pronto.** Un bucle puede hacer `return` o `break` en cuanto tiene su respuesta, como el primer día en que la tienda vendió más de 100 libros. Un `return` dentro de una lambda solo termina esa llamada de la lambda, no la cadena. (Kotlin tiene `any` y `none`, que responden una pregunta de sí o no y paran en el primer valor que la decide, pero un bucle que para lo dice igual de claro.)
+      - **Varios resultados de una vez.** Un bucle puede actualizar a la vez un conteo, una suma y un valor máximo. Con cadenas, cada resultado es una cadena propia. Para las listas de este curso, recorrer una lista tres veces no es problema: elige por lo que sea más fácil de leer.
+      - **Leer entrada.** `readLine` da una línea cada vez, y un bucle `while` las lee. Los programas del paso 5 leen con un bucle y luego responden con cadenas.
+      - **Cuando la posición importa.** Comparar cada valor con el anterior es natural en un bucle con índice. `forEachIndexed` también puede, pero el bucle suele ser más claro.
+      - **Cambiar la lista mientras se recorre.** Los pasos de este módulo nunca cambian la lista que leen. Para quitar valores mientras recorres una lista, usa un bucle con índice hacia atrás (módulo 14) o el iterador del módulo 39. (El módulo 39 también muestra `removeIf`, que hace ese bucle por ti.)
+
+      Aquí hay una pregunta del tipo "parar pronto": ¿hubo un día en que la tienda no vendiera ningún libro? En cuanto el bucle encuentra un día así, la respuesta se conoce, y la función la devuelve sin mirar el resto:
+
+      ```java run
+      fun main() {
+          val booksSold = mutableListOf(64, 0, 89, 130)
+          println(hadEmptyDay(booksSold))
+      }
+
+      fun hadEmptyDay(booksSold: List<Int>): Boolean {
+          for (sold in booksSold) {
+              if (sold == 0) {
+                  return true
+              }
+          }
+          return false
+      }
+      ```
+
+      ```output
+      true
+      ```
+
+      `booksSold.any { it == 0 }` da la misma respuesta y también para pronto, pero responde dentro de una lambda, y un lector acostumbrado a bucles tiene que conocer `any` para ver lo que hace. Las dos valen: elige por lo que tu lector conoce.
+
+      ### Una regla rápida
+
+      - Si puedes decir la pregunta como "quédate con estos, conviértelos en aquello, luego cuenta, suma o recoge", prueba una cadena.
+      - Si necesitas parar pronto, recordar algo de la ronda anterior, o cambiar varias variables por el camino, un bucle suele ser más claro.
+      - Si una lambda crece hasta muchas líneas, el código te está diciendo algo: saca ese trabajo a una función propia, y llámala desde la lambda (o con una referencia a función), o escribe un bucle.
+
+      **Tu turno:** la app de la librería tiene una función con bucle. `BookSale.kt` ya está listo: cada venta tiene un título, el número de ejemplares y el precio de un ejemplar. `bestSellers` devuelve los títulos que tuvieron una venta de al menos `minCopies` ejemplares, cada uno una vez, en orden alfabético. Reescribe su cuerpo con una cadena, sin bucle y sin `sort`, y deja su cabecera como está. La comprobación ejecuta:
+
+      ```java fragment
+      val sales = mutableListOf(
+          BookSale("Kindred", 3, 14),
+          BookSale("Emma", 1, 12),
+          BookSale("Beloved", 2, 15),
+          BookSale("Kindred", 4, 14)
+      )
+      println(bestSellers(sales, 2))
+      ```
+
+      y espera:
+
+      ```
+      [Beloved, Kindred]
+      ```
+    hints:
+      - "Ponle nombre a cada parte del bucle como paso de cadena: el `if` sobre los ejemplares es un `filter`, tomar el título es un `map`, la comprobación `!in` es `distinct()`, y la ordenación es `sorted()`."
+      - "`return sales.filter { sale -> sale.copies >= minCopies }.map { sale -> sale.title }.distinct().sorted()`"
+    more:
+      - task: |
+          Algunas preguntas le van mejor a un bucle. Escribe la función `firstDayOver(booksSold: List<Int>, target: Int)`, que devuelve el número del primer día cuyas ventas superaron `target` (1 para el primer día de la lista), o 0 si no hubo ninguno. Usa un bucle que devuelva en cuanto encuentra el día. La comprobación ejecuta:
+
+          ```java fragment
+          val booksSold = mutableListOf(64, 112, 89, 130)
+          println(firstDayOver(booksSold, 100))
+          println(firstDayOver(booksSold, 120))
+          ```
+
+          y espera:
+
+          ```
+          2
+          4
+          ```
+        hints:
+          - "La cabecera es `fun firstDayOver(booksSold: List<Int>, target: Int): Int`. El número del día es su índice más uno, así que recorre los índices con un bucle `for`."
+          - "Dentro del bucle, `if (booksSold[i] > target) { return i + 1 }`. Después del bucle, ningún día superó el objetivo: `return 0`."
+      - task: |
+          El desafío de cierre junta todo el módulo. La caja de la librería escribe cada venta en `sales.csv`: el título, el número de ejemplares y el precio de un ejemplar, separados por comas. `BookSale.kt` ya está listo. Escribe `main` para que lea el archivo en una lista de valores `BookSale` con `readLines`, y luego use cadenas para imprimir:
+
+          - el número de ventas
+          - el número de ejemplares vendidos, todas las ventas juntas
+          - la recaudación: los ejemplares de cada venta por su precio (`total()`), sumados
+          - los títulos vendidos, cada uno una vez, en orden alfabético
+
+          Si el archivo no se puede leer, imprime solo `Error: ` y el mensaje de la excepción. No uses bucles. Para el archivo mostrado, el programa imprime:
+
+          ```
+          Sales: 6
+          Copies: 12
+          Takings: 155 dollars
+          Titles: [Beloved, Dune, Emma, Kindred]
+          ```
+        hints:
+          - "Lee el archivo como en el paso 8: `File(\"sales.csv\").readLines()`, un `map` que parte cada línea, un `map` que hace un `BookSale` con los dos números convertidos en Ints. Hazlo todo dentro del bloque `try`."
+          - "Luego una cadena por respuesta: el `size` de la lista para las ventas, `map { it.copies }.sum()`, `map { it.total() }.sum()`, y `map { it.title }` con `distinct()` y `sorted()`."

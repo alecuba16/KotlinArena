@@ -6,27 +6,32 @@ import { useEffect, useId } from "react";
 import { Link } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { BrandMark } from "../components/Brand";
-import { COURSE_NAMES, modules, plan, projects } from "../content";
-import { NAME_MAX, RECORD_NOTICE, buildRecord, cleanName, isoDay, recordDate, type FinishedModule, type RecordPart } from "../lib/record";
+import { modules, plan, projects, projectTitleSummary } from "../content";
+import { proProjectTitleSummary } from "../lib/pro-es";
+import { NAME_MAX, buildRecord, cleanName, isoDay, recordDate, type FinishedModule, type RecordPart } from "../lib/record";
 import { patchSettings, useStore } from "../state/store";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
+import { tt } from "../i18n";
 import { print } from "../lib/platform";
 import proProjects from "virtual:pro-track";
 import { proRecord } from "../lib/pro";
 import "../record.css";
 
 function When({ at }: { at: number | null }) {
-  return at == null ? <span className="record-nodate">date not saved</span> : <time dateTime={isoDay(at)}>{recordDate(at)}</time>;
+  const T = useT();
+  return at == null ? <span className="record-nodate">{T("record_date_not_saved")}</span> : <time dateTime={isoDay(at)}>{recordDate(at)}</time>;
 }
 
 /** "Part 3", or for the extra modules (no part), the numbers they have: "Modules 55 to 59". */
 function partName(p: RecordPart) {
-  if (p.part != null) return `Part ${p.part}`;
+  if (p.part != null) return tt("record_part", { n: p.part });
   const n = p.finished.map((m) => m.number);
-  return n.length === 1 ? `Module ${n[0]}` : `Modules ${Math.min(...n)} to ${Math.max(...n)}`;
+  return n.length === 1 ? tt("record_module_n", { n: n[0] }) : tt("record_modules_a_to_b", { a: Math.min(...n), b: Math.max(...n) });
 }
 
 function PartBlock({ p }: { p: RecordPart }) {
+  const T = useT();
   const id = useId();
   return (
     <section className="record-part" aria-labelledby={id}>
@@ -36,10 +41,10 @@ function PartBlock({ p }: { p: RecordPart }) {
         <span className="record-part-state">
           {p.complete ? (
             <>
-              finished <When at={p.doneAt} />
+              {T("record_finished")} <When at={p.doneAt} />
             </>
           ) : (
-            `${p.finished.length} of ${p.total} modules`
+            T("record_n_of_m_modules", { n: p.finished.length, m: p.total })
           )}
         </span>
       </h4>
@@ -47,7 +52,7 @@ function PartBlock({ p }: { p: RecordPart }) {
         {p.finished.map((m: FinishedModule) => (
           <li key={m.id}>
             <span className="record-item">
-              Module {m.number}: {m.title}
+              {T("record_module_colon", { n: m.number, title: m.title })}
             </span>
             <span className="record-date">
               <When at={m.doneAt} />
@@ -60,7 +65,8 @@ function PartBlock({ p }: { p: RecordPart }) {
 }
 
 export default function Record() {
-  useTitle("Your record");
+  const T = useT();
+  useTitle(T("record_title"));
   const s = useStore((x) => x);
   const typed = s.settings.name ?? "";
   const name = cleanName(typed);
@@ -84,19 +90,19 @@ export default function Record() {
   return (
     <div className="narrow record-page">
       <div className="page-head record-screen">
-        <h1 id="record-h">Your record</h1>
-        <p className="muted">What you finished in Kotlin Arena, from the progress saved in this browser. Print it or save it as a PDF to keep it.</p>
+        <h1 id="record-h">{T("record_title")}</h1>
+        <p className="muted">{T("record_lead")}</p>
       </div>
 
-      <section className="card record-controls record-screen" aria-label="Name and printing">
+      <section className="card record-controls record-screen" aria-label={T("record_controls_aria")}>
         <label htmlFor="record-name" className="record-label">
-          Your name on the record (optional)
+          {T("record_name_label")}
         </label>
         <input id="record-name" className="record-name-input" type="text" autoComplete="name" maxLength={NAME_MAX} value={typed} onChange={(e) => patchSettings({ name: e.target.value })} />
-        <p className="small muted">Kept in this browser's settings with your progress. It's never sent anywhere.</p>
+        <p className="small muted">{T("record_name_note")}</p>
         <div className="actions">
-          <button type="button" className="btn btn-primary" onClick={() => print("Kotlin Arena record")}>
-            <Printer className="icon" aria-hidden="true" /> Print or save as PDF
+          <button type="button" className="btn btn-primary" onClick={() => print(T("record_print_title"))}>
+            <Printer className="icon" aria-hidden="true" /> {T("record_print_save")}
           </button>
         </div>
       </section>
@@ -106,83 +112,83 @@ export default function Record() {
           <span className="record-brand">
             <BrandMark />
             <span className="brand-name">
-              Kotlin <b>Arena</b>
+              Kotlin <b>{T("app_brand_arena")}</b>
             </span>
           </span>
           <span className="record-address">{address}</span>
         </header>
         <h2 id="record-title" className="record-title">
-          Personal learning record
+          {T("record_personal")}
         </h2>
         {name ? <p className="record-who">{name}</p> : null}
         <p className="record-made">
           {/* The dates are when the listed items were finished; an item without a saved time has none, so "everything with a date". */}
-          Made on <When at={today} />.
+          {T("record_made_on")} <When at={today} />.
           {r.first != null && r.last != null ? (
             <>
               {" "}
               {isoDay(r.first) === isoDay(r.last) ? (
                 <>
-                  Everything with a date below was finished on <When at={r.first} />.
+                  {T("record_all_finished_on")} <When at={r.first} />.
                 </>
               ) : (
                 <>
-                  The finishing dates below run from <When at={r.first} /> to <When at={r.last} />.
+                  {T("record_dates_run_from")} <When at={r.first} /> {T("record_to")} <When at={r.last} />.
                 </>
               )}
             </>
           ) : null}
         </p>
-        <p className="record-notice">{RECORD_NOTICE}</p>
+        <p className="record-notice">{T("record_notice")}</p>
 
-        <h3 className="visually-hidden">Totals</h3>
+        <h3 className="visually-hidden">{T("record_totals")}</h3>
         <dl className="record-totals">
           <div>
-            <dt>Modules finished</dt>
+            <dt>{T("record_dt_modules")}</dt>
             <dd>
-              {t.modules} of {t.modulesTotal}
+              {T("record_of", { n: t.modules, m: t.modulesTotal })}
             </dd>
           </div>
           <div>
-            <dt>Parts finished</dt>
+            <dt>{T("record_dt_parts")}</dt>
             <dd>
-              {t.parts} of {t.partsTotal}
+              {T("record_of", { n: t.parts, m: t.partsTotal })}
             </dd>
           </div>
           {t.projectsTotal > 0 && (
             <div>
-              <dt>Projects finished</dt>
+              <dt>{T("record_dt_projects")}</dt>
               <dd>
-                {t.projects} of {t.projectsTotal}
+                {T("record_of", { n: t.projects, m: t.projectsTotal })}
               </dd>
             </div>
           )}
           <div>
-            <dt>Steps done</dt>
+            <dt>{T("record_dt_steps")}</dt>
             <dd>
-              {t.steps} of {t.stepsTotal}
+              {T("record_of", { n: t.steps, m: t.stepsTotal })}
             </dd>
           </div>
           <div>
-            <dt>Challenges done</dt>
+            <dt>{T("record_dt_challenges")}</dt>
             <dd>
-              {t.challenges} of {t.challengesTotal}
+              {T("record_of", { n: t.challenges, m: t.challengesTotal })}
             </dd>
           </div>
         </dl>
 
         {nothing ? (
           <p className="record-empty">
-            Nothing is finished yet in this browser. A module counts once every one of its steps is done.{" "}
+            {T("record_empty")}{" "}
             <Link to="/learn/" className="record-screen-inline">
-              See the course
+              {T("record_see_course")}
             </Link>
           </p>
         ) : (
           <>
             {courses.map(({ c, parts }) => (
-              <section key={c} className="record-course" aria-label={`${COURSE_NAMES[c]}: modules finished`}>
-                <h3 className="record-course-h">{COURSE_NAMES[c]}</h3>
+              <section key={c} className="record-course" aria-label={T("record_course_aria", { course: tt("course_" + c), })}>
+                <h3 className="record-course-h">{tt("course_" + c)}</h3>
                 <div className="record-parts">
                   {parts.map((p) => (
                     <PartBlock key={`${p.course}-${p.part}`} p={p} />
@@ -193,45 +199,51 @@ export default function Record() {
             {r.projects.length > 0 && (
               <section className="record-course" aria-labelledby="record-projects-h">
                 <h3 id="record-projects-h" className="record-course-h">
-                  Projects
+                  {T("footer_projects")}
                 </h3>
                 <ul className="record-list record-projects">
-                  {r.projects.map((p) => (
+                  {r.projects.map((p) => {
+                    const ps = projects.find((x) => x.id === p.id);
+                    return (
                     <li key={p.id}>
-                      <span className="record-item">{p.title}</span>
+                      <span className="record-item">{ps ? projectTitleSummary(ps).title : p.title}</span>
                       <span className="record-date">
                         <When at={p.doneAt} />
                       </span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </section>
             )}
             {pro.length > 0 && (
               <section className="record-course" aria-labelledby="record-pro-h">
                 <h3 id="record-pro-h" className="record-course-h">
-                  Pro Track checklists
+                  {T("record_pro_checklists")}
                 </h3>
-                <p className="record-pro-note">Projects made on your own computer. Kotlin Arena can't see them or run their tests, so these are the checklist items you marked as done yourself.</p>
+                <p className="record-pro-note">{T("record_pro_note")}</p>
                 <ul className="record-list record-pro">
-                  {pro.map((p) => (
+                  {pro.map((p) => {
+                    const ps = proProjects.find((x) => x.id === p.id);
+                    return (
                     <li key={p.id}>
-                      <span className="record-item">{p.title}</span>
-                      <span className="record-date">{p.ticked === p.total ? `all ${p.total} items marked as done by you` : `${p.ticked} of ${p.total} items marked as done by you`}</span>
+                      <span className="record-item">{ps ? proProjectTitleSummary(ps).title : p.title}</span>
+                      <span className="record-date">{p.ticked === p.total ? T("record_pro_all", { n: p.total }) : T("record_pro_of", { n: p.ticked, m: p.total })}</span>
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </section>
             )}
           </>
         )}
         <p className="record-foot">
-          A module is finished when every one of its steps is done; its date is when the last step was. The course follows the order and topics of the University of Helsinki's Java Programming MOOC; Kotlin Arena is not affiliated with or endorsed by the University of Helsinki.
+          {T("record_foot")}
         </p>
       </article>
 
       <p className="small muted record-screen">
-        Anyone can change the progress saved in a browser, so this record shows only what this browser says. To move it to another device, use a transfer link or a progress file in <Link to="/settings/#your-progress">Settings</Link>.
+        {T("record_browser_says")} <Link to="/settings/#your-progress">{T("footer_settings")}</Link>{T("record_period")}
       </p>
     </div>
   );

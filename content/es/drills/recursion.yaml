@@ -1,0 +1,97 @@
+topic: recursion
+drills:
+  - type: predict
+    after: calling-itself
+    why: "Cada llamada imprime su línea y se llama a sí misma con 2 menos: 5, 3, 1. Entonces `ring(-1)` es el caso base, porque -1 es `<= 0`: imprime `quiet` y devuelve."
+
+  - type: predict
+    after: base-case-and-return
+    why: "`n % 10` es el último dígito y `n / 10` el número sin él, así que la función suma los dígitos: 6 + 9 + 0 + 4 = 19. El caso base es un único dígito, que es su propia suma."
+
+  - type: predict
+    after: base-case-and-return
+    why: "Cada llamada pone su propio número a los dos lados de la cadena de la llamada menor. `wrap(0)` es `|`, `wrap(1)` es `1|1`, `wrap(2)` es `21|12`, y `wrap(3)` es `321|123`."
+
+  - type: predict
+    after: strings-and-arrays
+    why: "`largest(heights, start)` es el mayor valor desde el índice `start` hasta el final. Desde el 0, es 11. Desde el 4, solo queda el último valor, 2: ese es el caso base."
+
+  - type: predict
+    after: binary-search
+    why: "La primera llamada mira el índice 3, que guarda 8. El 12 es mayor, así que la siguiente busca de 4 a 6, y su medio, el índice 5, guarda el 12. Esa llamada devuelve 5, y la primera lo devuelve tal cual."
+
+  - type: fill
+    after: base-case-and-return
+    prompt: "`halvings(n)` devuelve cuántas veces se puede dividir `n` entre dos antes de llegar a 1. Rellena el hueco, un número."
+    why: "El 1 ya es 1, así que no necesita divisiones: el caso base devuelve 0. Entonces el 64 necesita 6: 32, 16, 8, 4, 2, 1. Con un 1 en el hueco, todas las respuestas saldrían con una de más."
+
+  - type: fill
+    after: strings-and-arrays
+    prompt: "`vowels` cuenta las vocales de un texto. Rellena el hueco, una expresión: el texto que recibe la llamada recursiva."
+    why: "La llamada mira el primer carácter por su cuenta y deja el resto a la llamada recursiva: `text.substring(1)`, un carácter más corto, que lo acerca a la cadena vacía. `recursion` tiene 4 vocales: e, u, i y o."
+
+  - type: bug
+    after: strings-and-arrays
+    prompt: "`reverse` debería devolver el texto al revés, así que el programa debería imprimir `olleh`. ¿Qué línea está mal?"
+    why: "Poner el primer carácter delante del resto invertido construye el texto en su propio orden otra vez: imprime `hello`. El primer carácter va al final, después del resto invertido."
+
+  - type: bug
+    after: merge-sort
+    prompt: "El programa debería imprimir `[1, 2, 5, 7, 9]`, pero desaparece un valor. La mitad izquierda se toma correctamente: ¿qué línea está mal?"
+    why: "`copyOfRange(values, 0, middle)` para justo antes de `middle`, así que la mitad derecha tiene que empezar en `middle`, no después. Empezar en `middle + 1` se salta el valor del medio en cada división."
+
+  - type: compiles
+    after: base-case-and-return
+    why: "No. Cuando `n` es 0 o menos, la función llega a su final sin `return`, y el compilador de Kotlin dice `missing return statement`. Falta el caso base: un `return 0` después del `if` lo arreglaría."
+
+  - type: compiles
+    after: when-it-goes-wrong
+    why: "Sí. El compilador de Kotlin no comprueba si una recursión termina alguna vez. Llamar a `forever` acabaría en un StackOverflowError al ejecutar, pero este programa nunca la llama, e imprime `Not called`."
+
+  - type: choice
+    after: when-it-goes-wrong
+    prompt: "¿Qué pasa cuando `main` llama a `countDown(-1)`?"
+    choices:
+      - "No imprime nada, porque -1 está por debajo de 0"
+      - "Imprime `-1` y se detiene"
+      - "Imprime -1, -2, -3 y así sucesivamente, y acaba con un StackOverflowError"
+      - "No compila"
+    why: "El caso base solo vale para exactamente 0. Desde -1 las llamadas van a -2, -3 y siguientes, alejándose de 0, así que nunca paran hasta llenar la pila de llamadas. `seconds <= 0` las detendría."
+
+  - type: choice
+    after: binary-search
+    prompt: "Una búsqueda binaria recursiva busca un valor en un array ordenado de 1.000.000 de valores. ¿Hasta qué profundidad de llamadas puede llegar la recursión, aproximadamente?"
+    choices:
+      - "Unas 20"
+      - "Unas 1.000"
+      - "Unas 500.000"
+      - "Unas 1.000.000"
+    why: "Cada llamada busca un rango de como mucho la mitad que el de quien la llamó, y 2 elevado a 20 es más de un millón, así que tras unas 20 llamadas el rango está vacío. Por eso la búsqueda binaria recursiva ni se acerca a llenar la pila de llamadas."
+
+  - type: choice
+    after: merge-sort
+    prompt: "En el `merge` del merge sort, ¿por qué tomar el valor de `first` cuando los dos son iguales (`first[i] <= second[j]`, y no `<`)?"
+    choices:
+      - "Mantiene los valores iguales en el orden que tenían, lo que hace la ordenación estable"
+      - "Con `<`, el resultado no saldría ordenado"
+      - "Con `<`, `merge` lanzaría una excepción"
+      - "Hace que el merge sort haga la mitad de comparaciones"
+    why: "Con `<` el array seguiría ordenado. Pero `first` guarda los valores que vinieron antes, así que tomar de él en los empates conserva los valores iguales (como palabras de la misma longitud) en su orden original."
+
+  - type: boss
+    after: strings-and-arrays
+    prompt: |
+      Las marcas de una regla crecen en cada mitad: la marca del medio es la más larga, las marcas centrales de las dos mitades son una más cortas, y así sucesivamente. Escribe la función `ruler(n: Int)`, que imprime las marcas de una regla de nivel `n`, una marca por línea, siendo una marca de longitud `k` igual a `k` guiones: una regla de nivel `n` es una regla de nivel `n - 1`, luego una marca de longitud `n`, y luego otra regla de nivel `n - 1`. Una regla de nivel 0 no imprime nada. Usa recursión (`\"-\".repeat(n)` hace la marca). La comprobación ejecuta `ruler(3)` y espera:
+
+      ```
+      -
+      --
+      -
+      ---
+      -
+      --
+      -
+      ```
+    hints:
+      - "El caso base: una regla de nivel 0 no tiene marcas, así que la función devuelve."
+      - "Si no, hay tres partes: `ruler(n - 1)`, luego imprimir `\"-\".repeat(n)`, y luego `ruler(n - 1)` otra vez. Una función puede llamarse a sí misma más de una vez."

@@ -1,0 +1,104 @@
+topic: object-interaction
+drills:
+  - type: predict
+    after: object-as-parameter
+    why: "`water` recibe una referencia a la planta misma, no una copia, así que `plant.grow(2)` cambia la planta de `main`. Al helecho lo regaron dos veces (10 + 2 + 2 es 14), a la hiedra una (12), y el jardinero contó los tres riegos."
+
+  - type: predict
+    after: object-inside-object
+    why: "Los dos pisos guardan una referencia al mismo objeto Router, el que señala `router`. `router.rename(\"Attic\")` cambia ese único router, y el `toString` de cada piso le pide su texto al router cuando se llama, así que los dos muestran `Attic`."
+
+  - type: predict
+    after: same-class-parameter
+    why: "`a` y `b` miden los dos 12 metros, y `>` es false para longitudes iguales, así que ninguno es más largo que el otro. `a` sí es más largo que `c`: 12 > 5."
+
+  - type: predict
+    after: equals
+    why: "Key no tiene un `equals` propio, así que usa el que toda clase recibe, que hace lo mismo que `===`. `a` y `b` son dos objetos, así que no son iguales, aunque los dos guarden un 5. Un objeto siempre es igual a sí mismo."
+
+  - type: predict
+    after: equals-and-lists
+    why: "`remove` con un objeto quita el primero que sea igual, la etiqueta `home` del índice 0. La lista queda `work`, `home`, así que el tamaño es 2 y la etiqueta `home` igual está en el índice 1."
+
+  - type: predict
+    after: returning-objects
+    why: "`plural()` devuelve un Word nuevo y no cambia nunca al que recibe la llamada. El resultado de la primera llamada no se guarda, así que se pierde, y `cat` sigue siendo `cat`. `cats.plural()` añade otra `s` a `cats`."
+
+  - type: fill
+    after: equals
+    why: "`other is Seat` es true cuando `other` es un objeto Seat, y `!is` es lo contrario, así que cualquier otra cosa, como el String `\"A1\"` guardado en `label`, hace que `equals` devuelva false. Tras la comprobación, Kotlin hace smart cast de `other` a Seat, así que `other.row` no necesita ningún cast tuyo. Comparar con un String solo compila cuando el String está en un `Any`, porque el `==` directo entre un Seat y un String es un error de tipos."
+
+  - type: fill
+    after: returning-objects
+    prompt: Rellena el tipo de retorno, para que el programa imprima la salida que se muestra.
+    why: "La función devuelve un objeto Photo nuevo, así que su tipo de retorno es la clase, `Photo`, igual que una función que devuelve un número tiene `Int`. La foto original queda como estaba."
+
+  - type: bug
+    after: same-class-parameter
+    prompt: "El programa debería imprimir `true`: el roble es más viejo que el abedul. ¿Qué línea está mal?"
+    why: "La función compara la edad del árbol consigo misma, que nunca es mayor, así que siempre devuelve false. Debería comparar con la edad del otro árbol: `other.age`, que la función puede leer porque está en la clase Tree."
+
+  - type: bug
+    after: equals
+    prompt: "Dos invitados con el mismo nombre son iguales, así que el programa debería imprimir `true`. ¿Qué línea está mal?"
+    why: "Los nombres son Strings, y `===` pregunta si son el mismo objeto String. `start + \"ra\"` crea un String nuevo mientras el programa se ejecuta, así que es un objeto distinto de `\"Mira\"`, aunque las letras coincidan. En Kotlin, los Strings se comparan con `==`, que compara las letras a través de `equals`."
+
+  - type: bug
+    after: returning-objects
+    prompt: "El programa debería imprimir `3 min, 5 min`. ¿Qué línea está mal?"
+    why: "La cuenta atrás nueva debería tener los minutos de esta más los extra. `Countdown(more)` olvida `minutes`, así que imprime `2 min`. La original se queda en 3 minutos de todas formas, porque `extendedBy` crea una Countdown nueva."
+
+  - type: compiles
+    after: same-class-parameter
+    why: "Sí. `private` significa que solo el código de la clase Parcel puede usar `grams`, e `isHeavierThan` está escrito en Parcel, así que también puede leer `other.grams` de otro Parcel. Solo el código de fuera de la clase, como `main`, no puede."
+
+  - type: compiles
+    after: equals
+    why: "Sí, y más corto: tras `if (other !is Seat) { return false }`, Kotlin sabe que `other` es un Seat y hace smart cast de `Any?` a `Seat`, así que `other.number` funciona directamente. En Java el mismo código necesita el cast escrito a mano; en Kotlin el compilador lo escribe por ti en cuanto la comprobación `is` ha pasado."
+
+  - type: choice
+    after: equals-and-lists
+    prompt: ¿Qué cabecera hace que el `contains` de una lista use el `equals` de tu clase?
+    choices:
+      - "`fun equals(other: Seat)`"
+      - "`override fun equals(other: Any?): Boolean`"
+      - "`fun equals()`"
+      - "`override fun toString(): String`"
+    why: "`contains`, `indexOf` y `remove` llaman a `equals` con un parámetro `Any?`, porque a una lista se le puede preguntar por cualquier objeto. La cabecera tiene que coincidir con la que Kotlin define, con `override`. Una función que recibe un Seat es otra función distinta, y a esa nunca la llaman. Y `equals` responde sí o no, así que devuelve un `Boolean`."
+
+  - type: choice
+    after: equals-and-lists
+    prompt: "`Sticker` no tiene un `equals` propio. ¿Qué imprime esto?"
+    choices:
+      - "`true true`"
+      - "`false true`"
+      - "`false false`"
+      - "`true false`"
+    why: "`contains` compara con `equals`, y sin uno propio, el `equals` de Sticker solo encuentra el objeto mismo. La figurita nueva es un objeto distinto, así que no se encuentra, mientras que `first` sí es el objeto de la lista. Con un `equals` que compare la serie y el número, las dos serían true."
+
+  - type: boss
+    after: end-of-part-5
+    prompt: |
+      Un dominó tiene dos números, uno en cada mitad, y se puede dar la vuelta: `[2|5]` y `[5|2]` son el mismo dominó. `Domino.kt` tiene un constructor y `toString`. Escribe dos funciones:
+
+      - `flipped()` devuelve un Domino nuevo con los dos números intercambiados. El dominó que recibe la llamada no cambia.
+      - `equals(other: Any?)`, a la manera clásica: dos dominós son iguales cuando tienen los mismos dos números, en cualquier orden.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val a = Domino(2, 5)
+      val b = Domino(5, 2)
+      println("${a.flipped()} $a")
+      println("${a == b} ${a == Domino(2, 6)}")
+      ```
+
+      y espera:
+
+      ```
+      [5|2] [2|5]
+      true false
+      ```
+    hints:
+      - "`flipped` crea un Domino nuevo con los números cambiados de sitio, y lo devuelve. En `equals`, tras la comprobación `this ===` y `!is Domino`, hay dos maneras de ser igual: los números coinciden tal cual, o coinciden cruzados. Tras la comprobación `is`, Kotlin hace smart cast de `other`, así que `other.left` no necesita ningún cast tuyo."
+      - "`return Domino(right, left)` para `flipped`. En `equals`: `if (left == other.left && right == other.right) { return true }` y después `return left == other.right && right == other.left`."

@@ -2788,6 +2788,53 @@ function spliceTreeMapOfMaps(b: { name: string; body: { text: string; line: numb
   for (let k = 0; k < b.body.length; k++) b.body[k].text = (lines[k] ?? "").replace(/\s+$/, "");
 }
 
+// Semicolons the engine cannot parse, fixed at the source level. Two shapes are legal Kotlin
+// but crash the vendored compiler: a `;` between an if branch and its `else` (kotlinc accepts
+// `if (c) a(); else b()`, the engine answers "unresolved identifier 'else'"), and a `;`
+// standing as a whole statement ("expected expression"). A ; that separates two real
+// statements (`a(); b()`), ends a declaration line, or sits inside a string literal or comment
+// is left exactly as written: those compile (probed) and are how Java-era muscle memory writes
+// Kotlin. The ; before else drops (the engine parses if/else with nothing between them, on
+// one line or across lines, probed); a lone-; line becomes blank (a no-op either way).
+function fixSemicolons(bodies: { body: { text: string; line: number }[] }[]): void {
+  for (const b of bodies) {
+    // A line ending in `;` whose next non-blank, non-comment line opens with `else`: the ;
+    // is the separator the engine cannot take, so it drops from the end of this line. Same-line
+    // `...; else ...` hits the same drop twice (loop below), one ; at a time.
+    const lines = b.body;
+    for (let i = 0; i < lines.length; i++) {
+      const sc = splitComment(lines[i].text);
+      const codeEnd = sc.code.replace(/;\s*$/, "");
+      if (codeEnd === sc.code) continue;
+      let j = i + 1;
+      while (j < lines.length && maskLiterals(lines[j].text).replace(/\/\/.*$/, "").trim() === "") j++;
+      if (j < lines.length && /^\s*else\b/.test(maskLiterals(lines[j].text))) {
+        lines[i].text = codeEnd.replace(/\s+$/, "") + (sc.comment ? " " + sc.comment : "");
+      }
+    }
+    for (const l of lines) {
+      // Same-line `;` right before `else`: delete that one semicolon, repeat (a `;;` chain
+      // before an else deletes one ; per round until the keyword stands free).
+      for (;;) {
+        const sc = splitComment(l.text);
+        const mask = maskLiterals(sc.code);
+        const at = mask.indexOf(";");
+        const hit = at >= 0 && /;\s*else\b/.test(mask.slice(at));
+        if (!hit) break;
+        const pos = mask.search(/;\s*else\b/);
+        l.text = l.text.slice(0, sc.code.length ? sc.code.length - mask.length + pos : pos) +
+          l.text.slice(sc.code.length ? sc.code.length - mask.length + pos + 1 : pos + 1);
+      }
+      // A line whose code is nothing but semicolons: an empty statement, legal Kotlin, a
+      // parser error in the engine. The line goes blank (its comment, if any, stays).
+      const sc = splitComment(l.text);
+      if (maskLiterals(sc.code).trim().replace(/;/g, "").length === 0 && sc.code.includes(";")) {
+        l.text = (/^\s*/.exec(sc.code) ?? [""])[0] + sc.comment;
+      }
+    }
+  }
+}
+
 // Member functions named read: the wasm engine reserves `read` for its own I/O builtin, so a
 // member call (book.read(60), RainFile.read("f"), sheet.read(scanner)) misdispatches to it and
 // returns garbage (probed: top-level `fun read` works, instance/companion/object members all
@@ -3511,6 +3558,15 @@ export function concatKt(files: SourceFile[]): { source: string; lineMap: Concat
     order.push(entry);
   }
   renameDuplicatePackagedClasses(bodies);
+  // Semicolons are optional statement separators in Kotlin, but two legal shapes crash the
+  // engine's parser: `stmt; else ...` (the ; ends the if before its else, "unresolved
+  // identifier 'else'") and a lone `;` standing as a whole statement ("expected
+  // expression", probed: stmt; else, }; else, ;; before else, and kotlinc compiles all of
+  // them). fixSemicolons drops the ; that separates an if from its else and empties the
+  // lone-; lines; every other semicolon (a real separator between two statements, inside
+  // strings and comments) stays. Runs before every other pass so nothing else sees the
+  // shapes the engine cannot parse.
+  fixSemicolons(bodies);
   // Member-shaped `fun read` collides with the engine's builtin (see renameMemberReads); runs
   // early so later passes see the final arenaRead name.
   if (usesMemberRead(bodies)) renameMemberReads(bodies);

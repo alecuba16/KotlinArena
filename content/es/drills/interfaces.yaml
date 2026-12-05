@@ -1,0 +1,105 @@
+topic: interfaces
+drills:
+  - type: predict
+    after: promise
+    why: "La interfaz solo lista las cabeceras: lo que hace `turnOn` lo decide Humidifier. Su `turnOn` no hace nada sin agua, así que `first` es `false`. Tras `fill(2)`, el segundo `turnOn` sí lo enciende."
+
+  - type: predict
+    after: variable-type
+    why: "`power` y `battery` no son copias: las tres variables apuntan al único objeto Drone. A través de `power` solo pueden llamarse las funciones de Switchable, y a través de `battery` solo las de Chargeable, pero las dos cambian el mismo dron. Está encendido, con 40 + 15 = 55 por ciento, le preguntes por donde le preguntes."
+
+  - type: predict
+    after: return-and-lists
+    why: "Cada elemento de la lista ejecuta el `price` de su propia clase: 4 un imán, 9 una taza pequeña y 12 una grande, así que el total es 4 + 9 + 4 + 12 = 29. `dearest` devuelve un Priced, la taza grande, y su precio es 12."
+
+  - type: predict
+    after: list-interface
+    why: "`same` es un segundo nombre para la lista de `stops`, y `addStop` recibe esa misma lista, así que Mill entra en `stops`. `toMutableList()` crea una lista aparte, así que Depot solo entra en `copy`. Una variable o parámetro de lista no copia nada: es solo otra forma de referirse al mismo objeto lista."
+
+  - type: predict
+    after: set-interface
+    why: "Un conjunto guarda cada valor una vez, pero `garden` y `Garden` son Strings distintos, así que el conjunto tiene tres: garden, light y Garden. `GARDEN` no está entre ellos. `add` devuelve `false` cuando el valor ya está, y light está."
+
+  - type: fill
+    after: promise
+    prompt: "Rellena el hueco, un símbolo, para que el deshumidificador cumpla la promesa de Switchable."
+    why: "Una clase *implementa* una interfaz, y Kotlin lo escribe con el mismo punto que para una superclase: `class Dehumidifier : Switchable`. No hay paréntesis detrás del nombre de una interfaz, y no existe ninguna palabra clave `implements`."
+
+  - type: fill
+    after: collection-interface
+    prompt: "Rellena el hueco, un tipo, para que `average` acepte la lista y el conjunto."
+    why: "List y Set están los dos bajo Iterable, la interfaz de todo lo que un bucle for puede recorrer, así que un parámetro `Iterable<Int>` admite cualquiera de los dos. Con `List<Int>` no compilaría la llamada con el conjunto, y con `Set<Int>`, la de la lista. La lista promedia 50 / 3, que es 16 en división entera, y el conjunto, que guarda el 20 una vez, promedia 30 / 2 = 15."
+
+  - type: bug
+    after: promise
+    prompt: "El programa debería imprimir `true`. ¿Qué línea está mal?"
+    why: "Las funciones que lista una interfaz están para sobrescribirse, y Kotlin no permite que una clase las oculte en silencio detrás de una función propia con el mismo nombre: el compilador dice `turnOff hides member of supertype and needs override`. Toda función que implementa una función de interfaz se escribe con `override`."
+
+  - type: bug
+    after: parameter-type
+    prompt: "`printLine` debería imprimir cualquier cosa con precio, y `main` debe quedarse como está. ¿Qué línea está mal?"
+    why: "Un Repair no es un Product, así que `printLine(Repair(25))` no compila. La función solo usa `label()` y `price()`, que todo Priced tiene, así que su parámetro puede ser un Priced, y entonces acepta productos, reparaciones y cualquier clase que implemente Priced más adelante."
+
+  - type: bug
+    after: set-interface
+    prompt: "El programa debería imprimir cuántos dispositivos distintos informaron: `3 devices`. El bucle y la última línea se quedan como están. ¿Qué línea está mal?"
+    why: "Una lista guarda todos los informes, repeticiones incluidas, así que su tamaño es 5. Un conjunto guarda cada valor una vez: con `mutableSetOf<String>()`, el segundo heater y el segundo fan no cambian nada, y el tamaño es 3."
+
+  - type: compiles
+    after: variable-type
+    why: "No. Una interfaz no tiene código que ejecutar, así que no hay objetos de ella: el compilador dice `interface Chargeable does not have constructors`. Una variable Chargeable apunta a un objeto de alguna clase que implemente Chargeable."
+
+  - type: compiles
+    after: collection-interface
+    why: "Sí. Un conjunto es un Set, y todo Set es una Collection, así que `all` puede apuntar a él. `toList()` crea una lista con los valores de cualquier Collection, y `sorted()` la ordena."
+
+  - type: choice
+    after: several
+    prompt: Un cortacésped robot es un Appliance, y además se puede encender y cargar. Appliance es una clase open; Switchable y Chargeable son interfaces. ¿Qué cabecera compila?
+    choices:
+      - "`class RobotMower : Switchable, Chargeable, Appliance`"
+      - '`class RobotMower : Appliance(), Switchable, Chargeable`'
+      - "`class RobotMower : Appliance(), Switchable, Chargeable()`"
+      - "`class RobotMower(Switchable, Chargeable) : Appliance()`"
+    why: "Tras el punto va primero la única superclase, con paréntesis para su llamada al constructor, y después las interfaces, separadas por comas y sin paréntesis. Las interfaces nunca llevan argumentos de constructor."
+
+  - type: choice
+    after: collection-interface
+    prompt: "Una función debe aceptar una `MutableList<String>`, un conjunto y las `keys` de un mapa. ¿Qué tipo de parámetro encaja con los tres?"
+    choices:
+      - "`List<String>`"
+      - "`Set<String>`"
+      - "`Collection<String>`"
+      - "`MutableList<String>`"
+    why: "Una MutableList es una List, y un conjunto y unas `keys` son Sets. List y Set están los dos bajo Collection, así que solo `Collection<String>` acepta los tres. Dentro de la función, un bucle for recorre cualquiera de ellos."
+
+  - type: boss
+    after: list-interface
+    prompt: |
+      La app avisa de los dispositivos que necesitan carga. `Chargeable.kt`, `Laptop.kt` y `Headphones.kt` están listos. En `Main.kt`, escribe dos funciones:
+
+      - `needCharging(devices: List<Chargeable>, limit: Int)`, que devuelve una lista nueva con los dispositivos cuya batería está por debajo de `limit`, en el mismo orden
+      - `chargeAll(devices: List<Chargeable>, minutes: Int)`, que carga cada dispositivo de la lista ese número de minutos
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val devices = mutableListOf<Chargeable>()
+      devices.add(Laptop(20))
+      devices.add(Headphones(80))
+      devices.add(Headphones(10))
+      val low = needCharging(devices, 50)
+      println(low)
+      chargeAll(low, 5)
+      println(devices)
+      ```
+
+      y espera:
+
+      ```
+      [Laptop 20%, Headphones 10%]
+      [Laptop 25%, Headphones 80%, Headphones 35%]
+      ```
+    hints:
+      - "`needCharging` crea una lista mutable nueva, recorre `devices` con un bucle for, añade cada dispositivo cuyo `batteryPercent()` esté por debajo de `limit`, y devuelve la lista nueva."
+      - "`chargeAll` llama a `charge(minutes)` en cada dispositivo; cada objeto ejecuta su propio `charge`. La lista nueva guarda los mismos objetos que `devices`, no copias, así que cargar los bajos también se nota en `devices`."

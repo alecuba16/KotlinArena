@@ -1,0 +1,732 @@
+id: equals-hashcode
+summary: "Objetos de tus propias clases como claves de un mapa hash. equals otra vez, y por qué un MutableMap no encuentra una clave reconstruida con los mismos valores, qué es un código hash y la regla que lo liga a equals, escribir hashCode a mano y con java.util.Objects.hash, la igualdad que ignora algunos valores o las mayúsculas, y un pequeño programa con objetos como claves, impreso en el orden que elijas. Sección 8.3 del MOOC."
+steps:
+  - id: equals-hashcode-equals-again
+    slug: equals-again
+    title: equals, otra vez
+    text: |
+      El módulo 23 dio a las clases un `equals` propio, para que dos objetos con los mismos valores cuenten como iguales. El módulo 31 usó Strings e Int como claves de mapas hash. Este módulo junta las dos cosas: objetos de tus propias clases como claves de un mapa hash. Eso necesita una función más, `hashCode`, y este paso muestra por qué.
+
+      ### Un repaso rápido
+
+      Aquí tienes el asiento de teatro del módulo 23, con su `equals`:
+
+      ```java run
+      class Seat(private val row: String, private val number: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Seat) {
+                  return false
+              }
+              return row == other.row && number == other.number
+          }
+
+          override fun toString(): String {
+              return "$row$number"
+          }
+      }
+
+      fun main() {
+          val mine = Seat("B", 7)
+          val yours = Seat("B", 7)
+          println(mine === yours)
+          println(mine == yours)
+
+          val booked = mutableListOf<Seat>()
+          booked.add(mine)
+          booked.add(Seat("C", 2))
+          println(booked.contains(Seat("C", 2)))
+          println(booked.indexOf(Seat("B", 7)))
+          booked.remove(Seat("B", 7))
+          println(booked)
+      }
+      ```
+
+      ```output
+      false
+      true
+      true
+      0
+      [C2]
+      ```
+
+      - `===` con dos objetos pregunta si ambas variables se refieren al mismo objeto. `mine` y `yours` vienen de dos llamadas al constructor, así que son dos objetos, y `===` dice `false` aunque sus valores sean los mismos. `==` llama a `equals`, y el `equals` de Seat compara los valores, así que dice `true`.
+      - `equals` es la función propia de Seat, escrita de la manera clásica: la cabecera `override fun equals(other: Any?)`, `true` para el mismo objeto, `false` para cualquier cosa que no sea un Seat (`is`), y si no, una comparación de los valores. Con `is`, Kotlin sabe que `other` es un Seat, así que sus propiedades se pueden usar sin cast. La fila es un String, así que se compara con `==`, que llama a equals, y el número también con `==`.
+      - El `contains`, `indexOf` y `remove(value)` de una lista comparan con `equals`, así que encuentran un Seat recién hecho que es igual a uno de la lista.
+
+      ### Asientos como claves de mapa hash
+
+      Un teatro quiere consultar quién ocupa cada asiento, así que guarda un `MutableMap<Seat, String>` de asiento a nombre. Es la misma clase Seat, con el mismo `equals`:
+
+      ```java run
+      class Seat(private val row: String, private val number: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Seat) {
+                  return false
+              }
+              return row == other.row && number == other.number
+          }
+
+          override fun toString(): String {
+              return "$row$number"
+          }
+      }
+
+      fun main() {
+          val holders = mutableMapOf<Seat, String>()
+          val seat = Seat("B", 7)
+          holders[seat] = "Ada"
+          println(holders[seat])
+          println(holders[Seat("B", 7)])
+          println(holders.containsKey(Seat("B", 7)))
+
+          holders[Seat("B", 7)] = "Ben"
+          println(holders.size)
+      }
+      ```
+
+      ```output
+      Ada
+      null
+      false
+      2
+      ```
+
+      - Con el objeto mismo que se metió, la consulta encuentra a Ada.
+      - `Seat("B", 7)` es igual a esa clave, y una lista lo habría encontrado. El mapa no: la consulta da `null`, y `containsKey` da `false`.
+      - Y va a peor. Asignar una clave que ya está en el mapa debería sustituir su valor (módulo 31), pero el nuevo asiento B7 no sustituyó a Ada: el mapa lo añadió como segunda clave. Ahora tiene B7 dos veces, una para Ada y otra para Ben.
+
+      Un mapa hash no recorre todas sus claves comparando cada una con `equals`, como hace el `contains` de una lista: eso sería lento en un mapa grande. Primero le pide a la clave un número, su **código hash**, y usa ese número para decidir dónde mirar. Seat tiene un `equals`, pero ningún `hashCode` propio, así que en la práctica el mapa mira en el sitio equivocado. El paso siguiente muestra qué es un código hash, y el paso 3 le da a Seat un `hashCode`. Hasta entonces, queda una regla en la cabeza: una clase cuyos objetos son claves de un mapa hash necesita las dos funciones.
+
+      **Tu turno:** un juego de mesa pone fichas de colores en las casillas de una rejilla, con nombres como `A1`: una letra de columna y un número de fila. `Square` tiene un `equals`, pero ningún `hashCode`. ¿Qué imprime este programa?
+    hints:
+      - |-
+        La lista compara con `equals`, y un `Square("A", 1)` nuevo es igual a `corner`. `tokens[corner]` consulta el mismo objeto que se metió, con `red`.
+      - |-
+        Sin un `hashCode` propio, cada Square nuevo recibe el código hash por defecto, que en la práctica es distinto para cada objeto. Así que para el mapa, cada A1 nuevo casi con seguridad parece una clave distinta: asignar un A1 nuevo añade una segunda clave en vez de sustituir `red`, y un `containsKey` con un tercer A1 nuevo no encuentra nada.
+    more:
+      - task: |
+          Un coleccionista de monedas describe cada moneda por su país, su año y su valor en céntimos. Dos monedas son iguales cuando los tres coinciden. En `Coin.kt`, escribe la función `equals` de la manera clásica, como en el repaso. La comprobación ejecuta:
+
+          ```java fragment
+          val mine = Coin("Italy", 2002, 50)
+          println(mine == Coin("Italy", 2002, 50))
+          println(mine == Coin("Italy", 2002, 20))
+          val album = mutableListOf<Coin>()
+          album.add(Coin("Kenya", 2005, 10))
+          album.add(mine)
+          println(album.indexOf(Coin("Italy", 2002, 50)))
+          ```
+
+          y espera:
+
+          ```
+          true
+          false
+          1
+          ```
+        hints:
+          - |-
+            Sigue el `equals` de Seat: la cabecera `override fun equals(other: Any?)`, la comprobación `this === other`, `other !is Coin`, y después la comparación de los tres valores.
+          - |-
+            La última línea compara los tres valores: `return country == other.country && year == other.year && cents == other.cents`. Con `is` no hace falta cast: Kotlin sabe que `other` es un Coin.
+      - task: |
+          Un programa de dibujo guarda el color de cada píxel de una imagen pequeña en una lista. Un color son tres números del 0 al 255: cuánto rojo, verde y azul tiene. En `Color.kt`, escribe `equals`: dos colores son iguales cuando los tres números coinciden. Después, en `Main.kt`, escribe la función `countColors(pixels: MutableList<Color>)`, que devuelve cuántos colores distintos usa la imagen. Lleva una segunda lista con los colores vistos hasta el momento, y añade a ella el color de un píxel solo cuando todavía no hay un color igual. La comprobación ejecuta:
+
+          ```java fragment
+          val pixels = mutableListOf<Color>()
+          pixels.add(Color(255, 0, 0))
+          pixels.add(Color(0, 0, 255))
+          pixels.add(Color(255, 0, 0))
+          pixels.add(Color(255, 255, 255))
+          pixels.add(Color(0, 0, 255))
+          println(countColors(pixels))
+          ```
+
+          y espera:
+
+          ```
+          3
+          ```
+        hints:
+          - |-
+            El `equals` de Color es el clásico, con Color en el sitio de Seat. Los tres valores son Int, así que la última línea es `return red == other.red && green == other.green && blue == other.blue`.
+          - |-
+            En `countColors`, crea un `MutableList<Color> seen`, recorre los píxeles con un bucle for, y añade un píxel a `seen` cuando `!seen.contains(pixel)`. La respuesta es `seen.size`. Sin `equals`, `contains` no encuentra nada, y cada píxel cuenta como color nuevo.
+
+  - id: equals-hashcode-what-hashcode-is
+    slug: what-hashcode-is
+    title: Qué es un código hash
+    text: |
+      ### Un número para cada objeto
+
+      Todos los objetos tienen un `hashCode()`, igual que todos tienen `equals` y `toString`. Devuelve un `Int` llamado el **código hash** del objeto: un número calculado a partir del objeto, un tipo de resumen corto de él. Los Strings y los Int tienen un `hashCode` propio:
+
+      ```java main
+      println("abc".hashCode())
+      println("Ada".hashCode())
+
+      val start = "Ad"
+      val built = start + "a"
+      println(built === "Ada")
+      println(built == "Ada")
+      println(built.hashCode())
+
+      println(2024.hashCode())
+      ```
+
+      ```output
+      96354
+      65662
+      false
+      true
+      65662
+      2024
+      ```
+
+      - El código hash de un String se calcula a partir de sus caracteres. `built` se construye mientras se ejecuta el programa, así que es un objeto distinto del `"Ada"` del código, y `===` dice `false`. Pero tiene los mismos caracteres, así que es igual a `"Ada"`, y tiene el mismo código hash.
+      - El `hashCode` de String parte de 0 y, con cada carácter por turnos, multiplica lo que tiene por 31 y suma el código del carácter. Los códigos de `a`, `b` y `c` son 97, 98 y 99, así que para `"abc"`: 0 * 31 + 97 es 97, 97 * 31 + 98 es 3105, y 3105 * 31 + 99 es 96354. Un String de un carácter tiene el código de ese carácter como código hash.
+      - Para Strings más largos, el número pronto pasa del Int más grande y se desborda (módulo 4), así que un código hash puede ser cualquier Int, también negativo. `"Oakdale".hashCode()` es -22733073.
+      - El código hash de un Int es su propio valor.
+
+      ### Cómo lo usa un mapa hash
+
+      Un mapa hash guarda sus entradas en muchos grupos pequeños, llamados **cubos** (en inglés, buckets), y el código hash de la clave decide a qué cubo va cada entrada:
+
+      - Meter una clave y un valor calcula el código hash de la clave, elige un cubo a partir de él, y pone allí la clave y el valor. Si ya hay una clave igual en ese cubo, sustituye el valor de esa clave.
+      - Una consulta calcula el código hash de la clave que le dan, va directa a ese cubo, y mira solo las claves de allí. Compara una clave con `equals` solo cuando los dos códigos hash son el mismo.
+
+      Así que una consulta mira unas pocas claves, no todas, y un mapa hash encuentra una clave casi igual de rápido entre un millón de claves que entre diez. El `contains` de una lista compara con cada elemento por turnos, como la búsqueda lineal del módulo 28.
+
+      Aquí tienes un cuadro de eso con 8 cubos. Una manera simple de elegir cubo es el resto del código hash dividido por el número de cubos. (El `MutableMap` de Kotlin en la JVM, apoyado en el `HashMap` de Java, elige su cubo de una forma un poco distinta, y añade más cubos a medida que crece, pero la idea es la misma.)
+
+      | Clave | Código hash | Cubo: código hash % 8 |
+      | --- | --- | --- |
+      | `"Ada"` | 65662 | 6 |
+      | `"Ben"` | 66667 | 3 |
+      | `"Cy"` | 2198 | 6 |
+
+      `"Ada"` y `"Cy"` comparten el cubo 6. Consultar `"Cy"` va al cubo 6, encuentra dos claves allí, y los códigos hash y `equals` dicen cuál es `"Cy"`. Consultar `"Ben"` va al cubo 3 y no mira las demás claves para nada.
+
+      ### Por qué no se encontraban los asientos
+
+      El Seat del paso 1 no tiene un `hashCode` propio, así que tiene el que recibe toda clase. Como el `equals` que recibe toda clase, no sabe nada de filas y números: da, hasta donde puede, un número distinto a cada objeto, incluso a dos asientos con los mismos valores. La JVM no promete nada sobre esos números: pueden cambiar de una ejecución del programa a la siguiente, y de un sistema a otro. Por eso este curso nunca los imprime.
+
+      Así que `Seat("B", 7)` casi con seguridad tiene un código hash distinto del asiento B7 que está en el mapa. Nada lo garantiza, pero en la práctica dos objetos apenas reciben el mismo código hash por defecto. La consulta mira en el cubo del código hash nuevo, y aunque por casualidad sea el cubo correcto, los códigos hash difieren, así que nunca se llama a `equals`: `null`. El segundo `put` hizo lo mismo: no encontró ninguna clave igual, así que añadió un segundo B7.
+
+      ### La regla
+
+      Para que un mapa hash funcione, `equals` y `hashCode` tienen que estar de acuerdo. La documentación de `hashCode` establece la regla:
+
+      - Si dos objetos son iguales según `equals`, llamar a `hashCode` en cada uno tiene que dar el mismo Int.
+      - Dos objetos que no son iguales pueden tener el mismo código hash. Está permitido, pero códigos hash distintos para objetos distintos pueden hacer un mapa hash más rápido, porque menos claves comparten cubo.
+      - Llamar a `hashCode` otra vez sobre el mismo objeto, mientras se ejecuta el programa, tiene que dar el mismo número, siempre que nada de lo que compara `equals` haya cambiado.
+
+      Seat rompe la primera regla: su `equals` dice que dos asientos B7 son iguales, pero sus códigos hash por defecto casi con seguridad difieren. Los Strings y los Int la cumplen, como mostró el programa de arriba con `built` y `"Ada"`. Por eso las claves String e Int del módulo 31 simplemente funcionaban.
+
+      La regla va en un solo sentido. Los objetos iguales deben tener códigos hash iguales, pero unos códigos hash iguales no hacen que dos objetos sean iguales. Hay muchísimos más Strings posibles que valores Int, así que algunos Strings distintos tienen que compartir código hash. El último desafío de este paso muestra dos de ellos.
+
+      Eso hace de la comparación de códigos hash una comprobación rápida inicial, que el MOOC llama **comparación aproximada**: para una clase que cumple la regla, códigos hash distintos significan que dos objetos no son iguales, y el mismo código hash significa que puede que lo sean. Solo `equals` da la respuesta final. Un mapa hash funciona así: llama a `equals` solo para las claves cuyo código hash coincide.
+
+      **Tu turno:** una máquina de billetes guarda la tarifa hasta cada estación, en céntimos, en un `MutableMap<String, Int>`. ¿Qué imprime este programa?
+    hints:
+      - |-
+        `typed` se construye mientras se ejecuta el programa, así que es un objeto distinto del `"Oakdale"` del código, y `===` dice false. Pero sus caracteres son los mismos, así que `equals` dice true.
+      - |-
+        Los Strings iguales siempre tienen códigos hash iguales, así que el mapa encuentra la clave y da su valor. El código hash de un Int es su propio valor.
+    more:
+      - task: |
+          Calcula cubos como la tabla de arriba. Escribe la función `bucketOf(key: String, buckets: Int)`, que devuelve el cubo de una clave en un mapa con ese número de cubos: el resto del código hash de la clave dividido por el número de cubos. Un código hash puede ser negativo, y entonces el resto también, así que devuélvelo sin el signo menos (`abs`, módulo 7). La comprobación ejecuta:
+
+          ```java fragment
+          println(bucketOf("Ada", 8))
+          println(bucketOf("Ben", 8))
+          println(bucketOf("Cy", 8))
+          ```
+
+          y espera:
+
+          ```
+          6
+          3
+          6
+          ```
+        hints:
+          - |-
+            `key.hashCode()` da el código hash, y `%` da el resto: `key.hashCode() % buckets`.
+          - |-
+            Mételo dentro de `abs(...)`, para que un resto negativo pierda el signo menos: `return abs(key.hashCode() % buckets)`. El import es `import kotlin.math.abs`.
+      - task: |
+          Dos Strings distintos pueden tener el mismo código hash. ¿Qué imprime este programa? Los códigos de los caracteres son 65 para `A`, 66 para `B` y 97 para `a`.
+        hints:
+          - |-
+            Usa la receta de String: parte de 0, y con cada carácter, multiplica por 31 y suma el código. Para `"Aa"`: 0 * 31 + 65 es 65, y 65 * 31 + 97 es 2112. Calcula `"BB"` igual.
+          - |-
+            Los códigos hash son iguales, pero los Strings no son iguales. El mapa guarda ambas claves en el mismo cubo, y `equals` los distingue, así que no se pierde nada.
+
+  - id: equals-hashcode-writing-hashcode
+    slug: writing-hashcode
+    title: Escribir hashCode
+    text: |
+      ### Un hashCode para Seat
+
+      Una clase consigue códigos hash propios igual que consigue su propio `equals`: escribiendo la función. La cabecera tiene que ser exactamente `override fun hashCode(): Int`, sin parámetros y devolviendo un Int, y con la palabra `override`, porque toda clase ya tiene un `hashCode`. Una función con otro nombre, o sin `override`, es solo una función nueva, y ningún mapa hash la llama nunca.
+
+      ¿Qué debería devolver? La regla dice que los asientos iguales deben recibir códigos hash iguales, y dos asientos son iguales cuando sus filas y números lo son. Así que calcula el código hash a partir de esos dos valores, y de nada más:
+
+      ```java fragment
+      override fun hashCode(): Int {
+          return 31 * row.hashCode() + number
+      }
+      ```
+
+      - La fila es un String, y los Strings iguales tienen códigos hash iguales. El número es un Int, usado tal cual. Así que dos asientos iguales dan el mismo resultado, y la regla se cumple.
+      - ¿Por qué por 31? `row.hashCode() + number` también cumpliría la regla, pero muchos asientos distintos compartirían código hash. El código hash de un String de una letra es el código de la letra, así que B7 sería 66 + 7 = 73, e igual C6 (67 + 6) y D5 (68 + 5). Con el 31, B7 es 66 * 31 + 7 = 2053, y C6 es 67 * 31 + 6 = 2083. El propio `hashCode` de String usa el mismo truco.
+      - Usa solo los valores que compara `equals`. Un valor que `equals` ignora podría dar a dos asientos iguales códigos hash distintos, y eso rompe la regla. (El último desafío de este paso muestra qué pasa entonces.)
+      - Si el cálculo pasa del Int más grande y se desborda, no pasa nada: cualquier Int vale como código hash.
+
+      Aquí está otra vez el programa del mapa hash del paso 1. Solo Seat ha cambiado: ahora tiene ambas funciones.
+
+      ```java run
+      class Seat(private val row: String, private val number: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Seat) {
+                  return false
+              }
+              return row == other.row && number == other.number
+          }
+
+          override fun hashCode(): Int {
+              return 31 * row.hashCode() + number
+          }
+
+          override fun toString(): String {
+              return "$row$number"
+          }
+      }
+
+      fun main() {
+          val holders = mutableMapOf<Seat, String>()
+          val seat = Seat("B", 7)
+          holders[seat] = "Ada"
+          println(holders[seat])
+          println(holders[Seat("B", 7)])
+          println(holders.containsKey(Seat("B", 7)))
+
+          holders[Seat("B", 7)] = "Ben"
+          println(holders.size)
+      }
+      ```
+
+      ```output
+      Ada
+      Ada
+      true
+      1
+      ```
+
+      - Un asiento B7 nuevo tiene ahora el mismo código hash que la clave del mapa, así que la consulta y `containsKey` miran en el cubo correcto, y `equals` confirma la coincidencia.
+      - Asignar una clave igual sustituye el valor, como pasa con las claves String: el mapa tiene un asiento B7, y ahora lo ocupa Ben.
+      - El código hash propio de Seat se calcula a partir de sus valores, así que es el mismo en cada ejecución: `Seat("B", 7).hashCode()` es siempre 2053, y se puede imprimir sin problema. Solo el código hash por defecto, el de una clase sin `hashCode` propio, no se imprime nunca en este curso.
+
+      ### java.util.Objects.hash
+
+      Con más valores, combinarlos a mano se hace largo. La clase `Objects`, en `java.util`, tiene una función para eso: `java.util.Objects.hash(...)` recibe cualquier número de valores, y combina sus códigos hash con el 31, muy parecido a como el `hashCode` de String combina sus caracteres. El `hashCode` de Seat podría ser:
+
+      ```java fragment
+      override fun hashCode(): Int {
+          return java.util.Objects.hash(row, number)
+      }
+      ```
+
+      - Escrito así, entero, `java.util.Objects.hash` no necesita línea de import. Un `import java.util.Objects` arriba también sirve, y entonces basta `Objects.hash(row, number)`, igual que un archivo que usa ArrayList necesita su import.
+      - Dale los mismos valores que compara `equals`. Acepta números además de objetos.
+      - No da el mismo número que la versión a mano (para B7 es 3014), y no hace falta: cualquier `hashCode` que cumpla la regla funciona.
+      - Un valor que es `null` cuenta como 0, donde `row.hashCode()` petaría con una NullPointerException.
+
+      ### Dejar que el editor los escriba
+
+      Escribir `equals` y `hashCode` es bastante rutinario, hasta el punto de que IntelliJ IDEA puede generar ambos en Kotlin a partir de las propiedades que elijas, cada uno con su línea `override`. Como se escriban, escríbelos juntos: la documentación de `equals` dice que una clase con su propio `equals` en general necesita también su propio `hashCode`.
+
+      **Tu turno:** las casillas del juego de mesa consiguen códigos hash propios. En `Square.kt`, escribe `hashCode`: 31 por el código hash de la columna, más la fila. La comprobación deja a los jugadores reclamar casillas, y las consulta con casillas nuevas:
+
+      ```java fragment
+      val owners = mutableMapOf<Square, String>()
+      owners[Square("A", 1)] = "Ada"
+      owners[Square("E", 1)] = "Ben"
+      owners[Square("A", 1)] = "Cy"
+      println(owners[Square("A", 1)])
+      println(owners.containsKey(Square("E", 2)))
+      println(owners.size)
+      println(Square("E", 1).hashCode())
+      ```
+
+      y espera:
+
+      ```
+      Cy
+      false
+      2
+      2140
+      ```
+    hints:
+      - |-
+        La cabecera es `override fun hashCode(): Int {`. La columna es un String, así que su código hash es `column.hashCode()`.
+      - |-
+        `return 31 * column.hashCode() + row`: los dos valores que compara `equals`, y nada más.
+    more:
+      - task: |
+          El coleccionista de monedas del paso 1 cuenta ahora monedas en un `MutableMap<Coin, Int>`. `Coin.kt` tiene su `equals`. Dale también un `hashCode`, con `java.util.Objects.hash` y los mismos tres valores que compara `equals`. Después, en `Main.kt`, escribe la función `countCoins(coins: MutableList<Coin>)`, que devuelve un `MutableMap<Coin, Int>` de cada moneda distinta a cuántas veces está en la lista. La comprobación ejecuta:
+
+          ```java fragment
+          val box = mutableListOf<Coin>()
+          box.add(Coin("Italy", 2002, 50))
+          box.add(Coin("Kenya", 2005, 10))
+          box.add(Coin("Italy", 2002, 50))
+          box.add(Coin("Italy", 2002, 20))
+          val counts = countCoins(box)
+          println(counts[Coin("Italy", 2002, 50)])
+          println(counts[Coin("Kenya", 2005, 10)])
+          println(counts.size)
+          ```
+
+          y espera:
+
+          ```
+          2
+          1
+          3
+          ```
+        hints:
+          - |-
+            `hashCode` le da a `java.util.Objects.hash` los tres valores que compara `equals`. `countCoins` crea un `MutableMap<Coin, Int>` nuevo, recorre las monedas, suma uno al recuento de cada moneda, y devuelve el mapa.
+          - |-
+            La función es `override fun hashCode(): Int { return java.util.Objects.hash(country, year, cents) }`. En el bucle de `countCoins`, cuenta como el módulo 31: `counts[coin] = (counts[coin] ?: 0) + 1`.
+      - task: |
+          Un sello tiene un país, un año y un estado, como `mint` o `used`. El `equals` de `Stamp` dice que dos sellos son iguales cuando coinciden el país y el año, sea cual sea su estado. Pero su `hashCode` usa también el estado. ¿Qué imprime este programa?
+        hints:
+          - |-
+            `equals` ignora el estado, así que el sello usado es igual al nuevo. Pero el estado forma parte del código hash, así que sus códigos hash difieren, y el mapa busca el sello usado con el código hash equivocado.
+          - |-
+            Un sello Chile 1970 nuevo tiene los mismos valores que la clave, así que el mismo código hash, y el mapa lo encuentra. El sello de 1971 no es igual a ninguna clave.
+
+  - id: equals-hashcode-approximate
+    slug: equal-enough
+    title: "Suficientemente iguales: ignorar algunos valores o las mayúsculas"
+    text: |
+      Qué cuenta como igual lo decide la clase (módulo 23). En este módulo, hasta ahora, igual ha significado que todos los valores coincidían. Pero el ClimbingRoute del módulo 30 ya dejaba el grado y los encadenados fuera de `equals`, y Role, en el mismo módulo, dejaba fuera al alumno. Cuando tales objetos son claves de un mapa hash, `hashCode` tiene que dejar fuera los mismos valores. Lo mismo vale para texto que debería contar como iguales sean cuales sean sus mayúsculas: `hashCode` tiene que seguir la misma idea de igual que `equals`.
+
+      ### Comparar solo algunos valores
+
+      Una tienda de pinturas mezcla colores a partir de valores de rojo, verde y azul, y cada mezcla tiene un nombre. Los clientes llaman al mismo color de formas distintas: "Sky" y "Sky blue" son ambos 135, 206, 235. Para la tienda es un solo color, así que `equals` compara los tres números y deja el nombre fuera, e igual `hashCode`:
+
+      ```java run
+      class Color(private val name: String, private val red: Int, private val green: Int, private val blue: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Color) {
+                  return false
+              }
+              return red == other.red && green == other.green && blue == other.blue
+          }
+
+          override fun hashCode(): Int {
+              return java.util.Objects.hash(red, green, blue)
+          }
+
+          override fun toString(): String {
+              return "$name ($red, $green, $blue)"
+          }
+      }
+
+      fun main() {
+          val cans = mutableMapOf<Color, Int>()
+          cans[Color("Sky", 135, 206, 235)] = 4
+
+          val asked = Color("Sky blue", 135, 206, 235)
+          println(asked == Color("Sky", 135, 206, 235))
+          println(cans[asked])
+          println(cans.containsKey(Color("Sky", 135, 206, 200)))
+      }
+      ```
+
+      ```output
+      true
+      4
+      false
+      ```
+
+      - `equals` deja el nombre fuera, e igual `hashCode`. Si `java.util.Objects.hash` recibiera también el nombre, "Sky" y "Sky blue" serían iguales pero tendrían códigos hash distintos, y el mapa no encontraría los botes. Eso fue lo que le pasó al sello usado en el último desafío del paso 3.
+      - En resumen: `hashCode` puede usar solo lo que compara `equals`.
+
+      ### Ignorar las mayúsculas
+
+      Un coleccionista de sellos teclea los países como le vienen: `Chile`, `chile`, `CHILE`. Para contarlos como el mismo país, compara los países en minúsculas (`lowercase()`, módulo 16), y dale a `hashCode` también el país en minúsculas:
+
+      ```java run
+      class Stamp(private val country: String, private val year: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Stamp) {
+                  return false
+              }
+              return country.lowercase() == other.country.lowercase() && year == other.year
+          }
+
+          override fun hashCode(): Int {
+              return java.util.Objects.hash(country.lowercase(), year)
+          }
+
+          override fun toString(): String {
+              return "$country $year"
+          }
+      }
+
+      fun main() {
+          val album = mutableMapOf<Stamp, String>()
+          album[Stamp("Chile", 1970)] = "page 4"
+          println(album[Stamp("CHILE", 1970)])
+          println(album.containsKey(Stamp("chile", 1971)))
+          println("Chile".hashCode() == "CHILE".hashCode())
+      }
+      ```
+
+      ```output
+      page 4
+      false
+      false
+      ```
+
+      - `"Chile"` y `"CHILE"` son Strings distintos con códigos hash distintos, como muestra la última línea. Con `country` sin más en `java.util.Objects.hash`, dos sellos que `equals` llama iguales recibirían códigos hash distintos. `lowercase()` convierte ambos en `"chile"` primero, así que sus códigos hash son iguales.
+      - Ambas funciones usan el mismo texto en minúsculas, así que no pueden discrepar. `equals` podría comparar con `equals(other.country, ignoreCase = true)` (módulo 16) y dar las mismas respuestas para letras así, pero `hashCode` necesita igualmente el texto en minúsculas.
+      - El sello guarda el país tal como se tecleó, así que `toString` lo muestra así.
+
+      ### O claves String normalizadas
+
+      Cuando la clave es un solo trozo de texto, hay una manera más simple, que usó el módulo 31: normalizar el texto con `trim()` y `lowercase()` (o `uppercase()`) antes de cada put y cada consulta. Entonces las claves son Strings corrientes, que ya tienen `equals` y `hashCode`, y no hace falta ninguna clase clave. El mapa guarda las claves en su forma normalizada, así que si la ortografía tecleada importa para imprimir, guárdala en el valor.
+
+      ¿Cuál elegir? Cuando la clave es un solo trozo de texto, las claves String normalizadas son lo más simple. Cuando la clave son varios valores que van juntos, como el país y el año de un sello, o cuando algunos valores no deben contar, como el nombre de un color de pintura, una clase con `equals` y `hashCode` mantiene los valores juntos y dice en un solo sitio qué significa igual.
+
+      **Tu turno:** un abono de tren cuenta los viajes hechos entre estaciones, y los nombres de las estaciones se teclean con cualquier mezcla de mayúsculas. En `Trip.kt`, escribe `equals` y `hashCode`: dos viajes son iguales cuando van de la misma estación a la misma estación, sean cuales sean las mayúsculas. Compara los nombres en minúsculas en `equals`, y dale a `java.util.Objects.hash` los nombres en minúsculas en `hashCode`. La comprobación ejecuta:
+
+      ```java fragment
+      val trips = mutableMapOf<Trip, Int>()
+      trips[Trip("Oakdale", "Harbor")] = 3
+      println(trips[Trip("OAKDALE", "harbor")])
+      println(trips[Trip("Harbor", "Oakdale")])
+      println(Trip("oakdale", "Harbor") == Trip("Oakdale", "HARBOR"))
+      ```
+
+      y espera:
+
+      ```
+      3
+      null
+      true
+      ```
+    hints:
+      - |-
+        `equals` es el clásico, con Trip en el sitio de Stamp. Su última línea compara ambos nombres en minúsculas: `from.lowercase() == other.from.lowercase()`, luego `&&` y lo mismo para `to`.
+      - |-
+        `hashCode` le da los mismos nombres en minúsculas a `java.util.Objects.hash`: `return java.util.Objects.hash(from.lowercase(), to.lowercase())`. Así los viajes que `equals` llama iguales reciben el mismo código hash.
+    more:
+      - task: |
+          El `equals` de `Station` ignora las mayúsculas, pero su `hashCode` no. ¿Qué imprime este programa?
+        hints:
+          - |-
+            `equals` ignora las mayúsculas, así que `OAKDALE` es igual a `Oakdale`, y el `contains` de la lista, que usa solo `equals`, lo encuentra.
+          - |-
+            `"OAKDALE"` y `"Oakdale"` tienen códigos hash distintos, así que el mapa busca la estación tecleada con el código hash equivocado y nunca llama a `equals`. Un `Oakdale` nuevo tiene el mismo código hash que la clave, y se encuentra.
+      - task: |
+          Aquí está el sello del último desafío del paso 3, bien hecho. La lista de precios de un comerciante es un `MutableMap<Stamp, Int>`, con precios en céntimos. Un sello tiene un país, un año y un estado, `mint` o `used`, y este comerciante paga lo mismo por cualquier estado. En `Stamp.kt`, escribe `equals` y `hashCode`: dos sellos son iguales cuando coinciden el país y el año, sea cual sea el estado. Después, en `Main.kt`, escribe la función `albumValue(prices: MutableMap<Stamp, Int>, album: MutableList<Stamp>)`, que devuelve lo que valen juntos los sellos de un álbum: el precio de cada sello, o 0 para un sello que no está en la lista. La comprobación ejecuta:
+
+          ```java fragment
+          val prices = mutableMapOf<Stamp, Int>()
+          prices[Stamp("Chile", 1970, "mint")] = 250
+          prices[Stamp("Peru", 1985, "mint")] = 400
+          val album = mutableListOf<Stamp>()
+          album.add(Stamp("Chile", 1970, "used"))
+          album.add(Stamp("Peru", 1985, "mint"))
+          album.add(Stamp("Chile", 1971, "mint"))
+          println(albumValue(prices, album))
+          ```
+
+          y espera:
+
+          ```
+          650
+          ```
+        hints:
+          - |-
+            `equals` y `hashCode` dejan el estado fuera, como el Color de la tienda de pinturas deja el nombre fuera: `equals` compara el país y el año, y `hashCode` le da a `java.util.Objects.hash` esos mismos dos valores.
+          - |-
+            `albumValue` recorre el álbum y suma `prices[stamp] ?: 0` por cada sello. Un Chile 1970 usado es igual al nuevo de la lista, y tiene el mismo código hash, así que el mapa encuentra su precio.
+
+  - id: equals-hashcode-objects-as-keys
+    slug: objects-as-keys
+    title: Objetos como claves en la práctica
+    text: |
+      Ya está todo en su sitio: una clase clave con `equals` y `hashCode`, y un `MutableMap` que la usa. Este paso los pone a trabajar en un programa pequeño, y se ocupa de una cosa más: el orden en que imprimir lo que hay en el mapa.
+
+      ### Un tablero de juego
+
+      Un juego de mesa se juega en una rejilla de casillas, con columnas de la A a la F y filas de la 1 a la 6, y cada jugador tiene una ficha de un color. El juego guarda las fichas en un `MutableMap<Square, String>`, de casilla al color de la ficha que hay en ella. Square es la clase de los pasos 1 y 3, ahora con ambas funciones. La clase `Board` coloca fichas, consulta casillas, mueve fichas e imprime todas:
+
+      ```java run
+      class Square(private val column: String, private val row: Int) {
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is Square) {
+                  return false
+              }
+              return column == other.column && row == other.row
+          }
+
+          override fun hashCode(): Int {
+              return 31 * column.hashCode() + row
+          }
+
+          override fun toString(): String {
+              return "$column$row"
+          }
+      }
+
+      class Board {
+          private val tokens = mutableMapOf<Square, String>()
+
+          fun place(square: Square, color: String) {
+              tokens[square] = color
+          }
+
+          fun tokenAt(square: Square): String {
+              return tokens[square] ?: "empty"
+          }
+
+          fun move(from: Square, to: Square) {
+              if (tokens.containsKey(from)) {
+                  val color = tokens[from]!!
+                  tokens.remove(from)
+                  tokens[to] = color
+              }
+          }
+
+          fun printTokens() {
+              val lines = mutableListOf<String>()
+              for ((square, color) in tokens) {
+                  lines.add("$square $color")
+              }
+              lines.sort()
+              for (line in lines) {
+                  println(line)
+              }
+          }
+      }
+
+      fun main() {
+          val board = Board()
+          board.place(Square("C", 2), "red")
+          board.place(Square("A", 1), "blue")
+          board.place(Square("B", 3), "green")
+          board.move(Square("B", 3), Square("D", 4))
+          println(board.tokenAt(Square("D", 4)))
+          println(board.tokenAt(Square("B", 3)))
+          board.printTokens()
+      }
+      ```
+
+      ```output
+      green
+      empty
+      A1 blue
+      C2 red
+      D4 green
+      ```
+
+      - Cada función recibe un Square hecho de nuevo, nunca el objeto que se metió. `containsKey`, la consulta, meter y `remove` encuentran igualmente la clave correcta, porque Square tiene `equals` y `hashCode`.
+      - `tokens.remove(key)` saca del mapa una clave y su valor (módulo 31). `move` lee el color, quita la casilla antigua, y pone la ficha en la nueva.
+      - `tokenAt` da `empty` en vez de `null` para una casilla vacía, con `?: "empty"`.
+
+      ### El orden de las claves
+
+      `printTokens` recorre los pares del mapa con `for ((square, color) in tokens)`, como en el módulo 31. Un mapa hash recorre sus claves en un orden que marcan sus códigos hash, no en el orden en que se añadieron, y no es un orden en el que fiarse. Con claves de tu propia clase, depende de cómo esté escrito `hashCode`. Así que `printTokens` se hace su propio orden: construye una línea por cada ficha, mete las líneas en una lista, y ordena la lista con `sort()` (módulo 28). Los nombres de Square se ordenan bien como Strings en este tablero: primero la letra de la columna, luego la fila, que siempre es un dígito.
+
+      Otras dos maneras de conseguir un orden de fiar:
+
+      - Guarda también las claves en un `MutableList`, junto al mapa, en el orden en que se añadieron. Recorre la lista, y saca cada valor del mapa.
+      - Recorre las claves que quieras en el orden que quieras, como las casillas de una fila de la A a la F, y consulta cada una con un Square nuevo y `containsKey` o la consulta.
+
+      Una advertencia: nunca recorras, ni imprimas, un mapa hash cuyas claves no tienen un `hashCode` propio. Sus códigos hash son los por defecto, que pueden cambiar de una ejecución a otra, y el orden cambiaría con ellos.
+
+      ### Claves que no cambian
+
+      Una clave va al cubo del código hash que tiene cuando se mete. Si el objeto clave cambiara después, su código hash cambiaría también, y el mapa lo buscaría en el cubo equivocado. Así que las clases clave normalmente no tienen setters: todas las propiedades de las clases clave de este módulo son `val`, y ningún objeto puede cambiarse una vez construido. Por eso `move` no cambia un Square: quita la clave antigua y mete una nueva.
+
+      **Tu turno:** un teatro guarda sus reservas en un `MutableMap<Seat, String>`, de asiento al nombre para el que está reservado, y la taquilla quiere ver una fila cada vez. `Seat.kt` ya está, con `equals`, `hashCode` y `toString`. Escribe la clase `Bookings`, con:
+
+      - un cuerpo de clase que crea el mapa
+      - `book(seat: Seat, name: String)`, que reserva el asiento para el nombre (reservar un asiento otra vez sustituye el nombre)
+      - `printRow(row: String, seats: Int)`, que imprime los asientos de una fila, del número 1 hasta `seats`, uno por línea: el asiento, dos puntos, y el nombre para el que está reservado, o `free`
+
+      `printRow` no puede recorrer las claves del mapa: vienen en el orden propio del mapa, y un asiento libre no es ninguna clave. Recorre en su lugar los números de asiento en orden, construye cada asiento con `Seat(row, number)`, y consúltalo. La comprobación ejecuta:
+
+      ```java fragment
+      val bookings = Bookings()
+      bookings.book(Seat("B", 2), "Ada")
+      bookings.book(Seat("B", 3), "Ben")
+      bookings.book(Seat("C", 1), "Cy")
+      bookings.printRow("B", 4)
+      ```
+
+      y espera:
+
+      ```
+      B1: free
+      B2: Ada
+      B3: Ben
+      B4: free
+      ```
+    hints:
+      - |-
+        Bookings tiene una propiedad, `private val holders = mutableMapOf<Seat, String>()`, creada en el cuerpo de la clase. `book` es un solo put: Seat tiene `equals` y `hashCode`, así que reservar un asiento igual otra vez sustituye el nombre.
+      - |-
+        En `printRow`, el bucle `for (number in 1..seats)`, construye `val seat = Seat(row, number)`, e imprime `"$seat: ${holders[seat] ?: "free"}"`.
+    more:
+      - task: |
+          Aquí el `hashCode` de `Coin` usa solo el país, así que todas las monedas italianas tienen el mismo código hash. ¿Funciona igual el mapa? ¿Qué imprime este programa?
+        hints:
+          - |-
+            La regla solo pide que las monedas iguales tengan códigos hash iguales, y las monedas iguales tienen el mismo país. Así que este `hashCode` la cumple: las monedas italianas comparten un cubo, y `equals` las distingue allí.
+          - |-
+            El tercer put sustituye la caja 1 por la caja 3, y `remove` saca la moneda de 1999. Nunca se metió ninguna moneda de 2002 de 20 céntimos.
+      - task: |
+          El juego de tabla de la lección quiere saber qué casillas tienen más tráfico. Lee las casillas donde caen las fichas, como `C4`, una por línea, hasta una línea vacía, y cuenta las caídas en cada casilla en un `MutableMap<Square, Int>`. Tras la línea vacía viene una línea más: el número de una fila. Imprime las casillas de esa fila de la columna A a la F, una por línea, cada una con cuántas veces cayó una ficha en ella, como `C4: 2`. Una casilla donde no cayó nadie lleva 0.
+
+          `Square.kt` tiene la columna, la fila y un `toString` que da nombres como `C4`: escribe su `equals` y su `hashCode`. En `Main.kt`, una línea como `C4` da la columna con `line.substring(0, 1)` y la fila con `line.substring(1).toInt()`. Para la salida, no recorras el mapa: recorre las columnas de la A a la F (un array `arrayOf("A", "B", "C", "D", "E", "F")` sirve) y consulta cada casilla con un Square nuevo. Para la entrada mostrada, el programa imprime:
+
+          ```
+          A4: 0
+          B4: 1
+          C4: 2
+          D4: 0
+          E4: 0
+          F4: 1
+          ```
+        hints:
+          - |-
+            El `equals` de Square compara la columna y la fila, y `hashCode` puede ser `31 * column.hashCode() + row`, como en el paso 3. Sin ambas, cada C4 nuevo cuenta como casilla distinta, y los recuentos se quedan en 0 o 1.
+          - |-
+            Cuenta en un bucle `while (true)` que corta en la línea vacía: `landings[square] = (landings[square] ?: 0) + 1`. Después lee la fila con `scanner.nextLine().toInt()`, y por cada columna del array construye `Square(column, row)` e imprímela con `landings[square] ?: 0`.

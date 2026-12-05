@@ -1,0 +1,1160 @@
+id: exceptions
+summary: Las excepciones, y qué puede hacer un programa con ellas. Leer un fallo, capturar una excepción con try y catch, varios bloques catch y finally, la ausencia de checked exceptions en Kotlin (frente a Java), cerrar archivos con use, lanzar una IllegalArgumentException para rechazar parámetros malos, las excepciones y las interfaces, y el mensaje y la stack trace de una excepción. Sección 11.3 del MOOC.
+steps:
+  - id: exceptions-catching
+    slug: try-and-catch
+    title: "Capturar una excepción: try y catch"
+    text: |
+      Las excepciones te suenan desde el módulo 12: un programa llega a una línea que no puede ejecutar y se detiene con un informe. El módulo 20 metió la lectura de archivos en un bloque `try` con un bloque `catch` detrás. Este módulo va todo de excepciones: qué son, cómo capturar las que esperas, lo que el compilador de Java te obligaba a tener previsto (y por qué Kotlin no), y cómo tus propias clases pueden lanzar una.
+
+      ### Un fallo, leído despacio
+
+      Este programa pide una altura en centímetros y la imprime en metros. El usuario escribió una unidad detrás del número:
+
+      ```java run crash
+      fun main() {
+          println("Height in centimeters?")
+          val height = readln().toInt()
+          println("That's ${height / 100.0} meters")
+      }
+      ```
+
+      ```input
+      180 cm
+      ```
+
+      ```output
+      Height in centimeters?
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NumberFormatException: For input string: "180 cm"
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      `toInt()` no puede convertir `180 cm` en un número, y tampoco puede devolver un número inventado. Así que **lanza una excepción**: crea un objeto que describe el problema y le entrega ese objeto al código que la llamó, en lugar de un valor de retorno. Aquí nada la captura, así que sale de `main`, y el entorno de ejecución detiene el programa e imprime el informe:
+
+      - `java.lang.NumberFormatException` es la clase de la excepción, con su paquete delante (`java.lang` es el paquete de `String` y de los primos boxing de `Int`). Las excepciones son objetos, y cada tipo de problema tiene su propia clase.
+      - `For input string: "180 cm"` es el **mensaje** de la excepción, escrito por el código que la lanzó.
+      - `at MainKt.main(Main.kt:3)` es la **stack trace**: dónde estaba el programa cuando pasó. La línea 3 es la de `toInt`. En tu propio ordenador, el informe también imprime unas líneas `at` de dentro de la librería estándar encima de esta (de dentro de `toInt`, donde se comprobó el texto). La línea que hay que buscar es la primera que venga de tu propio código. `MainKt` es el nombre que Kotlin da a las funciones de nivel superior de `Main.kt` cuando se ejecutan.
+
+      Todo lo que venía después de la línea 3 se saltó: los metros nunca se imprimieron.
+
+      ### try y catch
+
+      Un programa que lee lo que escribe la gente debería esperar texto que no sea un número. `try` y `catch` le permiten decidir qué pasa entonces:
+
+      ```java run
+      fun main() {
+          println("Height in centimeters?")
+          val line = readln()
+          try {
+              val height = line.toInt()
+              println("That's ${height / 100.0} meters")
+          } catch (e: NumberFormatException) {
+              println("Please type just the number, like 172")
+          }
+          println("Thanks!")
+      }
+      ```
+
+      ```input
+      180 cm
+      ```
+
+      ```output
+      Height in centimeters?
+      Please type just the number, like 172
+      Thanks!
+      ```
+
+      - El bloque `try` contiene el código que puede lanzar. El programa lo ejecuta línea a línea, como siempre.
+      - Cuando una línea de dentro lanza, el resto del bloque `try` se salta (aquí, la línea que imprime los metros), y el programa mira el bloque `catch`. `catch (e: NumberFormatException)` captura excepciones de la clase NumberFormatException, así que su bloque se ejecuta.
+      - `e` es una variable, un poco como un parámetro, que guarda el objeto excepción. Este bloque `catch` no la usa; el último paso de este módulo muestra lo que puede contarte.
+      - Después del bloque `catch`, el programa sigue con normalidad: se imprime `Thanks!`.
+      - Cuando nada del bloque `try` lanza, el bloque `catch` se salta. Con la entrada `180`, el programa imprime `That's 1.8 meters` y `Thanks!`.
+
+      El módulo 20 escribió `catch (e: Exception)`, que captura cualquier tipo de excepción. `catch (e: NumberFormatException)` captura solo este tipo, y eso suele ser mejor: su mensaje, "escribe solo el número", encaja con este problema y con ningún otro. Cualquier otra excepción sigue apareciendo como un fallo con su informe, en vez de esconderse detrás de un mensaje que no encaja. El siguiente paso va de elegir qué capturar.
+
+      `toInt()` lanza una NumberFormatException con los mismos textos, y `toDouble()` lanza una con un texto que no sea un número decimal, como `1,80` con coma.
+
+      Un truco de Kotlin, ya que `try` es una expresión: cuando sale un valor de él, puede ponerse a la derecha de `val` directamente:
+
+      ```java fragment
+      val height: Int? = try {
+          line.toInt()
+      } catch (e: NumberFormatException) {
+          null
+      }
+      ```
+
+      El bloque `catch` aporta el valor cuando el bloque `try` lanza. Este curso se queda con la forma sencilla, pero te la encontrarás en código de otras personas.
+
+      ### Preguntar otra vez
+
+      En un bucle, una excepción capturada puede significar simplemente "prueba otra vez". Esta función pregunta hasta que el usuario escribe un número entero:
+
+      ```java run
+      fun main() {
+          val height = readHeight()
+          println("That's ${height / 100.0} meters")
+      }
+
+      fun readHeight(): Int {
+          while (true) {
+              println("Height in centimeters?")
+              try {
+                  return readln().toInt()
+              } catch (e: NumberFormatException) {
+                  println("Not a whole number, try again")
+              }
+          }
+      }
+      ```
+
+      ```input
+      tall
+      1.80
+      180
+      ```
+
+      ```output
+      Height in centimeters?
+      Not a whole number, try again
+      Height in centimeters?
+      Not a whole number, try again
+      Height in centimeters?
+      That's 1.8 meters
+      ```
+
+      El `return` del bloque `try` termina la función solo cuando `toInt()` sale bien. Cuando `toInt()` lanza, el `return` nunca ocurre: el bloque `catch` imprime su mensaje, y el bucle da otra vuelta.
+
+      **Tu turno:** rellena los huecos. El programa lee una temperatura en grados Celsius, un número entero, y la imprime en Fahrenheit. Si la línea no es un número entero, imprime `Not a temperature: ` y la línea en su lugar. Con la entrada `21.5` imprime:
+
+      ```
+      Not a temperature: 21.5
+      ```
+    hints:
+      - "El bloque de código que puede lanzar empieza con la palabra `try`."
+      - "`toInt()` lanza una `NumberFormatException` cuando el texto no es un número entero: esa es la clase que hay que capturar."
+    more:
+      - task: |
+          Una app de báscula de cocina lee pesos en gramos, uno por línea, hasta la línea `done`. Suma las líneas que son números enteros. Por cada otra línea imprime `Not grams: ` y la línea, y sigue con la siguiente. Al final imprime el total. Para la entrada mostrada, imprime:
+
+          ```
+          Not grams: 1 kg
+          Not grams: half
+          Total: 1250 g
+          ```
+        hints:
+          - "Lee en un bucle `while (true)` que termina en `done`, con el total en una variable creada antes del bucle."
+          - "Dentro del bucle, pon `total += line.toInt()` en un bloque `try`, e imprime el mensaje en el bloque `catch (e: NumberFormatException)`."
+      - task: |
+          ¿Qué imprime este programa? Sigue cada vuelta del bucle entrando en el bloque `try`, y saliendo de él.
+        hints:
+          - "`\"7x\".toInt()` lanza, así que `total` no cambia y el `println` que va detrás se salta. El texto vacío `\"\"` tampoco es un número."
+          - "El signo menos no da problema: `-4` es un número entero. Cada excepción capturada suma uno a `bad`, y el bucle sigue con la siguiente lectura."
+
+  - id: exceptions-choosing
+    slug: choosing-what-to-catch
+    title: Elegir qué capturar
+    text: |
+      Una hora del día como `7:45` es fácil de leer para las personas. Un programa que compara o suma horas suele convertirla en un solo número, los minutos después de medianoche: 7 horas y 45 minutos son 7 * 60 + 45 = 465. Por el camino pueden salir mal dos cosas distintas, y cada una lanza su propia excepción:
+
+      ```java run
+      fun main() {
+          val times = listOf("7:45", "745", "7:4five")
+          for (time in times) {
+              try {
+                  val parts = time.split(":")
+                  val hours = parts[0].toInt()
+                  val minutes = parts[1].toInt()
+                  println("$time is ${hours * 60 + minutes} minutes after midnight")
+              } catch (e: NumberFormatException) {
+                  println("$time: the hours and minutes must be numbers")
+              } catch (e: IndexOutOfBoundsException) {
+                  println("$time: write the time as hours:minutes")
+              }
+          }
+      }
+      ```
+
+      ```output
+      7:45 is 465 minutes after midnight
+      745: write the time as hours:minutes
+      7:4five: the hours and minutes must be numbers
+      ```
+
+      - `745` no tiene dos puntos, así que `split` da una lista con una sola parte, y `parts[1]` lanza una `IndexOutOfBoundsException` (módulo 14). En Java, `split` daba un array, y el mismo error lanzaba una `ArrayIndexOutOfBoundsException`, una clase por debajo de ella.
+      - En `7:4five`, los minutos no son un número, y `toInt()` lanza una `NumberFormatException`.
+
+      Un `try` puede tener varios bloques `catch`, uno detrás de otro. Cuando se lanza una excepción, el programa los comprueba de arriba abajo y ejecuta el **primero** cuya clase encaje. Como mucho se ejecuta un bloque `catch`, y luego el programa sigue después del último.
+
+      ### Una familia de clases
+
+      Cada tipo de excepción es una clase, y las clases heredan unas de otras, igual que las clases del módulo 34. Aquí tienes una parte de la familia, cada clase debajo de su madre (son las clases de Java, que los programas Kotlin sobre la JVM también usan):
+
+      - `Exception`
+          - `IOException`: falló la lectura o la escritura de datos. Leer un archivo que no existe como lo hace este curso, con `Paths.get(...)`, lanza una `NoSuchFileException`, una de sus descendientes. Otras formas de abrir un archivo lanzan una `FileNotFoundException` en su lugar, también una IOException. El módulo 43 se la encuentra.
+          - `RuntimeException`
+              - `ArithmeticException`, como `/ by zero`
+              - `IllegalArgumentException`: una función recibió un valor con el que no puede trabajar
+                  - `NumberFormatException`
+                  - `IndexOutOfBoundsException`
+                      - `ArrayIndexOutOfBoundsException` y `StringIndexOutOfBoundsException`
+                  - `NullPointerException`
+
+      Una NumberFormatException **es una** IllegalArgumentException, que es una RuntimeException, que es una Exception. Así que un bloque `catch` captura su propia clase y todas las clases por debajo de ella:
+
+      - `catch (e: IndexOutOfBoundsException)` captura los problemas de índice de listas, arrays y Strings.
+      - `catch (e: RuntimeException)` captura toda su rama.
+      - `catch (e: Exception)`, como en el módulo 20, las captura todas.
+
+      Captura una clase madre cuando todos los hijos reciben la misma reacción, y clases separadas cuando cada problema necesita la suya. Si un mensaje cubre ambos problemas de las horas, basta un bloque:
+
+      ```java main
+      val times = listOf("745", "7:4five")
+      for (time in times) {
+          try {
+              val parts = time.split(":")
+              val minutes = parts[0].toInt() * 60 + parts[1].toInt()
+              println(minutes)
+          } catch (e: RuntimeException) {
+              println("$time isn't a time like 7:45")
+          }
+      }
+      ```
+
+      ```output
+      745 isn't a time like 7:45
+      7:4five isn't a time like 7:45
+      ```
+
+      ### La clase más específica primero
+
+      Como una clase madre captura a sus hijos, el orden de los bloques `catch` importa. Un `catch` de una clase hija puesto después del de su madre nunca podría ejecutarse. El compilador de Java rechazaba ese programa directamente; el de Kotlin lo acepta sin decir nada, y el error solo aparece en lo que imprime el programa:
+
+      ```java run
+      fun main() {
+          try {
+              val minutes = "4five".toInt()
+              println(minutes)
+          } catch (e: IllegalArgumentException) {
+              println("That's not a valid value")
+          } catch (e: NumberFormatException) {
+              println("That's not a number")
+          }
+      }
+      ```
+
+      ```output
+      That's not a valid value
+      ```
+
+      El segundo bloque nunca se ejecuta: una NumberFormatException es una IllegalArgumentException, así que el primer bloque se la queda. El compilador de Java decía `exception NumberFormatException has already been caught` y se negaba a compilar; Kotlin compila el programa en silencio, pero el programa está mal exactamente igual. Intercambia los dos bloques, y cada excepción va a su bloque. Un patrón habitual es las clases específicas primero y un `catch (e: Exception)` al final, para cualquier otra cosa.
+
+      ### finally
+
+      Un `try` puede terminar con un bloque `finally`. Se ejecuta después del bloque `try` y del bloque `catch`, pase lo que pase: cuando no se lanzó nada, cuando se capturó una excepción, e incluso cuando el bloque `try` o el `catch` salen de la función con `return`:
+
+      ```java run
+      fun main() {
+          println(minutesOf("7:45"))
+          println(minutesOf("745"))
+      }
+
+      fun minutesOf(time: String): Int {
+          try {
+              val parts = time.split(":")
+              return parts[0].toInt() * 60 + parts[1].toInt()
+          } catch (e: RuntimeException) {
+              return -1
+          } finally {
+              println("checked $time")
+          }
+      }
+      ```
+
+      ```output
+      checked 7:45
+      465
+      checked 745
+      -1
+      ```
+
+      El `return` decide el valor, luego se ejecuta el bloque `finally`, y solo entonces devuelve de verdad la función. Por eso `checked 7:45` sale antes de que `main` imprima 465. Una excepción que ningún bloque `catch` captura también ejecuta el bloque `finally`, de camino hacia fuera de la función.
+
+      `finally` es para el trabajo que hay que haga como sea al terminar el bloque `try`, como devolver algo que el programa tomó prestado. El caso más habitual, cerrar un archivo, tiene una forma más corta propia, en el paso 4.
+
+      **Tu turno:** un temporizador de cocina se pone con minutos y segundos separados por dos puntos, como `2:30`. El programa de abajo lee una línea e imprime el tiempo en segundos, pero falla con entrada mala. Añade un `try` con dos bloques `catch`, de forma que:
+
+      - una línea sin dos puntos, como `150`, imprima `Use minutes:seconds, like 2:30`
+      - una línea cuyas partes no sean números enteros, como `2:3o`, imprima `Minutes and seconds must be whole numbers`
+
+      Un tiempo correcto sigue imprimiendo los segundos: `Timer set for 150 seconds` para `2:30`. Con la entrada `150` el programa imprime:
+
+      ```
+      Use minutes:seconds, like 2:30
+      ```
+    hints:
+      - "Pon las líneas desde `split` hasta el `println` dentro de `try { ... }`."
+      - "`parts[1]` lanza una `IndexOutOfBoundsException` cuando no hay dos puntos, y `toInt()` lanza una `NumberFormatException`: un bloque `catch` para cada una."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Ten presente qué clase de excepción es hija de cuál.
+        hints:
+          - "`12 / 0` lanza una ArithmeticException, y el primer bloque `catch` encaja. Una NumberFormatException no es una ArithmeticException, pero sí una RuntimeException, así que el segundo bloque la captura."
+          - "El bloque `finally` se ejecuta al final de cada llamada, se haya lanzado una excepción o no."
+      - task: |
+          Un curso online muestra tu progreso escrito como `done/total`, como `7/20` para 7 lecciones hechas de 20. El programa debería imprimir `35% done` para `7/20`, `The total can't be 0` cuando el total es 0, `Use whole numbers, like 7/20` cuando una parte no es un número entero, y `Write it as done/total, like 7/20` para cualquier otro problema. Sus bloques `catch` están en un orden que no puede funcionar. Arregla el orden, sin cambiar lo que imprime ningún bloque. Con la entrada `7/0` imprime:
+
+          ```
+          The total can't be 0
+          ```
+        hints:
+          - "`catch (e: Exception)` va el primero, y captura toda excepción, así que los bloques de después nunca podrían ejecutarse: el caso `7/0` nunca llega al bloque ArithmeticException que debería responderle."
+          - "Mueve el bloque `catch (e: Exception)` al final, después de los bloques ArithmeticException y NumberFormatException."
+
+  - id: exceptions-checked
+    slug: checked-exceptions
+    title: "Checked exceptions: la regla de Java, y la de Kotlin"
+    text: |
+      En Java, un programa que abría un archivo sin un `try` no compilaba: javac decía `unreported exception IOException; must be caught or declared to be thrown`. Un programa que llamaba a `Integer.parseInt` no recibía tal mensaje, aunque `parseInt` también puede lanzar. Java trataba de forma distinta los dos tipos de excepciones. Kotlin eliminó la idea entera: ninguna excepción se comprueba en compilación, y no existe la palabra clave `throws`. Este paso explica ambas posturas.
+
+      ### Checked y unchecked, en Java
+
+      - Las **unchecked exceptions** eran RuntimeException y toda clase por debajo de ella: NumberFormatException, ArithmeticException, las excepciones de índice, NullPointerException y demás. Suelen venir de un error del programa, o de un valor que podría haberse comprobado antes. javac te las dejaba a ti: las capturas donde las esperas, como texto que no es un número.
+      - Las **checked exceptions** eran todas las demás Exception, como IOException. Vienen de cosas fuera del control del programa: un archivo que no está, un disco lleno, una red caída. Por cuidado que sea el código, pueden pasar. Así que cuando javac compilaba un programa, **comprobaba** que toda checked exception estuviera capturada o declarada en la cabecera de todos los métodos por los que pudiera pasar, con `throws IOException`. De ahí el nombre.
+
+      El compilador de Kotlin no comprueba ninguna. Un `IOException` puede salir de cualquier función, y el compilador no dirá nada. Lo que sigue siendo verdad es el runtime: cuando falta un archivo, `Files.readAllLines` lanza igual, y un programa que no la captura falla. Así que la captura que estás a punto de ver sigue siendo necesaria; lo que desaparece es la obligación. (Kotlin tiene una anotación, `@Throws`, para una sola cosa: decirles a quienes llaman desde Java, que siguen viviendo bajo la regla, qué lanza una función.)
+
+      ### Leer un archivo, con o sin comprobación
+
+      `Files.readAllLines` lee todas las líneas de un archivo de golpe y las devuelve en una `List<String>`. `Files` está en `java.nio.file`, junto a `Paths`. Esta función lee un archivo de ajustes, con un ajuste por línea, un nombre y un valor con un `=` entre ellos, y busca un ajuste. En Java esto no compilaba; en Kotlin sí, y sin un `try` falla en runtime cuando falta el archivo:
+
+      ```file settings.txt
+      volume=7
+      theme=dark
+      ```
+
+      ```java run crash
+      import java.nio.file.Files
+      import java.nio.file.Paths
+
+      fun main() {
+          println("Volume: ${readSetting("settings.txt", "volume")}")
+          println("Volume: ${readSetting("backup.txt", "volume")}")
+      }
+
+      fun readSetting(fileName: String, name: String): String {
+          val lines = Files.readAllLines(Paths.get(fileName))
+          for (line in lines) {
+              val parts = line.split("=")
+              if (parts[0] == name) {
+                  return parts[1]
+              }
+          }
+          return ""
+      }
+      ```
+
+      ```output
+      Volume: 7
+      ```
+
+      ```crash
+      Exception in thread "main" java.nio.file.NoSuchFileException: backup.txt
+      	at MainKt.readSetting(Main.kt:10)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El `backup.txt` que falta hace que `readAllLines` lance, `readSetting` pasa la excepción hacia arriba (sin `throws` necesario, en ninguna dirección), y `main` no la captura, así que el programa se detiene.
+
+      ### Capturarla
+
+      La solución es la misma en ambos lenguajes: un `try` y un `catch` alrededor de la llamada, en la función que sabe qué hacer con el problema:
+
+      ```file settings.txt
+      volume=7
+      theme=dark
+      ```
+
+      ```java run
+      import java.io.IOException
+      import java.nio.file.Files
+      import java.nio.file.Paths
+
+      fun main() {
+          val files = listOf("settings.txt", "backup.txt")
+          for (file in files) {
+              try {
+                  println("Volume in $file: ${readSetting(file, "volume")}")
+              } catch (e: IOException) {
+                  println("Could not read $file")
+              }
+          }
+      }
+
+      fun readSetting(fileName: String, name: String): String {
+          val lines = Files.readAllLines(Paths.get(fileName))
+          for (line in lines) {
+              val parts = line.split("=")
+              if (parts[0] == name) {
+                  return parts[1]
+              }
+          }
+          return ""
+      }
+      ```
+
+      ```output
+      Volume in settings.txt: 7
+      Could not read backup.txt
+      ```
+
+      - `IOException` está en el paquete `java.io`, así que necesita un import: `import java.io.IOException`.
+      - No hay `backup.txt`, así que `readAllLines` lanza, `readSetting` pasa la excepción hacia arriba, y el bloque `catch` de `main` la maneja.
+      - ¿Quién debería capturarla? La función que sepa qué hacer con ella. `readSetting` no puede saber si un archivo que falta es un error o solo significa "usa los valores por defecto", así que pasa la excepción, y `main` decide.
+      - En Java, todas las funciones por las que pasaba la excepción también necesitaban `throws IOException` en su cabecera. En Kotlin la excepción simplemente viaja: ninguna función tiene que declarar nada.
+
+      ### Una excepción sube
+
+      Una excepción que no se captura sale de la función donde se lanzó, luego de la función que llamó a esa, y así subiendo por la pila de llamadas, hasta llegar a un bloque `catch` que encaje. La stack trace de un fallo lista exactamente esas funciones. Toda excepción viaja así, checked o unchecked: por eso el `readSetting` de arriba no necesita anotación alguna.
+
+      ### Y en main
+
+      Un programa rápido puede dejar que la excepción salga volando de `main`:
+
+      ```java run crash
+      import java.nio.file.Files
+      import java.nio.file.Paths
+
+      fun main() {
+          val lines = Files.readAllLines(Paths.get("settings.txt"))
+          println("${lines.size} settings")
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.nio.file.NoSuchFileException: settings.txt
+      	at MainKt.main(Main.kt:5)
+      	at MainKt.main(Main.kt)
+      ```
+
+      En Java, `main` necesitaba `throws Exception` para esto, y verás el `main` de Java escrito así en muchos ejemplos, entre ellos los del MOOC. En Kotlin no hay nada que escribir: la excepción llega al runtime, que la maneja como única sabe: el programa se detiene, con el informe. Aquí no hay `settings.txt`, así que eso es lo que pasa. Con el archivo de arriba, el programa imprimiría `2 settings`.
+
+      Para un programa rápido está bien, o para un ejemplo donde un archivo que faltara sería un error de todos modos. Un programa para otras personas debería capturar la excepción y decirles algo útil en su lugar.
+
+      **Tu turno:** rellena los huecos, de forma que `main` maneje un archivo que no se puede leer. El programa imprime cuántos nombres tiene `guests.txt`, uno por línea, o `No guest list yet` cuando no se puede leer el archivo (uno de los tests no da archivo). Para el archivo mostrado abajo, imprime:
+
+      ```
+      Guests: 3
+      ```
+    hints:
+      - "El bloque de código que puede lanzar empieza con la palabra `try`, y el bloque que se ejecuta cuando falla la lectura empieza con `catch`."
+      - "La excepción de un archivo que falta es una `IOException` (una NoSuchFileException es una de sus descendientes), o `Exception`, la madre de todas."
+    more:
+      - task: |
+          Una app de escritura cuenta las palabras de un ensayo. Haz que `countWords` pase cualquier excepción hacia arriba (no tiene `try` propio), y que `main` la capture: cuando no se puede leer el archivo, el programa imprime `Could not read essay.txt`. En Java, `countWords` también necesitaba `throws IOException` en su cabecera; en Kotlin no necesita nada. Para el archivo mostrado abajo, el programa imprime:
+
+          ```
+          Words: 9
+          ```
+        hints:
+          - "En `main`, pon el `println` en un bloque `try`, e imprime `Could not read essay.txt` en el bloque `catch`. `countWords` se queda como está: pasa la excepción sin decir nada por su cuenta."
+      - task: |
+          `sum` no tiene `try`, y en Kotlin ninguna excepción necesita declaración. ¿Qué imprime este programa?
+        hints:
+          - "Cuando `\"five\".toInt()` lanza, `sum` se detiene ahí mismo: sin `added five`, sin `6`, y sin `return sum`. La excepción sube hasta `total`, que llamó a `sum` dentro de su bloque `try`."
+          - "El bloque `catch` de `total` imprime `bad part` y devuelve -1, que es lo que imprime `main`."
+
+  - id: exceptions-resources
+    slug: try-with-resources
+    title: Excepciones y recursos
+    text: |
+      El módulo 20 leía archivos con `File(...).forEachLine { ... }`, y decía que cierra el archivo. Este paso mira qué significa eso, cuándo ocurre, y la forma de bloque que hay detrás.
+
+      ### Recursos
+
+      Un archivo abierto es un **recurso**: algo que un programa toma prestado del sistema operativo mientras lo usa, y devuelve cuando termina, **cerrándolo**. Hasta entonces el sistema mantiene el archivo marcado como en uso. En algunos sistemas otro programa no puede cambiar ni borrar un archivo mientras está abierto, y un programa que abre archivos sin cerrarlos puede quedarse sin los que le dejan tener abiertos a la vez. Todo lo que un programa tiene abierto se cierra cuando termina, pero algunos programas, como un servidor web, funcionan durante meses.
+
+      Kotlin cierra un recurso con `use`: es una función que recibe un bloque, ejecuta el bloque con el recurso, y cierra el recurso al final, pase lo que pase:
+
+      ```java fragment
+      Files.newBufferedReader(Paths.get("settings.txt")).use { reader ->
+          // read with the reader
+      }
+      ```
+
+      - El **recurso** se crea antes de `use`, y se le entrega al bloque como `reader`. Solo existe dentro del bloque.
+      - Cuando termina el bloque, Kotlin llama al `close()` del recurso, termine como termine el bloque: tras su última línea, con un `return`, o con una excepción.
+      - Cuando sale una excepción del bloque, el recurso se cierra primero, y después se ejecuta el bloque `catch`.
+      - Cuando crear el recurso falla, por ejemplo porque no existe ese archivo, no hay nada que cerrar, y la excepción va directa al bloque `catch`.
+      - (Java escribe la misma idea `try (Scanner scanner = new Scanner(...))`, llamada try-with-resources. Te la encontrarás en código Java; `use` es la versión de Kotlin.)
+
+      ### Verlo ocurrir
+
+      Cerrar un archivo no imprime nada, así que aquí va una clase cuyo `close()` sí. Un objeto puede ser un recurso cuando su clase implementa la interfaz `AutoCloseable`, que tiene una función, `close()`. La clase de todo reader la implementa, y también este grifo, que abre el agua al crearse y la cierra cuando se cierra:
+
+      ```java run
+      fun main() {
+          try {
+              Faucet("kitchen").use { faucet ->
+                  println("Filling the kettle")
+                  val cups = "four".toInt()
+                  println("Filled $cups cups")
+              }
+          } catch (e: NumberFormatException) {
+              println("Error: ${e.message}")
+          }
+          println("Done")
+      }
+      // ==== Faucet.kt ====
+      class Faucet(private val room: String) : AutoCloseable {
+          init {
+              println("Water on in the $room")
+          }
+
+          override fun close() {
+              println("Water off in the $room")
+          }
+      }
+      ```
+
+      ```output
+      Water on in the kitchen
+      Filling the kettle
+      Water off in the kitchen
+      Error: For input string: "four"
+      Done
+      ```
+
+      El agua se cierra antes de que se ejecute el bloque `catch`: el recurso se cierra en cuanto termina el bloque `use`. (No necesitarás recursos propios en este curso: los de la librería estándar, como los readers y el Scanner, ya implementan AutoCloseable.)
+
+      Dos recursos se usan uno dentro del otro, y se cierran en el orden contrario: el último en abrirse es el primero en cerrarse.
+
+      ### Devolver desde dentro
+
+      Como el recurso se cierra como sea que termine el bloque, una función puede hacer `return` desde en medio de un `use`. Esta devuelve la primera línea de un archivo que empieza con un texto dado. Cuando encuentra la línea, devuelve enseguida, y el archivo se cierra de camino hacia fuera:
+
+      ```file settings.txt
+      volume=7
+      theme=dark
+      ```
+
+      ```java run
+      import java.nio.file.Files
+      import java.nio.file.Paths
+
+      fun main() {
+          println(findLine("settings.txt", "theme"))
+          println(findLine("settings.txt", "language"))
+          println(findLine("colors.txt", "theme"))
+      }
+
+      fun findLine(fileName: String, start: String): String {
+          try {
+              Files.newBufferedReader(Paths.get(fileName)).use { reader ->
+                  while (true) {
+                      val line = reader.readLine() ?: break
+                      if (line.startsWith(start)) {
+                          return line
+                      }
+                  }
+              }
+          } catch (e: Exception) {
+              return "no file $fileName"
+          }
+          return "none"
+      }
+      ```
+
+      ```output
+      theme=dark
+      none
+      no file colors.txt
+      ```
+
+      ### El camino largo
+
+      Antes de que try-with-resources llegara a Java (en la versión 7), los programas cerraban sus archivos a mano, en un bloque `finally`, para que ocurriera incluso después de una excepción:
+
+      ```java fragment
+      val reader = Files.newBufferedReader(Paths.get("settings.txt"))
+      try {
+          while (true) {
+              val line = reader.readLine() ?: break
+              println(line)
+          }
+      } finally {
+          reader.close()
+      }
+      ```
+
+      Seguirás viendo esto en código Java antiguo. El `use` de Kotlin hace lo mismo con menos que escribir, y nada que olvidar. (El `forEachLine` del módulo 20 está construido exactamente así, con `use` dentro.)
+
+      ### El teclado no
+
+      Una cosa nunca va en un `use` ni se cierra a mano: `System.in`, el teclado. Cerrarlo cierra el teclado para siempre, y después el programa ya no puede leer entrada, ni siquiera con un reader nuevo. El teclado no es un archivo que el programa tomara prestado, así que un Scanner sobre `System.\`in\`` (módulo 25) se queda abierto.
+
+      **Tu turno:** este programa lee lecturas de un contador de agua desde `meter.txt`, un número entero por línea, e imprime cuánta agua se usó: la última lectura menos la primera. Funciona, pero nunca cierra el archivo. Léelo con `use`, de forma que el archivo se cierre al terminar la lectura. Para el archivo mostrado abajo, imprime:
+
+      ```
+      Used: 37 liters
+      ```
+    hints:
+      - "El `forEachLine` del módulo 20 te cierra el archivo; la forma general que hay detrás es `use`. Haz lo mismo con este reader."
+      - "Escribe `Files.newBufferedReader(Paths.get(\"meter.txt\")).use { reader -> ... }` y pon el bucle dentro del bloque. El bloque `catch` se queda como está."
+    more:
+      - task: |
+          Aquí tienes un grifo que imprime una palabra al abrirse y al cerrarse. La bañera se llena con dos de ellos, un `use` dentro del otro. ¿Qué imprime el programa?
+        hints:
+          - "Los recursos se abren de fuera hacia dentro, y se cierran al revés: el último en abrirse es el primero en cerrarse."
+          - "Cada uno se cierra en cuanto termina su bloque `use`, antes de que se ejecute el bloque `catch`. El bloque `finally` va al final."
+      - task: |
+          Los archivos de ajustes suelen tener líneas de comentario, que empiezan con `#`, y líneas vacías. Escribe la función `countSettings(fileName: String)`, que devuelve cuántas líneas del archivo son ajustes: las líneas que no están vacías y no empiezan por `#`. Cuando no se puede leer el archivo, devuelve -1. Lee el archivo con un reader en un `use`. La comprobación ejecuta `println(countSettings("settings.txt"))` con el archivo mostrado abajo, y espera:
+
+          ```
+          2
+          ```
+        hints:
+          - "Haz un contador antes del `try`, cuenta dentro del bucle las líneas que son ajustes, y devuélvelo después de todo el `try` y el `catch`."
+          - "El bloque `catch` devuelve -1. Una línea es un ajuste cuando `line.isNotEmpty() && !line.startsWith(\"#\")`."
+
+  - id: exceptions-throwing
+    slug: throwing-exceptions
+    title: Lanzar una excepción
+    text: |
+      Hasta ahora toda excepción venía de una función de la propia librería. Tus propias funciones y constructores también pueden lanzar una, con `throw`. Así es como una clase rechaza valores con los que no puede trabajar.
+
+      ### Rechazar un valor malo
+
+      Una transferencia bancaria mueve dinero de una persona a otra. Una transferencia de -40 dólares movería dinero en la dirección equivocada, así que esta clase se niega a crearla:
+
+      ```java run crash
+      fun main() {
+          val rent = Transfer("Maya", "Leo", 400)
+          println(rent)
+          val odd = Transfer("Maya", "Leo", -40)
+          println(odd)
+      }
+      // ==== Transfer.kt ====
+      class Transfer(private val from: String, private val to: String, private val amount: Int) {
+          init {
+              if (amount <= 0) {
+                  throw IllegalArgumentException("The amount must be positive, not $amount")
+              }
+          }
+
+          override fun toString(): String {
+              return "$from -> $to: $amount dollars"
+          }
+      }
+      ```
+
+      ```output
+      Maya -> Leo: 400 dollars
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.IllegalArgumentException: The amount must be positive, not -40
+      	at Transfer.<init>(Transfer.kt:4)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      - `IllegalArgumentException("...")` crea un objeto excepción, como cualquier otro objeto. El texto pasa a ser su mensaje.
+      - `throw` la lanza. El constructor se detiene en esa línea, un poco como `return`, y la excepción va al código que lo llamó. Aquí es `main`, que no la captura, así que el programa se detiene.
+      - En la stack trace, `Transfer.<init>` es el constructor: `<init>` es cómo nombra una stack trace a un constructor.
+      - La comprobación va primero, antes de construir el objeto, y la excepción detiene el constructor, así que jamás se crea una transferencia de -40: `odd` nunca recibe valor. Un objeto que rechaza valores malos no puede acabar en un estado imposible.
+      - Kotlin no necesita `throws` en ningún sitio, ya que ninguna excepción es checked. (En Java, IllegalArgumentException era una RuntimeException, una unchecked exception, así que allí tampoco lo necesitaba.)
+
+      **IllegalArgumentException** es la excepción para exactamente esto: a una función o constructor le llegó un valor de parámetro que no puede aceptar. Un buen mensaje dice qué estaba mal, e incluye el valor rechazado.
+
+      ### Capturarla
+
+      El código que crea las transferencias decide qué significa un rechazo. Aquí los importes vienen de una lista, y uno rechazado se informa y se salta:
+
+      ```java run
+      fun main() {
+          val amounts = listOf(120, 0, 35, -8)
+          var sent = 0
+          for (amount in amounts) {
+              try {
+                  val transfer = Transfer("Maya", "Leo", amount)
+                  println("Sent: $transfer")
+                  sent += amount
+              } catch (e: IllegalArgumentException) {
+                  println("Refused: ${e.message}")
+              }
+          }
+          println("Sent in all: $sent dollars")
+      }
+      // ==== Transfer.kt ====
+      class Transfer(private val from: String, private val to: String, private val amount: Int) {
+          init {
+              if (amount <= 0) {
+                  throw IllegalArgumentException("The amount must be positive, not $amount")
+              }
+          }
+
+          override fun toString(): String {
+              return "$from -> $to: $amount dollars"
+          }
+      }
+      ```
+
+      ```output
+      Sent: Maya -> Leo: 120 dollars
+      Refused: The amount must be positive, not 0
+      Sent: Maya -> Leo: 35 dollars
+      Refused: The amount must be positive, not -8
+      Sent in all: 155 dollars
+      ```
+
+      `e.message` es el texto que recibió la excepción al crearse (Kotlin escribe `getMessage()` como propiedad, `message`).
+
+      ### En una función
+
+      Las funciones comprueban sus parámetros igual. Una sala de conciertos pequeña tiene las butacas numeradas a partir del 1, y una butaca se reserva una vez. Reservar una butaca que no existe es un parámetro malo. Reservar una butaca ya ocupada es otro problema distinto: el número está bien, solo que no ahora. También hay una excepción para eso, **IllegalStateException**: el objeto no está en un estado en el que pueda hacer lo que le piden.
+
+      ```java run
+      fun main() {
+          val hall = SeatMap(20)
+          val requests = listOf(5, 25, 5, 6)
+          for (seat in requests) {
+              try {
+                  hall.reserve(seat)
+                  println("Seat $seat is yours")
+              } catch (e: IllegalArgumentException) {
+                  println("Check the number: ${e.message}")
+              } catch (e: IllegalStateException) {
+                  println("Sorry: ${e.message}")
+              }
+          }
+          println("${hall.free()} seats left")
+      }
+      // ==== SeatMap.kt ====
+      class SeatMap(seats: Int) {
+          private val taken = BooleanArray(seats)
+
+          fun reserve(seat: Int) {
+              if (seat < 1 || seat > taken.size) {
+                  throw IllegalArgumentException("there's no seat $seat")
+              }
+              if (taken[seat - 1]) {
+                  throw IllegalStateException("seat $seat is taken")
+              }
+              taken[seat - 1] = true
+          }
+
+          fun free(): Int {
+              var count = 0
+              for (seatTaken in taken) {
+                  if (!seatTaken) {
+                      count++
+                  }
+              }
+              return count
+          }
+      }
+      ```
+
+      ```output
+      Seat 5 is yours
+      Check the number: there's no seat 25
+      Sorry: seat 5 is taken
+      Seat 6 is yours
+      18 seats left
+      ```
+
+      - Ambas comprobaciones van antes de marcar la butaca como ocupada, así que una llamada rechazada no cambia nada. Comprueba primero, cambia después.
+      - `reserve` no devuelve nada. Cuando devuelve con normalidad, la reserva funcionó; cuando no puede hacer su trabajo, lanza. Una función podría devolver `false` en su lugar, pero a un valor de retorno es fácil ignorarlo sin querer. A una excepción no: si nada la captura, el programa se detiene.
+
+      **Tu turno:** un horno se configura entre 50 y 250 grados. En `Oven.kt`, escribe la clase `Oven` con:
+
+      - un constructor primario `Oven(degrees: Int)`
+      - `setDegrees(degrees: Int)`, que cambia el ajuste
+      - `getDegrees()`, que lo devuelve
+
+      El constructor y `setDegrees` rechazan ambos una temperatura por debajo de 50 o por encima de 250 con una IllegalArgumentException cuyo mensaje es `No oven setting for 300 degrees`, con el valor rechazado dentro. Un `setDegrees` rechazado mantiene el ajuste anterior. La comprobación ejecuta:
+
+      ```java fragment
+      val oven = Oven(180)
+      try {
+          oven.setDegrees(300)
+      } catch (e: IllegalArgumentException) {
+          println(e.message)
+      }
+      println(oven.getDegrees())
+      ```
+
+      y espera:
+
+      ```
+      No oven setting for 300 degrees
+      180
+      ```
+    hints:
+      - "El constructor y `setDegrees` empiezan ambos con una comprobación, como el constructor de Transfer: cuando el valor está por debajo de 50 o por encima de 250, lanza una IllegalArgumentException antes de ajustar nada."
+      - "La comprobación es `if (degrees < 50 || degrees > 250) { throw IllegalArgumentException(\"No oven setting for $degrees degrees\") }`. Cambia `this.degrees` solo después: cuando lanza, la función se detiene y el ajuste anterior se queda. (Un helper privado como `checkDegrees` evita escribir la comprobación dos veces.)"
+    more:
+      - task: |
+          Una tarjeta regalo se niega a gastar lo que no tiene. ¿Qué imprime este programa?
+        hints:
+          - "Tras gastar 20, a la tarjeta le quedan 30. Gastar 40 se rechaza antes de que cambie el saldo, y -10 también."
+          - "Cuando `spend` lanza, el `println` que va detrás en el bloque `try` se salta, y el bloque `catch` imprime el mensaje en su lugar."
+      - task: |
+          `Transfer.kt` es la clase de la lección, con una comprobación más y un getter. Quien envía y quien recibe deben ser personas distintas, o el constructor lanza una IllegalArgumentException con el mensaje `Can't send money to yourself`, y `getAmount()` devuelve el importe.
+
+          Escribe `main`. Lee líneas hasta una línea vacía. Cada línea tiene un remitente, un destinatario y un importe, separados por comas, como `Maya,Leo,40`. Por cada línea, crea una Transfer e imprime `Sent: ` y la transferencia. Cuando el constructor rechaza, imprime `Refused: ` y su mensaje. Cuando el importe no es un número entero, imprime `Refused: ` y el importe entre comillas, seguido de ` is not an amount`. Al final, imprime `Sent in all: `, la suma de los importes enviados, y ` dollars`. Cada línea tiene tres partes.
+
+          Una NumberFormatException también es una IllegalArgumentException, así que cuida el orden de los bloques `catch`. Para la entrada mostrada, el programa imprime:
+
+          ```
+          Sent: Maya -> Leo: 40 dollars
+          Refused: The amount must be positive, not -5
+          Refused: "ten" is not an amount
+          Refused: Can't send money to yourself
+          Sent in all: 40 dollars
+          ```
+        hints:
+          - "Divide cada línea por las comas, y crea la Transfer dentro de un bloque `try`, con `parts[2].toInt()` como importe. Suma el importe al total solo después de crear la transferencia."
+          - "Dos bloques `catch`: `NumberFormatException` primero, luego `IllegalArgumentException`. Al revés, el primer bloque ya capturaría toda NumberFormatException, y el segundo nunca podría ejecutarse."
+
+  - id: exceptions-interfaces
+    slug: exceptions-and-interfaces
+    title: Excepciones e interfaces
+    text: |
+      Una interfaz lista las cabeceras de funciones (módulo 35). En Java, una cabecera podía incluir `throws`, y la interfaz decía entonces qué checked exceptions podría lanzar cada implementación. Kotlin no tiene `throws` en absoluto, así que una interfaz no dice nada de excepciones: cualquier implementación puede lanzar lo que necesite, y estar preparado es cosa de quien llama. Las puertas de este paso muestran ambas ideas.
+
+      ### Códigos de puertas
+
+      Las puertas de un edificio de oficinas se abren con un código tecleado en un panel. Algunas puertas tienen un código fijo; otras comprueban un archivo de códigos que el responsable de oficina mantiene al día. Al panel le da igual cuál: necesita algo que pueda responder "¿es válido este código?". Leer un archivo puede fallar, y en Kotlin la interfaz no dice nada de eso:
+
+      ```java fragment
+      interface DoorCodes {
+          fun isValid(code: String): Boolean
+      }
+      ```
+
+      Aquí tienes dos clases que la implementan, y tres puertas:
+
+      ```file staff.txt
+      4711
+      2580
+      ```
+
+      ```java run
+      import java.io.IOException
+
+      fun main() {
+          open("Bike shed", FixedCode("1234"), "2580")
+          open("Staff entrance", CodeFile("staff.txt"), "2580")
+          open("Guest entrance", CodeFile("guests.txt"), "2580")
+      }
+
+      fun open(door: String, codes: DoorCodes, typed: String) {
+          try {
+              if (codes.isValid(typed)) {
+                  println("$door: the door opens")
+              } else {
+                  println("$door: wrong code")
+              }
+          } catch (e: IOException) {
+              println("$door: out of order, can't read ${e.message}")
+          }
+      }
+      // ==== DoorCodes.kt ====
+      interface DoorCodes {
+          fun isValid(code: String): Boolean
+      }
+      // ==== FixedCode.kt ====
+      class FixedCode(private val code: String) : DoorCodes {
+          override fun isValid(code: String): Boolean {
+              return this.code == code
+          }
+      }
+      // ==== CodeFile.kt ====
+      import java.nio.file.Files
+      import java.nio.file.Paths
+
+      class CodeFile(private val fileName: String) : DoorCodes {
+          override fun isValid(code: String): Boolean {
+              return Files.readAllLines(Paths.get(fileName)).contains(code)
+          }
+      }
+      ```
+
+      ```output
+      Bike shed: wrong code
+      Staff entrance: the door opens
+      Guest entrance: out of order, can't read guests.txt
+      ```
+
+      - CodeFile lee un archivo, que puede lanzar una IOException en runtime. En Kotlin simplemente lo permite; en Java, su `isValid` declaraba `throws IOException`, permitido por la interfaz.
+      - FixedCode no puede fallar, y su `isValid` no tiene nada que ver con las excepciones en ningún lenguaje. En Java eso era una implementación que lanzaba *menos* checked exceptions de las que la interfaz permitía; en Kotlin no había nada de qué lanzar menos.
+      - `open` recibe un DoorCodes. Todo lo que conoce es la interfaz, así que captura la IOException ella misma: como la interfaz de Kotlin no dice nada, quien llama y quiere ir sobre seguro captura lo que las implementaciones pueden lanzar, aunque el objeto detrás de la interfaz resulte ser un FixedCode.
+
+      ### Qué puede lanzar una implementación
+
+      En Java, la interfaz era una promesa: si `DoorCodes` decía `throws IOException`, ninguna implementación podía lanzar nada más amplio, y javac rechazaba una que declarara `throws Exception` con `overridden method does not throw Exception`. Kotlin no tiene esa regla: un override puede lanzar cualquier cosa, y ninguna cabecera dice cuál. Dos cosas ocupan el sitio de la promesa:
+
+      - La documentación de la interfaz puede decir qué excepciones se espera que lancen sus implementaciones, y quienes las llaman la leen como leen el significado de los parámetros.
+      - `@Throws(IOException::class)` en una función es una nota para el compilador, pero solo en beneficio de Java: es lo que quienes llaman desde Java ven entonces como `throws IOException`. Para quienes llaman desde Kotlin no cambia nada; es documentación, no regla.
+
+      Lo mismo vale para una función que sobrescribe una función de una superclase (módulo 34): Kotlin comprueba sus parámetros y su tipo de retorno contra la madre, y nunca sus excepciones.
+
+      ### El tipo de la variable decide, en Java
+
+      En Java, si una llamada necesitaba un `try` dependía de la cabecera que veía el compilador, y esa era la cabecera del tipo de la variable. A través de una variable FixedCode, `isValid` no lanzaba nada checked, así que no hacía falta `try`; a través de una variable DoorCodes, la misma llamada sobre el mismo objeto no compilaba sin él, con `unreported exception IOException; must be caught or declared to be thrown`. Kotlin llama en ambos casos sin `try`:
+
+      ```java run
+      fun main() {
+          val shed = FixedCode("1234")
+          println(shed.isValid("1234"))
+      }
+      // ==== DoorCodes.kt ====
+      interface DoorCodes {
+          fun isValid(code: String): Boolean
+      }
+      // ==== FixedCode.kt ====
+      class FixedCode(private val code: String) : DoorCodes {
+          override fun isValid(code: String): Boolean {
+              return this.code == code
+          }
+      }
+      ```
+
+      ```output
+      true
+      ```
+
+      Un FixedCode no puede fallar, así que saltarse el `try` es seguro aquí. A través de una variable DoorCodes la llamada también compila desnuda, pero el objeto detrás podría ser un CodeFile, así que un programa que no puede estar seguro captura:
+
+      ```java run
+      import java.io.IOException
+
+      fun main() {
+          val shed: DoorCodes = FixedCode("1234")
+          try {
+              println(shed.isValid("1234"))
+          } catch (e: IOException) {
+              println("Out of order")
+          }
+      }
+      // ==== DoorCodes.kt ====
+      interface DoorCodes {
+          fun isValid(code: String): Boolean
+      }
+      // ==== FixedCode.kt ====
+      class FixedCode(private val code: String) : DoorCodes {
+          override fun isValid(code: String): Boolean {
+              return this.code == code
+          }
+      }
+      ```
+
+      ```output
+      true
+      ```
+
+      En Java el compilador te decía cuál de las dos estabas escribiendo; en Kotlin lo decides tú, pensando en lo que pueden hacer los objetos.
+
+      ### throws Exception, y AutoCloseable
+
+      Las interfaces de Java a menudo declaraban `throws Exception`, la promesa más amplia: entonces cada implementación podía lanzar lo que necesitara. La propia AutoCloseable de Java del paso 4 es una de ellas: su función es `void close() throws Exception`. La interfaz `AutoCloseable` de Kotlin solo tiene `fun close()` sin mención de excepciones, y `use` funciona con cualquier cosa que la tenga. El `close()` del Faucet no puede fallar, y en ningún sitio hizo falta decirlo.
+
+      **Tu turno:** una puerta también puede guardar en memoria una lista corta de códigos. `DoorCodes.kt` ya está. En `CodeList.kt`, escribe la clase `CodeList`, que implementa DoorCodes, con:
+
+      - un constructor sin parámetros; un CodeList nuevo no tiene códigos
+      - `add(code: String)`, que añade un código a la lista
+      - `isValid(code: String)`, con `override`, que devuelve `true` si el código está en la lista
+
+      Una lista en memoria no puede fallar al leerse, así que su `isValid` no lanza nada. `Main.kt` llama a `isValid` y no está preparado para nada, que aquí es lo correcto: un CodeList es toda la historia de la variable. La comprobación ejecuta:
+
+      ```java fragment
+      val codes = CodeList()
+      codes.add("1357")
+      codes.add("8642")
+      println(codes.isValid("8642"))
+      println(codes.isValid("1234"))
+      ```
+
+      y espera:
+
+      ```
+      true
+      false
+      ```
+    hints:
+      - "Empieza con `class CodeList : DoorCodes {`, con una `mutableListOf<String>()` como propiedad, creada al construir el objeto. La lista no necesita import: `mutableListOf` es parte de la propia librería de Kotlin."
+      - "La cabecera es `override fun isValid(code: String): Boolean`. El `contains` de una lista dice si el código está en ella."
+    more:
+      - task: |
+          Este panel se bloquea solo tras demasiados códigos erróneos. Su `isValid` no lanza nada de archivos, pero puede lanzar una IllegalStateException. ¿Qué imprime el programa?
+        hints:
+          - "Solo se cuentan los códigos erróneos: tras `1111` y `3333` hay dos. El código correcto entremedias devuelve `true` y no cambia nada."
+          - "La cuarta llamada encuentra ya dos códigos erróneos, y lanza antes de mirar el código. Su `println` nunca imprime, y el bloque IllegalStateException imprime el mensaje. El bloque IOException nunca se ejecuta, pero no molesta: capturar una excepción que nunca llega está permitido."
+      - task: |
+          El código de otra puerta cambia cada día: la primera línea de `today.txt` es el código de hoy. `DailyCode.kt` la lee con un reader en un `use`, para que el archivo se cierre, y su `isValid` pasa hacia arriba cualquier problema de lectura. El programa lee un código tecleado e imprime `The door opens` o `Wrong code`, pero cuando no se puede leer el archivo falla. Prepara `main`:
+
+          - envuelve la llamada en un `try`, y cuando no se puede leer el código, el programa imprime `Keypad out of order`.
+
+          Para la entrada `7294` y el archivo mostrado abajo, el programa imprime:
+
+          ```
+          The door opens
+          ```
+        hints:
+          - "DailyCode en sí no tiene nada mal: en Kotlin su cabecera no necesita `throws`, y en Java habría declarado exactamente lo que DoorCodes permitía, `IOException`."
+          - "La lectura puede fallar igualmente en runtime. Pon el `if` y su `else` en un bloque `try`, e imprime `Keypad out of order` en `catch (e: IOException)`, que necesita `import java.io.IOException` en Main.kt."
+
+  - id: exceptions-details
+    slug: details-of-an-exception
+    title: Los detalles de una excepción
+    text: |
+      La `e` de `catch (e: NumberFormatException)` es un objeto, y sabe más que su clase. Este último paso va de lo que puede contarte, y de cómo leer el informe que deja un fallo.
+
+      ### message, e imprimir e
+
+      ```java main
+      try {
+          "12 kg".toInt()
+      } catch (e: NumberFormatException) {
+          println(e.message)
+          println(e)
+      }
+      val floors = intArrayOf(0, 1, 2)
+      try {
+          println(floors[5])
+      } catch (e: ArrayIndexOutOfBoundsException) {
+          println(e.message)
+      }
+      val plain = IllegalArgumentException()
+      println(plain.message)
+      println(plain)
+      ```
+
+      ```output
+      For input string: "12 kg"
+      java.lang.NumberFormatException: For input string: "12 kg"
+      Index 5 out of bounds for length 3
+      null
+      java.lang.IllegalArgumentException
+      ```
+
+      - `e.message` devuelve el mensaje: el texto que va después de los dos puntos en un informe de fallo.
+      - Imprimir `e` usa el `toString` de la excepción: su clase, con el paquete, luego dos puntos y el mensaje. Es la primera línea de un informe de fallo, sin el `Exception in thread "main"` delante.
+      - Una excepción creada sin mensaje, como `IllegalArgumentException()`, tiene `null` como mensaje, e imprimirla muestra solo su clase. Esa es una razón para dar siempre mensaje a tus propias excepciones.
+
+      ¿Cuál debería mostrar un programa? Tus propios mensajes, como `there's no seat 25`, están escritos para las personas que usan el programa, así que `e.message` les encaja. Los de la librería están escritos para programadores: `For input string: "12 kg"` no le dice a un usuario qué hacer, así que un programa normalmente imprime un texto propio en su lugar, como hacía el primer paso. Imprimir `e` es útil mientras buscas un bug, porque también nombra el tipo de excepción.
+
+      ### La stack trace
+
+      Las líneas `at` de un informe de fallo son la **stack trace**: las funciones que se estaban ejecutando cuando se creó la excepción, la más reciente primero. Cada línea nombra una clase y una función, y entre paréntesis el archivo y la línea. Este programa busca el último autobús del día en una lista de horas de salida, y una de las horas está mal escrita:
+
+      ```java run crash
+      fun main() {
+          val departures = listOf("8:15", "9:40", "10h05")
+          println("Last departure: ${latest(departures)}")
+      }
+
+      fun latest(times: List<String>): Int {
+          var latest = 0
+          for (time in times) {
+              latest = maxOf(latest, minutesOf(time))
+          }
+          return latest
+      }
+
+      fun minutesOf(time: String): Int {
+          val parts = time.split(":")
+          return parts[0].toInt() * 60 + parts[1].toInt()
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NumberFormatException: For input string: "10h05"
+      	at MainKt.minutesOf(Main.kt:16)
+      	at MainKt.latest(Main.kt:9)
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Léela desde arriba:
+
+      - `at MainKt.minutesOf(Main.kt:16)`: la excepción se lanzó en la línea 16, en `minutesOf`, por `toInt()`. `10h05` no tiene dos puntos, así que `parts[0]` es el texto entero.
+      - `at MainKt.latest(Main.kt:9)`: a `minutesOf` la llamaron en la línea 9, en el bucle de `latest`.
+      - `at MainKt.main(Main.kt:3)`: y a `latest` la llamaron en la línea 3 de `main`, donde empezó todo.
+
+      La línea de arriba dice dónde ocurrió, y las líneas de debajo dicen cómo llegó allí el programa. También puedes leerla de abajo arriba, como hace el MOOC: `main` llamó a `latest`, que llamó a `minutesOf`. La solución no siempre está en la línea de arriba: aquí el error está en los datos, `10h05`. En tu propio ordenador, las líneas de dentro de la librería estándar van primero; sáltalas hasta la primera línea de tu propio código. El `MainKt` de cada línea es la clase que Kotlin da a las funciones de nivel superior de `Main.kt`.
+
+      Un bloque `catch` puede imprimir el informe entero sin detener el programa: `e.printStackTrace()`. Imprime al flujo de error, igual que un fallo. Es una herramienta para buscar bugs; un programa terminado muestra a sus usuarios un mensaje en su lugar, así que los programas de este curso no la usan.
+
+      ### Una clase de excepción propia
+
+      Las excepciones de la librería cubren la mayoría de necesidades, pero un programa también puede definir su propio tipo, como una clase que extiende RuntimeException (para una unchecked) o Exception (en Java, una checked):
+
+      ```java fragment
+      class SeatTakenException(message: String) : RuntimeException(message)
+      ```
+
+      El constructor primario pasa el mensaje al constructor de la madre (módulo 34). A partir de ahí, `throw SeatTakenException("seat 5 is taken")` funciona como cualquier otro `throw`, y `catch (e: SeatTakenException)` captura exactamente este tipo. En este curso no hará falta ninguna: IllegalArgumentException e IllegalStateException dicen bastante bien qué está mal.
+
+      ### Lo que cubrió este módulo
+
+      - Una excepción es un objeto que describe un problema. Se lanza, sube por la pila de llamadas hasta un bloque `catch` de su clase o de una clase madre, y detiene el programa con un informe si nada la captura.
+      - `try` contiene el código que puede lanzar. Varios bloques `catch` van de la clase más específica a la más general, y `finally` se ejecuta pase lo que pase.
+      - Java comprobaba algunas excepciones en compilación, con `throws` en toda función por la que pasaran; Kotlin no comprueba ninguna, y capturar es cosa del programador.
+      - `use` cierra un archivo, o cualquier otro AutoCloseable, en cuanto termina su bloque.
+      - `throw IllegalArgumentException("...")` rechaza un parámetro malo, antes de cambiar nada.
+      - `e.message` es el mensaje, imprimir `e` añade la clase, y la stack trace muestra dónde ocurrió y cómo llegó allí el programa.
+
+      **Tu turno:** aquí tienes el fallo de un programa de reservas que no puedes ver. Rellena los huecos: la clase cuyo código lanzó la excepción, la línea donde se lanzó, y la línea de `main` donde empezó todo.
+
+      ```crash
+      Exception in thread "main" java.lang.IllegalStateException: seat 12 is taken
+      	at SeatMap.reserve(SeatMap.kt:14)
+      	at TicketOrder.<init>(TicketOrder.kt:9)
+      	at MainKt.main(Main.kt:6)
+      ```
+
+      El programa imprime entonces:
+
+      ```
+      Thrown in SeatMap on line 14, started on line 6 of main
+      ```
+    hints:
+      - "La línea `at` de arriba es donde se lanzó la excepción: la clase y la función van antes de los paréntesis, el archivo y la línea dentro de ellos."
+      - "La línea de abajo está en `main`, a través del MainKt de Kotlin. El `<init>` de la línea del medio es un constructor: el constructor de TicketOrder llamó a `reserve`."
+    more:
+      - task: |
+          Un programa de ascensor para un edificio con plantas de la 0 a la 5. ¿Qué imprime? Fíjate en qué líneas imprimen `e` y cuáles `e.message`.
+        hints:
+          - "`3rd` no es un número. El primer bloque `catch` imprime la excepción misma: su clase con el paquete, dos puntos, y el mensaje `For input string: \"3rd\"`."
+          - "7 sí es un número, pero el programa lanza su propia IllegalArgumentException, y el segundo bloque imprime solo su mensaje. Una excepción creada sin mensaje tiene `null` como mensaje, e imprimirla muestra solo su clase. (`\"$stuck.message\"` pone el texto `.message` detrás de la excepción, no lee la propiedad: para eso hace falta `${stuck.message}`.)"
+      - task: |
+          El desafío de cierre junta todo el módulo. Un sistema de calefacción de casa lee su horario de `schedule.txt`. Cada línea tiene una hora y una temperatura, separadas por un espacio, como `06:30 21`. `Heating.kt` ya está: `add(time, degrees)` añade un cambio al horario, y lanza una IllegalArgumentException cuando la temperatura no está entre 5 y 30 grados; `count()` devuelve cuántos cambios tiene.
+
+          Escribe `main`. Lee el archivo línea a línea con un reader en un `use`, y por cada línea:
+
+          - añádela al Heating, e imprime la hora, ` -> ` y la temperatura, como `06:30 -> 21`
+          - si la temperatura no es un número entero, imprime `Line ` y el número de la línea, luego `: not a number: ` y la temperatura, como `Line 4: not a number: warm`
+          - si `add` la rechaza, imprime `Line `, el número de la línea, `: ` y el mensaje de la excepción
+
+          Cuando no se puede leer el archivo, imprime `Could not read schedule.txt`. Al final del todo, imprime `Changes: ` y cuántos cambios tiene el Heating. Cada línea del archivo tiene una hora, un espacio y una temperatura. Para el archivo mostrado abajo, el programa imprime:
+
+          ```
+          06:30 -> 21
+          08:00 -> 17
+          Line 3: 45 degrees is not a room temperature
+          Line 4: not a number: warm
+          22:00 -> 18
+          Changes: 3
+          ```
+        hints:
+          - "El Heating se crea antes del `try`, para que siga existiendo después y poder contar. Dentro de `Files.newBufferedReader(Paths.get(\"schedule.txt\")).use { reader -> ... }`, cuenta las líneas en una variable mientras las lees."
+          - "Dale a cada línea un `try` propio: `parts[1].toInt()`, luego `heating.add(...)`, luego el `println`. Captura primero la `NumberFormatException` y segundo la `IllegalArgumentException`. El `try` exterior lleva un `catch (e: Exception)` para el archivo, y `Changes: ` se imprime después."

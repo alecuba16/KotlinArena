@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
+import { useT } from "../i18n";
 import { course } from "../content";
 import type { AssetFile } from "../grader/assets";
 import { AssetImage } from "./AssetImage";
@@ -24,6 +25,7 @@ const thumbScale = (a: AssetFile) => Math.max(1, Math.min(8, Math.floor(64 / a.w
  * "Add a sample image", which lists the others to add. `say` tells screen readers what happened.
  */
 export default function SampleImages({ names, onChange, say }: { names: string[]; onChange: (names: string[]) => void; say: (message: string) => void }) {
+  const T = useT();
   const [open, setOpen] = useState(false);
   const addRef = useRef<HTMLButtonElement>(null);
   const shown = names.filter((n) => sampleAssets.has(n));
@@ -33,45 +35,45 @@ export default function SampleImages({ names, onChange, say }: { names: string[]
     onChange([...shown, name]);
     setOpen(false);
     addRef.current?.focus();
-    say(`Added ${name}. Your program can read it from its folder.`);
+    say(T("sm_added", { name }));
   };
   const remove = (name: string) => {
     onChange(shown.filter((n) => n !== name));
     addRef.current?.focus();
-    say(`Removed ${name}.`);
+    say(T("sm_removed", { name }));
   };
   return (
     <div className="pg-files">
       {shown.length > 0 && (
         <>
-          <ul className="pg-samples" aria-label="Images in your program's folder">
+          <ul className="pg-samples" aria-label={T("sm_images_aria")}>
             {shown.map((name) => (
               <li key={name} className="pg-sample">
                 <span className="lbl">
-                  The image <FileName name={name} />
+                  {T("sm_the_image")} <FileName name={name} />
                 </span>
                 <AssetImage image={sampleAssets.get(name)!} />
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => remove(name)} aria-label={`Remove ${name}`}>
-                  <X className="icon" aria-hidden="true" /> Remove
+                <button type="button" className="btn btn-sm btn-ghost" onClick={() => remove(name)} aria-label={T("sm_remove_aria", { name })}>
+                  <X className="icon" aria-hidden="true" /> {T("sm_remove")}
                 </button>
               </li>
             ))}
           </ul>
           <p className="muted small">
-            Your program finds {shown.length === 1 ? "it" : "them"} in its folder: <code>new Image("file:{shown[0]}")</code> reads {shown.length === 1 ? "it" : shown[0]} with the GUI library.
+            {T("sm_finds", { it_them: T(shown.length === 1 ? "sm_it" : "sm_them"), first: shown[0] })}
           </p>
         </>
       )}
       <button type="button" ref={addRef} className="btn btn-sm" aria-expanded={open} aria-controls="pg-sample-list" onClick={() => setOpen(!open)}>
-        <ImagePlus className="icon" aria-hidden="true" /> Add a sample image
+        <ImagePlus className="icon" aria-hidden="true" /> {T("sm_add")}
       </button>
       {open && !left.length && (
         <p id="pg-sample-list" className="muted small">
-          Every sample image is in your program's folder already.
+          {T("sm_all_added")}
         </p>
       )}
       {open && left.length > 0 && (
-        <ul id="pg-sample-list" className="sample-list" aria-label="Sample images">
+        <ul id="pg-sample-list" className="sample-list" aria-label={T("sm_samples")}>
           {left.map((a) => {
             const k = thumbScale(a);
             return (
@@ -83,7 +85,7 @@ export default function SampleImages({ names, onChange, say }: { names: string[]
                   <span className="sample-name">
                     {a.asset}
                     <span className="muted small">
-                      {a.width} x {a.height} pixels
+                      {T("sm_pixels", { w: a.width, h: a.height })}
                     </span>
                   </span>
                 </button>

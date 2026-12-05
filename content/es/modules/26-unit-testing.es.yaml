@@ -1,0 +1,905 @@
+id: unit-testing
+summary: Encontrar bugs paso a paso, y pruebas que comprueban tu código por ti. Leer un stack trace a través de varias clases, una lista de comprobaciones para depurar, dar a un código que lee un Scanner su entrada desde un String, pruebas unitarias con JUnit y sus aserciones, elegir buenos casos de prueba y el desarrollo guiado por pruebas. El final de la parte 6 del MOOC.
+steps:
+  - id: unit-testing-troubleshooting
+    slug: troubleshooting
+    title: Bugs y depuración paso a paso
+    text: |
+      Los programas rara vez funcionan a la primera, y buscar bugs es gran parte de programar. Este módulo va de hacerlo a propósito y paso a paso: leer lo que te dicen el compilador de Kotlin y el entorno de ejecución, acotar un problema y luego escribir pruebas que comprueben tu código por ti, cada vez que cambia.
+
+      ### Tres tipos de errores
+
+      | Tipo | Cuándo aparece | Qué lo delata |
+      | --- | --- | --- |
+      | Un error de compilación | Antes de que el programa se ejecute | el compilador de Kotlin nombra el archivo, la línea y el problema |
+      | Un fallo | Mientras el programa se ejecuta | La excepción y su stack trace nombran la línea |
+      | Un resultado equivocado | Después de ejecutarse, si lo compruebas | Nada: tienes que encontrarlo tú |
+
+      Los dos primeros te dicen dónde mirar. El tercero es el traicionero: el programa termina con normalidad, y lo que imprime simplemente no es correcto. Puede que nadie lo note durante mucho tiempo, y por eso la mayor parte de este módulo va de cazarlo.
+
+      ### Un stack trace a través de varias clases
+
+      El módulo 12 mostró cómo leer un fallo: la excepción, su mensaje y las líneas `at`, con la función que petó arriba del todo. Esa lista de líneas `at` se llama **stack trace**. En un programa de varias clases, cada línea nombra la clase, la función y el archivo. Un huerto tiene manzanos, y cada árbol dice cuántas de sus manzanas están maduras:
+
+      ```java run crash
+      fun main() {
+          val orchard = Orchard()
+          orchard.plant(AppleTree("Old Gala", 50, 20))
+          orchard.plant(AppleTree("Sapling", 0, 0))
+          orchard.plant(AppleTree("Big Fuji", 80, 60))
+          orchard.printReport()
+      }
+      // ==== Orchard.kt ====
+      class Orchard {
+          private val trees = mutableListOf<AppleTree>()
+
+          fun plant(tree: AppleTree) {
+              trees.add(tree)
+          }
+
+          fun printReport() {
+              for (tree in trees) {
+                  println("${tree.name}: ${tree.percentRipe()}% ripe")
+              }
+          }
+      }
+      // ==== AppleTree.kt ====
+      class AppleTree(val name: String, private val apples: Int, private val ripe: Int) {
+          fun percentRipe(): Int {
+              return 100 * ripe / apples
+          }
+      }
+      ```
+
+      ```output
+      Old Gala: 40% ripe
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ArithmeticException: / by zero
+      	at AppleTree.percentRipe(AppleTree.kt:3)
+      	at Orchard.printReport(Orchard.kt:10)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Léelo de arriba abajo, una línea cada vez:
+
+      - `at AppleTree.percentRipe(AppleTree.kt:3)`: la división de la línea 3 de `AppleTree.kt`, en la función `percentRipe`, dividió entre cero.
+      - `at Orchard.printReport(Orchard.kt:10)`: a `percentRipe` la llamó el `printReport` del huerto, en la línea 10 de `Orchard.kt`.
+      - `at MainKt.main(Main.kt:6)`: y a `printReport` la llamaron en la línea 6 de `main`. (Las funciones de nivel superior viven en una clase propia del archivo entre bastidores, y por eso el trace dice `MainKt`.)
+      - `at MainKt.main(Main.kt)`: la última línea es cómo Kotlin arranca un `fun main` sin parámetros: la máquina llama a un segundo `main` entre bastidores. Puedes ignorarla.
+
+      Cada línea es una función que seguía ejecutándose, esperando a que la función de encima devolviera. El trace no dice de qué árbol se trataba, pero la salida sí: Old Gala ya se había impreso, así que el fallo llegó con el árbol siguiente, el retoño, que aún no tiene manzanas. Un árbol sin manzanas es algo real, así que el arreglo va en `percentRipe`: devolver 0 cuando `apples` es 0, antes de dividir.
+
+      En tu propio ordenador, un stack trace suele tener también líneas de dentro de las clases propias de Kotlin y de Java, por encima de las tuyas. Empiezan por `at java.base/` o `at kotlin.`, por ejemplo cuando a una lista le dan un índice que no existe. Kotlin Arena las omite. Cuando las veas, baja leyendo hasta la primera línea que nombre una clase tuya: ese es el último sitio por donde pasó tu código.
+
+      ### Una lista de comprobaciones para depurar
+
+      Cuando un programa hace algo mal y no ves por qué, cambiar cosas al azar suele empeorarlo. Trabaja paso a paso:
+
+      1. **Haz que el bug vuelva a pasar.** Encuentra una entrada que lo muestre cada vez, tan pequeña como puedas. Apunta lo que el programa debería imprimir para ella, y lo que imprime.
+      2. **Lee todo lo que te digan el compilador y el entorno de ejecución.** La primera línea de un error de compilación o de un fallo, y la primera línea `at` de tu propio código.
+      3. **Acótalo.** Encuentra el primer sitio donde un valor sale mal. Prueba una función cada vez con un valor del que conoces la respuesta, o imprime valores por el camino (módulo 12).
+      4. **Cambia una cosa y vuelve a ejecutar.** Si no ayudó, deshaz el cambio antes de probar otra cosa.
+      5. **Vuelve a probar los otros casos.** Un arreglo para una entrada puede romper otra que antes funcionaba.
+      6. **Limpia.** Quita las impresiones de depuración.
+
+      Los pasos 1 y 5 significan ejecutar las mismas entradas una y otra vez. El resto de este módulo muestra cómo hacerlo automático.
+
+      **Tu turno:** una despensa guarda existencias de comida, y `gramsOf` dice cuántos gramos hay de una comida. El programa falla:
+
+      ```crash
+      Exception in thread "main" java.lang.NullPointerException
+      	at Pantry.gramsOf(Pantry.kt:18)
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      `find` devuelve `null` cuando la despensa no tiene existencias de esa comida, y `gramsOf` lee `grams` de lo que recibió. Cambia `gramsOf` en `Pantry.kt` para que devuelva 0 ante una comida que no está en la despensa. `Main.kt` ya está listo, y con él el programa imprime:
+
+      ```
+      750
+      0
+      ```
+    hints:
+      - "La primera línea `at` es `Pantry.gramsOf`, la línea 24 de `Pantry.kt`, y el mensaje dice qué era null ahí: el valor que devolvió `find`. Así que el arreglo va en `gramsOf`, antes de leer `grams`."
+      - "Guarda lo que devuelve `find` en una variable, `val supply = find(food)`, luego `if (supply == null) { return 0 }`, y después `return supply.grams`."
+    more:
+      - task: |
+          Aquí tienes un fallo de un programa que no puedes ver:
+
+          ```crash
+          Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 4 out of bounds for length 4
+          	at Shelf.bookAt(Shelf.kt:18)
+          	at Library.lastBookOn(Library.kt:31)
+          	at MainKt.main(Main.kt:9)
+          ```
+
+          Rellena los huecos: la clase cuyo código se ejecutaba cuando falló, la función de `Library` que la llamó, y la línea de `Library.kt` que hizo la llamada.
+        hints:
+          - "La línea `at` de arriba es donde ocurrió el fallo, y la línea justo debajo es la función que la llamó."
+          - "Falló en `Shelf` (en su función `bookAt`), a la que llamó `lastBookOn` en la línea 31 de `Library.kt`."
+      - task: |
+          Una tienda de bicis alquila a 3 euros la primera hora y 2 euros cada hora a partir de esa. Así, 1 hora cuesta 3 euros, 2 horas cuestan 5 y 3 horas cuestan 7. Hoy se alquilaron tres bicis, por 1, 3 y 2 horas, y el programa debería imprimir `Earnings: 15 euros`, pero imprime `Earnings: 19 euros`. Nada falla, así que ninguna línea te viene señalada.
+
+          Usa la lista de comprobaciones: prueba las funciones una a una con valores cuya respuesta conoces, encuentra la línea equivocada y arréglala. El programa entonces imprime:
+
+          ```
+          Earnings: 15 euros
+          ```
+        hints:
+          - "Acótalo: en `main`, imprime `Rental(1).fee()`, `Rental(2).fee()` y `Rental(3).fee()`. Sabes que deberían ser 3, 5 y 7. ¿Cuáles salen mal?"
+          - "Un alquiler de 2 horas sale como 7 en vez de 5: `fee` cobra 2 euros por cada hora, la primera también, aunque la primera hora ya está en los 3 euros. Las horas extra son `hours - 1`."
+
+  - id: unit-testing-scanner-input
+    slug: test-input
+    title: Entrada de prueba para un Scanner
+    text: |
+      Los pasos 1 y 5 de la lista de comprobaciones significan ejecutar un programa una y otra vez con la misma entrada. Teclearla cada vez es lento, y es fácil teclear algo un poco distinto por error. El módulo 20 mostró que un Scanner puede leer un String, y en el módulo 25 a la interfaz de usuario se le dio su Scanner en vez de crearlo. Pon las dos cosas juntas, y cualquier código que lee entrada se puede probar con entrada escrita directamente en el código.
+
+      El truco está en que la función que lee no crea su propio Scanner: lo recibe como parámetro. Una excursionista apunta los kilómetros andados cada día, un número por línea, y una línea vacía termina la lista:
+
+      ```java run
+      import java.util.Scanner
+
+      fun totalKilometers(scanner: Scanner): Int {
+          var total = 0
+          while (scanner.hasNextLine()) {
+              val line = scanner.nextLine()
+              if (line.isEmpty()) {
+                  break
+              }
+              total += line.toInt()
+          }
+          return total
+      }
+
+      fun main() {
+          println(totalKilometers(Scanner("12\n8\n15\n")))
+          println(totalKilometers(Scanner("7\n\n30\n")))
+          println(totalKilometers(Scanner("")))
+      }
+      ```
+
+      ```output
+      35
+      7
+      0
+      ```
+
+      - Dentro de las comillas, `\n` es un salto de línea, así que `"12\n8\n15\n"` son tres líneas, igual que si alguien hubiera tecleado 12, 8 y 15, pulsando Enter después de cada uno.
+      - `"7\n\n30\n"` tiene una línea vacía después del 7, así que la función se detiene ahí y nunca lee el 30.
+      - `""` no tiene ninguna línea, como una entrada que termina enseguida. Aquí es fácil de escribir, y engorroso de probar tecleando.
+      - En el programa terminado, `main` le da a la función el teclado: `totalKilometers(Scanner(System.`in`))`. La función funciona igual en ambos casos, porque solo usa el Scanner que le dieron.
+
+      Una función que crea su propio `Scanner(System.`in`)` dentro solo puede leer el teclado. Recibir el Scanner como parámetro es lo que la hace fácil de probar.
+
+      ### Una comprobación que dice ok o wrong
+
+      Imprimir los resultados sigue significando compararlos en tu cabeza, cada vez. Deja que el programa haga también eso: dale la entrada y el resultado que debería dar, y que imprima si lo dio.
+
+      ```java run
+      import java.util.Scanner
+
+      fun totalKilometers(scanner: Scanner): Int {
+          var total = 0
+          while (scanner.hasNextLine()) {
+              val line = scanner.nextLine()
+              if (line.isEmpty()) {
+                  break
+              }
+              total += line.toInt()
+          }
+          return total
+      }
+
+      fun check(input: String, expected: Int) {
+          val result = totalKilometers(Scanner(input))
+          if (result == expected) {
+              println("ok")
+          } else {
+              println("WRONG: expected $expected but got $result")
+          }
+      }
+
+      fun main() {
+          check("12\n8\n15\n", 35)
+          check("7\n\n30\n", 7)
+          check("", 0)
+          check("5\n", 5)
+      }
+      ```
+
+      ```output
+      ok
+      ok
+      ok
+      ok
+      ```
+
+      Ahora cualquier cambio en `totalKilometers` se puede comprobar en un segundo. Digamos que alguien cambia `break` por `continue`, para saltarse las líneas vacías en vez de detenerse en ellas. Entonces la segunda comprobación imprime `WRONG: expected 7 but got 37`, y lo sabes al instante, sin teclear ni un número.
+
+      Cada llamada a `check` es una pequeña **prueba**: una entrada, el resultado que debería dar, y una comparación. Pruebas así, que comprueban una función o una clase por separado, se llaman **pruebas unitarias**. Escribir una función `check` para cada programa se hace pesado, eso sí. El paso siguiente usa JUnit, una librería que ejecuta tus pruebas, hace las comparaciones y lleva la cuenta de cuáles pasaron y cuáles fallaron.
+
+      **Tu turno:** un diario tiene una entrada por línea. Escribe la función `countEntries(scanner: Scanner, word: String)`: lee líneas hasta que la entrada termina y devuelve cuántas contienen la palabra. Una línea que tiene la palabra dos veces cuenta una sola vez, y las mayúsculas cuentan como letras distintas, igual que para `contains`. Usa el Scanner que la función recibe como parámetro: `main` le da el teclado, y la comprobación le da un String. La comprobación ejecuta:
+
+      ```java fragment
+      println(countEntries(Scanner("ran 5 km\nrain all day\nran again\n"), "ran"))
+      ```
+
+      y espera:
+
+      ```
+      2
+      ```
+    hints:
+      - "Lee con `while (scanner.hasNextLine())`, guarda cada línea en una variable y cuenta las líneas para las que `contains(word)` es true."
+      - "`if (entry.contains(word)) { count++ }` dentro del bucle, y `return count` después. `rain` no contiene `ran`: las letras tienen que ir seguidas."
+    more:
+      - task: |
+          `countLong` debería contar las palabras que tienen al menos 5 letras, y `main` la comprueba con cuatro entradas. Pero la función tiene un bug. ¿Qué imprime el programa?
+        hints:
+          - "`> 5` solo cuenta palabras de 6 letras o más, así que una palabra de exactamente 5 letras se pierde. Recorre las palabras de cada comprobación y cuenta lo que la función cuenta de verdad."
+          - "En la primera comprobación solo se cuenta `banana`, así que es 1 en vez de 2. `kiwi` y la entrada vacía dan 0 como deberían. `melon` y `lemon` tienen exactamente 5 letras las dos, así que no se cuenta ninguna."
+      - task: |
+          Un cronómetro de vueltas lee tiempos de vuelta en segundos, uno por línea, hasta que la entrada termina. Su función `readLaps` crea su propio Scanner, así que solo puede leer el teclado, y nadie la ha probado sin ninguna vuelta. Haz dos cosas:
+
+          - Cambia `readLaps` para que reciba el Scanner como parámetro, `readLaps(scanner: Scanner)`, y haz que `main` le dé `Scanner(System.`in`)`.
+          - Sin vueltas, `fastest()` peta. Haz que devuelva 0 entonces.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val timer = LapTimer()
+          timer.readLaps(Scanner("62\n58\n60\n"))
+          println("${timer.count()} laps, fastest ${timer.fastest()}")
+          val none = LapTimer()
+          none.readLaps(Scanner(""))
+          println("${none.count()} laps, fastest ${none.fastest()}")
+          ```
+
+          y espera:
+
+          ```
+          3 laps, fastest 58
+          0 laps, fastest 0
+          ```
+        hints:
+          - "Mueve el Scanner de la primera línea de `readLaps` a sus paréntesis: `fun readLaps(scanner: Scanner)`. En `main`, llama `timer.readLaps(Scanner(System.`in`))`, y añade `import java.util.Scanner` a `Main.kt`."
+          - "`laps[0]` peta con una lista vacía. Empieza `fastest()` con `if (laps.isEmpty()) { return 0 }`."
+
+  - id: unit-testing-junit
+    slug: junit
+    title: Pruebas unitarias con JUnit
+    text: |
+      La función `check` del paso anterior es una prueba escrita a mano. Quienes programan en Kotlin suelen escribir sus pruebas con una librería, y una muy usada es **JUnit**. Este módulo usa JUnit 4, la versión que usa el MOOC. (JUnit 5, la versión más nueva, funciona casi igual, con imports distintos y algunos nombres y detalles diferentes. Por ejemplo, `@Before`, que aparece más adelante en este módulo, allí es `@BeforeEach`, y los doubles se pueden comparar sin delta.)
+
+      Las pruebas de JUnit son funciones en una clase propia, una **clase de prueba**, al lado de la clase que prueban. Aquí un parking tiene un número de plazas, y los coches aparcan y se van. La página muestra el parking y su clase de prueba, y luego el informe de ejecutar las pruebas:
+
+      ```java test
+      // ==== Garage.kt ====
+      class Garage(private val spots: Int) {
+          private var parked = 0
+
+          fun park(): Boolean {
+              if (parked < spots) {
+                  parked++
+                  return true
+              }
+              return false
+          }
+
+          fun leave() {
+              if (parked > 0) {
+                  parked--
+              }
+          }
+
+          fun freeSpots(): Int {
+              return spots - parked
+          }
+      }
+      // ==== GarageTest.kt ====
+      import org.junit.Assert.assertEquals
+      import org.junit.Test
+
+      class GarageTest {
+          @Test
+          fun newGarageHasEverySpotFree() {
+              val garage = Garage(3)
+              assertEquals(3, garage.freeSpots())
+          }
+
+          @Test
+          fun parkingTakesOneSpot() {
+              val garage = Garage(3)
+              garage.park()
+              assertEquals(2, garage.freeSpots())
+          }
+
+          @Test
+          fun fullGarageTakesNoMoreCars() {
+              val garage = Garage(2)
+              garage.park()
+              garage.park()
+              garage.park()
+              assertEquals(0, garage.freeSpots())
+          }
+      }
+      ```
+
+      ```output
+      GarageTest: 3 tests
+        fullGarageTakesNoMoreCars: passed
+        newGarageHasEverySpotFree: passed
+        parkingTakesOneSpot: passed
+      3 of 3 tests passed
+      ```
+
+      JUnit ejecuta las pruebas y recoge sus resultados. El informe de arriba es cómo Kotlin Arena muestra esos resultados. En tu propio ordenador, un editor muestra los mismos resultados en una ventana propia.
+
+      Pieza a pieza:
+
+      - La clase de prueba es una clase normal. Por costumbre se nombra como la clase que prueba, con `Test` al final: `GarageTest` prueba `Garage`.
+      - `import org.junit.Test` trae `@Test`, y `import org.junit.Assert.assertEquals` trae la función `assertEquals` de JUnit, para que las pruebas puedan llamarla por su nombre corto. (Los imports de Kotlin pueden nombrar una sola función de otra clase directamente. Sin el import, cada llamada se escribiría `Assert.assertEquals(...)`.)
+      - `@Test` en la línea anterior a una función la marca como prueba. Es una **anotación**: una nota sobre la función, que JUnit lee. Una función de prueba no toma parámetros y no devuelve nada.
+      - No hay `main`. JUnit busca las funciones marcadas con `@Test` y ejecuta cada una por su cuenta. Cada prueba se crea su propio Garage, así que una prueba no puede estropear otra, y el orden en que se ejecutan no importa. (JUnit elige el orden él mismo. El informe de Kotlin Arena lista las pruebas por orden alfabético.)
+      - `assertEquals(expected, actual)` compara dos valores: primero el valor que la prueba espera, luego el código que da el valor real. Si son iguales, la prueba continúa. Si no, la prueba se detiene ahí mismo y falla.
+      - El informe lista cada prueba con `passed` o `FAILED`, y después cuántas pasaron.
+
+      Una prueba usa la clase como lo haría cualquier otro código. `park()` devuelve true o false, y estas pruebas no usan ese valor, y está bien.
+
+      ### Cuando una prueba falla
+
+      Ahora alguien "simplifica" `park` y se olvida del parking lleno. Las pruebas son las mismas:
+
+      ```java test
+      // ==== Garage.kt ====
+      class Garage(private val spots: Int) {
+          private var parked = 0
+
+          fun park(): Boolean {
+              parked++
+              return true
+          }
+
+          fun leave() {
+              if (parked > 0) {
+                  parked--
+              }
+          }
+
+          fun freeSpots(): Int {
+              return spots - parked
+          }
+      }
+      // ==== GarageTest.kt ====
+      import org.junit.Assert.assertEquals
+      import org.junit.Test
+
+      class GarageTest {
+          @Test
+          fun newGarageHasEverySpotFree() {
+              val garage = Garage(3)
+              assertEquals(3, garage.freeSpots())
+          }
+
+          @Test
+          fun parkingTakesOneSpot() {
+              val garage = Garage(3)
+              garage.park()
+              assertEquals(2, garage.freeSpots())
+          }
+
+          @Test
+          fun fullGarageTakesNoMoreCars() {
+              val garage = Garage(2)
+              garage.park()
+              garage.park()
+              garage.park()
+              assertEquals(0, garage.freeSpots())
+          }
+      }
+      ```
+
+      ```output
+      GarageTest: 3 tests
+        fullGarageTakesNoMoreCars: FAILED
+          java.lang.AssertionError: expected:<0> but was:<-1>
+          at GarageTest.fullGarageTakesNoMoreCars(GarageTest.kt:24)
+        newGarageHasEverySpotFree: passed
+        parkingTakesOneSpot: passed
+      2 of 3 tests passed
+      ```
+
+      La prueba fallida tiene dos líneas más:
+
+      - `java.lang.AssertionError: expected:<0> but was:<-1>`: una aserción falló. La prueba esperaba 0 plazas libres, y el parking dijo -1: dejó entrar a un tercer coche en dos plazas.
+      - `at GarageTest.fullGarageTakesNoMoreCars(GarageTest.kt:24)`: la línea de la prueba donde falló.
+
+      El nombre de la prueba dice qué fue mal antes de leer nada más: un parking lleno cogió un coche de más. Así que el sitio donde mirar es `park`. Las otras dos pruebas siguen pasando. Cada prueba comprueba una cosa, así que un fallo señala una cosa.
+
+      Por eso también importa el orden de los dos valores. Escrito al revés, `assertEquals(garage.freeSpots(), 0)` falla igual, pero su mensaje dice `expected:<-1> but was:<0>`, que te manda a buscar el problema equivocado. El valor esperado va primero.
+
+      Si el código al que llama una prueba peta, la prueba falla también, y el informe muestra la excepción, como `java.lang.ArithmeticException: / by zero`, con la línea de tu propio código donde ocurrió.
+
+      En un proyecto en tu propio ordenador, las clases de prueba suelen vivir en una carpeta propia (en los proyectos del MOOC, `src/test/java`), y el editor tiene un botón que las ejecuta. Aquí, la clase de prueba es una pestaña más, y "Run my tests" la ejecuta.
+
+      **Tu turno:** `GarageTest` tiene una prueba nueva, `leavingFreesASpot`, que está casi hecha: crea un parking de 3 plazas, aparca dos coches y deja marcharse a uno. Pero aún no comprueba nada, así que pasa hagan lo que haga `leave`. Añade un `assertEquals` al final que compruebe que quedan 2 plazas libres. Las comprobaciones ejecutan tus pruebas sobre el Garage tal como está, donde todas deberían pasar, y sobre un Garage cuyo `leave` nunca libera plaza, donde tu prueba debería fallar.
+    hints:
+      - "La prueba de encima muestra la forma: `assertEquals(` el número que esperas, una coma, y la llamada que da el valor real `)`."
+      - "Añade `assertEquals(2, garage.freeSpots())` como última línea de `leavingFreesASpot`. El valor esperado, 2, va primero."
+    more:
+      - task: |
+          Un carrito de la compra suma los precios de sus productos, en céntimos. Alguien reescribió su `total()` con un bucle de índices, y una versión que probó se salta el primer producto. `CartTest` tiene una prueba, pero no distingue las dos versiones: un carrito vacío cuesta 0 en cualquier caso.
+
+          Escribe una segunda prueba: mete en un carrito algunos productos con precios distintos, y comprueba `total()` con `assertEquals`. Tus pruebas deberían pasar sobre el Cart tal como está, y fallar en la versión que se salta el primer producto.
+        hints:
+          - "Una prueba nueva es una función nueva con `@Test` delante: `@Test fun totalAddsUpEveryPrice() { ... }`. Dentro, crea un Cart, haz `add` de algunos precios y comprueba el total."
+          - "Por ejemplo `cart.add(250)`, `cart.add(400)` y `cart.add(99)`, luego `assertEquals(749, cart.total())`. Los precios distintos importan: con el mismo precio dos veces, algunos totales mal saldrían bien."
+      - task: |
+          La velocidad de una cinta de correr sube y baja de 1 km/h en 1 km/h, pero nunca por debajo de 1 ni por encima de 12. La clase Treadmill es correcta. `TreadmillTest` no: una de sus pruebas falla, y la otra pasa pero con sus dos valores al revés.
+
+          Ejecuta las pruebas y lee el informe. Arregla la prueba que espera el número equivocado (la clase hace lo que debe, así que lo que falla es la prueba), y pon el valor esperado primero en la otra. Las pruebas arregladas deberían pasar sobre el Treadmill y seguir cazando una cinta que baje de 1 km/h.
+        hints:
+          - "El informe dice `expected:<0> but was:<1>`. Desde 3, tres pasos abajo serían 0, pero la cinta se detiene en 1, como debe. Así que el 0 de la prueba es el error."
+          - "Cambia el 0 por 1 en `neverSlowerThanOne`, y escribe la otra como `assertEquals(6, treadmill.speed)`."
+
+  - id: unit-testing-good-tests
+    slug: good-tests
+    title: Más aserciones y buenas pruebas
+    text: |
+      Las pruebas hasta ahora comparaban números con `assertEquals`. JUnit tiene más aserciones, y unos hábitos hacen las pruebas mucho más útiles.
+
+      ### assertTrue y assertFalse
+
+      `park()` devuelve `true` cuando el coche consiguió plaza, y `false` cuando el parking estaba lleno. Para una función que devuelve un booleano, `assertTrue(...)` pasa cuando el valor es true, y `assertFalse(...)` cuando es false:
+
+      ```java fragment
+      assertTrue(garage.park())
+      assertFalse(fullGarage.park())
+      ```
+
+      `assertTrue(garage.park())` pasa y falla exactamente en los mismos casos que `assertEquals(true, garage.park())`, y se lee mejor. Solo cambia el mensaje al fallar: `assertEquals` dice `expected:<true> but was:<false>`, mientras que `assertTrue` dice solo `java.lang.AssertionError`, como verás abajo. Para usar todas las aserciones de JUnit sin importar cada una por su nombre, escribe `import org.junit.Assert.*`.
+
+      `assertEquals` funciona también con String y otros objetos. Los compara con `equals`, así que dos objetos String distintos con las mismas letras son iguales.
+
+      ### Comparar doubles
+
+      Como mostró el módulo 18, un double suele estar un pelín desviado: `0.1 + 0.2` es `0.30000000000000004`. Y un parking con un coche en tres plazas está al 33,333333333333336% de ocupación, que nadie quiere teclear en una prueba. Así que para doubles, `assertEquals` acepta un tercer valor, el **delta**: lo lejos que pueden estar los dos valores y seguir contando como iguales.
+
+      ```java fragment
+      assertEquals(33.33, garage.percentFull(), 0.01)
+      ```
+
+      Esto pasa cuando `percentFull()` devuelve cualquier cosa a menos de 0.01 de 33.33. Elige un delta más pequeño que cualquier diferencia que importe: para un porcentaje, 0.01 sobra.
+
+      ¿Y `assertEquals(33.33, garage.percentFull())`, sin el delta? Una llamada así compararía los dos doubles exactamente, y pasaría o fallaría según la suerte de los últimos dígitos. Así que JUnit tiene una versión de `assertEquals` para dos doubles que existe justo para frenar ese error: falla la prueba cada vez, con el mensaje `Use assertEquals(expected, actual, delta) to compare floating-point numbers`. Está marcada **deprecated**, que significa "no la uses", así que el compilador de Kotlin también imprime una nota de que el código usa algo deprecated.
+
+      Aquí están las tres en una clase de prueba. Este Garage tiene `<=` en `park` donde debería tener `<`, un error justo en el límite:
+
+      ```java test
+      // ==== Garage.kt ====
+      class Garage(private val spots: Int) {
+          private var parked = 0
+
+          fun park(): Boolean {
+              if (parked <= spots) {
+                  parked++
+                  return true
+              }
+              return false
+          }
+
+          fun freeSpots(): Int {
+              return spots - parked
+          }
+
+          fun percentFull(): Double {
+              return 100.0 * parked / spots
+          }
+      }
+      // ==== GarageTest.kt ====
+      import org.junit.Assert.*
+      import org.junit.Test
+
+      class GarageTest {
+          @Test
+          fun carGetsASpotInAnEmptyGarage() {
+              val garage = Garage(2)
+              assertTrue(garage.park())
+          }
+
+          @Test
+          fun lastFreeSpotCanBeTaken() {
+              val garage = Garage(2)
+              garage.park()
+              assertTrue(garage.park())
+          }
+
+          @Test
+          fun fullGarageSaysNo() {
+              val garage = Garage(2)
+              garage.park()
+              garage.park()
+              assertFalse(garage.park())
+          }
+
+          @Test
+          fun oneCarInThreeSpotsIsAThirdFull() {
+              val garage = Garage(3)
+              garage.park()
+              assertEquals(33.33, garage.percentFull(), 0.01)
+          }
+      }
+      ```
+
+      ```output
+      GarageTest: 4 tests
+        carGetsASpotInAnEmptyGarage: passed
+        fullGarageSaysNo: FAILED
+          java.lang.AssertionError
+          at GarageTest.fullGarageSaysNo(GarageTest.kt:23)
+        lastFreeSpotCanBeTaken: passed
+        oneCarInThreeSpotsIsAThirdFull: passed
+      3 of 4 tests passed
+      ```
+
+      Cuando `assertTrue` o `assertFalse` falla, el informe dice solo `java.lang.AssertionError`: no hay valor esperado y real que mostrar. Así que el nombre de la prueba tiene que contar la historia, y aquí la cuenta: un parking lleno debería decir que no, y no lo dijo.
+
+      Fíjate en las dos pruebas del límite. `lastFreeSpotCanBeTaken` comprueba que la última plaza se puede usar, y `fullGarageSaysNo` comprueba que al coche siguiente se le rechaza la entrada. Juntas fijan el límite con exactitud. Con `<`, como debería ser, las dos pasan. Con `<=`, un parking lleno coge un coche de más, y `fullGarageSaysNo` falla. Si el límite estuviera desviado al otro lado, digamos `parked < spots - 1`, la última plaza se rechazaría, y `lastFreeSpotCanBeTaken` fallaría.
+
+      ### Qué pruebas escribir
+
+      El módulo 12 listó las entradas que vale la pena probar: un caso típico, los bordes y lo inusual. Con pruebas, cada caso que se te ocurra se convierte en una prueba que se ejecuta a partir de entonces, cada vez. Para una clase, los bordes suelen ser:
+
+      - nada de nada: un objeto nuevo, una lista vacía, un Scanner leyendo `""`;
+      - exactamente uno de algo;
+      - cero, y los números negativos;
+      - justo en un límite, y uno más allá.
+
+      Los bugs se juntan en los bordes, porque es ahí donde `<` o `<=`, o la primera y la última vuelta de un bucle, marcan la diferencia.
+
+      ### Buenas pruebas
+
+      - **Una idea por prueba.** Una prueba se detiene en su primera aserción fallida, así que una prueba que comprueba cinco cosas esconde las otras cuatro cuando falla una. Pruebas pequeñas informan cada una por su cuenta.
+      - **Un nombre que diga qué comprueba**, como `fullGarageSaysNo`, no `test3`. Cuando falla, el nombre solo ya te dice qué se ha roto.
+      - **Calcula tú el valor esperado.** Copiar en la prueba lo que imprime el código solo comprueba que el código hace lo que hace.
+      - **Cada prueba crea sus propios objetos**, para no depender de lo que hicieron las otras pruebas.
+
+      **Tu turno:** un formulario de registro acepta un nombre de usuario de 3 a 12 caracteres, sin espacios, y `Username` lo comprueba con `isValid()`. `UsernameTest` tiene una prueba, para un nombre normal. Escribe más pruebas con `assertTrue` y `assertFalse`, para que cacen un error en cualquiera de los dos límites y una regla olvidada. Las comprobaciones ejecutan tus pruebas sobre el Username tal como está, donde todas deberían pasar, y sobre tres versiones con un bug, donde al menos una debería fallar. Una de ellas se muestra: un Username que rechaza nombres de exactamente 3 caracteres.
+    hints:
+      - "Prueba cada límite por los dos lados: un nombre de exactamente 3 caracteres (válido) y uno de 2 (demasiado corto), un nombre de exactamente 12 (válido) y uno de 13 (demasiado largo). Luego un nombre con un espacio dentro."
+      - "Por ejemplo `assertTrue(Username(\"ada\").isValid())` y `assertFalse(Username(\"al\").isValid())`, cada uno en una prueba propia, con un nombre como `threeCharactersIsLongEnough`. Cuenta con cuidado los caracteres de tus nombres largos."
+    more:
+      - task: |
+          Las reseñas de una web de recetas dan de 1 a 5 estrellas, y cualquier otra cosa se ignora. `average()` devuelve la media de las estrellas, y 0.0 cuando no hay ninguna. `ReviewsTest` tiene una prueba, que pasa incluso en las versiones rotas.
+
+          Escribe pruebas que cacen una versión cuya media pierde los decimales (dando 4.0 para las estrellas 4 y 5, en vez de 4.5), y dos versiones ocultas con otros bugs. Piensa en los bordes: ninguna reseña, y estrellas justo fuera de 1 a 5, el 0 y el 6. Compara doubles con un delta, como en `assertEquals(4.5, reviews.average(), 0.001)`.
+        hints:
+          - "Una prueba con estrellas cuya media no es un número entero, como 4 y 5. Una sin reseñas. Y una que añada estrellas fuera de 1 a 5, como 0 y 6, junto a una normal, y compruebe `count()` o la media."
+          - "Por ejemplo: `reviews.add(4)`, `reviews.add(5)` y luego `assertEquals(4.5, reviews.average(), 0.001)`. Sin reseñas, `assertEquals(0.0, reviews.average(), 0.001)`."
+      - task: |
+          La lista de canciones de una banda guarda sus temas, y cada tema sabe su título y su duración en segundos. `longestSong()` devuelve el título del tema más largo. Si varios duran lo mismo, devuelve el primero de ellos, y sin canciones devuelve un String vacío. La prueba de `SetlistTest` encuentra un tema más largo en mitad de la lista, que hasta las versiones con bug aciertan.
+
+          Escribe pruebas para los bordes: el tema más largo al final de la lista, dos temas que duran lo mismo, y una lista sin canciones. `assertEquals` también compara String. Las comprobaciones ejecutan tus pruebas sobre el Setlist tal como está y sobre tres versiones con un bug; una de ellas se muestra: un Setlist que nunca mira la última canción.
+        hints:
+          - "Escribe tres pruebas nuevas, cada una con su propio Setlist: una donde la última canción es la más larga, una con dos canciones de la misma duración, y una sin canciones."
+          - "Para el empate: `setlist.add(Song(\"Blue\", 180))`, `setlist.add(Song(\"Green\", 180))` y `assertEquals(\"Blue\", setlist.longestSong())`. Sin canciones: `assertEquals(\"\", setlist.longestSong())`."
+
+  - id: unit-testing-tdd
+    slug: test-driven-development
+    title: Desarrollo guiado por pruebas
+    text: |
+      Hasta ahora, primero venía el código y después sus pruebas. El **desarrollo guiado por pruebas**, o TDD, le da la vuelta: antes de escribir un trozo de código, escribes una prueba para él. El trabajo va en rondas pequeñas:
+
+      1. Escribe una prueba para algo que la clase aún no hace.
+      2. Ejecuta las pruebas y mira cómo falla la nueva. Una prueba que pasa antes de que el código exista no está probando nada.
+      3. Escribe solo el código suficiente para que pase, y nada más.
+      4. Ejecuta todas las pruebas. Deberían pasar todas, las viejas también.
+      5. Ordena el código si lo necesita, ejecutando las pruebas después de cada cambio. Luego empieza la ronda siguiente.
+
+      Aquí va una cuenta atrás de temporizador de cocina, construida así.
+
+      ### Ronda 1: el tiempo inicial
+
+      La primera prueba dice que una cuenta atrás nueva de 90 segundos tiene 90 segundos por delante. Para que la prueba compile, `Countdown` necesita un constructor y una función `secondsLeft()`, así que se escriben primero como cáscaras vacías, con `secondsLeft()` devolviendo 0 por ahora:
+
+      ```java test
+      // ==== Countdown.kt ====
+      class Countdown(seconds: Int) {
+          fun secondsLeft(): Int {
+              return 0
+          }
+      }
+      // ==== CountdownTest.kt ====
+      import org.junit.Assert.*
+      import org.junit.Test
+
+      class CountdownTest {
+          @Test
+          fun startsWithItsSeconds() {
+              val countdown = Countdown(90)
+              assertEquals(90, countdown.secondsLeft())
+          }
+      }
+      ```
+
+      ```output
+      CountdownTest: 1 test
+        startsWithItsSeconds: FAILED
+          java.lang.AssertionError: expected:<90> but was:<0>
+          at CountdownTest.startsWithItsSeconds(CountdownTest.kt:8)
+      0 of 1 test passed
+      ```
+
+      La prueba falla, como debe. Ahora el código justo para que pase: la cuenta atrás guarda sus segundos en una propiedad y los devuelve.
+
+      ```java fragment
+      class Countdown(private val seconds: Int) {
+          fun secondsLeft(): Int {
+              return seconds
+          }
+      }
+      ```
+
+      Ejecuta las pruebas otra vez, y `startsWithItsSeconds` pasa.
+
+      ### Ronda 2: un tick
+
+      La prueba siguiente: después de un `tick()`, queda un segundo menos.
+
+      ```java fragment
+      @Test
+      fun tickTakesOneSecond() {
+          val countdown = Countdown(90)
+          countdown.tick()
+          assertEquals(89, countdown.secondsLeft())
+      }
+      ```
+
+      Ni siquiera compila, porque aún no hay `tick`. Eso también cuenta como fallo. Un `fun tick() { }` vacío hace que compile, y la prueba falla con `expected:<89> but was:<90>`. Luego `seconds--` dentro de `tick` la hace pasar, y la primera prueba sigue pasando también. (`seconds` tiene que convertirse en `var` para eso.)
+
+      ### Ronda 3: nunca por debajo de cero
+
+      Un temporizador agotado se queda en cero. Esa es la prueba siguiente, y falla:
+
+      ```java test
+      // ==== Countdown.kt ====
+      class Countdown(private var seconds: Int) {
+          fun tick() {
+              seconds--
+          }
+
+          fun secondsLeft(): Int {
+              return seconds
+          }
+      }
+      // ==== CountdownTest.kt ====
+      import org.junit.Assert.*
+      import org.junit.Test
+
+      class CountdownTest {
+          @Test
+          fun startsWithItsSeconds() {
+              val countdown = Countdown(90)
+              assertEquals(90, countdown.secondsLeft())
+          }
+
+          @Test
+          fun tickTakesOneSecond() {
+              val countdown = Countdown(90)
+              countdown.tick()
+              assertEquals(89, countdown.secondsLeft())
+          }
+
+          @Test
+          fun stopsAtZero() {
+              val countdown = Countdown(1)
+              countdown.tick()
+              countdown.tick()
+              assertEquals(0, countdown.secondsLeft())
+          }
+      }
+      ```
+
+      ```output
+      CountdownTest: 3 tests
+        startsWithItsSeconds: passed
+        stopsAtZero: FAILED
+          java.lang.AssertionError: expected:<0> but was:<-1>
+          at CountdownTest.stopsAtZero(CountdownTest.kt:23)
+        tickTakesOneSecond: passed
+      2 of 3 tests passed
+      ```
+
+      El código justo para que pasa es un solo `if`:
+
+      ```java fragment
+      fun tick() {
+          if (seconds > 0) {
+              seconds--
+          }
+      }
+      ```
+
+      Ahora pasan las tres pruebas. La ronda siguiente podría añadir `isDone()`, luego una forma de añadir un minuto, y así: una prueba, y luego el código para ella.
+
+      ### Por qué trabajar así
+
+      - Decides qué debe hacer el código antes de decidir cómo. La prueba es el primer usuario de la clase, así que un nombre de función o un parámetro incómodos saltan pronto.
+      - Cada trozo de código tiene una prueba desde el principio, y las pruebas se quedan. Cuando un cambio posterior rompe algo que funcionaba, una prueba falla al momento.
+      - Las rondas son pequeñas. En cualquier momento falla como mucho una prueba, y sabes que el problema está en las pocas líneas que acabas de escribir.
+
+      No todo el mundo trabaja prueba primero. Muchos programadores escriben las pruebas justo después del código, y eso también funciona. Lo que importa es que las pruebas se escriban, y que hayas visto cada una fallar al menos una vez, para saber que puede.
+
+      **Tu turno:** una cafetera tiene un depósito de agua con ciertos mililitros. `CoffeeMachineTest` ya está escrito, y tu trabajo es hacer que pasen sus pruebas. `CoffeeMachine.kt` tiene funciones vacías, así que las pruebas compilan, y tres de las cuatro fallan al principio. `cannotUseMoreThanIsLeft` pasa de casualidad, porque `left()` devuelve 0 por ahora. Empieza a fallar en cuanto `brew` gasta agua sin mirar cuánta queda: ese es el error que está allí para cazar. Ejecuta las pruebas, elige una prueba que falle, escribe el código justo para ella, y vuelve a ejecutarlas, hasta que pasen todas:
+
+      - El depósito de una máquina nueva está lleno: `left()` devuelve su capacidad.
+      - `brew(ml: Int)` gasta esa agua, pero nunca más de la que queda.
+      - `refill()` llena el depósito hasta arriba otra vez.
+
+      Las comprobaciones ejecutan las pruebas de `CoffeeMachineTest` tal como se dan aquí (cambiarlas no ayuda), y más pruebas propias.
+    hints:
+      - "Empieza con `newMachineIsFull`: la máquina necesita recordar cuánta agua tiene su depósito, en una propiedad fijada en el constructor. `refill` necesita también la capacidad, así que guarda las dos: `capacity` y `left`."
+      - "En `brew`: `if (ml > left) { left = 0 } else { left -= ml }`. En `refill`: `left = capacity`."
+    more:
+      - task: |
+          La cuenta atrás de este paso recibe una función nueva, `reset()`, que la reinicia con los segundos con los que se creó. Está en `Countdown.kt` como cáscara vacía. Trabaja prueba primero:
+
+          1. En `CountdownTest`, escribe una prueba nueva que cree una cuenta atrás, haga varios ticks, llame a `reset()` y compruebe `secondsLeft()`. Ejecuta las pruebas: tu prueba nueva debería fallar.
+          2. Luego escribe `reset()`, y ejecuta las pruebas otra vez: ahora deberían pasar todas.
+
+          Las comprobaciones ejecutan tus pruebas sobre tu Countdown, donde todas deberían pasar, y sobre el Countdown con el `reset()` vacío, donde tu prueba nueva debería fallar. Luego ejecutan pruebas propias sobre tu `reset()`.
+        hints:
+          - "La prueba: `val countdown = Countdown(60)`, dos llamadas a `countdown.tick()`, `countdown.reset()` y `assertEquals(60, countdown.secondsLeft())`. Ejecútala antes de tocar `Countdown.kt`: falla con `expected:<60> but was:<58>`."
+          - "Una vez que `tick` ha cambiado `seconds`, el valor inicial se perdió, así que la cuenta atrás necesita una segunda propiedad, digamos `start`, fijada en el constructor. Entonces `reset()` es `seconds = start`."
+      - task: |
+          Un coche compartido lleva a la gente al trabajo, y guarda los nombres de sus pasajeros, hasta el número de asientos. `CarpoolTest` está escrito, y tu trabajo es escribir `Carpool` para que pasen sus pruebas, una prueba que falla cada vez:
+
+          - `Carpool(seats: Int)` crea un coche compartido vacío con esos asientos.
+          - `join(name: String)` añade al pasajero y devuelve `true`. Devuelve `false` y no añade a nadie cuando todos los asientos están ocupados, o cuando ese mismo nombre ya está en el coche.
+          - `leave(name: String)` saca al pasajero del coche, si está en él.
+          - `riders()` devuelve cuántos pasajeros hay, e `isFull()` si todos los asientos están ocupados.
+
+          Las comprobaciones ejecutan las pruebas de `CarpoolTest` tal como se dan aquí (cambiarlas no ayuda), y más pruebas propias.
+        hints:
+          - "El coche compartido necesita dos valores: el número de asientos, escrito en el constructor primario, y una lista de nombres. `riders()` es el `size` de la lista, e `isFull()` lo compara con los asientos."
+          - "En `join`, rechaza al pasajero primero: `if (isFull() || names.contains(name)) { return false }`, luego añade el nombre y devuelve `true`. Los `contains` y `remove` de la lista comparan nombres por sus letras, así que `leave` es simplemente `names.remove(name)`."
+
+  - id: unit-testing-review
+    slug: end-of-part-6
+    title: Todo junto
+    text: |
+      Las herramientas de este módulo, lado a lado:
+
+      | Herramienta | Ejemplo |
+      | --- | --- |
+      | Entrada para un Scanner, escrita en el código | `Scanner("12\n8\n")` |
+      | Una función de prueba | `@Test fun parkingTakesOneSpot()` |
+      | Comparar con el valor esperado | `assertEquals(2, garage.freeSpots())` |
+      | Comparar doubles, con un delta | `assertEquals(33.33, garage.percentFull(), 0.01)` |
+      | Comprobar un booleano | `assertTrue(garage.park())`, `assertFalse(garage.park())` |
+      | El mismo arranque para cada prueba | `@Before` |
+
+      La última es nueva. Cuando cada prueba empieza creando el mismo objeto, la clase de prueba puede hacerlo en un solo sitio: una función marcada `@Before` se ejecuta antes de cada prueba. Pone el objeto en una propiedad de la clase de prueba, y las pruebas lo usan desde ahí.
+
+      Aquí está en las pruebas de un registro de lanzamientos de moneda. Alguien lanza una moneda y apunta cada resultado, `heads` o `tails`, uno por línea, y el registro los lee de un Scanner. Las pruebas le dan String, así que la idea del segundo paso y JUnit trabajan juntas:
+
+      ```java test
+      // ==== FlipLog.kt ====
+      import java.util.Scanner
+
+      class FlipLog {
+          private var heads = 0
+          private var tails = 0
+
+          fun readFlips(scanner: Scanner) {
+              while (scanner.hasNextLine()) {
+                  val flip = scanner.nextLine()
+                  if (flip == "heads") {
+                      heads++
+                  } else if (flip == "tails") {
+                      tails++
+                  }
+              }
+          }
+
+          fun headsCount(): Int {
+              return heads
+          }
+
+          fun tailsCount(): Int {
+              return tails
+          }
+
+          fun mostlyHeads(): Boolean {
+              return heads > tails
+          }
+      }
+      // ==== FlipLogTest.kt ====
+      import java.util.Scanner
+      import org.junit.Assert.*
+      import org.junit.Before
+      import org.junit.Test
+
+      class FlipLogTest {
+          private lateinit var log: FlipLog
+
+          @Before
+          fun setUp() {
+              log = FlipLog()
+          }
+
+          @Test
+          fun countsBothSides() {
+              log.readFlips(Scanner("heads\ntails\nheads\n"))
+              assertEquals(2, log.headsCount())
+              assertEquals(1, log.tailsCount())
+          }
+
+          @Test
+          fun otherLinesAreIgnored() {
+              log.readFlips(Scanner("edge\n\nheads\n"))
+              assertEquals(1, log.headsCount())
+              assertEquals(0, log.tailsCount())
+          }
+
+          @Test
+          fun moreHeadsIsMostlyHeads() {
+              log.readFlips(Scanner("heads\ntails\nheads\n"))
+              assertTrue(log.mostlyHeads())
+          }
+
+          @Test
+          fun tieIsNotMostlyHeads() {
+              log.readFlips(Scanner("tails\nheads\n"))
+              assertFalse(log.mostlyHeads())
+          }
+      }
+      ```
+
+      ```output
+      FlipLogTest: 4 tests
+        countsBothSides: passed
+        moreHeadsIsMostlyHeads: passed
+        otherLinesAreIgnored: passed
+        tieIsNotMostlyHeads: passed
+      4 of 4 tests passed
+      ```
+
+      - `import org.junit.Before` trae `@Before`, y `java.util.Scanner` se importa igual que en cualquier clase que lo use.
+      - `private lateinit var log: FlipLog` es una propiedad de la clase de prueba que recibe su valor más tarde, en `setUp()`, marcada con `@Before`. (`lateinit` le dice al compilador: esta propiedad empieza sin valor, yo se lo daré antes de que alguien la lea.)
+      - JUnit crea un objeto FlipLogTest nuevo para cada prueba, y ejecuta `setUp()` en él antes de la prueba. Así cada prueba recibe un FlipLog nuevo y vacío propio: los tres lanzamientos de `countsBothSides` nunca llegan a `tieIsNotMostlyHeads`.
+      - Cada prueba le da a `readFlips` exactamente la entrada de la que va, desde una línea vacía hasta un empate, sin teclear nada.
+
+      ### El final de la parte 6
+
+      Este paso termina el material de la sexta parte del MOOC. La parte 6 metió listas dentro de objetos: una clase guardaba una lista en una propiedad, y sus funciones decidían qué se podía hacer con ella. Luego los programas se partieron en dos, con la lógica del programa en clases propias y una clase de interfaz de usuario que lee los comandos e imprime las respuestas, para que cada parte pueda cambiar sin la otra. Este módulo iba de saber que todo funciona: leer un stack trace, depurar paso a paso, dar a un código su entrada desde un String y pruebas unitarias con JUnit, escritas después del código o antes. A continuación, la parte 7 mira formas distintas de estructurar un programa, y algoritmos de ordenación y búsqueda. La parte 6 se cierra con [la página del MOOC sobre programas complejos](https://java-programming.mooc.fi/part-6/4-complex-programs) en su propio sitio, solo para leer.
+
+      **Tu turno:** un registro de horas lee las horas trabajadas cada día, un número por línea, hasta que la entrada termina. Las líneas vacías se saltan, y la lectura continúa después de ellas. `totalHours()` suma las horas, y `overtimeDays()` cuenta los días de más de 8 horas. `TimesheetTest` crea un Timesheet nuevo antes de cada prueba con `@Before`, y tiene una prueba.
+
+      Escribe pruebas que le den a `read` su entrada como String, y que cacen un Timesheet que cuenta un día de exactamente 8 horas como extra. Dos versiones más, ocultas, tienen bugs en cómo leen las líneas.
+    hints:
+      - "Cada prueba lee su propia entrada: `sheet.read(Scanner(\"8\\n9\\n7\\n\"))`, y luego comprueba `overtimeDays()` o `totalHours()`. Un día de exactamente 8 horas es el límite, y una línea vacía en mitad de la entrada es el borde donde tropiezan las versiones ocultas."
+      - "Por ejemplo, tras leer `\"8\\n9\\n7\\n\"`, `assertEquals(1, sheet.overtimeDays())`. Y tras leer `\"6\\n\\n10\\n\"`, `assertEquals(16, sheet.totalHours())`."
+    more:
+      - task: |
+          Un quiz da 10 puntos por respuesta acertada y nada por una fallida. Tres aciertos seguidos dan 5 puntos extra, y entonces la cuenta vuelve a empezar. Una respuesta fallida corta la racha. `QuizScoreTest` es correcto, pero dos de sus pruebas fallan sobre `QuizScore`.
+
+          Ejecuta las pruebas y lee el informe: el nombre de cada prueba que falla dice qué regla se rompe. Arregla `QuizScore` un bug cada vez, ejecutando las pruebas tras cada arreglo. Las comprobaciones ejecutan las pruebas de `QuizScoreTest` tal como se dan aquí (cambiarlas no ayuda), y más pruebas propias.
+        hints:
+          - "`threeInARowGiveABonus` dice `expected:<35> but was:<30>`: sin bonus tras tres aciertos. Mira la comparación que decide cuándo llega el bonus: `streak > 3` solo es cierto en el cuarto."
+          - "`wrongAnswerEndsTheStreak` falla porque a `streak` no le pasa nada con una respuesta fallida. Usa `streak == 3` para el bonus, y añade `else { streak = 0 }` al `if (correct)`."
+      - task: |
+          El día de la mudanza, la lista de cajas se lee de un Scanner, una caja por línea, hasta que la entrada termina. Una línea que empieza por `x ` (una x y un espacio) es una caja que ya está en la furgoneta, como `x books`, y cualquier otra línea es una caja por cargar. Las líneas vacías se saltan. Escribe `MovingBoxes` para que pasen las pruebas de `MovingBoxesTest`:
+
+          - `read(scanner: Scanner)` lee las líneas. Llamarla otra vez lee más cajas hacia la misma lista.
+          - `loadedCount()` devuelve cuántas cajas están en la furgoneta, y `leftToLoad()` cuántas no.
+          - `isDone()` devuelve `true` cuando no queda ninguna caja por cargar.
+
+          Las comprobaciones ejecutan las pruebas de `MovingBoxesTest` tal como se dan aquí (cambiarlas no ayuda), y más pruebas propias.
+        hints:
+          - "Las pruebas solo piden recuentos, así que dos propiedades `Int` bastan: cuántas cajas están cargadas y cuántas quedan. `read` recorre las líneas con `while (scanner.hasNextLine())`."
+          - "Por cada línea: `if (line.startsWith(\"x \")) { loaded++ } else if (!line.isEmpty()) { left++ }`. `isDone()` es `return left == 0`."

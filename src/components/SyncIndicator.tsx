@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { Link } from "react-router-dom";
 import { gistConfig, syncStatus } from "../lib/sync";
 import { subscribe } from "../state/store";
+import { useT } from "../i18n";
 
 /** The GitHub mark, drawn inline (lucide dropped its brand icons, so the panel and the
  * header share this copy of the standard 16x16 path). */
@@ -35,6 +36,7 @@ export function useGistToken(): boolean {
 /** The GitHub mark with a status dot in the top bar: green when a token is stored
  * and sync is fine, amber while syncing, red when the last sync failed. Hidden when logged out. */
 export default function SyncIndicator() {
+  const T = useT();
   const connected = useGistToken();
   const status = useSyncExternalStore(syncStatus.subscribe, syncStatus.get);
 
@@ -43,10 +45,10 @@ export default function SyncIndicator() {
   const tone = status.state === "error" ? "err" : status.state === "syncing" ? "busy" : "ok";
   const label =
     status.state === "error"
-      ? `Sync problem: ${status.message}`
+      ? T("si_sync_problem", { message: status.message })
       : status.state === "syncing"
-        ? status.message || "Syncing with your gist"
-        : "Logged in with GitHub. Progress syncs to your private gist.";
+        ? status.message || T("si_syncing")
+        : T("si_logged_in");
   return (
     <Link to="/settings#sync" className="icon-btn sync-ind" data-tone={tone} title={label} aria-label={label}>
       <GitHubMark />

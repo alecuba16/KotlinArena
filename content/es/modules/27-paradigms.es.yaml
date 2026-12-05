@@ -1,0 +1,590 @@
+id: paradigms
+summary: Dos formas de organizar un programa. Qué es un paradigma de programación, los programas procedurales hechos de pasos y de funciones que trabajan sobre los valores que se les pasan, esos mismos programas hechos de objetos que guardan sus propios datos y reglas, qué facilita cada estilo, y cómo los programas de Kotlin combinan los dos. Sección 7.1 del MOOC.
+steps:
+  - id: paradigms-procedural
+    slug: procedural
+    title: Programas procedurales
+    text: |
+      Ya has escrito programas en dos estilos distintos. Hasta el módulo 16, un programa era `main` y unas funciones de nivel superior. Desde el módulo 17, los programas se hacían también de objetos. Este módulo da nombre a los dos estilos, escribe los mismos programas en ambos y mira con honestidad qué facilita cada uno.
+
+      ### Qué es un paradigma
+
+      Un **paradigma de programación** es un estilo de programar: un conjunto de ideas sobre de qué está hecho un programa y cómo colaboran sus partes. Dos programas pueden imprimir exactamente lo mismo y seguir paradigmas distintos. Muchos lenguajes admiten más de un paradigma, y Kotlin es uno de ellos.
+
+      El módulo 21 ya nombró un paradigma, la **programación orientada a objetos**: un programa se construye a partir de objetos, y cada objeto cuida sus propios datos. Este paso va de otro.
+
+      ### Programación procedural
+
+      En la **programación procedural**, un programa es una secuencia de pasos, ejecutados uno tras otro. Los datos se guardan en variables, y el trabajo se reparte en **procedimientos**: trozos de código con nombre que reciben como parámetros los datos que necesitan y pueden devolver un resultado. En Kotlin, un procedimiento es una función, normalmente una función de nivel superior como las del módulo 10. (Java no tiene funciones de nivel superior, así que sus procedimientos son métodos `static` dentro de una clase.) Los datos y las funciones van separados: una función solo conoce lo que le dan, y quien la llama decide qué hacer con la respuesta que devuelve. El lenguaje C, por ejemplo, está construido alrededor de este estilo.
+
+      Aquí va un programa que lleva la cuenta de hasta dónde ha leído alguien en un libro, escrito de forma procedural:
+
+      ```java run
+      fun read(page: Int, count: Int, pages: Int): Int {
+          var page = page
+          page += count
+          if (page > pages) {
+              page = pages
+          }
+          return page
+      }
+
+      fun printProgress(title: String, page: Int, pages: Int) {
+          val percent = 100 * page / pages
+          println("$title: page $page of $pages, $percent% read")
+      }
+
+      fun main() {
+          val title = "The Salt Road"
+          val pages = 240
+          var page = 0
+
+          page = read(page, 60, pages)
+          page = read(page, 100, pages)
+          printProgress(title, page, pages)
+
+          page = read(page, 120, pages)
+          printProgress(title, page, pages)
+      }
+      ```
+
+      ```output
+      The Salt Road: page 160 of 240, 66% read
+      The Salt Road: page 240 of 240, 100% read
+      ```
+
+      - `main` guarda los datos del libro en tres variables locales y se ejecuta de arriba abajo: leer 60 páginas, leer 100 más, imprimir, leer 120 más, imprimir.
+      - `read` calcula en qué página está quien lee tras leer `count` páginas más. Recibe todo lo que necesita como parámetros, y guarda una regla del problema: nadie lee más allá de la última página, así que la tercera llamada se detiene en 240.
+      - `read` no puede cambiar la variable `page` de `main`, porque un parámetro recibe una copia del valor (módulo 22). Así que devuelve la página nueva, y `main` la guarda: `page = read(page, 60, pages)`.
+      - `printProgress` también recibe como parámetros todo lo que imprime. `100 * page / pages` divide números enteros, así que 160 de 240 páginas es 66%, con los decimales recortados.
+
+      ### Puntos fuertes y puntos débiles
+
+      Para un programa tan pequeño, el estilo procedural es difícil de superar. Todo pasa en `main`, en el orden en que está escrito, y cada función es un cálculo pequeño que se comprueba solo con facilidad: `read(200, 60, 240)` devuelve 240, haga lo que haga el resto del programa.
+
+      Los puntos débiles aparecen cuando el programa crece:
+
+      - El título, el número de páginas y la página alcanzada pertenecen juntos, pero solo sus nombres lo dicen. Cada función que los necesita tiene que recibirlos uno a uno.
+      - La regla "no más allá de la última página" está en `read`, pero nada obliga a `main` a usar `read`. La línea `page += 500` compila y se ejecuta, y entonces quien lee va por la página 660 de un libro de 240.
+      - Una llamada sin el `page =` delante, como `read(page, 60, pages)`, también compila. Calcula la página nueva y la tira, y el programa sigue como si no se hubiera leído nada.
+      - Un segundo libro necesita tres variables más, y cada llamada tiene que recibir las correctas.
+
+      El paso siguiente escribe el mismo programa con un objeto, y vuelve a estos puntos débiles.
+
+      **Tu turno:** en un juego de mesa, las fichas avanzan por las casillas 1 a 30. Una ficha no puede pasar de la casilla 30, y una carta como "retrocede 5" no puede bajarla de la casilla 1. El programa es procedural: `main` guarda la casilla en una variable, y `move` recibe la casilla y un número de pasos, y devuelve la casilla nueva. Rellena los huecos para que el programa imprima:
+
+      ```
+      Square 6
+      Square 30
+      Square 1
+      ```
+    hints:
+      - "`move` devuelve un número entero, así que su tipo de retorno es `Int`, y su última línea entrega la casilla con `return`."
+      - "`move` no puede cambiar la variable de `main`. `main` tiene que guardar lo que devuelve, como hace la primera llamada: `square = move(square, 28)`."
+    more:
+      - task: |
+          Un puzle tiene 500 piezas. `main` ya está listo, y es procedural: guarda en una variable el número de piezas ya colocadas. Escribe las dos funciones que usa:
+
+          - `place(placed: Int, count: Int, total: Int)` devuelve cuántas piezas están colocadas tras poner `count` más: `placed + count`, pero nunca más de `total`, el número de piezas del puzle.
+          - `piecesLeft(placed: Int, total: Int)` devuelve cuántas piezas quedan por colocar.
+
+          El programa imprime:
+
+          ```
+          Placed 120 pieces, 380 to go
+          Placed 370 pieces, 130 to go
+          Placed 500 pieces, 0 to go
+          ```
+        hints:
+          - "Las dos funciones devuelven un `Int`, con los parámetros en el orden dado. `place` funciona como `read` en el programa del libro: primero suma, luego comprueba el límite."
+          - "En `place`, devuelve `total` cuando `placed + count` pasa de `total`, y `placed + count` en caso contrario. `piecesLeft` devuelve `total - placed`."
+      - task: |
+          ¿Qué imprime este programa? Una de las llamadas no guarda lo que devuelve `read`.
+        hints:
+          - "`read(page, 30, 200)` calcula 80 y lo devuelve, pero nadie guarda la respuesta. La variable `page` de `main` sigue siendo 50."
+          - "`next` recibe 50 + 170, que se detiene en 200. `page` no cambia hasta que la última línea guarda en ella, y esa llamada parte de `next`."
+
+  - id: paradigms-objects
+    slug: with-objects
+    title: El mismo programa con objetos
+    text: |
+      Aquí va otra vez el programa de lectura del paso anterior, escrito con un objeto. Los datos del libro, y la regla que los custodia, se mudan a una clase, `Book`. `main` solo crea un libro y lo usa:
+
+      ```java run
+      // ==== Book.kt ====
+      class Book(private val title: String, private val pages: Int) {
+          private var page = 0
+
+          fun read(count: Int) {
+              page += count
+              if (page > pages) {
+                  page = pages
+              }
+          }
+
+          override fun toString(): String {
+              val percent = 100 * page / pages
+              return "$title: page $page of $pages, $percent% read"
+          }
+      }
+
+      // ==== Main.kt ====
+      fun main() {
+          val book = Book("The Salt Road", 240)
+          book.read(60)
+          book.read(100)
+          println(book)
+
+          book.read(120)
+          println(book)
+      }
+      ```
+
+      ```output
+      The Salt Road: page 160 of 240, 66% read
+      The Salt Road: page 240 of 240, 100% read
+      ```
+
+      Imprime exactamente lo que imprimía la versión procedural. Esto es lo que se mudó a dónde:
+
+      - Las tres variables locales de `main` se convirtieron en las propiedades de `Book`. Los datos que van juntos están ahora en un solo objeto, y son `private`, así que solo el código de `Book` puede cambiarlos.
+      - `read` toma un parámetro, el número de páginas leídas. El resto lo encuentra en su propio objeto, como `page` y `pages`. Cambia el objeto mismo y no devuelve nada, así que no hay resultado que se te olvide guardar.
+      - `printProgress` se convirtió en `toString`, que construye la misma línea a partir de los datos del propio objeto.
+      - La regla "no más allá de la última página" sigue en `read`, y ahora nada puede saltársela. `book.page = 900` en `main` no compila, porque `page` es privada: el compilador dice `cannot assign to 'page': the 'page' is private in 'Book'`. La única forma de mover el marcador es `read`.
+      - `main` se lee como una descripción de lo que pasa: un libro, 60 páginas leídas, luego 100 más.
+
+      ### Qué facilita cada versión
+
+      Ninguna versión está mal. Imprimen las mismas líneas, y cada una facilita cosas distintas:
+
+      | | Procedural | Orientado a objetos |
+      | --- | --- | --- |
+      | Dónde están los datos | variables locales en `main` | propiedades de un objeto |
+      | Cómo recibe los datos una función | como parámetros, uno a uno | de su propio objeto |
+      | Cómo se conserva un cambio | la función devuelve el valor nuevo, y quien la llamó lo guarda | la función cambia el objeto |
+      | Quién puede saltarse la regla | cualquier código que tenga las variables | solo el código de la clase |
+      | Un segundo libro | tres variables más | un `Book(...)` más |
+
+      - La versión procedural es más corta: sin clase, sin constructor primario, y con los datos al alcance de nombres sencillos. Se lee de arriba abajo en un archivo, y cada valor que usa una función está ahí, en su llamada. Para un programa pequeño que se ejecuta una vez de principio a fin, suele ser la opción más simple.
+      - La versión con objetos tiene más líneas, pero cada parte tiene un solo cometido. Los datos del libro y su regla están en un sitio, y ningún otro código puede saltarse la regla. A medida que el programa crece, con más libros o más cosas que hacer con un libro, `main` sigue corto y las reglas se quedan en `Book`.
+
+      ### Kotlin y los paradigmas
+
+      Kotlin es a todas luces un lenguaje orientado a objetos en la superficie de sus librerías: la mayoría de los valores son objetos con métodos. Pero el código de Kotlin no tiene que vivir dentro de una clase. Las funciones de nivel superior como el `read` del paso 1 son procedimientos por derecho propio, y el propio `main` puede vivir solo en el nivel superior. Así que en Kotlin, la pregunta de verdad es cuánto de un programa organizar en objetos. El último paso de este módulo vuelve a eso.
+
+      **Tu turno:** aquí tienes el juego de mesa del paso anterior, con un objeto. `Main.kt` ya está listo. Escribe la clase en `Piece.kt`:
+
+      - `Piece(lastSquare: Int)`: una ficha en la casilla 1, en un tablero cuya última casilla es `lastSquare`.
+      - `move(steps: Int)`: mueve la ficha `steps` casillas, pero nunca más allá de la última casilla, y nunca por debajo de la 1.
+      - `square`: la casilla en la que está la ficha, legible desde fuera.
+
+      El programa imprime:
+
+      ```
+      Square 6
+      Square 30
+      Square 1
+      ```
+    hints:
+      - "La ficha recuerda dos números: la última casilla, entregada al constructor, y la casilla en la que está, que empieza en 1. El código de fuera solo lee la casilla, así que escribe `var square = 1` con `private set` en la línea siguiente."
+      - "`move` es el `move` de nivel superior del paso anterior, trabajando sobre el objeto: suma `steps` a `square`, luego fíjalo en `lastSquare` si se pasa, y en 1 si baja de 1."
+    more:
+      - task: |
+          En una noche de quiz, un equipo gana 10 puntos por respuesta acertada y pierde 5 por una fallida, pero su puntuación nunca baja de 0. El programa de `Main.kt` lleva las puntuaciones de dos equipos de forma procedural. Reescríbelo con objetos. Escribe la clase en `Team.kt`:
+
+          - `Team(name: String)`: un equipo con 0 puntos.
+          - `answer(right: Boolean)`: suma 10 puntos por respuesta acertada y resta 5 por una fallida, pero nunca por debajo de 0.
+          - `toString()`: devuelve el nombre y los puntos, como `Foxes: 15 points`.
+
+          Luego cambia `main` para que use dos objetos Team en lugar de las cuatro variables y la función de nivel superior, que ya no hace falta. El programa imprime lo que imprime ahora:
+
+          ```
+          Foxes: 15 points
+          Owls: 0 points
+          ```
+        hints:
+          - "El nombre y los puntos de un equipo se convierten en las propiedades de Team. `answer` hace lo que hacía la función de nivel superior, pero sobre `points`, y no devuelve nada."
+          - "En `main`, crea `val foxes = Team(\"Foxes\")` y otro para los Owls, y convierte cada línea como `firstPoints = answer(firstPoints, true)` en `foxes.answer(true)`. `println(foxes)` usa toString."
+      - task: |
+          Ir en la otra dirección te ayuda a ver los dos estilos. En un juego de mesa, cada turno tiene un límite de tiempo. `TurnTimer.kt` es una versión con objeto: `tick(seconds: Int)` descuenta los segundos, nunca por debajo de 0, e `isOver()` dice cuándo se acabó el tiempo. `main` lo usa. Deja `TurnTimer.kt` como está, para comparar.
+
+          Reescribe `main` de forma procedural, sin la clase TurnTimer. Guarda los segundos restantes en una variable `Int` de `main`, y escribe dos funciones de nivel superior:
+
+          - `tick(seconds: Int, passed: Int)` devuelve los segundos que quedan tras `passed` segundos más, pero nunca por debajo de 0.
+          - `isOver(seconds: Int)` devuelve `true` cuando no queda ningún segundo, y `false` en caso contrario.
+
+          El programa imprime lo que imprime ahora:
+
+          ```
+          35 seconds left
+          15 seconds left
+          Time's up!
+          ```
+        hints:
+          - "La propiedad del objeto se convierte en una variable local de `main`: `var seconds = 60`. Cada `timer.tick(25)` se convierte en `seconds = tick(seconds, 25)`, que guarda la respuesta."
+          - "`tick` recibe los segundos como parámetro, resta `passed`, fija el resultado en 0 si baja de 0, y lo devuelve. `isOver(seconds: Int)` devuelve `seconds == 0`."
+
+  - id: paradigms-procedural-commands
+    slug: procedural-commands
+    title: Un programa de comandos, de forma procedural
+    text: |
+      Los programas que aceptan comandos son donde más difieren los dos estilos. El módulo 25 los escribió de las dos maneras sin nombrar los estilos: primero con todo en `main`, luego con el trabajo en una clase. Este paso y el siguiente miran ese cambio como un cambio de paradigma.
+
+      Aquí va una taquilla que vende entradas para un único concierto, en una sala de 200 asientos, escrita de forma procedural. Todo está en `main`: el estado del programa son dos variables locales, y sus reglas son `if`s dentro de las ramas:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val seats = 200
+          var sold = 0
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Box office closed")
+                  break
+              }
+              if (command == "sell") {
+                  val count = scanner.nextLine().toInt()
+                  if (sold + count > seats) {
+                      println("Sorry, tickets left: ${seats - sold}")
+                  } else {
+                      sold += count
+                      println("Sold! Tickets left: ${seats - sold}")
+                  }
+              } else if (command == "refund") {
+                  val count = scanner.nextLine().toInt()
+                  if (count > sold) {
+                      println("Sorry, tickets sold: $sold")
+                  } else {
+                      sold -= count
+                      println("Refunded! Tickets left: ${seats - sold}")
+                  }
+              } else if (command == "status") {
+                  println("Sold: $sold, left: ${seats - sold}")
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+      }
+      ```
+
+      ```input
+      sell
+      150
+      sell
+      80
+      sell
+      50
+      refund
+      20
+      refund
+      300
+      status
+      quit
+      ```
+
+      ```output
+      > Sold! Tickets left: 50
+      > Sorry, tickets left: 50
+      > Sold! Tickets left: 0
+      > Refunded! Tickets left: 20
+      > Sorry, tickets sold: 180
+      > Sold: 180, left: 20
+      > Box office closed
+      ```
+
+      - `seats` y `sold` son el estado del programa. Se crean antes del bucle, así que sobreviven de un comando al siguiente (módulo 25).
+      - `sell` comprueba el límite antes de cambiar nada. Cuando las entradas pedidas no caben, no vende ninguna y dice cuántas quedan. `refund` comprueba el otro extremo: no puede devolver más entradas de las vendidas, así que `sold` nunca baja de 0.
+      - El número de entradas restantes no se guarda en ningún sitio. Se calcula a partir de las dos variables, como `seats - sold`, en cuatro lugares.
+
+      ### Cómo crece
+
+      Esto se sigue con facilidad: un bucle, una rama por comando, leído de arriba abajo. El problema llega cuando el programa crece:
+
+      - Las reglas están mezcladas con la lectura y la impresión. Para saber qué puede hacer un `refund`, lees la rama `refund` pasando su `nextLine` y entre sus `println`.
+      - Cada rama que cambia `sold` necesita su propia copia de una comprobación. Un comando nuevo que venda entradas de otra forma necesita una también, y si falta una copia o está mal, el concierto se sobrevende. Nada te avisa.
+      - Un segundo concierto, por ejemplo una sesión de tarde con sus propios asientos, significa dos variables más y una copia de cada rama que las usa.
+      - La única forma de probar las reglas es ejecutar el bucle de comandos entero con una lista de comandos, se tecleen o se le den al programa como entrada. Las reglas no se pueden probar por separado.
+
+      Las funciones de nivel superior ayudarían un poco, como en el paso 1: `sold = sell(sold, count, seats)` podría mantener la comprobación en un solo sitio. Pero una función solo devuelve un valor, así que esa llamada no puede decir también si la venta llegó a hacerse. `main` necesita saberlo para imprimir el mensaje correcto, y tendría que averiguarlo comparando `sold` antes y después de la llamada. El paso siguiente muda el estado y las reglas a una clase.
+
+      **Tu turno:** una estación de bicis compartidas tiene 12 huecos, y por la mañana 5 tienen una bici. El programa es procedural: su estado son dos variables locales, `slots` y `bikes`, y los comandos `status` y `close` ya están listos. Añade los dos comandos que cambian el estado, como ramas `else if` antes del último `else`. Cada uno comprueba su propio límite antes de cambiar nada:
+
+      - `rent`: la línea siguiente es un número de bicis. Si la estación tiene esas, quítalas e imprime `Enjoy the ride! Bikes here: ` y las bicis que quedan. Si no, no cambies nada e imprime `Sorry, bikes here: ` y las bicis.
+      - `return`: la línea siguiente es un número de bicis. Si hay huecos libres suficientes, devuelve las bicis e imprime `Thanks! Bikes here: ` y las bicis. Si no, no cambies nada e imprime `Sorry, free slots: ` y los huecos libres.
+
+      Para la entrada mostrada, el programa imprime:
+
+      ```
+      > Enjoy the ride! Bikes here: 2
+      > Sorry, bikes here: 2
+      > Thanks! Bikes here: 11
+      > Sorry, free slots: 1
+      > Bikes: 11, free slots: 1
+      > Station closed
+      ```
+    hints:
+      - "Cada rama nueva tiene la forma del `sell` de la taquilla: `} else if (command == \"rent\") {`, luego el número de la línea siguiente, con `scanner.nextLine().toInt()`."
+      - "Comprueba el límite primero, y cambia `bikes` solo cuando el comando está permitido. A `rent` se le rechaza cuando `count > bikes`, y a `return` cuando `bikes + count > slots`. Los huecos libres son `slots - bikes`."
+    more:
+      - task: |
+          La taquilla añadió el comando `one`, que vende una sola entrada, para quien compra en la propia puerta. Pero en cuanto el concierto se agota, `one` sigue vendiendo, y `status` muestra más entradas vendidas que asientos hay. Arregla la rama `one` para que siga la misma regla que `sell`: cuando no queda ninguna entrada, no vende nada e imprime `Sorry, sold out`. Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Sold! Tickets left: 2
+          > Sold! Tickets left: 1
+          > Sold! Tickets left: 0
+          > Sorry, sold out
+          > Sold: 200, left: 0
+          > Box office closed
+          ```
+        hints:
+          - "La rama `sell` comprueba antes de cambiar `sold`. La rama `one` cambia `sold` sin ninguna comprobación. Esa es la copia de la regla que falta."
+          - "Envuelve las dos líneas de `one` en un `if`: cuando `sold >= seats`, imprime `Sorry, sold out`, y si no, suma uno a `sold` e imprime lo que imprimía antes."
+      - task: |
+          ¿Qué imprime este programa? Una sala de un museo admite como mucho 50 visitantes a la vez. Los comandos vienen de un String, así que el programa no lee entrada: a `in` y `out` les sigue cada uno una línea con el tamaño de un grupo.
+        hints:
+          - "Lleva la cuenta de `inside` comando a comando. Tras `in 30` son 30, y `out 40` pide sacar más visitantes de los que hay dentro."
+          - "Un comando rechazado no cambia nada e imprime una línea. `in 25` daría 55, más que los 50 permitidos. Luego `out 10` deja 20."
+
+  - id: paradigms-object-commands
+    slug: object-commands
+    title: El programa de comandos con una clase
+    text: |
+      Aquí vuelve la taquilla. El estado y las reglas que lo custodian se mudan a una clase, `Concert`, y la parte de `main` que lee comandos solo llama a sus funciones:
+
+      ```java run
+      // ==== Concert.kt ====
+      class Concert(private val seats: Int) {
+          private var sold = 0
+
+          fun sell(count: Int): Boolean {
+              if (sold + count > seats) {
+                  return false
+              }
+              sold += count
+              return true
+          }
+
+          fun refund(count: Int): Boolean {
+              if (count > sold) {
+                  return false
+              }
+              sold -= count
+              return true
+          }
+
+          val soldCount: Int
+          get() = sold
+
+          fun ticketsLeft(): Int {
+              return seats - sold
+          }
+      }
+
+      // ==== Main.kt ====
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val concert = Concert(200)
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Box office closed")
+                  break
+              }
+              if (command == "sell") {
+                  val count = scanner.nextLine().toInt()
+                  if (concert.sell(count)) {
+                      println("Sold! Tickets left: ${concert.ticketsLeft()}")
+                  } else {
+                      println("Sorry, tickets left: ${concert.ticketsLeft()}")
+                  }
+              } else if (command == "refund") {
+                  val count = scanner.nextLine().toInt()
+                  if (concert.refund(count)) {
+                      println("Refunded! Tickets left: ${concert.ticketsLeft()}")
+                  } else {
+                      println("Sorry, tickets sold: ${concert.soldCount}")
+                  }
+              } else if (command == "status") {
+                  println("Sold: ${concert.soldCount}, left: ${concert.ticketsLeft()}")
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+      }
+      ```
+
+      ```input
+      sell
+      150
+      sell
+      80
+      sell
+      50
+      refund
+      20
+      refund
+      300
+      status
+      quit
+      ```
+
+      ```output
+      > Sold! Tickets left: 50
+      > Sorry, tickets left: 50
+      > Sold! Tickets left: 0
+      > Refunded! Tickets left: 20
+      > Sorry, tickets sold: 180
+      > Sold: 180, left: 20
+      > Box office closed
+      ```
+
+      - `Concert` guarda el estado, `seats` y `sold`, en propiedades privadas, y sus funciones custodian las reglas. `sell` y `refund` devuelven `true` cuando hicieron lo pedido y `false` cuando se negaron, así quien llama sabe qué mensaje imprimir. La clase nunca lee ni imprime nada, como en el módulo 25.
+      - El bucle de `main` lee los comandos e imprime las respuestas. Ya no sabe cómo se comprueban los límites: pregunta `concert.sell(count)` y mira la respuesta.
+      - Las entradas restantes se calculan en un solo sitio, `ticketsLeft()`.
+      - `sold` se lee desde fuera, así que es una propiedad con getter: `val soldCount: Int get() = sold`. El valor sigue privado, y el código de fuera lo lee como `concert.soldCount`.
+      - `main` no es mucho más corto que antes. La ganancia no está en el número de líneas, sino en dónde está cada cosa, como muestra la sección siguiente.
+
+      ### Por qué ayuda
+
+      La versión procedural ponía difíciles tres cambios. Aquí van otra vez.
+
+      **Un segundo concierto.** La sala añade una sesión de tarde con 120 asientos. Eso es un objeto más:
+
+      ```java fragment
+      val afternoon = Concert(120)
+      val evening = Concert(200)
+      ```
+
+      Cada objeto tiene su propio `seats` y `sold`, y los dos siguen las mismas reglas, escritas una sola vez en la clase. En la versión procedural, la sesión de tarde necesitaba dos variables más y una copia de cada rama. El segundo desafío de este paso vende entradas para las dos sesiones.
+
+      **Un comando nuevo.** Digamos que la taquilla añade `one`, que vende una sola entrada en la puerta. En la versión con clase, su rama llama `concert.sell(1)`, y no puede saltarse la comprobación, porque la comprobación está dentro de `sell`. Todo comando que vende entradas pasa por la misma función, así que una regla escrita una vez vale para todos.
+
+      **Una prueba de la clase sola.** Las reglas se pueden comprobar sin el bucle de comandos, y sin teclear ni un comando. Aquí van dos pruebas JUnit para ellas (módulo 26):
+
+      ```java test
+      // ==== Concert.kt ====
+      class Concert(private val seats: Int) {
+          private var sold = 0
+
+          fun sell(count: Int): Boolean {
+              if (sold + count > seats) {
+                  return false
+              }
+              sold += count
+              return true
+          }
+
+          fun refund(count: Int): Boolean {
+              if (count > sold) {
+                  return false
+              }
+              sold -= count
+              return true
+          }
+
+          val soldCount: Int
+          get() = sold
+
+          fun ticketsLeft(): Int {
+              return seats - sold
+          }
+      }
+      // ==== ConcertTest.kt ====
+      import org.junit.Assert.assertEquals
+      import org.junit.Assert.assertFalse
+      import org.junit.Test
+
+      class ConcertTest {
+          @Test
+          fun cannotSellMoreThanTheSeats() {
+              val concert = Concert(10)
+              concert.sell(8)
+              assertFalse(concert.sell(3))
+              assertEquals(2, concert.ticketsLeft())
+          }
+
+          @Test
+          fun cannotRefundMoreThanWereSold() {
+              val concert = Concert(10)
+              concert.sell(4)
+              assertFalse(concert.refund(5))
+              assertEquals(4, concert.soldCount)
+          }
+      }
+      ```
+
+      ```output
+      ConcertTest: 2 tests
+        cannotRefundMoreThanWereSold: passed
+        cannotSellMoreThanTheSeats: passed
+      2 of 2 tests passed
+      ```
+
+      En la versión procedural, esas mismas reglas vivían dentro del bucle, entre un `nextLine` y un `println`, donde ninguna prueba unitaria podía alcanzarlas por separado.
+
+      ### Los dos estilos en un programa
+
+      Mira una vez más la versión con clase. No es orientada a objetos hasta el fondo. El bucle de comandos de `main` es una secuencia de pasos con un bucle e ifs, y el cuerpo de `sell` también: comprobar el límite, cambiar el recuento, devolver. Eso es código procedural. Lo que añade el objeto es la organización: qué datos van juntos, y qué código puede cambiarlos.
+
+      Así se escriben normalmente los programas en Kotlin. Los objetos guardan los datos y las reglas que los custodian, y dentro de las funciones el código se ejecuta sobre todo paso a paso. Un cálculo que no necesita datos propios suele quedarse como función de nivel superior, como `maxOf`, que recibe dos números y devuelve el mayor. Y en un programa más grande, el bucle de comandos se mudaría a una clase de interfaz de usuario que recibe un Scanner, como en el módulo 25, para que `main` solo cree los objetos.
+
+      También hay otros paradigmas. En la **programación funcional**, por ejemplo, un programa se construye a partir de funciones que calculan valores nuevos a partir de los valores que reciben, en vez de cambiar variables paso a paso. Kotlin también admite partes de ese estilo: `val` y las funciones que devuelven valores en lugar de cambiar variables ya son ideas funcionales, y las lambdas y las secuencias llegan más adelante en el curso (parte 10 del MOOC).
+
+      **Tu turno:** ahora haz lo mismo con la estación de bicis del paso anterior. `Main.kt` es su versión procedural, con todo en `main`. Muda el estado y las reglas a la clase de `BikeDock.kt`, y reescribe las ramas de `main` para que llamen a sus funciones. La clase necesita:
+
+      - `BikeDock(slots: Int, bikes: Int)`: una estación con `slots` huecos, `bikes` de los cuales tienen una bici.
+      - `rent(count: Int)`: si la estación tiene al menos `count` bicis, las quita y devuelve `true`. Si no, no cambia nada y devuelve `false`.
+      - `bringBack(count: Int)`: si hay al menos `count` huecos libres, pone las bicis en ellos y devuelve `true`. Si no, no cambia nada y devuelve `false`.
+      - `bikeCount`: el número de bicis de la estación, legible desde fuera.
+      - `freeSlots()`: devuelve el número de huecos libres.
+
+      La clase no imprime nada. `main` crea la estación con `BikeDock(12, 5)` y no lleva cuenta propia de las bicis. El programa imprime lo que imprimía antes. Para la entrada mostrada:
+
+      ```
+      > Enjoy the ride! Bikes here: 2
+      > Sorry, bikes here: 2
+      > Thanks! Bikes here: 11
+      > Sorry, free slots: 1
+      > Bikes: 11, free slots: 1
+      > Station closed
+      ```
+    hints:
+      - "Haz lo que hizo la taquilla: las dos variables locales `slots` y `bikes` se convierten en las propiedades de BikeDock, escritas en su constructor primario. Cada comprobación de una rama se muda a una función que devuelve `true` cuando hizo lo pedido y `false` cuando se negó."
+      - "En `main`, crea `val dock = BikeDock(12, 5)` antes del bucle, y escribe la rama `rent` como `if (dock.rent(count)) { ... } else { ... }`. Donde `main` imprimía `bikes` o `slots - bikes`, ahora imprime `dock.bikeCount` o `dock.freeSlots()`. `bikeCount` es una propiedad con getter, `val bikeCount: Int get() = bikes`, porque `bikes` tiene que seguir privada."
+    more:
+      - task: |
+          La taquilla ahora vende entradas para dos sesiones: una de tarde con 120 asientos y una de noche con 200. `Concert.kt` es la clase de arriba, sin cambios. Escribe `main`: crea un Concert para cada sesión y lee comandos, con el prompt `> ` antes de cada uno:
+
+          - `afternoon`: la línea siguiente es un número de entradas. Véndelas para la sesión de tarde, e imprime `Sold! Tickets left: ` y las entradas que quedan para esa sesión. Si no caben, imprime `Sorry, tickets left: ` y las entradas que quedan.
+          - `evening`: lo mismo, para la sesión de noche.
+          - `status`: imprime las entradas que quedan para las dos sesiones, como `Afternoon: 20 left, evening: 150 left`.
+          - `quit`: imprime `Box office closed` y termina el programa.
+          - Cualquier otra cosa: imprime `Unknown command: ` y el comando.
+
+          Para la entrada mostrada, el programa imprime:
+
+          ```
+          > Sold! Tickets left: 20
+          > Sold! Tickets left: 150
+          > Sorry, tickets left: 20
+          > Afternoon: 20 left, evening: 150 left
+          > Box office closed
+          ```
+        hints:
+          - "Crea `val afternoon = Concert(120)` y `val evening = Concert(200)` antes del bucle. El bucle tiene la forma del de la taquilla, con `afternoon` y `evening` en el lugar de `sell`."
+          - "La respuesta a una venta es la misma para las dos sesiones, así que una función de nivel superior, como `sellTickets(concert: Concert, count: Int)`, puede imprimirla para cualquiera de las dos: los dos estilos en un programa. Llámala con `afternoon` o con `evening`."
+      - task: |
+          En la versión procedural de la estación, la única forma de probar sus reglas era ejecutar el bucle de comandos entero con una lista de comandos. Ahora las reglas están en `BikeDock`, y una prueba puede comprobarlas solas. `BikeDockTest` tiene una prueba, para alquilar. Añade una segunda prueba, para la otra regla: devolver más bicis que huecos libres hay no cambia nada. Por ejemplo, crea una estación de 10 huecos con 8 bicis, intenta devolver 3, y comprueba que `bringBack` devuelve `false` y que la estación sigue teniendo 8 bicis.
+
+          Las comprobaciones ejecutan tus pruebas sobre el BikeDock tal como está, donde todas deberían pasar, y sobre BikeDocks con un error en `bringBack`, donde tu prueba nueva debería fallar.
+        hints:
+          - "Una prueba nueva es una función con `@Test` en la línea anterior. Crea su propio BikeDock, con `BikeDock(10, 8)`, para que solo queden 2 huecos libres."
+          - "`assertFalse(dock.bringBack(3))` comprueba la respuesta, y `assertEquals(8, dock.bikeCount)` comprueba que nada cambió. Comprueba las dos cosas: un error puede estropear cualquiera de las dos."

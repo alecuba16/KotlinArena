@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { parseTemplate } from "../grader/assemble.js";
+import { useT } from "../i18n";
 import { codePieces, type CodePiece } from "./code-lines";
 import { codeLines, highlight } from "./highlight";
 import { blankOptions } from "./tokens";
@@ -18,6 +19,8 @@ type Props = {
   fields?: boolean;
   /** Stable key for the per-field option order, e.g. the exercise id. */
   fieldKey?: string;
+  /** Touch only: shown when `fields` is on, switches the fields to plain text boxes. */
+  onTypeMode?: () => void;
 };
 
 /**
@@ -44,7 +47,8 @@ function blankLayout(template: string) {
 
 /** Read-only highlighted code with inline text boxes for each [[blank]] (desktop), or
  * tappable field/line placeholders with a per-field option row (touch). */
-export default function FillCode({ template, values, onChange, onSubmit, wrong = [], autoFocus, wrap = false, disabled, fields = false, fieldKey }: Props) {
+export default function FillCode({ template, values, onChange, onSubmit, wrong = [], autoFocus, wrap = false, disabled, fields = false, fieldKey, onTypeMode }: Props) {
+  const T = useT();
   const { parts, blanks } = parseTemplate(template) as { parts: string[]; blanks: { answer: string }[] };
   const layout = useMemo(() => blankLayout(template), [template]);
   const fieldNo = useMemo(() => {
@@ -91,7 +95,7 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
         if (i === 0) firstEl.current = el;
       }}
       className={"blank" + (wrong[i] ? " blank-wrong" : "")}
-      aria-label={`Blank ${i + 1} of ${blanks.length} in the code`}
+      aria-label={T("fill_blank_aria", { n: i + 1, m: blanks.length })}
       aria-invalid={wrong[i] ? true : undefined}
       spellCheck={false}
       autoCapitalize="off"
@@ -124,7 +128,7 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
         (wrong[i] ? " fc-field-wrong" : "") +
         (active === i ? " fc-field-open" : "")
       }
-      aria-label={`${fieldNo[i]}: ${values[i] ? "change or clear the answer" : "pick an option"}`}
+      aria-label={`${fieldNo[i]}: ${values[i] ? T("fill_field_change") : T("fill_field_pick")}`}
       aria-expanded={active === i}
       aria-invalid={wrong[i] ? true : undefined}
       disabled={disabled}
@@ -138,7 +142,7 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
 
   const optionsRow =
     fields && active != null && !disabled ? (
-      <div className="fc-options" role="group" aria-label={`Options for ${fieldNo[active]}`}>
+      <div className="fc-options" role="group" aria-label={T("fill_options_for", { x: fieldNo[active] })}>
         {options(active).map((t) => (
           <button
             key={t}
@@ -151,7 +155,7 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
         ))}
         {values[active] && (
           <button type="button" className="fc-opt fc-opt-undo" onClick={() => unpick(active)}>
-            ⌫ Clear
+            {T("fill_clear")}
           </button>
         )}
       </div>
@@ -163,6 +167,11 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
       <div className="fillcode-box">
         <pre className="codeview fillcode wraps">{codeLines(pieces)}</pre>
         {optionsRow}
+        {fields && onTypeMode && !disabled && (
+          <button type="button" className="fc-typemode" onClick={onTypeMode}>
+            {T("fill_type_instead")}
+          </button>
+        )}
       </div>
     );
   }
@@ -177,6 +186,11 @@ export default function FillCode({ template, values, onChange, onSubmit, wrong =
         ))}
       </pre>
       {optionsRow}
+      {fields && onTypeMode && !disabled && (
+        <button type="button" className="fc-typemode" onClick={onTypeMode}>
+          {T("fill_type_instead")}
+        </button>
+      )}
     </div>
   );
 }

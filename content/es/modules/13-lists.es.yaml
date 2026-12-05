@@ -1,0 +1,681 @@
+id: lists
+summary: Guardar muchos valores en una sola lista. Crear una lista mutable, añadir valores y leerlos por índice, la IndexOutOfBoundsException, el size de una lista, recorrer los índices y encontrar el mayor valor o dónde está un valor.
+steps:
+  - id: lists-creating
+    slug: creating-a-list
+    title: Crear una lista
+    text: |
+      Imagina que un programa lee los nombres de todos los que vienen a una fiesta. Con una variable por nombre, necesitarías `name1`, `name2`, `name3` y así sucesivamente, y tendrías que saber de antemano cuántos invitados habrá. Una **lista** resuelve ambos problemas: es una variable que guarda cualquier número de valores, en orden. (La clase de Java para una es `ArrayList`; Kotlin tiene `MutableList`.)
+
+      En Kotlin, una lista que crece se crea con `mutableListOf`:
+
+      ```java run
+      fun main() {
+          val planets = mutableListOf("Mercury", "Venus", "Earth")
+          println(planets)
+      }
+      ```
+
+      ```output
+      [Mercury, Venus, Earth]
+      ```
+
+      - `mutableListOf("Mercury", "Venus", "Earth")` crea una lista nueva con esos valores, en ese orden, y `val` la guarda en la variable. (Java crea un `ArrayList` con `new`; el `mutableListOf` de Kotlin no necesita `new`, ni el nombre de la clase escrito completo.)
+      - Una lista creada con `val` todavía puede recibir valores nuevos: `val` impide reemplazar la lista entera, no cambiar lo que hay dentro.
+      - `planets.add("Mars")` añade un valor al final de la lista. La lista crece de uno en uno; no hay ningún tamaño que fijar de antemano.
+      - Imprimir una lista imprime todos sus valores entre corchetes, separados por comas, en el orden en que se añadieron. Una lista vacía imprime `[]`.
+
+      Una lista puede guardar el mismo valor más de una vez. Y una plantilla de cadena une la lista en texto, igual que un número: `"Planets: $planets"` da `Planets: [Mercury, Venus, Earth]`.
+
+      **Tu turno:** rellena los huecos para que el programa cree una lista, añada tres bebidas y prints:
+
+      ```
+      [tea, coffee, cocoa]
+      ```
+    hints:
+      - "`mutableListOf<String>()` crea la lista vacía, y `add` mete valores en ella."
+      - "`drinks.add(\"tea\")` pone `tea` al final de la lista."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Escribe cada línea.
+        hints:
+          - "Una lista nueva está vacía, y una lista vacía se imprime como `[]`."
+          - "`add` siempre pone el valor al final, aunque la lista ya lo contenga: la última línea muestra `Ana` dos veces."
+      - task: |
+          Lee los títulos de los libros que te gustaría leer, uno por línea, hasta la línea `stop`. Añade cada título a la lista `books` (pero no el propio `stop`). Después del bucle, imprime `Reading list: ` seguido de la lista. Para la entrada `Dune`, `Emma`, `Beloved` y `stop` el programa imprime:
+
+          ```
+          Reading list: [Dune, Emma, Beloved]
+          ```
+        hints:
+          - "Un bucle `while (true)` lee una línea por vuelta. Cuando la línea es `stop`, `break` termina el bucle; si no, `books.add(title)` la añade."
+          - "Después del bucle, `println(\"Reading list: $books\")` imprime la lista entera."
+  - id: lists-types
+    slug: what-a-list-holds
+    title: Qué guarda una lista
+    text: |
+      El tipo entre `<` y `>` dice qué va dentro de la lista. Una lista de números enteros es una `MutableList<Int>`, una lista de números decimales una `MutableList<Double>`, y una lista de valores verdadero y falso una `MutableList<Boolean>`:
+
+      ```java main
+      val scores = mutableListOf(12, 7, 12)
+      println(scores)
+
+      val prices = mutableListOf(4.5, 3.0)
+      println(prices)
+      ```
+
+      ```output
+      [12, 7, 12]
+      [4.5, 3.0]
+      ```
+
+      Solo caben valores de ese tipo: `scores.add("twelve")` no compila, porque `"twelve"` es un String, no un número entero.
+
+      ### Un tipo, con mayúscula
+
+      Los tipos de una lista son los mismos `Int`, `Double`, `Boolean` y `String` que usas desde el módulo 3, siempre con mayúscula inicial. Una lista vacía necesita su tipo escrito completo, porque no hay valores de los que deducirlo. Y el tipo tiene que ser un tipo de verdad, no cualquier texto: `mutableListOf<int>()`, con minúscula, no compila:
+
+      ```java error
+      fun main() {
+          val scores = mutableListOf<int>()
+          scores.add(12)
+          println(scores)
+      }
+      ```
+
+      ```javac
+      Main.kt:2:32: error: unresolved reference 'int'.
+          val scores = mutableListOf<int>()
+                                     ^^^
+      ```
+
+      En Java el mismo error tenía otra causa: el `int` primitivo de Java no es un objeto, así que una lista de Java (allí, `ArrayList`) necesitaba el tipo envoltorio `Integer`. (Java llama a esos tipos de valor puro **tipos primitivos**.) Kotlin no tiene esa división: `Int` ya es un tipo completo, y entra en una lista directamente.
+
+      Un detalle: Kotlin no convierte un `Int` en un `Double` por su cuenta. En una `MutableList<Double>`, escribe los números enteros con punto decimal: `prices.add(3.0)` funciona, `prices.add(3)` no compila.
+
+      **Tu turno:** rellena los dos tipos de lista para que el programa compile y imprima:
+
+      ```
+      [14, 3]
+      [true, false]
+      ```
+    hints:
+      - Los tipos de una lista se escriben con mayúscula inicial, igual que en todas partes.
+      - "`14` y `3` son números enteros, así que la primera lista es una `MutableList<Int>`. `true` y `false` van en una `MutableList<Boolean>`."
+    more:
+      - task: |
+          Lee cuántos días de lluvia se midieron, y luego la lluvia de cada día en milímetros, como número decimal, uno por línea. Añade la lluvia de cada día a una `MutableList<Double>`, e imprime `Rainfall: ` seguido de la lista. Para la entrada `3`, `2.5`, `4` y `0.75` el programa imprime:
+
+          ```
+          Rainfall: [2.5, 4.0, 0.75]
+          ```
+        hints:
+          - "Crea la lista con `val rainfall = mutableListOf<Double>()`, y luego lee los valores en un bucle que se ejecuta `days` veces."
+          - "Lee cada valor con `readln().toDouble()` y añádelo a la lista. Un `4` leído así se convierte en `4.0`."
+      - task: |
+          Este programa no compila: el compilador encuentra dos errores, uno por cada lista. Arréglalos para que el programa imprima:
+
+          ```
+          [31, 8]
+          [1.82, 1.0]
+          ```
+        hints:
+          - "Una lista vacía necesita su tipo escrito completo: `mutableListOf<Int>()`, porque no hay valores de los que deducirlo."
+          - "Kotlin no convierte el `Int` 1 en un `Double`. Escríbelo como número decimal: `heights.add(1.0)`"
+  - id: lists-get
+    slug: getting-values
+    title: Leer valores por índice
+    text: |
+      Cada valor de una lista tiene un **índice**: su posición, contando desde 0. El primer valor está en el índice 0, el segundo en el índice 1, y así sucesivamente. `get(index)` devuelve el valor de ese índice:
+
+      ```java main
+      val colors = mutableListOf("red", "green", "blue")
+      println(colors.get(0))
+      println(colors.get(2))
+      println(colors.get(1))
+      ```
+
+      ```output
+      red
+      blue
+      green
+      ```
+
+      | index | 0 | 1 | 2 |
+      |---|---|---|---|
+      | value | red | green | blue |
+
+      Así que el tercer valor está en el índice 2: el índice siempre es uno menos que el puesto tal como lo contamos las personas. `get` solo lee el valor, y la lista queda como estaba.
+
+      El índice puede ser cualquier expresión de tipo `Int`: una variable, como en `colors.get(i)`, o un cálculo, como en `colors.get(i + 1)`. (Kotlin también permite corchetes: `colors[0]` es lo mismo que `colors.get(0)`. Estas lecciones se quedan con `get`.)
+
+      ### Usar los valores
+
+      Un valor de una lista de números se puede guardar en una variable, o usarse en un cálculo como cualquier número:
+
+      ```java main
+      val points = mutableListOf(8, 5, 10)
+      val first = points.get(0)
+      val total = points.get(0) + points.get(1) + points.get(2)
+      println("First round: $first")
+      println("Total: $total")
+      println("Last two: ${points.get(1) + points.get(2)}")
+      ```
+
+      ```output
+      First round: 8
+      Total: 23
+      Last two: 15
+      ```
+
+      Fíjate en las llaves de la última línea. Sin ellas, la plantilla solo cubriría el primer valor y el resto sería texto plano.
+
+      Comparar dos valores de la lista funciona como esperas: `points.get(0) == points.get(1)` compara los números en sí. En Kotlin, `==` entre valores siempre compara lo que contienen.
+
+      **Tu turno:** la lista guarda a los corredores de una carrera, en el orden en que cruzaron la meta. Rellena los huecos para que el programa imprima el podio:
+
+      ```
+      Gold: Kofi
+      Silver: Mei
+      Bronze: Lars
+      ```
+    hints:
+      - "`get` toma el índice entre paréntesis, y el primer corredor está en el índice 0."
+      - El tercer corredor está en el índice 2.
+    more:
+      - task: |
+          ¿Qué imprime este programa? Vigila los cálculos de índices, y la última línea.
+        hints:
+          - "El índice 1 contiene 9 y el índice 2 contiene 2. Dos números sumados dan un número: 4 + 2 es 6."
+          - "En la última línea ambos valores caen dentro del mismo texto sin ningún `+` entre ellos: `Sum: `, luego `4`, luego `2`."
+      - task: |
+          Cuatro personas hacen fila. Lee sus nombres, uno por línea, en una lista (el código inicial ya lo hace). Luego lee un puesto en la fila, contado como lo contamos las personas (1 es el primero), e imprime quién está ahí. Para la entrada `Ada`, `Ben`, `Cai`, `Dev` y `2` el programa imprime:
+
+          ```
+          Place 2: Ben
+          ```
+        hints:
+          - "El puesto 1 es el índice 0, y el puesto 2 es el índice 1: el índice es uno menos que el puesto."
+          - "`queue.get(place - 1)` es la persona de ese puesto."
+  - id: lists-index-errors
+    slug: index-out-of-bounds
+    title: Cuando el índice no existe
+    text: |
+      Una lista con tres valores tiene los índices 0, 1 y 2, y ningún otro. Pedir cualquier otro índice detiene el programa con un error:
+
+      ```java run crash
+      fun main() {
+          val chores = mutableListOf("do the dishes", "water the plants", "take out the trash")
+          println(chores.get(0))
+          println(chores.get(3))
+          println("All done")
+      }
+      ```
+
+      ```output
+      do the dishes
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.IndexOutOfBoundsException: Index 3 out of bounds for length 3
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El programa compiló sin queja alguna: el compilador no puede saber cuántos valores tendrá una lista cuando el programa se ejecuta. El error llega mientras se ejecuta, como **excepción**, y el programa se detiene en el acto. Por eso `All done` nunca se imprime. El mensaje dice qué fue mal y dónde:
+
+      - `IndexOutOfBoundsException` es el tipo de error: un índice fuera de la lista.
+      - `Index 3 out of bounds for length 3` da el índice que se pidió y cuántos valores tenía la lista.
+      - `at MainKt.main(Main.kt:4)` es dónde ocurrió: línea 4, en la función `main`.
+
+      En una ejecución real, el runtime también imprime algunas líneas `at` desde dentro de sus propias clases, donde se comprobó el índice. La que hay que buscar es la línea `at MainKt`: esa es tu código.
+
+      Un índice negativo falla igual (`Index -1 out of bounds for length 3`), y también cualquier índice sobre una lista vacía (`Index 0 out of bounds for length 0`).
+
+      ### Evitarlo
+
+      El índice más grande siempre es uno menos que el número de valores. Una causa habitual de este fallo es contar desde 1, como hacemos las personas, en vez de desde 0: `get(3)` para el tercer valor, o un bucle que da una vuelta de más. Cuando el índice del mensaje coincide con la longitud, como en `Index 3 out of bounds for length 3`, busca exactamente ese error.
+
+      El siguiente paso muestra cómo preguntarle a una lista cuántos valores tiene, para que un programa pueda comprobar un índice antes de usarlo.
+
+      **Tu turno:** este programa falla. Ejecútalo, lee el mensaje y arregla el error, para que el programa imprima:
+
+      ```
+      First stop: Station
+      Second stop: Library
+      Last stop: Harbor
+      ```
+    hints:
+      - "El mensaje dice índice 3, para una lista de longitud 3: sus índices solo llegan hasta 2."
+      - "Los tres índices son todos uno de más. La primera parada está en el índice 0."
+    more:
+      - task: |
+          El menú de la cafetería tiene un plato para cada índice del 0 al 4. El programa lee un índice e imprime ese plato, pero falla con un índice fuera del menú. Añade una comprobación: para un índice del 0 al 4, imprime el plato como antes; para cualquier otro índice, imprime `No dish at index` y el índice. Para la entrada `7` el programa imprime:
+
+          ```
+          No dish at index 7
+          ```
+
+          Para la entrada `2` imprime `Dish: curry`.
+        hints:
+          - "Un índice funciona cuando es al menos 0 y como mucho 4: `index >= 0 && index <= 4`."
+          - "Pon la línea del `get` dentro del `if`, y la línea de `No dish` en el `else`."
+      - task: |
+          Este programa imprime cuatro vueltas de cronómetro y luego falla antes de `Race over`. Lee el mensaje para encontrar la causa y arréglala, para que el programa imprima:
+
+          ```
+          Lap 1: 62 s
+          Lap 2: 58 s
+          Lap 3: 60 s
+          Lap 4: 57 s
+          Race over
+          ```
+        hints:
+          - "El mensaje dice `Index 4 out of bounds for length 4`: en su última vuelta, el bucle pide el índice 4, uno más allá del final."
+          - "El bucle debe pararse después del índice 3: `0 until 4` en vez de `0..4`."
+  - id: lists-size
+    slug: size
+    title: El size de una lista
+    text: |
+      `size` dice cuántos valores tiene una lista ahora mismo. Una lista nueva tiene size 0, y cada `add` lo hace uno más grande:
+
+      ```java main
+      val guests = mutableListOf<String>()
+      println(guests.size)
+      guests.add("Rosa")
+      guests.add("Tariq")
+      guests.add("Yuki")
+      println(guests.size)
+      println("Last to arrive: ${guests.get(guests.size - 1)}")
+      ```
+
+      ```output
+      0
+      3
+      Last to arrive: Yuki
+      ```
+
+      Como los índices empiezan en 0, el último índice siempre es `size - 1`. Así que `guests.get(guests.size - 1)` es el último valor, por larga que sea la lista. (Sobre una lista vacía, eso es `get(-1)`, que falla: comprueba primero que el size es mayor que 0.)
+
+      ### Leer un número desconocido de valores
+
+      `size` es lo que hace a las listas tan útiles para la entrada: el programa lee todos los valores que le den, y los cuenta después.
+
+      ```java run
+      fun main() {
+          val trees = mutableListOf<String>()
+          while (true) {
+              val tree = readln()
+              if (tree == "end") {
+                  break
+              }
+              trees.add(tree)
+          }
+          println("Trees seen: ${trees.size}")
+          if (trees.size > 0) {
+              println("First: ${trees.get(0)}")
+              println("Last: ${trees.get(trees.size - 1)}")
+          }
+      }
+      ```
+
+      ```input
+      maple
+      oak
+      birch
+      end
+      ```
+
+      ```output
+      Trees seen: 3
+      First: maple
+      Last: birch
+      ```
+
+      ### Comprobar un índice
+
+      Con `size`, un programa puede comprobar un índice antes de usarlo. Un índice es válido cuando es al menos 0 y menor que el size:
+
+      ```java fragment
+      if (index >= 0 && index < trees.size) {
+          println(trees.get(index))
+      } else {
+          println("No tree at index $index")
+      }
+      ```
+
+      **Tu turno:** rellena los huecos para que el programa imprima cuántas fotos hay y cuál se añadió la última:
+
+      ```
+      Photos: 4
+      Newest: pier.jpg
+      ```
+    hints:
+      - "`photos.size` es el número de valores de la lista."
+      - "El último índice es uno menos que el size: `photos.size - 1`."
+    more:
+      - task: |
+          La fiesta del barrio se celebra delante de la casa que está en mitad de la manzana. Lee los números de las casas de la manzana, en orden, uno por línea, hasta `0`. Guárdalos en una lista. Luego imprime `Houses: ` y cuántas hay, y en la línea siguiente `Party at number ` y el número de la casa del medio. Con un número par de casas, toma la última de las dos del medio. Cuando no se leyó ninguna casa, imprime `Houses: 0` y luego `No party`. Para la entrada `101`, `103`, `105`, `107`, `109` y `0` el programa imprime:
+
+          ```
+          Houses: 5
+          Party at number 105
+          ```
+        hints:
+          - "Después del bucle, `houses.size` es el número de casas. Comprueba que es mayor que 0 antes de usar `get`."
+          - "El índice del medio es `houses.size / 2`. Es división entera: para 5 casas es 2 (la tercera casa), y para 4 casas también es 2, la última de las dos del medio."
+      - task: |
+          Un guardarropa reparte números de ticket: el primer abrigo recibe el ticket 1, el segundo el 2, y así sucesivamente. Lee los abrigos entregados, uno por línea, hasta `end`. Luego lee un número de ticket e imprime el abrigo de ese ticket. Cuando no hay abrigo para el ticket (0, un número negativo, o un número pasado el último abrigo), imprime `No coat for ticket` y el número. Para la entrada `green scarf`, `black coat`, `red hat`, `end` y `3` el programa imprime:
+
+          ```
+          Ticket 3: red hat
+          ```
+        hints:
+          - "El ticket 1 es el índice 0, así que el abrigo de un ticket es `coats.get(ticket - 1)`."
+          - "Un ticket es válido cuando `ticket >= 1 && ticket <= coats.size`."
+  - id: lists-looping
+    slug: looping-over-a-list
+    title: Recorrer una lista con un bucle
+    text: |
+      Para pasar por todos los valores de una lista, recorre los índices, del 0 al último. Con un bucle `while`:
+
+      ```java main
+      val chores = mutableListOf("sweep", "dust", "mop")
+
+      var index = 0
+      while (index < chores.size) {
+          println(chores.get(index))
+          index++
+      }
+      ```
+
+      ```output
+      sweep
+      dust
+      mop
+      ```
+
+      Un bucle `for` sobre un rango hace lo mismo con el contador en una línea, y es la forma habitual de escribirlo:
+
+      ```java main
+      val chores = mutableListOf("sweep", "dust", "mop")
+
+      for (i in 0 until chores.size) {
+          println("${i + 1}. ${chores.get(i)}")
+      }
+      ```
+
+      ```output
+      1. sweep
+      2. dust
+      3. mop
+      ```
+
+      - El rango es `0 until chores.size`, porque el último índice es `size - 1`. Con `0..chores.size`, el bucle pediría un índice de más y fallaría.
+      - Con `size` en vez de un número fijo, el bucle sirve para una lista de cualquier longitud. Con una lista vacía no se ejecuta nada.
+      - `i` es el índice, así que `chores.get(i)` es el valor de esta vuelta, y `i + 1` su puesto tal como lo contamos las personas.
+
+      ### Otros rangos
+
+      El rango puede escoger cualquier parte de la lista. Empezar en 1 se salta el primer valor, un `step` toma uno de cada dos, y empezar en el último índice contando hacia abajo recorre la lista al revés:
+
+      ```java main
+      val numbers = mutableListOf(10, 20, 30, 40, 50)
+
+      for (i in 1 until numbers.size step 2) {
+          print("${numbers.get(i)} ")
+      }
+      println()
+
+      for (i in numbers.size - 1 downTo 0) {
+          print("${numbers.get(i)} ")
+      }
+      println()
+      ```
+
+      ```output
+      20 40
+      50 40 30 20 10
+      ```
+
+      Hacia atrás, el bucle empieza en `size - 1`, el último índice, y baja hasta 0, así que el índice 0 sí está incluido.
+
+      El siguiente módulo muestra el bucle for-each: una forma más corta de visitar todos los valores, para cuando no necesitas el índice.
+
+      **Tu turno:** lee nombres, uno por línea, hasta `end`. Luego imprímelos numerados, uno por línea, en el orden en que se leyeron. Para la entrada `Ada`, `Grace`, `Linus` y `end` el programa imprime:
+
+      ```
+      1. Ada
+      2. Grace
+      3. Linus
+      ```
+    hints:
+      - "Primero lee todos los nombres en la lista. Luego un segundo bucle, `for (i in 0 until names.size)`, los imprime."
+      - "El número de delante es `i + 1`: mételo entre llaves, `\"${i + 1}. ${names.get(i)}\"`."
+    more:
+      - task: |
+          Un editor guarda el historial de tus acciones. Lee las acciones, una por línea, hasta `end`. Luego deshazlas todas: imprime `Undo: ` y cada acción, empezando por la última y terminando por la primera. Para la entrada `type`, `bold`, `paste` y `end` el programa imprime:
+
+          ```
+          Undo: paste
+          Undo: bold
+          Undo: type
+          ```
+        hints:
+          - "Empieza el bucle en el último índice, `actions.size - 1`, y cuenta hacia abajo con `downTo 0`."
+          - "Se visitan todos los índices hasta 0, así que la acción del índice 0 también se deshace."
+      - task: |
+          ¿Qué imprime este programa? Deducir qué índices visita cada bucle.
+        hints:
+          - "La lista tiene 6 valores, en los índices 0 a 5. El primer bucle visita los índices 2 y 5."
+          - "El segundo bucle empieza en el índice 4 y visita el 4 y el 2. Se para antes de 0, así que el índice 0 queda fuera."
+  - id: lists-largest
+    slug: largest-and-smallest
+    title: Sumas, medias y el mayor valor
+    text: |
+      Un bucle sobre los índices puede combinar todos los valores en un solo resultado. Para una suma, empieza en 0 y añade cada valor:
+
+      ```java main
+      val minutes = mutableListOf(25, 40, 15, 30)
+
+      var total = 0
+      for (i in 0 until minutes.size) {
+          total += minutes.get(i)
+      }
+      println("Total: $total")
+      println("Average: ${total.toDouble() / minutes.size}")
+      ```
+
+      ```output
+      Total: 110
+      Average: 27.5
+      ```
+
+      La media divide la suma entre `size`, y `.toDouble()` conserva los decimales. (Con una lista vacía, eso divide entre 0 y la media sale como `NaN`, "not a number". Comprueba el size primero cuando la lista puede estar vacía.)
+
+      ### El mayor valor
+
+      Para encontrar el mayor valor, guarda en una variable el mayor visto hasta ahora, y compara cada valor con él. Empieza con el **primer valor de la lista**, no con 0:
+
+      ```java main
+      val temperatures = mutableListOf(-3, -8, -1, -5)
+
+      var highest = temperatures.get(0)
+      for (i in 1 until temperatures.size) {
+          if (temperatures.get(i) > highest) {
+              highest = temperatures.get(i)
+          }
+      }
+      println("Highest: $highest")
+      ```
+
+      ```output
+      Highest: -1
+      ```
+
+      Empezar con 0 daría aquí la respuesta equivocada: ninguna temperatura está por encima de 0, así que el programa imprimiría `Highest: 0`, un valor que ni siquiera está en la lista. El primer valor siempre es un candidato real. El bucle puede entonces empezar en el índice 1, ya que el índice 0 ya está contado. (`get(0)` necesita una lista con al menos un valor.)
+
+      Para el menor valor, da la vuelta a la comparación, a `<`. Y `highest = maxOf(highest, temperatures.get(i))` hace lo mismo que el `if` entero.
+
+      ### Dónde está el mayor valor
+
+      A veces importa más el sitio que el valor: ¿qué día hizo más calor? Entonces guarda el **índice** del mejor valor hasta ahora, y lee el valor con `get` cuando lo necesites:
+
+      ```java main
+      val temperatures = mutableListOf(-3, -8, -1, -5)
+
+      var warmest = 0
+      for (i in 1 until temperatures.size) {
+          if (temperatures.get(i) > temperatures.get(warmest)) {
+              warmest = i
+          }
+      }
+      println("Warmest: day ${warmest + 1}, ${temperatures.get(warmest)} degrees")
+      ```
+
+      ```output
+      Warmest: day 3, -1 degrees
+      ```
+
+      Con `>`, un empate conserva el índice anterior; con `>=`, ganaría el posterior.
+
+      **Tu turno:** el entrenador de un saltador de altura quiere saber cuán constante es el saltador. Lee las alturas de los saltos en centímetros, una por línea, hasta `0`, y guárdalas en una lista. Luego imprime el mejor salto (el más alto), y cuántos saltos quedaron a 5 centímetros o menos del mejor: como mucho 5 por debajo del mejor, el propio mejor incluido. Siempre hay al menos un salto. Para la entrada `175`, `182`, `150`, `178` y `0` el programa imprime:
+
+      ```
+      Best: 182
+      Close to best: 2
+      ```
+
+      Aquí cuentan 182 y 178, mientras que 175 queda a 7 centímetros.
+    hints:
+      - "Dos bucles sobre la lista: el primero encuentra el mejor salto, empezando desde `jumps.get(0)`. Solo cuando ya se conoce puede el segundo bucle comparar cada salto con él."
+      - "En el segundo bucle, un salto cuenta cuando `best - jumps.get(i) <= 5`. Inicializa el contador a 0 antes de ese bucle."
+    more:
+      - task: |
+          Rellena los huecos para que el programa sume las valoraciones e imprima su media:
+
+          ```
+          Average rating: 3.8
+          ```
+        hints:
+          - "El bucle recorre todos los índices, hasta `ratings.size`."
+          - "Cada vuelta añade la valoración de esta vuelta a la suma: `sum += ratings.get(i)`."
+      - task: |
+          Lee el número de visitantes de cada día de un festival, un número por línea, hasta `-1`. Luego imprime el día más concurrido, contando los días desde 1, y su número de visitantes. Cuando empatan dos días, cuenta el primero. Siempre hay al menos un día. Para la entrada `420`, `515`, `610`, `380` y `-1` el programa imprime:
+
+          ```
+          Busiest: day 3 with 610 visitors
+          ```
+        hints:
+          - "Guarda el índice del día más concurrido hasta ahora, empezando en 0, y compara `visitors.get(i)` con `visitors.get(busiest)`."
+          - "Usa `>`, no `>=`, para que un empate conserve el día anterior. El número del día es `busiest + 1`."
+  - id: lists-searching
+    slug: searching
+    title: Buscar en una lista
+    text: |
+      ¿Está un valor en la lista, y dónde? Recorre los índices y compara cada valor con el que buscas. Guarda el índice de la coincidencia en una variable que empieza en -1: ningún índice real es -1, así que significa "todavía no encontrado".
+
+      ```java run
+      fun main() {
+          val shelf = mutableListOf("atlas", "cookbook", "diary", "novel")
+
+          val wanted = readln()
+          var found = -1
+          for (i in 0 until shelf.size) {
+              if (shelf.get(i) == wanted) {
+                  found = i
+                  break
+              }
+          }
+
+          if (found == -1) {
+              println("No $wanted on the shelf")
+          } else {
+              println("The $wanted is at index $found")
+          }
+      }
+      ```
+
+      ```input
+      diary
+      ```
+
+      ```output
+      The diary is at index 2
+      ```
+
+      - `shelf.get(i)` es un String, y `==` compara Strings por su contenido, como siempre en Kotlin.
+      - `break` detiene la búsqueda en la primera coincidencia. Sin él, el bucle seguiría, y `found` acabaría siendo el índice de la última coincidencia.
+      - Solo después del bucle se sabe con certeza que el valor no está: `found` sigue en -1.
+
+      Para números, guarda el valor que buscas en una variable `Int`, y `numbers.get(i) == wanted` compara los números.
+
+      ### Todas las coincidencias
+
+      Para encontrar todos los sitios donde aparece un valor, quita el `break`, y actúa sobre cada coincidencia dentro del bucle. Aquí cada seis se imprime y se cuenta:
+
+      ```java main
+      val rolls = mutableListOf(3, 6, 2, 6, 6, 1)
+
+      var sixes = 0
+      for (i in 0 until rolls.size) {
+          if (rolls.get(i) == 6) {
+              println("Six on roll ${i + 1}")
+              sixes++
+          }
+      }
+      println("Sixes: $sixes")
+      ```
+
+      ```output
+      Six on roll 2
+      Six on roll 4
+      Six on roll 5
+      Sixes: 3
+      ```
+
+      Las listas tienen funciones ya hechas para algunas búsquedas, como `indexOf` y `contains`, y el siguiente módulo las presenta. Escribir el bucle tú mismo muestra cómo funcionan, y un bucle puede hacer más que ellas, como encontrar todas las coincidencias.
+
+      **Tu turno:** un reproductor de música repite su lista de reproducción: después de la última canción, vuelve a empezar por la primera. Lee los títulos de las canciones, uno por línea, hasta `end`. Luego lee un título más: la canción que suena ahora. Imprime `Up next: ` y la canción que va después, o `Unknown song` cuando el título no está en la lista. Cuando la canción está dos veces en la lista, guíate por su primera posición. Para la entrada `Night Drive`, `Low Tide`, `Glass Garden`, `end` y `Low Tide` el programa imprime:
+
+      ```
+      Up next: Glass Garden
+      ```
+
+      Después de `Glass Garden`, la siguiente canción sería `Night Drive`.
+    hints:
+      - "Primero encuentra el índice de la canción que suena ahora: `var found = -1`, y un bucle que hace `found = i` y rompe en la primera coincidencia (compara con `==`)."
+      - "La siguiente canción está en `found + 1`. Cuando eso iguala a `playlist.size`, no existe tal índice: la siguiente canción es la del índice 0."
+    more:
+      - task: |
+          Lee el tiempo de cada día, una palabra por línea (`sun`, `rain` o `cloud`), hasta `end`. Guarda los días en una lista. Luego imprime `Rain on day` y el número del día (contando desde 1) por cada día de lluvia, y después de ellos `Rainy days: ` y cuántos hubo. Para la entrada `sun`, `rain`, `cloud`, `sun`, `rain` y `end` el programa imprime:
+
+          ```
+          Rain on day 2
+          Rain on day 5
+          Rainy days: 2
+          ```
+        hints:
+          - "Recorre todos los índices sin `break`, y comprueba `days.get(i) == \"rain\"`."
+          - "En una coincidencia, imprime el día (`i + 1`) y suma uno a un contador que empieza en 0 antes del bucle."
+      - task: |
+          Hora de juntar todo el módulo. Lee los tiempos de vuelta de un corredor en segundos enteros, uno por línea, hasta `0`. Hay al menos una vuelta. Luego imprime:
+
+          - `Laps: ` y el número de vueltas,
+          - `Average: ` y el tiempo medio por vuelta, como número decimal,
+          - `Fastest: lap ` y el número de la vuelta más rápida, contando desde 1 (en caso de empate, la vuelta anterior),
+          - `Slower than average:`, y después `lap ` y el número de cada vuelta cuyo tiempo está por encima de la media, uno por línea.
+
+          Para la entrada `64`, `61`, `58`, `60`, `63` y `0` el programa imprime:
+
+          ```
+          Laps: 5
+          Average: 61.2
+          Fastest: lap 3
+          Slower than average:
+          lap 1
+          lap 5
+          ```
+        hints:
+          - "Trabaja por partes, después de leer la lista: un bucle para la suma (luego la media con `total.toDouble() / laps.size`), un bucle para el índice de la vuelta más rápida, y un bucle que imprima las vueltas lentas."
+          - "La vuelta más rápida es el tiempo más pequeño: guarda su índice, y compara con `laps.get(i) < laps.get(fastest)`. Una vuelta es lenta cuando `laps.get(i) > average`."

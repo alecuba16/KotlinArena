@@ -1,0 +1,713 @@
+id: recap
+summary: "Un calentamiento para Kotlin Programming II: práctica con las herramientas de las partes 1 a 7, un grupo cada vez. Leer entrada en un bucle, funciones que reciben y devuelven listas y arrays, desmontar texto, una clase con propiedades, toString y equals, y un pequeño programa de objetos leídos de un archivo y consultados con comandos. Sección 8.1 del MOOC."
+steps:
+  - id: recap-input-loops
+    slug: input-and-loops
+    title: Leer entrada en un bucle
+    text: |
+      Este módulo abre Kotlin Programming II, la segunda mitad del curso. No trae nada nuevo: es un calentamiento. El módulo 29 terminó con una lista de todo lo que cubren las partes 1 a 7, y este módulo pone esa lista a trabajar. Cada paso te recuerda un grupo de herramientas y nombra el módulo que las enseñó, recorre un ejemplo o dos, y después te da tres desafíos. Si una herramienta se te ha oxidado, el módulo nombrado al lado tiene la historia completa.
+
+      ### Las herramientas
+
+      | Herramienta | Qué hace | Se vio en |
+      | --- | --- | --- |
+      | `scanner.nextLine()` | lee una línea de entrada como un String | módulo 2, Leer entrada y cadenas |
+      | `line.toInt()` | convierte un texto como `"42"` en el Int 42 | módulo 3, Variables y tipos |
+      | `/` entre dos Int | división entera: los decimales se descartan | módulo 4, Calcular con números |
+      | `%` | el resto: lo que queda después de la división | módulo 6, Condiciones y lógica |
+      | `if`, `else if`, `else` | elige una rama | módulo 5, Tomar decisiones |
+      | `while (true)` y `break` | repite hasta que algo dentro del bucle lo termina | módulo 8, Repetir con while |
+      | `continue` | se salta el resto de esta vuelta y sigue con la siguiente | módulo 8, Repetir con while |
+      | `for (i in 0 until n)` | repite un número conocido de veces | módulo 9, Condiciones de bucle y for |
+
+      ### Un ejemplo resuelto
+
+      Un pequeño transbordador de coches cruza un lago. Su cubierta lleva 4 coches, y las bicis van en un soporte aparte. Antes de la primera travesía, el tripulante cuenta los vehículos que esperan: la primera línea de entrada dice cuántos hay, y cada línea después es un vehículo, `car` o `bike`. El billete de un coche cuesta 12 euros, y el de una bici, 3.
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val vehicles = scanner.nextLine().toInt()
+          var cars = 0
+          var bikes = 0
+          for (i in 0 until vehicles) {
+              val vehicle = scanner.nextLine()
+              if (vehicle == "car") {
+                  cars++
+              } else {
+                  bikes++
+              }
+          }
+          val fullTrips = cars / 4
+          val lastTrip = cars % 4
+          println("Cars: $cars, bikes: $bikes")
+          println("Fares: ${cars * 12 + bikes * 3} euros")
+          if (lastTrip == 0) {
+              println("Trips: $fullTrips")
+          } else {
+              println("Trips: ${fullTrips + 1}, the last one with $lastTrip cars")
+          }
+      }
+      ```
+
+      ```input
+      8
+      car
+      car
+      bike
+      car
+      car
+      bike
+      car
+      car
+      ```
+
+      ```output
+      Cars: 6, bikes: 2
+      Fares: 78 euros
+      Trips: 2, the last one with 2 cars
+      ```
+
+      - La primera línea dice cuántas líneas siguen, así que un bucle `for` lee exactamente esas, y no hace falta ninguna palabra de parada. La variable del bucle, `i`, solo cuenta las vueltas.
+      - `cars / 4` es el número de viajes completos: con dos Int, la división descarta los decimales, así que 6 coches hacen 1 viaje completo, no 1,5. `cars % 4` es lo que sobra, los coches de un último viaje que no va lleno. Cuando es 0, todos los viajes van llenos.
+      - `${cars * 12 + bikes * 3}` va dentro de una plantilla de cadena, así que las sumas se calculan antes de unir el texto. Construir el mismo texto con `+` iría pegando cada número al texto en vez de sumarlos (módulo 4).
+
+      La otra forma habitual de leer entrada, hasta una palabra de parada, con una regla que se salta valores y contadores que crecen mientras avanza el bucle, es el paso "Statistics from input" del módulo 29. El primer desafío de abajo la practica.
+
+      **Tu turno:** en la obra de teatro del colegio, el vendedor de entradas teclea cada entrada vendida en taquilla, una por línea: `adult` o `child`. La palabra `curtain` termina la entrada cuando empieza la función. Una entrada de adulto cuesta 10 euros y una de niño, 6. Cualquier otra línea es un error de tecleo: solo cuenta como error. Rellena los huecos. Para la entrada mostrada, el programa imprime:
+
+      ```
+      Tickets: 4
+      Mistakes: 1
+      Sales: 32 euros
+      ```
+    hints:
+      - |-
+        `curtain` termina el bucle, y la sentencia que sale de un bucle es `break`. En Kotlin, el texto se compara con `==`, que llama a `equals` para los objetos.
+      - |-
+        Una línea que no es ni `adult` ni `child` se cae por las dos condiciones hasta la última rama de la cadena, la que va sin condición: `else`.
+    more:
+      - task: |
+          Una escaladora recorre las paredes del rocódromo, numeradas de 1 a 6, en orden. ¿Qué imprime este programa?
+        hints:
+          - |-
+            `continue` en un bucle `for` pasa igualmente al siguiente valor, así que las paredes pares se saltan y el bucle sigue con la pared siguiente. `meters` es un total acumulado: imprime los metros hasta ese momento, no solo los de esa pared.
+          - |-
+            `break` en la pared 5 termina el bucle de inmediato, antes de contar la pared 5. La última línea imprime los totales tras las paredes 1 y 3.
+      - task: |
+          En una clase de carpintería, los alumnos cortan estanterías de 45 cm a partir de tablas. Las longitudes de las tablas, en centímetros enteros, se teclean una por línea, hasta una línea vacía. De cada tabla los alumnos cortan tantas estanterías enteras como caben, y lo que queda de la tabla es desperdicio. Imprime:
+
+          - `Boards: ` y el número de tablas,
+          - `Shelves: ` y el número de estanterías cortadas de todas las tablas,
+          - `Waste: `, el desperdicio de todas las tablas sumado, y ` cm`.
+
+          Para la entrada mostrada, el programa imprime:
+
+          ```
+          Boards: 4
+          Shelves: 8
+          Waste: 90 cm
+          ```
+        hints:
+          - |-
+            Lee en un bucle `while (true)`, y `break` cuando la línea `isEmpty()`. Guarda tres variables antes del bucle: las tablas, las estanterías y el desperdicio.
+          - |-
+            Para una tabla de `length` centímetros, `length / 45` es cuántas estanterías enteras caben, y `length % 45` el trozo que sobra.
+
+  - id: recap-methods-lists-arrays
+    slug: methods-lists-arrays
+    title: Funciones, listas y arrays
+    text: |
+      Una función con un trabajo claro, un nombre y un valor de retorno mantiene `main` corto. Las funciones que reciben una lista o un array y devuelven una respuesta aparecen en casi todos los programas.
+
+      ### Las herramientas
+
+      | Herramienta | Qué hace | Se vio en |
+      | --- | --- | --- |
+      | `fun total(values: IntArray): Int` | una función con parámetros y un valor de retorno | módulo 10, Métodos y parámetros, y módulo 11, Valores de retorno y la pila de llamadas |
+      | `MutableList<Int>`, `add`, indexación, `size` | una lista que crece a medida que se añaden valores | módulo 13, Listas |
+      | bucles for, `contains`, `indexOf`, `remove` | recorrer una lista y buscar en ella | módulo 14, For-each, métodos de lista y listas en métodos |
+      | una lista como parámetro | la función recibe la propia lista del que la llama, no una copia | módulo 14 |
+      | `val bags = intArrayOf(14, 9, 22)`, `bags.size` | un array: un número fijo de valores | módulo 15, Arrays |
+      | `list.sort()`, `array.sort()` | ordenan ahí mismo | módulo 28, Ordenar y buscar |
+      | el índice del valor más pequeño o más grande, búsqueda lineal | dónde está un valor | módulo 15, Arrays, y módulo 28, Ordenar y buscar |
+
+      ### Una función que devuelve una lista nueva
+
+      Un agricultor de patatas vende en el mercado patatas en bolsas de 2 kilos, y pesa cada bolsa, en gramos. Una bolsa por debajo de 2000 gramos no puede venderse como 2 kilos. La función `lighterThan` devuelve las bolsas que quedan cortas de peso:
+
+      ```java run
+      fun lighterThan(bags: MutableList<Int>, limit: Int): MutableList<Int> {
+          val light = mutableListOf<Int>()
+          for (bag in bags) {
+              if (bag < limit) {
+                  light.add(bag)
+              }
+          }
+          return light
+      }
+
+      fun main() {
+          val bags = mutableListOf(2050, 1890, 2010, 1975, 2100)
+          val light = lighterThan(bags, 2000)
+          println("Too light: $light")
+          println("All bags: $bags")
+          bags.sort()
+          println("Lightest to heaviest: $bags")
+      }
+      ```
+
+      ```output
+      Too light: [1890, 1975]
+      All bags: [2050, 1890, 2010, 1975, 2100]
+      Lightest to heaviest: [1890, 1975, 2010, 2050, 2100]
+      ```
+
+      - El tipo de retorno `MutableList<Int>` dice qué devuelve la función. Crea una lista nueva, la llena y la devuelve, así que `main` recibe las bolsas ligeras, y la lista de todas las bolsas queda como estaba.
+      - `bags.sort()` ordena la lista que recibe, ahí mismo: el orden antiguo se pierde.
+      - Una función que recibe una lista recibe la lista propia del que la llama, no una copia (módulo 14). Así que una función que ordena o borra en su parámetro cambia también la lista del que la llamó. Cuando quien llama todavía necesita la lista como estaba, la función debería construir una nueva.
+
+      ### Una función que devuelve un índice
+
+      El mismo puesto guarda en un array las bolsas que vendió cada día de mercado, y en un segundo array los nombres de los días, en el mismo orden. `indexOfLargest` encuentra el valor más grande como el módulo 28 encontraba el más pequeño, y devuelve el índice, que sirve para los dos arrays:
+
+      ```java run
+      fun indexOfLargest(values: IntArray): Int {
+          var largest = 0
+          for (i in 1 until values.size) {
+              if (values[i] > values[largest]) {
+                  largest = i
+              }
+          }
+          return largest
+      }
+
+      fun total(values: IntArray): Int {
+          var sum = 0
+          for (value in values) {
+              sum += value
+          }
+          return sum
+      }
+
+      fun main() {
+          val days = arrayOf("Wed", "Thu", "Fri", "Sat")
+          val sold = intArrayOf(14, 9, 22, 31)
+          val best = indexOfLargest(sold)
+          println("Best day: ${days[best]}, ${sold[best]} bags")
+          println("Bags in all: ${total(sold)}")
+      }
+      ```
+
+      ```output
+      Best day: Sat, 31 bags
+      Bags in all: 76
+      ```
+
+      - Con el índice, `main` puede consultar el día y la cantidad. Con solo el número 31, no sabría de qué día se trataba.
+      - Un bucle for funciona también con un array, cuando el bucle necesita los valores y no sus índices.
+
+      **Tu turno:** un puesto de quesos corta piezas de grandes ruedas y pesa cada pieza en gramos. Las piezas de entre 200 y 300 gramos van a la cesta con la etiqueta "about 250 g". Escribe la función `between(weights: MutableList<Int>, low: Int, high: Int)`. Devuelve una lista nueva con los pesos del `low` al `high`, ambos incluidos, en el orden en que están. La lista que recibe debe quedar tal cual. La comprobación ejecuta:
+
+      ```java fragment
+      val pieces = mutableListOf(240, 310, 195, 300, 200)
+      println(between(pieces, 200, 300))
+      println(pieces)
+      ```
+
+      y espera:
+
+      ```
+      [240, 300, 200]
+      [240, 310, 195, 300, 200]
+      ```
+    hints:
+      - |-
+        La función empieza `fun between(weights: MutableList<Int>, low: Int, high: Int): MutableList<Int> {`. Haz primero una lista nueva y vacía, y devuélvela al final.
+      - |-
+        Recorre `weights` con un bucle for, y añade un peso a la lista nueva cuando `weight >= low && weight <= high`. No borres nada de `weights`: es la lista propia del que llama.
+    more:
+      - task: |
+          Los precios de un puesto están en céntimos, y `cheapest` devuelve los más baratos. ¿Qué imprime este programa? Fíjate en qué le pasa a la lista que `main` le entrega a la función.
+        hints:
+          - |-
+            `cheapest` ordena su parámetro y después copia los primeros `count` precios en una lista nueva. La lista nueva contiene los dos precios más baratos.
+          - |-
+            El parámetro `prices` es la misma lista que el `prices` de `main`, no una copia, así que `main` también la ve ordenada. La última línea suma los tamaños de las dos listas.
+      - task: |
+          Un puesto de pan lista sus precios del pan, en céntimos, en un array, en el orden en que las barras están sobre la mesa. Para el cartel quiere los precios ordenados del más barato hacia arriba, pero el orden de la mesa debe quedar tal cual. Escribe la función `sortedCopy(prices: IntArray)`. Devuelve un array nuevo con los mismos precios, ordenados, y deja el array que recibe como estaba. Haz el array nuevo con `IntArray(prices.size)`, copia los precios en él y ordena la copia con `sort()`. La comprobación ejecuta:
+
+          ```java fragment
+          val prices = intArrayOf(850, 600, 1200, 600)
+          val sorted = sortedCopy(prices)
+          println(sorted.contentToString())
+          println(prices.contentToString())
+          ```
+
+          y espera:
+
+          ```
+          [600, 600, 850, 1200]
+          [850, 600, 1200, 600]
+          ```
+        hints:
+          - |-
+            La función empieza `fun sortedCopy(prices: IntArray): IntArray {`. `val copy = IntArray(prices.size)` crea un array del mismo tamaño, lleno de ceros.
+          - |-
+            Copia cada precio con `for (i in prices.indices) { copy[i] = prices[i] }`, luego `copy.sort()` y `return copy`. Ordenar `prices` mismo cambiaría el array del que llama.
+
+  - id: recap-text
+    slug: text
+    title: Desmontar texto
+    text: |
+      La entrada a menudo empaqueta varios valores en una sola línea de texto. Un programa corta la línea en partes, convierte en números las partes que son números, y hace preguntas sobre las partes que son palabras.
+
+      ### Las herramientas
+
+      | Herramienta | Qué hace | Se vio en |
+      | --- | --- | --- |
+      | `line.split(",")` | corta una línea en cada coma, en una lista de partes | módulo 16, Trabajar con cadenas |
+      | `parts.size`, `parts[0]` | cuántas partes hay, y una parte | módulo 15, Arrays |
+      | `parts[1].toInt()` | una parte que guarda un número entero, como un Int | módulo 3, Variables y tipos, y módulo 16 |
+      | `text == other` | ¿el mismo texto? `==` con Strings compara lo que contienen | módulo 6, Condiciones y lógica |
+      | `contains`, `startsWith`, `endsWith` | preguntas de sí o no sobre texto | módulo 16, Trabajar con cadenas |
+      | `text.trim()` | el texto sin espacios en los extremos | módulo 16, Trabajar con cadenas |
+
+      ### Palabras en una línea
+
+      Los jugadores de ajedrez anotan sus partidas jugada a jugada. Cada jugada es un código corto, como `Nf3` (un caballo va a la casilla f3). Una `x` en una jugada significa que captura una pieza, y un `+` al final significa que da jaque al rey contrario. Aquí tienes las primeras jugadas de una partida, un código por jugada de cada jugador, separadas por espacios:
+
+      ```java main
+      val moves = "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6"
+      val parts = moves.split(" ")
+      var captures = 0
+      for (move in parts) {
+          if (move.contains("x")) {
+              captures++
+          }
+      }
+      println("${parts.size} moves, $captures captures")
+      println("Last move: ${parts[parts.size - 1]}")
+      ```
+
+      ```output
+      8 moves, 2 captures
+      Last move: dxc6
+      ```
+
+      - `split(" ")` da una lista de Strings, una por jugada, y un bucle for las recorre.
+      - `contains("x")` pregunta si la letra aparece en algún sitio de la jugada. Distingue mayúsculas de minúsculas: `contains("X")` no encontraría nada aquí.
+      - La última parte está en el índice `parts.size - 1`.
+
+      ### Una línea de valores separados por comas
+
+      La lista de socios de un rocódromo tiene una línea por socio: el nombre, la edad y el número de visitas de este mes, separados por comas. Alguien tecleó un espacio después de cada coma. El gimnasio llama socio habitual al que hace 8 visitas o más en un mes.
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val parts = scanner.nextLine().split(",")
+          val name = parts[0].trim()
+          val age = parts[1].trim().toInt()
+          val visits = parts[2].trim().toInt()
+          println("Name: $name")
+          println("Age: $age")
+          println("Visits: $visits")
+          println("Regular: ${visits >= 8}")
+      }
+      ```
+
+      ```input
+      Mira Koski, 34, 12
+      ```
+
+      ```output
+      Name: Mira Koski
+      Age: 34
+      Visits: 12
+      Regular: true
+      ```
+
+      - Las partes son Strings, aunque guarden dígitos. `toInt()` las convierte en Int. Sin ella, `${parts[2].trim()}1` pegaría los textos y daría `121`.
+      - `split(",")` corta solo en las comas, así que la segunda parte es `" 34"`, con el espacio delante. `" 34".toInt()` lanza una NumberFormatException, y `trim()` quita el espacio primero (módulo 16).
+      - Una línea con menos de tres partes petaría en `parts[2]` con una IndexOutOfBoundsException. Cuando las líneas pueden venir mal, comprueba primero `parts.size` y sáltate la línea (módulo 29).
+
+      **Tu turno:** el programa lee una línea de jugadas de ajedrez, separadas por espacios, e imprime cuántas jugadas hay, cuántas capturan una pieza (contienen una `x`) y cuántas dan jaque (acaban con `+`). Rellena los huecos. Para la entrada mostrada, el programa imprime:
+
+      ```
+      Moves: 12
+      Captures: 3
+      Checks: 1
+      ```
+    hints:
+      - |-
+        `split(" ")` corta la línea en cada espacio, en una lista de jugadas. El tamaño de una lista es su `size`, sin paréntesis.
+      - |-
+        `contains` pregunta si un texto aparece en algún sitio de la jugada, y `endsWith` si la jugada acaba con él.
+    more:
+      - task: |
+          Un alumno de carpintería apunta cada pieza que va a cortar: su nombre, su largo y su ancho en centímetros. ¿Qué imprime este programa?
+        hints:
+          - |-
+            Las partes son Strings. Una plantilla de cadena `${parts[1]}${parts[2]}` las pega, y `+` entre dos Int los suma.
+          - |-
+            `parts[0].length` es el número de letras de `shelf`, y `parts.size` el número de partes. Dos Int se suman, pero un String seguido de un Int se pegan.
+      - task: |
+          En un torneo de ajedrez, las partidas se anotan una por línea: el jugador con blancas, el jugador con negras y el resultado, separados por comas, como `Mira,Jonas,1-0`. El resultado `1-0` significa que ganaron las blancas, `0-1` que ganaron las negras, y `1/2-1/2` son tablas. Una victoria vale 1 punto, unas tablas medio punto, y una derrota nada.
+
+          La primera línea de entrada es el nombre de un jugador. Después vienen partidas, hasta una línea vacía. Imprime cuántas partidas jugó ese jugador y sus puntos, que son un `Double`. Sáltate las partidas en las que no estaba el jugador. Un nombre tiene que coincidir entero: `Ada` no está en una partida de `Adam`. Para la entrada mostrada, el programa imprime:
+
+          ```
+          Mira played 4 games
+          Points: 2.5
+          ```
+        hints:
+          - |-
+            Lee las partidas en un bucle `while (true)` que para en la línea vacía. Parte cada línea por las comas: `parts[0]` son las blancas, `parts[1]` las negras y `parts[2]` el resultado. Cuando ningún jugador coincide con el nombre, `continue`.
+          - |-
+            Unas tablas dan `points += 0.5`. Una victoria es `1-0` cuando el jugador lleva blancas, o `0-1` cuando lleva negras. Guarda `points` en un `Double`, para que se imprima como `2.5`.
+
+  - id: recap-classes
+    slug: classes-and-objects
+    title: Una clase propia
+    text: |
+      Una clase junta valores que van juntos con las funciones que trabajan con ellos. La mayoría de las clases de este curso han tenido las mismas piezas: propiedades privadas, un constructor primario, getters, funciones que cambian el objeto y un `toString`. Algunas tienen también un `equals`.
+
+      ### Las herramientas
+
+      | Herramienta | Qué hace | Se vio en |
+      | --- | --- | --- |
+      | `class Plank` en el archivo `Plank.kt`, con propiedades `private` | una clase propia | módulo 17, Clases y objetos |
+      | un constructor primario, con `private val wood: String` | prepara un objeto nuevo | módulo 17, Clases y objetos |
+      | una función que cambia una propiedad | cambia el objeto | módulo 17, Clases y objetos |
+      | propiedades como `wood`, y `toString()` | entregan valores, y el texto que muestra `println` | módulo 18, Getters, toString y clases más grandes |
+      | `===` con dos objetos | ¿son exactamente el mismo objeto? | módulo 22, Variables primitivas y de referencia |
+      | `override fun equals(other: Any?)` | qué significa "igual" para esta clase | módulo 23, Objetos que colaboran |
+
+      ### Un ejemplo resuelto
+
+      En un rocódromo, cada pared tiene una vía de cada color, así que una vía se reconoce por su pared y el color de sus presas. También tiene un grado, y el gimnasio cuenta sus encadenados: cuántas veces alguien la ha escalado hasta arriba.
+
+      ```java run
+      // ==== ClimbingRoute.kt ====
+      class ClimbingRoute(private val wall: String, private val color: String, private val grade: Int) {
+          private var ascents = 0
+
+          fun climb() {
+              ascents++
+          }
+
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is ClimbingRoute) {
+                  return false
+              }
+              return wall == other.wall && color == other.color
+          }
+
+          override fun toString(): String {
+              return "$color route on the $wall, grade $grade, ascents: $ascents"
+          }
+      }
+      // ==== Main.kt ====
+
+      fun main() {
+          val route = ClimbingRoute("north wall", "red", 5)
+          route.climb()
+          route.climb()
+          println(route)
+
+          val written = ClimbingRoute("north wall", "red", 5)
+          println(route === written)
+          println(route == written)
+          println(route == ClimbingRoute("north wall", "blue", 5))
+      }
+      ```
+
+      ```output
+      red route on the north wall, grade 5, ascents: 2
+      false
+      true
+      false
+      ```
+
+      - Los parámetros del constructor primario se convierten en las propiedades del objeto. `private val wall` guarda para cada vía su propia pared.
+      - `climb()` no devuelve nada: cambia el estado del objeto. Las propiedades solo entregan valores.
+      - `route === written` es false: dos llamadas al constructor hacen dos objetos, contengan lo que contengan. `==` compara lo que hay en ellos, a la manera que decide la clase: llama a `equals`.
+      - El `equals` es el del módulo 23, paso a paso: la cabecera exacta `override fun equals(other: Any?)`, la comprobación del mismo objeto, la comprobación `is`, y después la comparación. Con `is`, Kotlin sabe que `other` es un ClimbingRoute, así que sus propiedades se pueden usar sin cast. Las cadenas se comparan con `==`, y los números también con `==`.
+      - Este `equals` compara solo la pared y el color, los valores que distinguen unas vías de otras. Los encadenados cambian cada día, y no convierten la vía en otra.
+      - Las funciones de lista `contains`, `indexOf` y `remove(value)` también usan `equals` (módulo 23), así que una lista de vías puede encontrar una vía por su pared y su color.
+
+      El módulo 32 vuelve sobre `equals`, y añade a su compañero, `hashCode`.
+
+      **Tu turno:** una clase de carpintería guarda sus tablones en un soporte. En `Plank.kt`, escribe la clase `Plank`, con propiedades para la madera y la longitud:
+
+      - un constructor primario `Plank(wood: String, length: Int)`: el tipo de madera, como `oak`, y la longitud en centímetros,
+      - las propiedades `wood` y `length`,
+      - una función `cut(piece: Int)` que corta del tablón una pieza de esos centámetros, así que el tablón se acorta en esa cantidad. Si la pieza es más larga que el tablón, no pasa nada.
+      - `toString()`, que devuelve la madera y la longitud, como `oak, 120 cm`.
+
+      `Main.kt` es un programa de prueba. Hasta que Plank tenga el constructor, `cut` y ambas propiedades, Main.kt no compila: cada error nombra una pieza que aún falta. Cuando esté listo, el programa de prueba imprime:
+
+      ```
+      oak, 120 cm
+      oak, 75 cm
+      oak, 75 cm
+      75 oak
+      ```
+    hints:
+      - |-
+        Dos propiedades en el constructor primario, `val wood: String` y `var length: Int`. `length` tiene que ser `var`, ya que `cut` la cambia.
+      - |-
+        `cut` cambia la longitud solo `if (piece <= length)`, con `length -= piece`. `toString` devuelve `"$wood, $length cm"`.
+    more:
+      - task: |
+          El personal del gimnasio ha cambiado el grado de una vía, así que un segundo objeto para ella tiene otro grado. La clase es la `ClimbingRoute` de la lección, recortada a las partes que usa este programa. ¿Qué imprime este programa?
+        hints:
+          - |-
+            `val c = a` copia la referencia, no el objeto: `a` y `c` son dos nombres para una misma vía. Así que `a === c`, y las dos llamadas a `climb()` cuentan sobre esa única vía.
+          - |-
+            `equals` compara solo la pared y el color, no el grado, así que `a` y `b` son iguales aunque son dos objetos con grados distintos.
+      - task: |
+          La obra de teatro del paso 4 guarda su reparto en una lista de objetos `Role`: la obra, el personaje y el alumno que lo interpreta. Dos roles son iguales cuando son el mismo personaje en la misma obra, lo interprete quien lo interprete. (Hay nombres en más de una obra: Shakespeare tiene un Sebastián tanto en *Twelfth Night* como en *The Tempest*.) En `Role.kt`, escribe la función `equals`, como lo hizo el módulo 23. La comprobación ejecuta:
+
+          ```java fragment
+          val cast = mutableListOf<Role>()
+          cast.add(Role("The Tempest", "Ariel", "Noor"))
+          cast.add(Role("The Tempest", "Miranda", "Liv"))
+          val understudy = Role("The Tempest", "Ariel", "Theo")
+          println(understudy == cast[0])
+          println(cast.contains(Role("Twelfth Night", "Viola", "Liv")))
+          println(cast.indexOf(Role("The Tempest", "Miranda", "Sam")))
+          ```
+
+          y espera:
+
+          ```
+          true
+          false
+          1
+          ```
+        hints:
+          - |-
+            Sigue el `equals` de `ClimbingRoute` de arriba, con Role en su sitio: la cabecera `override fun equals(other: Any?)`, la comprobación `this === other`, la comprobación `is Role`, y la comparación.
+          - |-
+            La última línea compara la obra y el personaje, ambos Strings, con `==`: `return play == other.play && character == other.character`. Deja al alumno fuera.
+
+  - id: recap-together
+    slug: putting-it-together
+    title: Juntarlo todo
+    text: |
+      El último paso reúne las herramientas de los pasos anteriores en un solo programa, como hizo el módulo 29: una clase para los datos, una clase para la lógica, y una parte que lee la entrada e imprime las respuestas. Esta vez la clase de datos tiene un `equals`, y la clase de lógica deja que las funciones de lista lo usen.
+
+      ### Las herramientas
+
+      | Herramienta | Qué hace | Se vio en |
+      | --- | --- | --- |
+      | un `MutableList` de objetos | muchos objetos, y bucles que les hacen preguntas | módulo 19, Objetos en una lista |
+      | `Scanner(Paths.get(fileName))` en un `try` | lee un archivo, línea a línea | módulo 20, Leer archivos |
+      | `null` para "no encontrado" | una respuesta que quien llama comprueba | módulo 22, Variables primitivas y de referencia |
+      | `contains`, `indexOf` y `remove(value)` con una lista de tus propios objetos | buscan en la lista con el `equals` de la clase | módulo 23, Objetos que colaboran |
+      | una clase que guarda una lista como propiedad | la lógica, aparte de la entrada y la salida | módulo 24, Listas dentro de objetos |
+      | un bucle que lee comandos | una interfaz de usuario de texto | módulo 25, Separar la interfaz de la lógica del programa |
+
+      ### Un ejemplo resuelto
+
+      El rocódromo del paso 4 guarda sus vías en un archivo, una por línea: la pared, el color y el grado. Alguien tecleó dos veces la vía roja de la pared norte, la segunda con otro grado. Una vía se reconoce por su pared y su color, así que la segunda línea es la misma vía, y no puede acabar dos veces en la lista. En recepción, los escaladores anotan sus encadenados con el comando `climb` y una línea como `north wall,red`.
+
+      `ClimbingRoute` es la clase del paso 4, con su `equals`.
+
+      ```file routes.csv
+      north wall,red,5
+      north wall,blue,3
+      overhang,green,4
+      north wall,red,6
+      slab,yellow,2
+      ```
+
+      ```java run
+      // ==== Gym.kt ====
+      class Gym {
+          private val routes = mutableListOf<ClimbingRoute>()
+
+          fun add(route: ClimbingRoute): Boolean {
+              if (routes.contains(route)) {
+                  return false
+              }
+              routes.add(route)
+              return true
+          }
+
+          fun find(wall: String, color: String): ClimbingRoute? {
+              val index = routes.indexOf(ClimbingRoute(wall, color, 0))
+              if (index < 0) {
+                  return null
+              }
+              return routes[index]
+          }
+
+          fun routes(): MutableList<ClimbingRoute> {
+              return routes
+          }
+      }
+      // ==== ClimbingRoute.kt ====
+      class ClimbingRoute(private val wall: String, private val color: String, private val grade: Int) {
+          private var ascents = 0
+
+          fun climb() {
+              ascents++
+          }
+
+          override fun equals(other: Any?): Boolean {
+              if (this === other) {
+                  return true
+              }
+              if (other !is ClimbingRoute) {
+                  return false
+              }
+              return wall == other.wall && color == other.color
+          }
+
+          override fun toString(): String {
+              return "$color route on the $wall, grade $grade, ascents: $ascents"
+          }
+      }
+      // ==== Main.kt ====
+      import java.nio.file.Paths
+      import java.util.Scanner
+
+      fun readGym(fileName: String): Gym {
+          val gym = Gym()
+          try {
+              val scanner = Scanner(Paths.get(fileName))
+              while (scanner.hasNextLine()) {
+                  val parts = scanner.nextLine().split(",")
+                  val route = ClimbingRoute(parts[0], parts[1], parts[2].toInt())
+                  if (!gym.add(route)) {
+                      println("Listed twice: $route")
+                  }
+              }
+          } catch (e: Exception) {
+              println("Error: ${e.message}")
+          }
+          return gym
+      }
+
+      fun main() {
+          val gym = readGym("routes.csv")
+          val scanner = Scanner(System.`in`)
+          while (true) {
+              print("> ")
+              val command = scanner.nextLine()
+              if (command == "quit") {
+                  println("Gym closed")
+                  break
+              }
+              if (command == "climb") {
+                  val parts = scanner.nextLine().split(",")
+                  val route = gym.find(parts[0], parts[1])
+                  if (route == null) {
+                      println("No ${parts[1]} route on the ${parts[0]}")
+                  } else {
+                      route.climb()
+                      println(route)
+                  }
+              } else if (command == "routes") {
+                  for (route in gym.routes()) {
+                      println(route)
+                  }
+              } else {
+                  println("Unknown command: $command")
+              }
+          }
+      }
+      ```
+
+      ```input
+      climb
+      north wall,red
+      climb
+      overhang,green
+      climb
+      north wall,red
+      climb
+      slab,blue
+      routes
+      quit
+      ```
+
+      ```output
+      Listed twice: red route on the north wall, grade 6, ascents: 0
+      > red route on the north wall, grade 5, ascents: 1
+      > green route on the overhang, grade 4, ascents: 1
+      > red route on the north wall, grade 5, ascents: 2
+      > No blue route on the slab
+      > red route on the north wall, grade 5, ascents: 2
+      blue route on the north wall, grade 3, ascents: 0
+      green route on the overhang, grade 4, ascents: 1
+      yellow route on the slab, grade 2, ascents: 0
+      > Gym closed
+      ```
+
+      - `ClimbingRoute` son los datos, `Gym` es la lógica, y `main` lee el archivo y los comandos. Gym guarda la lista y responde con valores de retorno, `false` y `null` incluidos, pero no imprime nada: `main` convierte las respuestas en mensajes.
+      - `add` pregunta primero a `contains`. `contains` compara con `equals`, así que la cuarta línea del archivo se encuentra en la lista, aunque es un objeto nuevo con otro grado, y no se añade.
+      - `find` necesita una vía para buscar, así que construye una con la pared y el color. El grado no le importa a `equals`, así que un 0 sirve. `indexOf` da el índice de la vía igual en la lista, y la indexación da esa vía misma, no una copia, así que el `route.climb()` de `main` cambia la vía que está en la lista. El comando `routes` muestra el recuento.
+      - `contains` e `indexOf` recorren la lista desde el principio y comparan cada vía con `equals` hasta que una coincide. Un gimnasio con mil vías puede necesitar mil comparaciones por cada búsqueda. El mapa hash del módulo 31 encuentra un valor por su clave sin pasar por los demás.
+
+      **Tu turno:** al final de un curso de carpintería, se teclea el proyecto de cada alumno, uno por línea, hasta una línea vacía: el alumno, el proyecto y las horas que llevó, como `Ada,bird box,6`. `Project.kt` ya está. En `Main.kt`, lee los proyectos en la `MutableList<Project>`. La media no se conoce hasta que se lee el último proyecto, así que la lista los guarda hasta entonces. Después de leer, imprime:
+
+      - `Projects: ` y el número de proyectos,
+      - `Average: `, las horas de media como un `Double` (las horas sumadas, divididas por el número de proyectos), y ` hours`,
+      - `Longer than average:`, y en las líneas siguientes cada proyecto que llevó más horas que la media, en el orden en que se teclearon.
+
+      Sin proyectos, imprime solo `No projects`. Para la entrada mostrada, el programa imprime:
+
+      ```
+      Projects: 4
+      Average: 7.5 hours
+      Longer than average:
+      Ben: stool, 11 hours
+      Dev: bookshelf, 9 hours
+      ```
+    hints:
+      - |-
+        Lee en un bucle `while (true)` que para en la línea vacía. Parte cada línea por las comas y añade `Project(parts[0], parts[1], parts[2].toInt())` a la lista.
+      - |-
+        Después del bucle, comprueba primero `projects.isEmpty()`. Luego un bucle for suma las horas, `total.toDouble() / projects.size` es la media, y un segundo bucle imprime cada proyecto cuyas `hours` sean mayores que la media.
+    more:
+      - task: |
+          Un rocódromo alquila zapatillas de escalada, y tiene 2 pares de una talla en el estante. Este programa lee sus comandos de un String, como el módulo 20 mostró que puede hacer un Scanner. ¿Qué imprime?
+        hints:
+          - |-
+            Recorre los comandos uno a uno. `return` devuelve un par al estante, pero no imprime nada. `list` no es un comando que el programa conozca.
+          - |-
+            Cuando `pairs` es 0, `rent` solo imprime un mensaje. `quit` termina el bucle, así que el `rent` que va después nunca se lee, y la última línea imprime los pares del estante.
+      - task: |
+          La obra de teatro del paso 4 guarda su reparto en un objeto `Cast`. `Role.kt` es la clase del paso 4 con su `equals`: dos roles son iguales cuando son el mismo personaje en la misma obra, lo interprete quien lo interprete. Role guarda su obra y su personaje en privado, así que la búsqueda de un rol pasa por `equals`. En `Cast.kt`, sustituye los marcadores:
+
+          - `add(role: Role)` añade el rol a la lista y devuelve `true`. Cuando un rol igual ya está en la lista, no cambia nada y devuelve `false`.
+          - `recast(role: Role)` entrega un rol que ya está en la lista a otro alumno: pone el rol que recibe en el sitio del rol igual, en el mismo índice, y devuelve `true`. Cuando ningún rol igual está en la lista, no cambia nada y devuelve `false`.
+          - `studentFor(play: String, character: String)` devuelve el alumno que interpreta ese personaje en esa obra, o `null` cuando nadie lo hace.
+
+          Usa el `contains` y el `indexOf` de la lista, que comparan con el `equals` de Role. Cast no imprime nada. `Main.kt` es un programa de prueba, e imprime:
+
+          ```
+          true
+          true
+          false
+          true
+          false
+          Theo null
+          [Ariel in The Tempest: Theo, Miranda in The Tempest: Liv]
+          ```
+        hints:
+          - |-
+            `add` es el `add` del Gym de la lección: primero `contains(role)`, y solo entonces `add`. En `recast`, `indexOf(role)` encuentra el rol igual, ya que `equals` ignora al alumno, y `roles[index] = role` pone el nuevo en su sitio (módulo 14).
+          - |-
+            `studentFor` necesita un rol para buscar, como el `find` del Gym: `Role(play, character, "")`. El alumno no le importa a `equals`, así que cualquier texto sirve. Cuando `indexOf` da -1, devuelve `null`, y si no, `roles[index].student`.

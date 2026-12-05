@@ -4,33 +4,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Crosshair, Flame, Heart, Lock, Skull, X } from "lucide-react";
-import { modules, stepPath } from "../content";
+import { modules, stepPath, moduleTitleSummary } from "../content";
 import { useDrills } from "../content/drills";
 import type { Drill } from "../content/types";
 import { getState, patchSettings, useStore, type DmMode } from "../state/store";
-import { BOSS_EVERY, INTERVIEW, MIN_RANKED, MODE_NAME, blip, callout, drillUnlocked, isDue, lives, pickNext, practiceStreak, rankFor, recordRep, recordRun, topicTitle, unlockedTopics } from "../practice/engine";
+import { BOSS_EVERY, INTERVIEW, MIN_RANKED, blip, callout, drillUnlocked, isDue, lives, pickNext, practiceStreak, rankFor, recordRep, recordRun, topicTitle, unlockedTopics } from "../practice/engine";
 import { engineSupported } from "../engine/client";
 import { Death, Rep } from "../practice/Reps";
 import ShareButton from "../components/ShareButton";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
 
 type Phase = "lobby" | "playing" | "review" | "dead" | "cleared";
 type Kill = { id: number; topic: string; type: Drill["type"]; ms: number; ok: boolean };
 
 export default function Deathmatch() {
-  useTitle("Deathmatch");
+  const T = useT();
+  useTitle(T("dm_title"));
   const set = useDrills();
   if (set === undefined || set === "error")
     return (
       <div className="lobby practice-page">
         <div className="page-head">
-          <h1>Deathmatch</h1>
+          <h1>{T("dm_title")}</h1>
           {set === "error" ? (
             <p className="banner banner-fail" role="alert">
-              The drills couldn't be loaded. Check the connection and reload the page.
+              {T("dm_load_error")}
             </p>
           ) : (
-            <p className="muted">Loading the drills…</p>
+            <p className="muted">{T("dm_loading")}</p>
           )}
         </div>
       </div>
@@ -39,7 +41,9 @@ export default function Deathmatch() {
 }
 
 function Arena({ drills }: { drills: Drill[] }) {
+  const T = useT();
   const s = useStore((x) => x);
+  const modeName = (m: DmMode) => T("dm_mode_" + m);
   const unlocked = unlockedTopics(drills, s);
   const chosen = unlocked.filter((t) => !s.settings.topicsOff.includes(t));
   const topics = chosen.length ? chosen : unlocked;
@@ -113,7 +117,7 @@ function Arena({ drills }: { drills: Drill[] }) {
     setHp(lives(m));
     setFeed([]);
     setLastWrong(null);
-    setSaid(`${MODE_NAME[m]} started. ${lives(m)} ${lives(m) === 1 ? "life" : "lives"}.`);
+    setSaid(T("dm_started", { mode: modeName(m), n: lives(m), life_lives: T(lives(m) === 1 ? "dm_life" : "dm_lives") }));
     setStartBest(getState().dm.best[m]);
     recent.current = [];
     runAt.current = Date.now();
@@ -143,7 +147,7 @@ function Arena({ drills }: { drills: Drill[] }) {
       const c = callout(st);
       if (sound) blip(c ? "streak" : drill.type === "boss" ? "boss" : "hit");
       setFlash("hit");
-      setSaid(`Correct. ${mode === "warmup" ? `${k} cleared` : `Streak ${st}`}.${c ? " " + c : ""}`);
+      setSaid(T("dm_said_correct", { head: mode === "warmup" ? T("dm_cleared_n", { n: k }) : T("dm_streak_n", { n: st }), c: c ? " " + c : "" }));
       if (c) {
         setShout(c);
         clearTimeout(shoutTimer.current);
@@ -157,7 +161,7 @@ function Arena({ drills }: { drills: Drill[] }) {
       setShout(null);
       const left = hp - 1;
       setFlash("miss");
-      setSaid(left <= 0 ? "Wrong. Eliminated. The answer and why are below." : `Wrong. ${left} ${left === 1 ? "life" : "lives"} left. The answer and why are below.`);
+      setSaid(left <= 0 ? T("dm_said_eliminated") : T("dm_said_wrong", { n: left, life_lives: T(left === 1 ? "dm_life" : "dm_lives") }));
       setTimeout(() => setFlash(null), 300);
       setLastWrong({ drill, given });
       setHp(left);
@@ -225,27 +229,27 @@ function Arena({ drills }: { drills: Drill[] }) {
   const rep = repNo.current;
   return (
     <div className={"dm" + (flash ? " dm-flash-" + flash : "")}>
-      <h1 className="visually-hidden">{MODE_NAME[mode]} run</h1>
+      <h1 className="visually-hidden">{T("dm_run_of", { mode: modeName(mode) })}</h1>
       <div className="hud">
         <div className="hud-streak">
           <div className="hud-n">{mode === "warmup" ? kills : streak}</div>
-          <div className="hud-l">{mode === "warmup" ? "cleared" : "streak"}</div>
+          <div className="hud-l">{mode === "warmup" ? T("dm_hud_cleared") : T("dm_hud_streak")}</div>
         </div>
         <div className="hud-mid">
-          <div className="hud-mode">{mode === "deathmatch" ? "Deathmatch · 1 life" : mode === "casual" ? "Casual · 3 lives" : mode === "interview" ? "Interview prep · 3 lives" : "Warm-up · due reviews"}</div>
-          <div className="hud-lives" role="img" aria-label={`${hp} ${hp === 1 ? "life" : "lives"} left`}>
+          <div className="hud-mode">{T("dm_hud_" + mode)}</div>
+          <div className="hud-lives" role="img" aria-label={T("dm_lives_left_aria", { n: hp, life_lives: T(hp === 1 ? "dm_life" : "dm_lives") })}>
             {Array.from({ length: lives(mode) }).map((_, i) => (
               <Heart key={i} className={i < hp ? "icon life" : "icon life life-lost"} aria-hidden="true" />
             ))}
           </div>
           <div className="hud-sub">
-            best {best} · reps {reps}
-            {mode !== "warmup" && poolFor(mode).some((d) => d.type === "boss") && <> · boss rep in {BOSS_EVERY - (reps % BOSS_EVERY)}</>}
+            {T("dm_hud_best", { best, reps })}
+            {mode !== "warmup" && poolFor(mode).some((d) => d.type === "boss") && <> · {T("dm_hud_boss_in", { n: BOSS_EVERY - (reps % BOSS_EVERY) })}</>}
           </div>
         </div>
         {(phase === "playing" || phase === "review") && (
           <button type="button" className="btn btn-ghost hud-quit" onClick={leave}>
-            Leave <kbd aria-hidden="true">Esc</kbd>
+            {T("dm_leave")} <kbd aria-hidden="true">Esc</kbd>
           </button>
         )}
       </div>
@@ -261,9 +265,9 @@ function Arena({ drills }: { drills: Drill[] }) {
         <div className="dm-main">
           {phase === "playing" && drill && <Rep key={drill.id + ":" + rep} drill={drill} onAnswer={(g, ok) => answer(rep, g, ok)} />}
           {phase === "review" && lastWrong && (
-            <Death drill={lastWrong.drill} given={lastWrong.given} title="Hit! A life lost" sub={`${hp} ${hp === 1 ? "life" : "lives"} left${mode !== "warmup" ? ", and the streak starts again" : ""}.`}>
+            <Death drill={lastWrong.drill} given={lastWrong.given} title={T("dm_hit_title")} sub={T("dm_hit_sub", { n: hp, life_lives: T(hp === 1 ? "dm_life" : "dm_lives"), tail: mode !== "warmup" ? T("dm_streak_again") : "" })}>
               <button type="button" className="btn btn-primary" onClick={continueAfterReview}>
-                Continue <kbd aria-hidden="true">↵</kbd>
+                {T("dm_continue")} <kbd aria-hidden="true">↵</kbd>
               </button>
             </Death>
           )}
@@ -271,19 +275,19 @@ function Arena({ drills }: { drills: Drill[] }) {
             <Death
               drill={lastWrong.drill}
               given={lastWrong.given}
-              title="Eliminated"
-              sub={(mode === "warmup" ? `Cleared ${kills}` : mode === "deathmatch" ? `Streak ${runBest}` : `Best streak this run: ${runBest}`) + (newBest ? " · a new personal best" : "") + (rankedUp ? ` · ranked up to ${rankFor(runBest).rank.name}` : "")}
+              title={T("dm_eliminated")}
+              sub={(mode === "warmup" ? T("dm_cleared_n", { n: kills }) : mode === "deathmatch" ? T("dm_streak_n", { n: runBest }) : T("dm_best_streak_run", { n: runBest })) + (newBest ? T("dm_new_best") : "") + (rankedUp ? T("dm_ranked_up", { rank: rankFor(runBest).rank.name }) : "")}
             >
               <button type="button" className="btn btn-primary" onClick={() => start(mode)}>
-                Respawn <kbd aria-hidden="true">↵</kbd>
+                {T("dm_respawn")} <kbd aria-hidden="true">↵</kbd>
               </button>
               <button type="button" className="btn btn-ghost" onClick={() => setPhase("lobby")}>
-                Lobby <kbd aria-hidden="true">Esc</kbd>
+                {T("dm_lobby")} <kbd aria-hidden="true">Esc</kbd>
               </button>
               {newBest && mode === "deathmatch" && (
                 <ShareButton
-                  card={{ kicker: "New personal best", title: `${runBest} in a row`, lines: [`Rank: ${rankFor(runBest).rank.name}`, "Kotlin Deathmatch, one life"], file: "kotlin-arena-streak.png" }}
-                  text={`New Deathmatch best on Kotlin Arena: ${runBest} in a row (${rankFor(runBest).rank.name}).`}
+                  card={{ kicker: T("dm_share_kicker"), title: T("dm_share_title", { n: runBest }), lines: [T("dm_share_rank", { rank: rankFor(runBest).rank.name }), T("dm_share_line2")], file: "kotlin-arena-streak.png" }}
+                  text={T("dm_share_text", { n: runBest, rank: rankFor(runBest).rank.name })}
                 />
               )}
             </Death>
@@ -291,21 +295,21 @@ function Arena({ drills }: { drills: Drill[] }) {
           {phase === "cleared" && (
             <div className="death cleared">
               <h2 tabIndex={-1} id="cleared-title">
-                {mode === "warmup" ? "Warm-up cleared" : "No drills left"}
+                {mode === "warmup" ? T("dm_warmup_cleared") : T("dm_no_drills_left")}
               </h2>
-              <p>{mode === "warmup" ? `You cleared ${kills} due ${kills === 1 ? "review" : "reviews"}. Drills you miss come back sooner; the ones you get right wait longer.` : "There are no more drills to pick from right now."}</p>
+              <p>{mode === "warmup" ? T("dm_warmup_cleared_p", { n: kills, review_reviews: T(kills === 1 ? "dm_review" : "dm_reviews") }) : T("dm_no_drills_left_p")}</p>
               <button type="button" className="btn btn-primary" onClick={leave}>
-                Back to the lobby
+                {T("dm_back_to_lobby")}
               </button>
             </div>
           )}
         </div>
-        <aside className="killfeed" aria-label="Recent answers">
+        <aside className="killfeed" aria-label={T("dm_recent_answers")}>
           {feed.map((k) => (
             <div key={k.id} className={"kf " + (k.ok ? "kf-ok" : "kf-bad")}>
               <span className="kf-icon">
                 {k.ok ? k.type === "boss" ? <Skull className="icon" aria-hidden="true" /> : <Crosshair className="icon" aria-hidden="true" /> : <X className="icon" aria-hidden="true" />}
-                <span className="visually-hidden">{k.ok ? "Hit: " : "Miss: "}</span>
+                <span className="visually-hidden">{T(k.ok ? "dm_hit" : "dm_miss")}</span>
               </span>
               <span className="kf-topic">{topicTitle(k.topic)}</span>
               <span className="kf-time">{(k.ms / 1000).toFixed(1)} s</span>
@@ -321,7 +325,9 @@ function Arena({ drills }: { drills: Drill[] }) {
 type LobbyProps = { drills: Drill[]; pool: Drill[]; quickCount: number; interviewCount: number; unlocked: string[]; selected: string[]; dueCount: number; canRun: boolean; canStart: (m: DmMode) => boolean; onStart: (m: DmMode) => void };
 
 function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, dueCount, canRun, canStart, onStart }: LobbyProps) {
+  const T = useT();
   const s = useStore((x) => x);
+  const modeName = (m: DmMode) => T("dm_mode_" + m);
   const r = rankFor(s.dm.best.deathmatch);
   const days = practiceStreak(s.dm.days);
   const off = s.settings.topicsOff;
@@ -353,10 +359,10 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
   return (
     <div className="lobby practice-page">
       <div className="page-head">
-        <h1>Deathmatch</h1>
-        <p className="muted">Endless quick reps from the lessons you've finished: predict the output, fill the blank, spot the bug, will it compile, pick one. Every {BOSS_EVERY}th rep is a boss rep, a small program you write and run for real. Drills you miss come back more often until you know them.</p>
+        <h1>{T("dm_title")}</h1>
+        <p className="muted">{T("dm_lobby_lead", { n: BOSS_EVERY })}</p>
         <p className="muted small">
-          Stuck on a keyword or a method? <Link to="/topics/">Topics A to Z</Link> says what it is in one line and links to the step that teaches it.
+          {T("dm_lobby_topics_1")}<Link to="/topics/">{T("dm_lobby_topics_link")}</Link>{T("dm_lobby_topics_2")}
         </p>
       </div>
       <div className="lobby-grid">
@@ -370,17 +376,17 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
           <div>
             <div className="rank-name">{r.rank.name}</div>
             <div className="muted small">
-              Best Deathmatch streak: <b>{s.dm.best.deathmatch}</b>
-              {r.next && <> · next rank at {r.next.at}</>}
+              {T("dm_best_streak")} <b>{s.dm.best.deathmatch}</b>
+              {r.next && <> · {T("dm_next_rank", { n: r.next.at })}</>}
             </div>
             <div className="muted small">
-              {s.dm.kills} right answers · {s.dm.bossKills} boss reps ·{" "}
+              {T("dm_lobby_stats", { kills: s.dm.kills, bosses: s.dm.bossKills })}{" "}
               {days > 0 ? (
                 <>
-                  <Flame className="icon" aria-hidden="true" /> {days}-day streak
+                  <Flame className="icon" aria-hidden="true" /> {T("dm_day_streak", { n: days })}
                 </>
               ) : (
-                "no practice streak yet (20 reps a day)"
+                T("dm_no_streak")
               )}
             </div>
           </div>
@@ -388,20 +394,20 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
 
         {unlocked.length === 0 ? (
           <div className="card">
-            <h2 className="h3">No drills unlocked yet</h2>
-            <p>Each lesson step unlocks the drills that practice it. Finish a step, take the placement quiz if you already know some Java, or start with interview prep, which is open to everyone.</p>
+            <h2 className="h3">{T("dm_none_unlocked")}</h2>
+            <p>{T("dm_none_unlocked_p")}</p>
             <div className="actions">
               {first && (
                 <Link className="btn btn-primary" to={stepPath(first, first.steps[0])}>
-                  Start lesson 1
+                  {T("dm_start_lesson_1")}
                 </Link>
               )}
               <Link className="btn" to="/placement/">
-                Placement quiz
+                {T("home_placement")}
               </Link>
               {interviewCount > 0 && (
                 <button type="button" className="btn" onClick={() => onStart("interview")}>
-                  Try interview prep
+                  {T("dm_try_interview")}
                 </button>
               )}
             </div>
@@ -409,24 +415,24 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
         ) : (
           <div className="modes">
             <button type="button" className="mode mode-dm" onClick={() => onStart("deathmatch")} disabled={!canStart("deathmatch")}>
-              <span className="mode-name">Deathmatch</span>
-              <span className="mode-desc">{canStart("deathmatch") ? "One life. A single miss ends the run. Your best streak sets your rank." : `Opens at ${MIN_RANKED} quick drills in the rotation (${quickCount} so far), so a rank can't come from a few answers learned by heart. Casual works now.`}</span>
-              <span className="mode-best">best {s.dm.best.deathmatch}{canStart("deathmatch") ? " · Enter" : ""}</span>
+              <span className="mode-name">{T("dm_mode_deathmatch")}</span>
+              <span className="mode-desc">{canStart("deathmatch") ? T("dm_dm_desc") : T("dm_dm_locked", { n: MIN_RANKED, k: quickCount })}</span>
+              <span className="mode-best">{T("dm_best", { n: s.dm.best.deathmatch })}{canStart("deathmatch") ? T("dm_enter") : ""}</span>
             </button>
             <button type="button" className="mode" onClick={() => onStart("casual")} disabled={!canStart("casual")}>
-              <span className="mode-name">Casual</span>
-              <span className="mode-desc">Three lives. A miss restarts the streak and shows the answer and why.</span>
-              <span className="mode-best">best {s.dm.best.casual}</span>
+              <span className="mode-name">{T("dm_mode_casual")}</span>
+              <span className="mode-desc">{T("dm_casual_desc")}</span>
+              <span className="mode-best">{T("dm_best", { n: s.dm.best.casual })}</span>
             </button>
             <button type="button" className="mode" onClick={() => onStart("warmup")} disabled={!canStart("warmup")}>
-              <span className="mode-name">Warm-up</span>
-              <span className="mode-desc">Spaced review: only the drills that are due again. Three lives.</span>
-              <span className="mode-best">{dueCount} due now</span>
+              <span className="mode-name">{T("dm_mode_warmup")}</span>
+              <span className="mode-desc">{T("dm_warmup_desc")}</span>
+              <span className="mode-best">{T("dm_due_now", { n: dueCount })}</span>
             </button>
             <button type="button" className="mode mode-iv" onClick={() => onStart("interview")} disabled={!canStart("interview")}>
-              <span className="mode-name">Interview prep</span>
-              <span className="mode-desc">{interviewCount} Java interview questions. Three lives. Open to everyone.</span>
-              <span className="mode-best">best {s.dm.best.interview}</span>
+              <span className="mode-name">{T("dm_mode_interview")}</span>
+              <span className="mode-desc">{T("dm_interview_desc", { n: interviewCount })}</span>
+              <span className="mode-best">{T("dm_best", { n: s.dm.best.interview })}</span>
             </button>
           </div>
         )}
@@ -435,26 +441,26 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
       <section className="card" aria-labelledby="maps-h">
         <div className="row-between">
           <h2 className="h3" id="maps-h">
-            Topics
+            {T("dm_topics")}
           </h2>
           {unlocked.length > 1 && (
             <button type="button" className="linkish" onClick={() => patchSettings({ topicsOff: [] })}>
-              Select all
+              {T("dm_select_all")}
             </button>
           )}
         </div>
         {target && (
           <p className="dm-topic-note small">
-            <b>{topicTitle(target)}</b> is marked below.{" "}
+            <b>{topicTitle(target)}</b>{T("dm_topic_marked")}{" "}
             {!targetOpen ? (
-              "Its drills are locked: finish a step of its module to unlock them."
+              T("dm_topic_locked")
             ) : targetOn && selected.length === 1 ? (
-              "It's the only topic in the rotation."
+              T("dm_topic_only")
             ) : (
               <>
-                {targetOn ? "It's in the rotation. " : "It isn't in the rotation. "}
+                {targetOn ? T("dm_topic_in") : T("dm_topic_out")}
                 <button type="button" className="linkish" onClick={() => patchSettings({ topicsOff: unlocked.filter((t) => t !== target) })}>
-                  Practice only this topic
+                  {T("dm_topic_only_this")}
                 </button>
               </>
             )}
@@ -475,7 +481,7 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
                 className={"chip" + (on ? " chip-on" : "") + (isOpen ? "" : " chip-locked") + (m.id === target ? " chip-target" : "")}
                 disabled={!isOpen}
                 aria-pressed={isOpen ? on : undefined}
-                title={!isOpen ? "Finish a step of this module to unlock its drills" : open < all.length ? `${open} of ${all.length} drills unlocked: each unlocks with the step that teaches it` : n(all.length, "drill", "drills")}
+                title={!isOpen ? T("dm_chip_locked") : open < all.length ? T("dm_chip_partial", { open, total: all.length }) : n(all.length, T("dm_drill"), T("dm_drills"))}
                 onClick={() => {
                   // At least one topic stays in the rotation.
                   if (on && selected.length > 1) patchSettings({ topicsOff: [...new Set([...off.filter((t) => !selected.includes(t)), m.id])] });
@@ -483,28 +489,27 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
                 }}
               >
                 {isOpen ? null : <Lock className="icon" aria-hidden="true" />}
-                {m.title} <span className="chip-n">{open < all.length ? `${open}/${all.length}` : all.length}</span>
-                {!isOpen && <span className="visually-hidden"> (locked)</span>}
+                {moduleTitleSummary(m).title} <span className="chip-n">{open < all.length ? `${open}/${all.length}` : all.length}</span>
+                {!isOpen && <span className="visually-hidden">{T("dm_locked_paren")}</span>}
               </button>
             );
           })}
         </div>
         <p className="muted small">
-          {n(quickCount, "quick drill", "quick drills")}
-          {pool.length > quickCount ? ` and ${n(pool.length - quickCount, "boss rep", "boss reps")}` : ""} in the rotation.
+          {T("dm_rotation", { a: n(quickCount, T("dm_quick_drill"), T("dm_quick_drills")), b: pool.length > quickCount ? T("dm_rotation_and", { x: n(pool.length - quickCount, T("dm_boss_rep"), T("dm_boss_reps")) }) : "" })}
         </p>
         <div className="toggles">
           <label>
-            <input type="checkbox" checked={s.settings.boss && canRun} disabled={!canRun} onChange={(e) => patchSettings({ boss: e.target.checked })} /> Boss reps (a small program every {BOSS_EVERY}th rep, run by the engine){canRun ? "" : ": this browser can't run the engine, so they're off"}
+            <input type="checkbox" checked={s.settings.boss && canRun} disabled={!canRun} onChange={(e) => patchSettings({ boss: e.target.checked })} /> {T("dm_boss_toggle", { n: BOSS_EVERY })}{canRun ? "" : T("dm_boss_off")}
           </label>
           <label>
-            <input type="checkbox" checked={s.settings.sound} onChange={(e) => patchSettings({ sound: e.target.checked })} /> Sound
+            <input type="checkbox" checked={s.settings.sound} onChange={(e) => patchSettings({ sound: e.target.checked })} /> {T("dm_sound")}
           </label>
           <label>
-            <input type="checkbox" checked={s.settings.unlockAll} onChange={(e) => patchSettings({ unlockAll: e.target.checked })} /> Unlock every topic
+            <input type="checkbox" checked={s.settings.unlockAll} onChange={(e) => patchSettings({ unlockAll: e.target.checked })} /> {T("dm_unlock_all")}
           </label>
           <label>
-            <input type="checkbox" checked={s.settings.keys} onChange={(e) => patchSettings({ keys: e.target.checked })} /> Single-key shortcuts (Y and N, line numbers, A to D, R)
+            <input type="checkbox" checked={s.settings.keys} onChange={(e) => patchSettings({ keys: e.target.checked })} /> {T("dm_keys_toggle")}
           </label>
         </div>
       </section>
@@ -512,24 +517,24 @@ function Lobby({ drills, pool, quickCount, interviewCount, unlocked, selected, d
       {s.dm.runs.length > 0 && (
         <section className="card">
           <h2 className="h3" id="runs-h">
-            Recent runs
+            {T("dm_recent_runs")}
           </h2>
           <div className="table-scroll" tabIndex={0} role="region" aria-labelledby="runs-h">
             <table className="runs">
               <thead>
                 <tr>
-                  <th scope="col">When</th>
-                  <th scope="col">Mode</th>
-                  <th scope="col">Best streak</th>
-                  <th scope="col">Right</th>
-                  <th scope="col">Reps</th>
+                  <th scope="col">{T("dm_th_when")}</th>
+                  <th scope="col">{T("dm_th_mode")}</th>
+                  <th scope="col">{T("dm_th_best_streak")}</th>
+                  <th scope="col">{T("dm_th_right")}</th>
+                  <th scope="col">{T("dm_th_reps")}</th>
                 </tr>
               </thead>
               <tbody>
                 {s.dm.runs.slice(0, 8).map((run, i) => (
                   <tr key={i}>
                     <td>{new Date(run.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
-                    <td>{MODE_NAME[run.mode]}</td>
+                    <td>{modeName(run.mode)}</td>
                     <td>{run.streak}</td>
                     <td>{run.kills}</td>
                     <td>{run.reps}</td>

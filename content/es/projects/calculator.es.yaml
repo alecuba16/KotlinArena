@@ -1,0 +1,268 @@
+id: calculator
+title: Una calculadora
+after: sealed-and-patterns
+summary: Una calculadora en la que escribes, línea a línea. Parte el texto en tokens, recorre las piezas llevando un total acumulado, resuelve primero los paréntesis, guarda valores bajo nombres y responde a la entrada mal escrita con un mensaje que dice qué falla y dónde.
+intro: |-
+  Una calculadora que lee lo que escribes, como `rate * (hours - 0.5)`, tiene un trabajo más duro de lo que parece. La línea es solo texto: el programa tiene que encontrar los números y los símbolos que contiene, saber que `*` va antes que `-` salvo que los paréntesis digan lo contrario, recordar nombres y decir con claridad qué falla cuando el texto no es un cálculo. En este proyecto construyes esa calculadora, una línea cada vez.
+
+  Cuando está terminada, una sesión se ve así. La calculadora recibe estas líneas:
+
+  ```text
+  price = 4
+  price / (2 - 2)
+  cost * 2
+  price * 2
+  ```
+
+  y responde a cada una:
+
+  ```text
+  price = 4
+  Error: division by zero
+  Error: unknown variable cost
+  8
+  ```
+
+  Una línea con ` = ` guarda un valor bajo un nombre. Cualquier otra línea se calcula y se imprime su valor. Un error no detiene el programa: recibe un mensaje, y la siguiente línea se lee con normalidad.
+
+  ### Cómo funciona
+
+  Los cuatro primeros hitos trabajan por etapas, como crece una calculadora:
+
+  1. El **léxico** (lexer) parte el texto en **tokens**: números con su **columna**, y símbolos. Es una función de nivel superior en `Lexer.java`, como las demás funciones del proyecto.
+  2. La **calculadora** recorre las piezas de la línea llevando un total acumulado, primero de izquierda a derecha, y luego con `*` y `/` atados al número que tienen justo delante.
+  3. Los paréntesis se resuelven primero: la calculadora encuentra la pareja más interna, calcula lo de dentro y pone el valor de vuelta en la línea como texto.
+
+  El motor del navegador ejecuta un programa cada vez, así que los dos últimos hitos empiezan de cero: programas pequeños e independientes en `Calculator.java` que guardan los valores en un texto, con las mismas respuestas que daba el recorrido línea a línea.
+
+  ### Lo que necesitas
+
+  Todo hasta el módulo 58: cadenas y acceso a caracteres (módulo 16), listas (módulo 13), clases y objetos (módulos 17 a 19), excepciones (módulo 42), recursión (módulo 55), data classes (módulo 56), expresiones when (módulo 57) y interfaces selladas con smart casts (módulo 58). Las pocas funciones de biblioteca que el proyecto necesita además de esto, como `c.isDigit()`, se explican donde se usan.
+
+  ### Los hitos
+
+  1. Tokens: el léxico parte una línea en números y símbolos.
+  2. De izquierda a derecha: los primeros cálculos, un operador detrás de otro.
+  3. La multiplicación primero: un parser que construye un árbol con precedencia.
+  4. Paréntesis y signos menos.
+  5. Variables: guardar valores bajo nombres, en un programa nuevo.
+  6. Mensajes de error claros para la entrada mal escrita, también en un programa nuevo.
+
+  Los cálculos usan `Double`, así que `7 / 2` es 3.5, y un número entero se muestra sin `.0`.
+milestones:
+- id: tokens
+  title: Tokens
+  task: |-
+    Una calculadora no puede trabajar con `12 + 3.5` como un único trozo de texto. Su primer trabajo es partir la línea en **tokens**: los números y los símbolos. Cada token guarda también su **columna**, el lugar de la línea donde empieza, contado desde 1, para que los mensajes de error puedan señalarlo.
+
+    Los tipos de token ya están listos. `Token.java` es una interfaz sellada, y `NumberToken.java` y `SymbolToken.java` son sus dos data classes. En `Lexer.java`, escribe la función de nivel superior `tokenize(line: String)` - sin ningún `object` alrededor, porque el motor del navegador llama mejor a las funciones de nivel superior. Recorre la línea carácter a carácter y devuelve los tokens en una lista, en orden:
+
+    - Un espacio se salta.
+    - Un dígito o un `.` empieza un número, que continúa mientras vengan dígitos y puntos. `text.toDouble()` convierte el texto del número en un Double, y pasa a ser un `NumberToken` con la columna de su primer carácter.
+    - `+`, `-`, `*` y `/` se convierten cada uno en un `SymbolToken`.
+    - Para cualquier otro carácter, lanza una `IllegalArgumentException`. El último hito le da un mensaje decente.
+
+    `c.isDigit()` es true cuando el carácter `c` es un dígito, del 0 al 9. `main` ya está listo: imprime los tokens de cada línea que lee. Con la entrada `12 + 3.5` el programa imprime (el `toString` de una data class muestra los nombres y valores de sus propiedades):
+
+    ```text
+    [NumberToken(value=12.0, column=1), SymbolToken(symbol=+, column=4), NumberToken(value=3.5, column=6)]
+    ```
+  hints:
+  - Recorre la línea con `var i = 0` y un bucle `while`. Un espacio es `line[i] == ' '`; sáltalo con `i = i + 1`.
+  - Un número empieza en `i` y continúa mientras haya `isDigit()` o `.`; `line.substring(start, i)` es su texto y `start + 1` su columna.
+  - Los cuatro símbolos son cuatro `if` sobre `line[i]`, cada uno añadiendo un `SymbolToken(line[i], i + 1)`. Cualquier otra cosa es la `IllegalArgumentException`.
+- id: left-to-right
+  title: De izquierda a derecha
+  task: |-
+    Ahora la calculadora calcula. `Calculator.java` es nuevo y guarda una función de nivel superior, `calculate(line: String)`. Las líneas de las comprobaciones ponen espacios alrededor de cada operador, así que la línea se parte limpiamente por los espacios:
+
+    1. Parte la línea con `line.split(" ")` y recorre las piezas con un `for`.
+    2. Una pieza vacía se salta. Una pieza que es un solo carácter de operador (`"+-*/".indexOf(part) >= 0`) fija un código, la posición del operador en ese texto más uno: `+` es 1, `-` es 2, `*` es 3, `/` es 4.
+    3. El primer número arranca el resultado acumulado; cada número posterior aplica el código: `result = result + part.toDouble()` para el código 1, y la misma forma para 2, 3 y 4. `part.toDouble()` convierte el texto en un Double.
+    4. Al final, devuelve el resultado como texto sin el `.0` en los números enteros: `result == kotlin.math.floor(result)` dice que es entero, y `result.toLong().toString()` lo imprime sin el punto. Cualquier otro resultado se imprime tal cual.
+
+    Por ahora el recorrido va **de izquierda a derecha**: `2 + 3 * 4` da 20, igual que (2 + 3) * 4. El siguiente hito le enseña a la calculadora que la multiplicación va primero. Puedes suponer que cada línea es un cálculo correcto de números y los cuatro operadores.
+
+    `main` también cambia: imprime `calculate(line)` por cada línea que lee, y se salta las líneas en blanco (`line.isBlank()` es true para una línea con nada más que espacios). Con la entrada:
+
+    ```text
+    12 + 3.5
+    10 - 4 - 3
+    7 / 2
+    2 * 3 * 4
+    ```
+
+    el programa imprime:
+
+    ```text
+    15.5
+    3
+    3.5
+    24
+    ```
+  hints:
+  - '`"+-*/".indexOf(part) >= 0` distingue un operador de un número, y el código es ese índice más uno. Un operador solo fija el código; el número que va detrás lo usa.'
+  - 'Lleva un único `var result = 0.0` y un marcador `seen`: el primer número fija `result` (y `seen`), los demás aplican el código que quede en pie.'
+  - '`kotlin.math.floor(result) == result` es la comprobación de número entero; `toLong().toString()` imprime 15.0 como `15`.'
+- id: precedence
+  title: La multiplicación primero
+  task: |-
+    En matemáticas, `2 + 3 * 4` es 14, porque `*` y `/` van antes que `+` y `-`. Ir de izquierda a derecha no puede conseguir eso. El arreglo es pequeño: mantén aparte la pieza en la que trabaja `*` o `/`, y solo dóblala al total cuando llegue un `+` o un `-` - o cuando se acabe la línea.
+
+    El cálculo se muda a `Parser.java`, una nueva función de nivel superior `calculate(line: String)` (la de `Calculator.java` se va; el archivo conserva su nombre). Parte la línea por los espacios y recorre las piezas como antes, pero con una variable más:
+
+    - `last` es la pieza que se va construyendo: un número tras `*` o `/` se le une (`last = last * part.toDouble()`), y un número suelto se convierte en el nuevo `last` después de que el viejo se doble al total.
+    - `+` y `-` doblan: `result = result + last`, y `-` arranca la siguiente pieza negada (`last = 0.0 - part.toDouble()`).
+    - Un número sin código en pie simplemente arranca: `last = part.toDouble()` la primera vez.
+    - Al final siempre queda una pieza esperando: `result = result + last` antes de devolver la respuesta.
+
+    Así `3 * 4` se queda junta en `last` hasta que `+` la dobla, y `2 + 3 * 4` imprime 14. El formato de los números enteros sigue igual que antes. Con la entrada:
+
+    ```text
+    2 + 3 * 4
+    10 - 6 / 2 - 1
+    8 / 4 / 2
+    ```
+
+    el programa imprime:
+
+    ```text
+    14
+    6
+    1
+    ```
+  hints:
+  - 'Lleva tres números: el total `result`, la pieza en espera `last`, y el código en pie. `*` y `/` cambian `last`; `+` y `-` mueven antes `last` a `result`.'
+  - '`-` dobla con la siguiente pieza negada: `result = result + last; last = 0.0 - part.toDouble()`. Dos menos (`2 - -3`) doblan `last` y luego arrancan `0.0 - 3`.'
+  - 'El último doblez ocurre después del bucle: `result = result + last`, porque la línea siempre termina con un número esperando.'
+- id: parentheses
+  title: Paréntesis y signos menos
+  task: |-
+    Los paréntesis dicen qué se calcula primero: `(2 + 3) * 4` es 20. Y un signo menos puede ir delante de un número o de un paréntesis: `-5`, `2 - -3`, `-(2 + 3)`.
+
+    Esta vez la calculadora crece en dos piezas, y los tokens ya no se usan: la línea se lee como texto.
+
+    - En `Parser.java`, cambia `calculate` para resolver primero los paréntesis: mientras quede un `(` en la línea, encuentra el primer `)` con `text.indexOf(")")`, encuentra su `(` con `text.lastIndexOf("(", close)`, y el texto entre ellos - `text.substring(open + 1, close)` - es una línea por sí sola. Calcúlala, y pon el valor en el sitio del `( ... )` entero como texto: `text.substring(0, open) + value.toString() + text.substring(close + 1)`. Los paréntesis más internos van primero, porque `lastIndexOf("(", close)` encuentra el `(` más cercano a ese `)`. Cuando no queda ningún `(`, lo que queda es una línea plana.
+    - En `Operation.java`, escribe `flatSum(text: String): Double`, la calculadora de la línea plana, el mismo recorrido del último hito pero con caracteres en vez de piezas: un `while` sobre el texto, un carácter cada vez. Un espacio o un `+` se pasan de largo. Un `-` invierte un marcador `neg` (así `-5` es negativo y `2 - -3` funciona: dos inversiones). Un `*` pone el marcador `md` a 3, un `/` lo pone a 4. Cualquier otra cosa empieza un número: un `while` interno recoge dígitos y puntos, `text.substring(start, i).toDouble()` es el valor, `neg` lo invierte, y el marcador dice qué hacer con él - multiplicar o dividir la pieza en espera `chain` (`chain = chain * x`), o doblar: `result = result + chain; chain = x`. Al final `result + chain` es la respuesta.
+
+    El formato de los números enteros sigue igual que antes. Con la entrada:
+
+    ```text
+    (2 + 3) * 4
+    2 * (10 - (3 + 1))
+    (1 + 2) / (4 - 1.5)
+    ```
+
+    el programa imprime:
+
+    ```text
+    20
+    12
+    1.2
+    ```
+  hints:
+  - 'El bucle de doblez se ejecuta mientras `text.indexOf("(") >= 0`. Cada vuelta sustituye una pareja interna por su valor, así que `((1 + 1) * (2 + 2))` lleva tres vueltas: primero `(1 + 1)`, luego `(2 + 2)`, luego la pareja que las envuelve.'
+  - '`lastIndexOf("(", close)` es el `(` de ese `)`: entre ellos no puede haber otro `(`, así que el interior es plano y `flatSum` puede recorrerlo.'
+  - 'En `flatSum`, `chain` espera como lo hacía `last`: `*` y `/` la cambian, un número suelto dobla la vieja en `result` y arranca una pieza nueva. `-` solo invierte `neg`, y la inversión cae sobre el número justo antes de usar el marcador.'
+- id: variables
+  title: Variables
+  task: |-
+    Una línea como `rate = 12.5` guarda un valor bajo un nombre, y las líneas posteriores pueden usar el nombre: `rate * 8`.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito empieza de cero: **sustituye todo el contenido de `Calculator.java` por el programa de abajo y termínalo, y vacía todos los demás archivos salvo los tres de tokens** - `Token.java`, `NumberToken.java` y `SymbolToken.java` se quedan como están, y `NameToken.java` se une a ellos. La lista de tokens ya no hace falta: el programa nuevo lee la línea como texto, algo que el motor maneja bien. Las comprobaciones de los hitos anteriores se retiran. `Main.java` conserva solo un `main` vacío, porque las comprobaciones de un programa nuevo llaman a sus funciones directamente.
+
+    `Calculator.java` arranca así:
+
+    ```java fragment
+    var store: String = ""
+
+    fun computeLine(line: String): String {
+        var text = line
+        val eq = text.indexOf(" = ")
+        if (eq >= 0) {
+            text = text.substring(eq + 3)
+        }
+        while (text.indexOf("(") >= 0) {
+            // Calculate the part inside the first ")" and its "(" and put the value back.
+        }
+        val value = flatSum(text)
+        if (eq >= 0) {
+            // Save the value under the name and answer "name = value".
+        }
+        return format(value)
+    }
+    ```
+
+    Los valores viven en un único texto, `store`: cada nombre guardado entra como `name:value;`, uno detrás de otro. Escribe:
+
+    1. El bucle de paréntesis: `val close = text.indexOf(")")`, `val open = text.lastIndexOf("(", close)`, y la parte entre ellos es `text.substring(open + 1, close)` - su valor, salido de `flatSum`, vuelve al sitio del `( ... )` entero, como texto, hasta que no quede ningún `(`. Primero los paréntesis más internos, porque `lastIndexOf` encuentra el `(` más cercano al `)`.
+    2. El guardado: el nombre es `line.substring(0, eq)`, el valor entra en `store` como `store = store + name + ":" + value.toString() + ";"`, y la respuesta es `name + " = " + format(value)`. Un nombre puede recibir un valor nuevo guardándose otra vez.
+    3. `flatSum(text: String): Double`, el corazón de la calculadora: recorre el texto con `var i` y suma números. `+` y los espacios se pasan de largo; `-` invierte un marcador `neg`; `*` y `/` fijan un marcador `md`. Un número (cualquier cosa que no sea uno de esos) se lee con un `while` interno hasta el siguiente operador o espacio, y su texto se busca primero en el almacén: `store.indexOf(word + ":")` - si está ahí, el valor es el texto hasta el siguiente `;`, y si no, la propia palabra es el número, `word.toDouble()`. Después `neg` lo invierte, `md` dice si multiplica o divide la pieza en marcha `ch` (`ch * x`, `ch / x`) o se une al total (`r = r + ch`, `ch = x`), y el recorrido termina con `r + ch`.
+
+    `format` viene dado: los números enteros se imprimen sin `.0`. Con las llamadas
+
+    ```java fragment
+    println(computeLine("x = 2"))
+    println(computeLine("x * 3"))
+    ```
+
+    el programa imprime:
+
+    ```text
+    x = 2
+    6
+    ```
+  hints:
+  - 'La búsqueda en el almacén son dos índices: `val at = store.indexOf(word + ":")` y luego el valor va de `at + word.length + 1` hasta `store.indexOf(";", at)`. `toDouble()` convierte ese texto en el número.'
+  - '`flatSum` lleva tres números: el total `r`, la pieza actual `ch` y el marcador pendiente `md` - 3 para `*`, 4 para `/`, 0 para ninguno. Un número nuevo cierra antes la pieza vieja: multiplicarla o dividirla en `ch`, o mover `ch` a `r` y arrancar otra vez.'
+  - 'Un `-` delante de un número solo invierte `neg`; la inversión cae sobre `x` justo antes de usar el marcador. Dos menos seguidos invierten dos veces, y por eso funciona `2 - -3`.'
+- id: errors
+  title: Mensajes claros
+  task: |-
+    Ahora mismo, un error al escribir hace fallar la calculadora. Una buena dice qué falla y dónde, y sigue con la siguiente línea.
+
+    El motor del navegador ejecuta un programa cada vez, así que este hito también empieza de cero: **sustituye `Calculator.java` por el programa del último hito y añádele las comprobaciones de abajo**. Los demás archivos se quedan como están, y `CalcException.java` se une a ellos. Las comprobaciones de los hitos anteriores se retiran una vez más.
+
+    `CalcException.java` contiene:
+
+    ```java fragment
+    class CalcException(text: String) : RuntimeException() {
+        val msg: String = text
+    }
+    ```
+
+    Lleva su propio mensaje en `msg`, porque la `RuntimeException` del motor no tiene mensaje propio. Alrededor de la calculadora, `safe(line)` es la cara que ven las comprobaciones:
+
+    ```java fragment
+    fun safe(line: String): String {
+        try {
+            return computeLine(line)
+        } catch (e: CalcException) {
+            return "Error: " + e.msg
+        }
+    }
+    ```
+
+    Escribe las comprobaciones, todas ellas `throw CalcException(...)`:
+
+    1. `scan(line)`, llamada al principio de `computeLine`: recorre la línea y lanza `unexpected character # at column 5` para un carácter que no sea espacio, dígito, letra, punto o uno de `+-*/()=`. La columna es `i + 1`.
+    2. En `flatSum`, cuando una palabra no está en el almacén, tres casos antes de que pueda ser un número: dos puntos en ella (`1.2.3`) es `bad number 1.2.3 at column 1`, un `.` suelto da el mismo mensaje, y una palabra que empieza por letra es `unknown variable cost`.
+    3. División por cero: cuando `md` es 4 y el número nuevo `x` es `0.0`, la rama del marcador lanza `division by zero` antes de dividir.
+
+    Los mensajes a los que responden las comprobaciones, con las llamadas que los provocan:
+
+    ```java fragment
+    println(safe("2 + # 3"))
+    println(safe("5 % 2"))
+    ```
+
+    el programa imprime:
+
+    ```text
+    Error: unexpected character # at column 5
+    Error: unexpected character % at column 3
+    ```
+  hints:
+  - '`scan` es un `while` sobre la línea con un único `if` grande: `c != '' '' && !c.isLetterOrDigit() && c != ''.'' && "+-*/()=".indexOf(c) < 0` es el malo, y la columna es `i + 1`.'
+  - 'Las comprobaciones de la palabra van en orden: `word.indexOf(".") != word.lastIndexOf(".")` encuentra dos puntos, `word == "."` un punto suelto, `word[0].isLetter()` un nombre. Solo después es `word.toDouble()`.'
+  - '`safe` captura solo `CalcException`; cada throw de la calculadora llega hasta ella, y el mensaje es `e.msg`, la propiedad de la excepción, no `e.message`.'

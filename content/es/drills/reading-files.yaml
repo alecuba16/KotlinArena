@@ -1,0 +1,98 @@
+topic: reading-files
+drills:
+  - type: predict
+    after: reading-until-end
+    why: "`equals` con `ignoreCase = true` no se fija en las mayúsculas, así que el `STOP` de la segunda línea ya termina el bucle. Solo se contó `go`, y las líneas posteriores al `STOP` no se leen nunca."
+
+  - type: choice
+    after: files-and-folders
+    prompt: Un programa abre un archivo con `File("data.txt")`, solo el nombre. ¿Dónde lo busca el programa?
+    choices:
+      - "En la carpeta de trabajo del programa, la carpeta donde se ejecuta"
+      - "En la carpeta `src`, junto a `Main.kt`"
+      - "En todo el ordenador, hasta encontrar un archivo con ese nombre"
+      - "En la carpeta que el usuario elige al arrancar el programa"
+    why: "Un nombre sin carpetas se busca en la carpeta de trabajo. Cuando un proyecto se ejecuta desde un editor, suele ser la carpeta principal del proyecto, la que guarda `src`, así que los archivos de datos van junto a `src`, no dentro."
+
+  - type: predict
+    after: reading-a-file
+    why: "`\\n\\n` deja una línea vacía entre `one` y `three`, y una línea vacía también es una línea. El último `\\n` solo termina `three`: no viene ninguna cuarta línea detrás."
+
+  - type: fill
+    after: reading-a-file
+    prompt: Rellena el hueco con una función de String, para que el programa cuente todas las líneas, también la última vacía.
+    why: "`lines()` parte la cadena en sus saltos de línea, y el salto final deja una línea vacía que también cuenta, así que el bucle cuenta `red`, `green` y la línea vacía: 3. `split(\" \")` partiría por los espacios y solo encontraría una parte."
+
+  - type: choice
+    after: reading-a-file
+    prompt: ¿Qué import necesita un programa para usar `File(...)`?
+    choices:
+      - "`import java.io.File`"
+      - "`import java.nio.file.File`"
+      - "`import kotlin.io.File`"
+      - "Ninguno: `File` se puede usar sin import"
+    why: "`File` viene de `java.io`, así que el import es `import java.io.File`. Es el único import que necesita un programa que lee archivos: `readln()`, las listas y `toInt()` funcionan sin imports."
+
+  - type: choice
+    after: reading-a-file
+    prompt: ¿Qué pasa cuando este código se ejecuta?
+    choices:
+      - "Imprime `Stopped at an empty line` y luego `1`"
+      - "Imprime `Stopped at an empty line` y luego `2`"
+      - "El bucle no termina nunca"
+      - "Imprime `0`, porque el bucle no se ejecuta nunca"
+    why: "Una excepción dentro de `forEachLine` no salta a la línea siguiente: sale directa al bloque `catch`, y la lectura termina ahí. Solo se contó la `a`, así que el recuento impreso después es 1. Para saltarse solo una línea, la herramienta es `return@forEachLine`."
+
+  - type: predict
+    after: when-the-file-is-missing
+    why: "`\"4o\"` lleva la letra o, no un cero, así que `toInt()` lanza. El resto del bloque `try` se salta, el bloque `catch` imprime el mensaje, y el programa sigue después."
+
+  - type: compiles
+    after: when-the-file-is-missing
+    why: "No. Una variable creada dentro de las llaves del bloque `try` solo existe ahí, así que el compilador da `unresolved reference` para `number` en la última línea. Un valor que se necesita después del `try` se declara antes."
+
+  - type: compiles
+    after: when-the-file-is-missing
+    prompt: ¿Esto compila, y qué pasa si `notes.txt` no existe?
+    why: "Sí, compila. Kotlin, a diferencia de Java, no comprueba la lectura de archivos en tiempo de compilación: no hay errores de `unreported exception`. Pero sin el archivo, el programa sigue parándose al ejecutarse con una `FileNotFoundException`. El `try { ... } catch (e: Exception) { ... }` de este módulo es cómo el programa se encarga de eso mismo."
+
+  - type: bug
+    after: a-file-chosen-by-the-user
+    prompt: "Las líneas de `text.txt` ya están en la lista `lines`. El programa debería contar las líneas que son exactamente la palabra tecleada (aquí `moon`, así que debería imprimir 2). ¿Qué línea está mal?"
+    why: "El bucle entrega cada línea del archivo en `line`, pero el programa lee el teclado. La entrada del teclado ya se agotó, así que `readln()` peta. La línea tiene que venir de lo que ofrece el bucle: `line`. Lo mismo vale para `File(...).forEachLine { line -> ... }`: el bloque recibe cada línea en `line`, nunca del teclado."
+
+  - type: fill
+    after: searching-a-file
+    prompt: Rellena el hueco con una función de String, para que el programa cuente las líneas que mencionan ERROR.
+    why: "Las líneas empiezan con una hora, así que ERROR va en medio. `contains` encuentra texto en cualquier parte de la línea; `==` compararía la línea entera, y `startsWith` solo su principio."
+
+  - type: predict
+    after: numbers-from-a-file
+    why: "Se suman 10 y 20. Luego `\"\".toInt()` lanza por la línea vacía, el bloque `catch` imprime `Stopped`, y el 30 no se lee nunca. La suma impresa después es 30: 10 más 20."
+
+  - type: bug
+    after: numbers-from-a-file
+    prompt: "La línea vacía debería saltarse, así que el programa imprime `Total: 60`. ¿Qué línea está mal?"
+    why: "`break` sale del bucle en la primera línea vacía, así que 20 y 30 no se suman nunca e imprime `Total: 10`. `continue` solo se salta la línea vacía y sigue con la siguiente."
+
+  - type: bug
+    after: records-in-a-file
+    prompt: "Cada línea es `name,year,points`. El programa debería sumar los puntos e imprimir `Points: 15`. ¿Qué línea está mal?"
+    why: "Los índices empiezan en 0: `parts[0]` es el nombre, `parts[1]` el año y `parts[2]` los puntos. Sumar `parts[1]` suma los años e imprime `Points: 4040`."
+
+  - type: predict
+    after: objects-from-a-file
+    why: "Cada una de las tres líneas se convierte en un `Planet`, en el orden de las líneas. El índice 1 es el segundo, Mars, e imprimirlo muestra lo que devuelve su `toString`."
+
+  - type: boss
+    after: records-in-a-file
+    prompt: |
+      Lee líneas de la forma `name,score` hasta una línea vacía. Algunas líneas están rotas y no llevan coma: sáltatelas, pero cuéntalas. Después imprime el nombre con la puntuación más alta, y cuántas líneas estaban rotas. Hay al menos una línea buena, las puntuaciones son 0 o más, y si dos comparten la puntuación máxima, imprime la primera. Para la entrada `Iida,40`, `Jonas 55`, `Kerttu,72`, `Leo,15` y una línea vacía, el programa imprime:
+
+      ```
+      Best: Kerttu (72)
+      Broken lines: 1
+      ```
+    hints:
+      - "Una línea sin coma se parte en un solo trozo, así que `parts.size < 2` detecta las líneas rotas. Cuéntalas y `continue`."
+      - "Empieza la mejor puntuación en -1, por debajo de cualquier puntuación real, para que hasta un 0 se conserve. Usa `>`, no `>=`, para que de dos puntuaciones iguales se quede la primera."

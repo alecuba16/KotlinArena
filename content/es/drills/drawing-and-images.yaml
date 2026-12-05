@@ -1,0 +1,100 @@
+topic: drawing-and-images
+drills:
+  - type: predict
+    after: canvas
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Imprimir un Color muestra su rojo, verde y azul como dos dígitos hexadecimales cada uno (255 es `ff`, 128 es `80` y 0 es `00`), y luego su opacidad, `ff` para totalmente opaco. `Color.web(\"#ff8000\")` es el mismo color escrito como código de color web, y dos colores con las mismas cantidades son iguales, así que el `==` imprime `true`."
+
+  - type: predict
+    after: canvas
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Un GraphicsContext nuevo rellena en negro con anchura de línea 1.0. El color de relleno sigue siendo rojo tras el `fillRect`, y `setStroke` cambia solo el color del trazo. Un lienzo tiene un solo GraphicsContext, así que pedirlo otra vez devuelve el mismo objeto."
+
+  - type: predict
+    after: pixels
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "La anchura de una imagen es un double, `3.0`. Una WritableImage nueva es totalmente transparente: negro con opacidad `00`. Las cantidades de un Color van de 0.0 a 1.0, así que el píxel azul tiene rojo `0.0` y azul `1.0`, no 255."
+
+  - type: predict
+    after: tiling
+    prompt: ¿Qué imprime esto?
+    why: "`x % w` vuelve a empezar en 0 al inicio de cada baldosa: `012012`. `x / w` es el número de baldosa, 0 o 1, y en la baldosa 1 la columna se lee desde el otro lado, `w - 1 - x % w`: 2, 1, 0."
+
+  - type: predict
+    after: color-filters
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "La media de 0, 0 y 255 es 85, `55` en hexadecimal. `grayscale()` toma solo el 7% del azul, porque el azul se ve oscuro para el ojo: unos 18, `12`. `invert()` convierte cada cantidad en su contraria, y la contraria del azul es el amarillo."
+
+  - type: fill
+    after: canvas
+    prompt: Este código se ejecuta dentro de `start`. Rellena el método que devuelve el objeto que dibuja en el lienzo. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`getGraphicsContext2D()` devuelve el GraphicsContext del lienzo, que guarda los colores y dibuja las formas. El `GREEN` de JavaFX es `0x008000`, un verde más oscuro que `rgb(0, 255, 0)`."
+
+  - type: fill
+    after: pixels
+    prompt: Este código se ejecuta dentro de `start`. Rellena el método que devuelve el objeto que fija los píxeles de la imagen. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Los píxeles de una WritableImage se fijan con su PixelWriter, de `getPixelWriter()`, y se leen con su PixelReader. El amarillo es todo el rojo y todo el verde: `0xffff00ff`."
+
+  - type: bug
+    after: scaling-down
+    prompt: Este código se ejecuta dentro de `start`. Debería hacer una copia a mitad de tamaño de una imagen de 4 x 1 conservando un píxel de cada dos, así que debería imprimir `0x780000ff`, el color del píxel x 2 de la imagen grande. ¿Qué línea está mal? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El píxel x de la imagen pequeña es el píxel `2 * x` de la grande. `x / 2` lee el píxel 0 para los dos píxeles pequeños, así que la copia solo muestra el primer píxel de la imagen grande."
+
+  - type: bug
+    after: color-filters
+    prompt: Este código se ejecuta dentro de `start`. Debería imprimir la media del rojo, verde y azul del color como números enteros de 0 a 255, que es `100`. ¿Qué línea está mal? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`getGreen()` va entre 0.0 y 1.0 (aquí unos 0.39), así que redondeado a secas es 0. Multiplicado por 255 primero, es 100, como las otras dos cantidades."
+
+  - type: compiles
+    after: pixels
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`getWidth()` devuelve un double, incluso para una imagen de píxeles enteros, y Kotlin no convierte solo un double en Int: el compilador dice `type mismatch: inferred type is Double but Int was expected`. Escribe `val width = image.getWidth().toInt()`."
+
+  - type: compiles
+    after: canvas
+    prompt: Este código se ejecuta dentro de `start`. ¿Compila? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Compila: el constructor de Color toma cuatro doubles, y Kotlin tiene los cuatro escritos como doubles. Pero falla al ejecutarse: el constructor quiere cantidades de 0.0 a 1.0, así que lanza una IllegalArgumentException por el rojo 255. Para cantidades de 0 a 255, usa `Color.rgb(255, 0, 0)`."
+
+  - type: choice
+    after: canvas
+    prompt: ¿Qué llamada rellena un círculo con centro en (50, 40) y radio 10?
+    choices:
+      - "`pen.fillOval(50, 40, 10, 10)`"
+      - "`pen.fillOval(40, 30, 20, 20)`"
+      - "`pen.fillOval(40, 30, 10, 10)`"
+      - "`pen.fillOval(50, 40, 20, 20)`"
+    why: "`fillOval` toma el rectángulo donde encaja el óvalo: su esquina superior izquierda, su anchura y su altura. El círculo llega 10 píxeles a cada lado de su centro, así que el cuadrado empieza en (50 - 10, 40 - 10) y mide 20 de lado."
+
+  - type: choice
+    after: mouse
+    prompt: "Un lienzo tiene handlers para los cuatro eventos de ratón. El ratón se pulsa en el lienzo en (10, 10), se arrastra hasta (30, 10) y ahí se suelta. ¿Qué handlers se ejecutan, y en qué orden?"
+    choices:
+      - pressed, dragged, released
+      - pressed, dragged, released, clicked
+      - pressed, released, clicked
+      - dragged, released
+    why: "Pulsar ejecuta el handler de pressed, mover con el botón abajo el de dragged, y soltar el de released. Después JavaFX también cuenta un clic, porque el botón bajó y subió en el mismo nodo, aunque el ratón se moviera por medio."
+
+  - type: boss
+    after: mouse
+    prompt: |
+      Un taller de mosaicos coloca piedras de arcilla en una cuadrícula. Escribe `start`: un lienzo de 200 x 120 píxeles dentro de un Pane, y el título de ventana `Mosaic maker`. El lienzo es una cuadrícula de cuadrados de 20 x 20 píxeles, y un clic en cualquier punto de un cuadrado rellena ese cuadrado entero de sienna (`Color.SIENNA`): el cuadrado cuya esquina superior izquierda está en x `event.getX().toInt() / 20 * 20`, e igual para y. Un clic en (25, 47) rellena el cuadrado que empieza en (20, 40), de 20 de ancho y 20 de alto. No dibujes nada más.
+    hints:
+      - "Toma el GraphicsContext del lienzo, pon su fill en `Color.SIENNA`, y dale al lienzo un handler con `setOnMouseClicked`."
+      - "En el handler, `event.getX().toInt() / 20` es la columna del cuadrado (división entera), y por 20 es su borde izquierdo. Luego `pen.fillRect(x.toDouble(), y.toDouble(), 20.0, 20.0)`."
+
+  - type: boss
+    after: tiling
+    prompt: |
+      Escribe la función `fun mirror(source: Image): WritableImage` en `Main.kt`: devuelve una imagen nueva del mismo tamaño, la fuente reflejada de izquierda a derecha, así que el píxel (x, y) de la imagen nueva es el píxel (width - 1 - x, y) de la fuente.
+
+      `Main.kt` trae también `sample(width, height)`, que crea una imagen cuyo píxel (x, y) tiene rojo `x * 30` y verde `y * 60`, y `describe(image)`, que imprime el tamaño de una imagen y los colores de sus píxeles, una fila por línea. La comprobación llama a `describe(mirror(sample(3, 2)));` y espera:
+
+      ```
+      3 x 2
+      0x3c0000ff 0x1e0000ff 0x000000ff
+      0x3c3c00ff 0x1e3c00ff 0x003c00ff
+      ```
+    hints:
+      - "Crea una WritableImage del tamaño de la fuente (como Ints) y toma su PixelWriter y el PixelReader de la fuente."
+      - "Por cada píxel, `writer.setColor(x, y, reader.getColor(width - 1 - x, y))`, y devuelve la imagen nueva al final."

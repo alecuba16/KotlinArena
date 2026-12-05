@@ -1,0 +1,110 @@
+topic: generics
+drills:
+  - type: predict
+    after: why-type-parameters
+    why: "`swap` mete el objeto nuevo y devuelve el viejo. El primer swap devuelve `coin` y deja `key` en la bolsa. El segundo vuelve a meter `coin` y devuelve `key`. Así que la bolsa guarda `coin` otra vez."
+
+  - type: predict
+    after: type-arguments
+    why: "El argumento de tipo decide qué devuelve `get()`. Un Int dividido entre 2 descarta los decimales, 4; un Double los conserva, 4.5. Al String `\"9\"` seguido de `+ 2` se le pega el 2: `92`."
+
+  - type: predict
+    after: several-type-parameters
+    why: "`back` es un `Duo<Int, String>`, así que `back.getFirst()` es el Int 3, y 3 + 3 suma 6 antes de que llegue cualquier String. En el segundo hueco, `Oslo` y `3` se unen en `Oslo3`."
+
+  - type: predict
+    after: generic-interfaces
+    why: "LengthRater es un `Rater<String>`: puntúa el texto `\"12\"` por su longitud, 2. Doubler es un `Rater<Int>`: puntúa el número 12 como 24. Los dos devuelven Int, así que suman 26."
+
+  - type: predict
+    after: putting-it-together
+    why: "Dentro de Bag, `item` es una T, nunca un índice. Así que `remove(item)` es la versión que recibe un elemento y quita uno que sea igual: el 0, no el elemento del índice 0, que quitaría el `removeAt(0)`. La bolsa queda `[5, 9]`."
+
+  - type: fill
+    after: why-type-parameters
+    prompt: "Rellena el hueco, un tipo, para que `getValue` devuelva lo que guarda la propiedad, sea cual sea su tipo."
+    why: "El valor es una T, así que `getValue` devuelve una T. Para este Field eso es un Int, que se puede doblar. Con `Any`, la multiplicación no compilaría, y con `Int`, la clase tampoco: una T no siempre es un Int."
+
+  - type: fill
+    after: type-arguments
+    prompt: "Rellena el hueco, un argumento de tipo, para que la bolsa guarde una letra."
+    why: "En Kotlin, Char es un tipo completo, no un primitivo, así que puede ser argumento de tipo directamente: `Pouch<Char>`. (En Java esto necesitaba la clase envolvente `Character`, porque el `char` primitivo de Java no podía ir entre los ángulos.)"
+
+  - type: bug
+    after: why-type-parameters
+    prompt: "El programa debería imprimir `map`. ¿Qué línea está mal?"
+    why: "El parámetro de tipo se escribe una vez, tras el nombre de la clase en su cabecera. Un constructor no tiene parámetros de tipo propios, `constructor(item: T)`, y puede usar la T porque está dentro de la clase."
+
+  - type: bug
+    after: generic-interfaces
+    prompt: "El programa debería imprimir `true false`. ¿Qué línea está mal?"
+    why: "Con T elegido como Int, la función de la interfaz es `allows(value: Int): Boolean`, y una clase que implementa la interfaz debe marcarla con `override`. Sin `override`, Even promete una función que no aporta, y el compilador dice que la clase no es abstracta y no implementa el miembro abstracto."
+
+  - type: compiles
+    after: type-arguments
+    why: "Sí. Un argumento de tipo puede ser cualquier clase o interfaz, también una genérica: `outer` es una bolsa cuya T es `Pouch<String>`. `outer.get()` devuelve la bolsa interior, y su `get()` devuelve el String."
+
+  - type: compiles
+    after: putting-it-together
+    why: "No. Dentro de Caption, la T podría representar cualquier clase o interfaz, y la mayoría no tienen `length`: el compilador dice `unresolved reference: length` para una propiedad de tipo T. Un valor de tipo T solo puede usar las funciones de Any, sea cual sea el tipo con el que luego se cree un Caption."
+
+  - type: choice
+    after: type-arguments
+    prompt: ¿Qué línea compila?
+    choices:
+      - "`val weight: Pouch<Double> = Pouch(2)`"
+      - "`val weight = Pouch(2.5)`"
+      - "`val weight: Pouch<Int> = Pouch(2.5)`"
+      - "`val weight: Pouch = Pouch(2.5)`"
+    why: "El compilador lee el tipo de los argumentos del constructor: `2.5` es un Double, así que `Pouch(2.5)` es un `Pouch<Double>`. Nunca convierte el Int `2` en un Double. Y Kotlin no tiene raw types: la variable no puede ser solo `Pouch`, sin argumento de tipo."
+
+  - type: choice
+    after: generic-interfaces
+    prompt: "`Rule<T>` es una interfaz con una función, `fun allows(value: T): Boolean`. ¿Qué cabecera de clase da una clase que puede ser un `Rule<String>` o un `Rule<Int>`, según cómo se cree?"
+    choices:
+      - "`class Anything : Rule<T>`"
+      - "`class Anything<T> : Rule<T>`"
+      - "`class Anything : Rule<Any>`"
+      - "`class Anything<T> : Rule<String>`"
+    why: "La clase necesita un parámetro de tipo propio que entregar a la interfaz, como hace `OneOf<T> : Rule<T>`. Sin `<T>` tras el nombre de la clase, la T es desconocida y la primera cabecera no compila. La tercera es un Rule solo para Anys, y la cuarta un Rule solo para Strings, sea cual sea la T."
+
+  - type: boss
+    after: putting-it-together
+    prompt: |
+      En un juego de fiesta, los jugadores van diciendo por turnos un animal, o en otra ronda un número, y quien repite algo ya dicho queda fuera. En `Callouts.kt`, escribe la clase `Callouts<T>`, que guarda lo dicho, en orden, en una `MutableList<T>`, con:
+
+      - un constructor `Callouts()`, que empieza sin nada dicho
+      - `say(item: T)`, que registra algo dicho
+      - `timesSaid(item: T)`, que devuelve cuántas veces se dijo ese elemento
+      - `firstRepeat()`, que recorre lo dicho, en orden, y devuelve el primer elemento que ya se había dicho antes de él. Cuando nada se dijo dos veces, devuelve `null`.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val animals = Callouts<String>()
+      animals.say("fox")
+      animals.say("owl")
+      animals.say("cat")
+      animals.say("owl")
+      animals.say("fox")
+      println("${animals.timesSaid("fox")} ${animals.timesSaid("cat")} ${animals.timesSaid("yak")}")
+      println(animals.firstRepeat())
+      val numbers = Callouts<Int>()
+      numbers.say(7)
+      numbers.say(13)
+      numbers.say(21)
+      numbers.say(13)
+      val repeated = numbers.firstRepeat()
+      println("Out on $repeated")
+      ```
+
+      y espera:
+
+      ```
+      2 1 0
+      owl
+      Out on 13
+      ```
+    hints:
+      - "La cabecera es `class Callouts<T>`, con `private val said = mutableListOf<T>()`. `say` añade a la lista, y `timesSaid` cuenta los elementos que son `==` al elemento: una T es un objeto, y `==` llama al `equals` de todo objeto."
+      - "En `firstRepeat`, lleva una segunda `MutableList<T>` con lo que ya has pasado. Recorre `said` en orden: un elemento que ya esté en esa lista (`in` usa `equals`) es la respuesta; si no, añádelo. Después del bucle, devuelve `null`."

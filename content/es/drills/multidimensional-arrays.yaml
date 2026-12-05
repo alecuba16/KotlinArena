@@ -1,0 +1,86 @@
+topic: multidimensional-arrays
+drills:
+  - type: predict
+    after: a-grid-of-values
+    why: "`grid[0][1]` recibe 4 * 2, que es 8, y `grid[1][0]` recibe 8 - 1, que es 7. `grid[1][1]` nunca se asignó, así que guarda el 0 por defecto. Los tres son Int, así que el `+` los suma: 8 + 0 + 7 es 15."
+
+  - type: predict
+    after: going-through-a-grid
+    why: "`Array(4) { IntArray(2) }` crea 4 filas de 2 columnas. `grid.size` es el número de filas, 4, y `grid[0].size` el tamaño de la fila 0, 2. El bucle interno se ejecuta 2 veces por cada una de las 4 filas: una por celda, 8 veces."
+
+  - type: predict
+    after: rows-columns-and-totals
+    why: "`total` nace antes del bucle externo, así que no vuelve a 0 con cada fila: sigue acumulando, 3, luego 3 + 7, luego 10 + 11. Para el total de cada fila por separado, `var total = 0` va dentro del bucle externo, antes del interno."
+
+  - type: predict
+    after: neighbors
+    why: "El bloque alrededor de la fila 0, columna 3 son las filas -1 a 1 y las columnas 2 a 4. Solo las filas 0 y 1 y las columnas 2 y 3 están dentro de la cuadrícula: cuatro celdas. Nada se salta la celda misma, así que se cuenta junto con sus 3 vecinas."
+
+  - type: predict
+    after: rows-of-different-lengths
+    why: "El array externo tiene 3 filas, una de ellas vacía, así que `rows.size` es 3. Las filas guardan 2, 0 y 3 valores, 5 en total. `rows[2].size - 1` es 2, el último índice de la fila 2, donde está el 9."
+
+  - type: fill
+    after: going-through-a-grid
+    prompt: "El hueco es una expresión: dónde para el bucle interno en la fila `row`. Rellénalo para que el programa imprima todos los valores de la cuadrícula, una fila por línea."
+    why: "El bucle interno recorre las columnas de una fila, así que va sobre los índices de esa fila: `grid[row].indices`, que guarda del 0 al 2. `grid.indices` serían los índices de las filas, 0 y 1, y la última columna quedaría fuera."
+
+  - type: fill
+    after: rows-columns-and-totals
+    prompt: "El hueco es una expresión: los índices de las columnas. Rellénalo para que el programa imprima el total de cada columna, 9 y luego 8."
+    why: "El número de columnas es el tamaño de una fila, así que los índices de las columnas son `sales[0].indices`, 0 y 1. `sales.indices` guarda los índices de las filas, del 0 al 2, y la columna 2 no existe: eso petaría. Los tamaños de otras filas también dan 0 y 1 aquí, pero solo por la forma de esta cuadrícula. `sales[column].indices` elige una fila con un número de columna, así que una cuadrícula de 1 fila y 3 columnas petaría en `sales[1]`."
+
+  - type: bug
+    after: going-through-a-grid
+    prompt: "El programa debería contar las celdas de la cuadrícula, pero peta. El bucle interno está bien. ¿Qué línea está mal?"
+    why: "`grid[0].indices` guarda los índices de las columnas, del 0 al 3, pero la cuadrícula solo tiene 3 filas. Cuando `row` llega a 3, `grid[row]` lanza una ArrayIndexOutOfBoundsException. El bucle que recorre las filas va sobre `grid.indices`."
+
+  - type: bug
+    after: rows-columns-and-totals
+    prompt: "El programa debería imprimir la temperatura más cálida de la cuadrícula, -3. ¿Qué línea está mal?"
+    why: "Todas las temperaturas están por debajo de 0, así que ninguna supera el 0 inicial, y el programa imprime una temperatura que no está en la cuadrícula. Empezando con un valor real, la primera celda, sale -3."
+
+  - type: bug
+    after: neighbors
+    prompt: "El programa debería contar las minas alrededor de la esquina superior izquierda, pero peta. ¿Qué línea está mal?"
+    why: "`&&` trabaja de izquierda a derecha, así que `mines[r][c]` se lee antes de comprobar los índices, y `mines[-1]` peta. Con las comprobaciones primero, el `&&` para en la primera parte falsa, y la celda solo se lee cuando está dentro de la cuadrícula."
+
+  - type: compiles
+    after: rows-of-different-lengths
+    why: "No. `IntArray(3)` es una fila de tres enteros, y el compilador dice `type mismatch: inferred type is IntArray but Array<IntArray> was expected`. El array externo de una cuadrícula es un `Array<IntArray>`: `arrayOfNulls<IntArray>(3)` crea 3 huecos para filas, cada uno null hasta que se pone una fila, y `Array(3) { IntArray(4) }` rellena las filas desde el principio."
+
+  - type: compiles
+    after: going-through-a-grid
+    why: "No. `grid[1]` con un solo índice es una fila entera, un `IntArray`, y el compilador dice `type mismatch: inferred type is IntArray but Int was expected`. Una celda necesita los dos índices, como `grid[1][0]`."
+
+  - type: choice
+    after: a-grid-of-values
+    prompt: "`val seats = Array(5) { IntArray(8) }` crea 5 filas de 8 asientos. ¿Cuál es el último asiento de la última fila?"
+    choices:
+      - "`seats[5][8]`"
+      - "`seats[7][4]`"
+      - "`seats[4][7]`"
+      - "`seats[8][5]`"
+    why: "La fila va primero, luego la columna, y las dos cuentan desde 0. Las filas van de 0 a 4 y los asientos de 0 a 7, así que el último es `seats[4][7]`. `seats[5][8]` se pasa del final en las dos direcciones."
+
+  - type: choice
+    after: rows-of-different-lengths
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`[[X, null], [null, null]]`"
+      - "`[[null, X], [null, null]]`"
+      - "`[[, X], [, ]]`"
+      - "`[[null, null], [X, null]]`"
+    why: "Una cuadrícula nueva de filas `arrayOfNulls<String>(2)` guarda `null` en cada celda, y `contentDeepToString` lo escribe como `null`. `board[0][1]` es la fila 0, columna 1: el segundo sitio de la primera fila."
+
+  - type: boss
+    after: rows-of-different-lengths
+    prompt: |
+      Escribe la función `transposed(grid: Array<IntArray>)`, que devuelve una cuadrícula **nueva** en la que filas y columnas intercambian su sitio: la fila `r` del resultado guarda los valores de la columna `r` de `grid`, así que una cuadrícula de 2 filas y 3 columnas pasa a ser una de 3 filas y 2 columnas. Todas las filas de `grid` tienen la misma longitud, y hay al menos una fila. La comprobación pasa la cuadrícula de filas 1, 2, 3 y 4, 5, 6 e imprime lo que devuelve tu función con `contentDeepToString`:
+
+      ```
+      [[1, 4], [2, 5], [3, 6]]
+      ```
+    hints:
+      - "El resultado tiene tantas filas como columnas tiene `grid`, y tantas columnas como filas: `Array(grid[0].size) { IntArray(grid.size) }`."
+      - "Recorre todas las celdas de `grid`, y pon su valor en el resultado con los dos índices cambiados: `result[column][row] = grid[row][column]`"

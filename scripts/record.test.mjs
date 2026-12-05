@@ -127,6 +127,7 @@ test("the Pro Track on the record: projects with items the learner ticked, count
   ]);
   assert.deepEqual(proRecord(undefined, pros), []);
   const page = readFileSync(new URL("../src/pages/Record.tsx", import.meta.url), "utf8");
-  assert.match(page, /marked as done by you/);
-  assert.doesNotMatch(page, /verified|graded|passed the tests/i, "the record never says the site checked a Pro Track project");
+  const words = page + readFileSync(new URL("../src/i18n.ts", import.meta.url), "utf8");
+  assert.match(words, /marked as done by you/);
+  assert.doesNotMatch(words, /verified|graded|passed the tests/i, "the record never says the site checked a Pro Track project");
 });

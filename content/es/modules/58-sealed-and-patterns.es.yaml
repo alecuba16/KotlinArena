@@ -1,0 +1,761 @@
+id: sealed-and-patterns
+summary: Un módulo extra, que no forma parte del MOOC. Los smart casts, que comprueban qué clase de objeto tienes y te dejan usarlo como ese tipo sin cast, y las interfaces selladas, cuya lista completa de subtipos conoce el compilador. Las pruebas is y los smart casts que dan (Kotlin 1.0), las interfaces selladas cuyos subtipos viven a su lado (Kotlin 1.5), when sobre tipos sellados con ramas is y condiciones dentro de ellas, y las declaraciones de destructuring que desmontan data classes, también anidadas.
+steps:
+  - id: sealed-and-patterns-instanceof
+    slug: instanceof-patterns
+    title: is y smart casts
+    text: |
+      Este módulo es un extra: el MOOC no lo cubre. Trata de dos características que funcionan juntas. Los **smart casts** comprueban qué clase de objeto tienes y te dejan usarlo como ese tipo en el mismo paso, y los **tipos sellados** fijan la lista de clases que pueden implementar una interfaz. Con ambos, una función puede tratar cada clase de objeto a su manera, y el compilador comprueba que ninguna se quedó olvidada. Java llama a esta familia de características pattern matching, y su prueba `instanceof` hace un trozo pequeño del trabajo (módulo 36); el `is` de Kotlin hace el trabajo entero. Kotlin tiene smart casts desde su primera versión, e interfaces selladas desde 1.5, así que el código Kotlin moderno las usa por todas partes. El módulo usa data classes (módulo 56) y expresiones when (módulo 57).
+
+      ### is, y después un cast
+
+      En el módulo 36, un programa preguntaba a un objeto por su tipo con `is`, y después le hacía un cast para obtener una variable de ese tipo. Una app de chat tiene mensajes de texto y mensajes con foto, que ambos son ChatMessages. Imprimir las fotos a la manera vieja, la de Java:
+
+      ```java fragment
+      for (message in chat) {
+          if (message is PhotoMessage) {
+              val photo = message as PhotoMessage
+              println(photo.sender.toString() + " sent " + photo.file)
+          }
+      }
+      ```
+
+      El tipo `PhotoMessage` está escrito dos veces en dos líneas, y el cast ni siquiera puede fallar, porque la línea anterior acaba de comprobar el tipo.
+
+      ### El smart cast
+
+      En Kotlin, una prueba `is` hace ambos trabajos a la vez. `message is PhotoMessage` comprueba el tipo, y donde se sabe que la prueba es cierta, el compilador hace el **smart cast**: `message` puede usarse como un PhotoMessage sin ningún cast.
+
+      ```java run
+      fun main() {
+          val chat = ArrayList<ChatMessage>()
+          chat.add(TextMessage("Aino", "Lunch at noon?"))
+          chat.add(PhotoMessage("Ben", "menu.jpg", 840))
+          chat.add(TextMessage("Ben", "Sure, see you there"))
+
+          for (message in chat) {
+              if (message is TextMessage) {
+                  println(message.sender + ": " + message.text)
+              } else if (message is PhotoMessage) {
+                  println(message.sender + " sent " + message.file + ", " + message.kilobytes + " kB")
+              }
+          }
+      }
+
+      interface ChatMessage {
+          val sender: String
+      }
+
+      data class TextMessage(override val sender: String, val text: String) : ChatMessage
+
+      data class PhotoMessage(override val sender: String, val file: String, val kilobytes: Int) : ChatMessage
+      ```
+
+      ```output
+      Aino: Lunch at noon?
+      Ben sent menu.jpg, 840 kB
+      Ben: Sure, see you there
+      ```
+
+      - Los mensajes son data classes. La propiedad `sender` de cada uno implementa lo que pide la interfaz ChatMessage, así que `message.sender` funciona con cualquier clase de mensaje.
+      - Dentro del bloque del if, el compilador sabe que `message` es un TextMessage, así que `message.text` compila: ese es el smart cast.
+      - Cuando el objeto no es del tipo, la prueba es falsa y el bloque no se ejecuta: no hay cast que pueda lanzar una ClassCastException. Y `is` es falso para `null`, así que ningún null llega nunca al bloque.
+
+      ### Dónde vale el smart cast
+
+      Un smart cast solo vale donde el compilador sabe que la prueba fue cierta. En el propio bloque del if se puede usar; en el bloque else no:
+
+      ```java error
+      fun main() {
+          val value: Any = "Lunch at noon?"
+          if (value is String) {
+              println(value.length)
+          } else {
+              println(value.length)
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:6:23: error: unresolved reference 'length' on receiver of type 'Any'.
+              println(value.length)
+                            ^^^^^^
+      ```
+
+      En el bloque else, `value` vuelve a ser meramente un Any, y un Any no tiene `length`.
+
+      Después de `&&`, el tipo puede usarse en la misma condición, porque la parte derecha de `&&` solo se evalúa cuando la izquierda es cierta:
+
+      ```java main
+      val values: Array<Any> = arrayOf("Lunch at noon?", 42, "ok")
+      for (value in values) {
+          if (value is String && value.length > 5) {
+              println("long text: " + value)
+          }
+      }
+      ```
+
+      ```output
+      long text: Lunch at noon?
+      ```
+
+      Con `||` no funciona: la parte derecha de `||` se ejecuta justo cuando la prueba fue falsa, y entonces no hay smart cast.
+
+      La prueba también puede dar la vuelta con `!`. Cuando la función devuelve en cuanto el objeto no es del tipo, el smart cast vale para el resto de la función:
+
+      ```java run
+      fun main() {
+          println(shout("see you there"))
+          println(shout(42))
+      }
+
+      fun shout(value: Any): String {
+          if (value !is String) {
+              return "not text"
+          }
+          return value.uppercase() + "!"
+      }
+      ```
+
+      ```output
+      SEE YOU THERE!
+      not text
+      ```
+
+      **Tu turno:** la app de chat ahora también tiene stickers. La función `preview` de `Main.kt` todavía hace un cast del mensaje por cada clase. Reescríbela con smart casts, de forma que no le quede ningún `as`. Debe seguir imprimiendo lo mismo:
+
+      ```
+      Aino: Lunch at noon?
+      Ben sent a photo, 840 kB
+      Aino sent the sticker thumbs up
+      ```
+    hints:
+      - "Borra cada línea con `as`: después de `message is TextMessage`, el smart cast te deja usar `message.text` y `message.sender` directamente."
+      - "Haz lo mismo con PhotoMessage y StickerMessage. El último `return` se queda: el compilador no puede saber que no hay otras clases de ChatMessage (el siguiente paso cambia eso)."
+    more:
+      - task: |
+          La app de chat guarda sus contactos en una lista. Un `ChatUser` tiene un apodo y un número de teléfono, y dos ChatUsers son la misma persona cuando sus números de teléfono son iguales, pese a los apodos. En `ChatUser.kt`, escribe la función `equals(other: Any?)` como hizo el módulo 32, pero con un smart cast en lugar del `as`: `true` para el mismo objeto, `false` cuando `other` no es un ChatUser (`null` incluido), y en los demás casos una comparación de los números de teléfono. La clase ya tiene un `hashCode` que está de acuerdo con ella. La comprobación ejecuta:
+
+          ```java fragment
+          val contacts = ArrayList<ChatUser>()
+          contacts.add(ChatUser("Aino", "040 123 4567"))
+          contacts.add(ChatUser("Ben", "050 765 4321"))
+          val newcomer = ChatUser("Aino K.", "040 123 4567")
+          println(contacts.contains(newcomer))
+          println(contacts.indexOf(ChatUser("Benny", "050 765 4321")))
+          println(newcomer.equals("040 123 4567"))
+          println(newcomer.equals(null))
+          ```
+
+          y espera:
+
+          ```
+          true
+          1
+          false
+          false
+          ```
+        hints:
+          - "La cabecera es `override fun equals(other: Any?)`. Su parámetro es un Any?, así que comprueba primero que sea un ChatUser."
+          - "`if (other !is ChatUser) { return false }` devuelve para todo lo que no sea un ChatUser, null incluido, porque `is` es falso para null. Después de eso, el smart cast vale: `return this.phone == other.phone`."
+      - task: |
+          En un chat, `@Aino` en un mensaje de texto menciona a Aino. Escribe la función `mentions(chat: List<ChatMessage>, name: String)` en `Main.kt`. Imprime cada mensaje de texto cuyo texto contenga `@` y el nombre, como `sender: text`, en el orden del chat, y devuelve cuántos imprimió. Las demás clases de mensaje se saltan. Escribe la prueba como una sola condición: una prueba `is`, `&&`, y una comprobación que use el smart cast. La comprobación ejecuta:
+
+          ```java fragment
+          val chat = ArrayList<ChatMessage>()
+          chat.add(TextMessage("Ben", "@Aino lunch at noon?"))
+          chat.add(PhotoMessage("Aino", "menu.jpg", 840))
+          chat.add(TextMessage("Chen", "Can I join? @Ben"))
+          chat.add(TextMessage("Aino", "Sure @Chen @Ben"))
+          println(mentions(chat, "Ben").toString() + " mentions")
+          ```
+
+          y espera:
+
+          ```
+          Chen: Can I join? @Ben
+          Aino: Sure @Chen @Ben
+          2 mentions
+          ```
+        hints:
+          - "Recorre el chat con un bucle for y cuenta los mensajes que imprimes en una variable."
+          - "La condición es `message is TextMessage && message.text.contains(\"@\" + name)`: la parte derecha solo se ejecuta para mensajes de texto, así que ahí se puede usar el smart cast."
+
+  - id: sealed-and-patterns-sealed
+    slug: sealed-interfaces
+    title: Interfaces selladas
+    text: |
+      Cualquier clase puede implementar una interfaz: eso es lo que hace útiles a las interfaces para cosas como `Comparable`, que clases de todas partes implementan. Pero algunas interfaces representan una lista fija de clases. En la app de chat, la función `preview` del paso anterior tenía que terminar con un `return` para "algo nuevo", porque el compilador no puede saber que ChatMessage solo tiene tres clases. Una interfaz puede ser **sellada**: fija dónde pueden vivir sus implementaciones, y el compilador recoge la lista completa de ellas.
+
+      ### Las formas de un plano
+
+      Una app de planos dibuja habitaciones de dos formas: rectángulos, y círculos para las torres redondas. Nada más está permitido:
+
+      ```java run
+      fun main() {
+          val kitchen: Shape = Rectangle(4.0, 3.5)
+          val tower: Shape = Circle(2.0)
+          println("Kitchen: " + kitchen.area().toString() + " square meters")
+          println("Tower room: " + tower.area().toString() + " square meters")
+      }
+
+      sealed interface Shape {
+          fun area(): Double
+      }
+
+      class Rectangle(private val width: Double, private val depth: Double) : Shape {
+          override fun area(): Double {
+              return this.width * this.depth
+          }
+      }
+
+      class Circle(private val radius: Double) : Shape {
+          override fun area(): Double {
+              return kotlin.math.PI * this.radius * this.radius
+          }
+      }
+      ```
+
+      ```output
+      Kitchen: 14.0 square meters
+      Tower room: 12.566370614359172 square meters
+      ```
+
+      `sealed` va delante de `interface`. No hay ninguna lista que escribir: en Kotlin, los subtipos directos de una interfaz sellada deben vivir en el **mismo paquete y módulo** que ella, y la lista del compilador son exactamente las clases que la implementan allí. La interfaz funciona como cualquier otra: una variable Shape puede referirse a un Rectangle o a un Circle, y `area()` ejecuta el método del propio objeto.
+
+      Java, en cuyo `sealed` se inspira el de Kotlin, escribe la lista en una cláusula `permits`. Kotlin te ahorra la lista, con un precio: la lista no está escrita en ningún sitio, simplemente es. Un lector encuentra las clases mirando al lado de la interfaz sellada, en el mismo paquete.
+
+      ### Solo en el mismo sitio
+
+      Una clase de otro paquete no puede implementar la interfaz sellada. Su lista son los subtipos que tiene al lado, y nada de fuera puede unirse a ellos. Si alguien escribe una tercera forma que intente colarse desde otro sitio, el compilador lo para. Y dentro del paquete, un subtipo también debe cerrar la lista por debajo de sí: una clase es **final** salvo que diga lo contrario, así que no puede extenderse; si las clases deben ramificarse más, el subtipo debe marcarse `sealed` él mismo y llevar sus propios subtipos, otra vez a su lado.
+
+      Los subtipos directos de una interfaz sellada en los programas de este módulo están todos juntos en el paquete por defecto, así que lo son.
+
+      ### Las data classes ya son final
+
+      Las clases de Kotlin no pueden extenderse salvo que estén marcadas `open` o `sealed`, y las data classes nunca pueden serlo. Eso hace a las data classes un encaje natural para los subtipos de una interfaz sellada. Las formas del plano como data classes:
+
+      ```java run
+      fun main() {
+          val hall: Shape = Rectangle(6.0, 2.0)
+          println(hall)
+          println(hall.area())
+      }
+
+      sealed interface Shape {
+          fun area(): Double
+      }
+
+      data class Rectangle(val width: Double, val depth: Double) : Shape {
+          override fun area(): Double {
+              return this.width * this.depth
+          }
+      }
+
+      data class Circle(val radius: Double) : Shape {
+          override fun area(): Double {
+              return kotlin.math.PI * this.radius * this.radius
+          }
+      }
+      ```
+
+      ```output
+      Rectangle(width=6.0, depth=2.0)
+      12.0
+      ```
+
+      Una clase sellada funciona igual: `sealed abstract class Shape`, con sus subclases al lado. Este módulo usa interfaces selladas. El siguiente paso muestra para qué sirve la lista cerrada: un when que el compilador comprueba cubre cada clase.
+
+      **Tu turno:** la caja de un café cobra pagos. Haz que `Payment` sea una interfaz sellada. Después escribe la clase `BankCard` en `BankCard.kt`: implementa Payment, su constructor toma los últimos cuatro dígitos de la tarjeta (un String) y el importe en céntimos, y `receipt()` devuelve `card ending ` y los dígitos, una coma, y los céntimos, como abajo. La comprobación ejecuta:
+
+      ```java fragment
+      val first: Payment = Cash(450)
+      val second: Payment = BankCard("4921", 1250)
+      println(first.receipt())
+      println(second.receipt())
+      ```
+
+      y espera:
+
+      ```
+      cash, 450 cents
+      card ending 4921, 1250 cents
+      ```
+    hints:
+      - "La cabecera de la interfaz pasa a ser `sealed interface Payment`. Nada más cambia: Cash y BankCard están a su lado en el mismo paquete, que es todo lo que pide una interfaz sellada."
+      - "BankCard se escribe como Cash: dos propiedades `private val`, dadas en el constructor, y `receipt()` con `override`, devolviendo `\"card ending \" + this.lastDigits + \", \" + this.cents + \" cents\"`."
+    more:
+      - task: |
+          El café ahora también vende vales regalo, y alguien ha escrito la clase `Voucher` en `Voucher.kt`, al lado de Payment. En Java, con Payment sellada, un Voucher fuera de la lista `permits` no compilaría. En Kotlin no hay lista: cualquier cosa que esté al lado de una interfaz sellada se une a ella. Así que el programa compila, e imprime:
+
+          ```
+          cash, 450 cents
+          card ending 4921, 1250 cents
+          voucher SPRING10, 1000 cents
+          ```
+
+          Ejecútalo y compruébalo: no hay permits que actualizar, ni final que escribir. El precio de la lista cerrada aparece solo en el siguiente paso, en los when que la cubren.
+
+        hints:
+          - "Añade el vale con `today.add(Voucher(\"SPRING10\", 1000))`, y no cambies nada más: Kotlin no necesitó ningún cambio en Payment."
+          - "Lo único que tendrá que enterarse de Voucher es cualquier when que cubra Payment por completo. Ese es el siguiente paso."
+      - task: |
+          Una tienda web tiene dos clases de descuento: un porcentaje sobre el precio, y una cantidad fija descontada. `Discount.kt` guarda la interfaz sellada; escribe sus dos subtipos en sus archivos como data classes:
+
+          - `PercentOff(val percent: Int)`: `apply(price)` calcula primero el descuento `price * percent / 100` (céntimos enteros, así que la división descarta la fracción), y después devuelve el precio menos ese descuento;
+          - `AmountOff(val cents: Int)`: `apply(price)` devuelve el precio menos `cents`, pero nunca menos de 0.
+
+          Los precios van en céntimos. La comprobación ejecuta:
+
+          ```java fragment
+          val sale: Discount = PercentOff(15)
+          val coupon: Discount = AmountOff(500)
+          println(sale.toString() + ": " + sale.apply(2000))
+          println(coupon.toString() + ": " + coupon.apply(2000))
+          println(coupon.toString() + ": " + coupon.apply(300))
+          ```
+
+          y espera:
+
+          ```
+          PercentOff(percent=15): 1700
+          AmountOff(cents=500): 1500
+          AmountOff(cents=500): 0
+          ```
+        hints:
+          - "Una data class implementa una interfaz después de su cabecera: `data class PercentOff(val percent: Int) : Discount { ... }`. De todas formas no puede extenderse: las data classes son final por naturaleza."
+          - "En cada data class, escribe `override fun apply(price: Int)`. `maxOf(0, price - this.cents)` impide que el resultado de AmountOff baje de 0."
+          - "Calcula primero el descuento, `price * this.percent / 100`, y réstalo del precio: el orden de la división entera importa. `price * (100 - percent) / 100` puede salir un céntimo más bajo."
+
+  - id: sealed-and-patterns-switch
+    slug: switch-on-types
+    title: when sobre tipos sellados
+    text: |
+      En el módulo 57, una expresión when sobre un enum no necesitaba `else` cuando tenía una rama por cada constante. Un when también puede elegir por el **tipo** de un objeto, con `is`, y los subtipos de una interfaz sellada funcionan como las constantes de un enum: cuando cada uno tiene su rama, el when está completo. Este es el pattern matching de Kotlin: una rama a la vez comprueba el tipo y nombra al objeto como ese tipo.
+
+      ### Ramas is
+
+      Los pagos del café, ahora como data classes:
+
+      ```java run
+      fun main() {
+          println(receipt(Cash(450)))
+          println(receipt(BankCard("4921", 1250)))
+          println(receipt(Voucher("SPRING10", 1000)))
+      }
+
+      fun receipt(payment: Payment): String {
+          return when (payment) {
+              is Cash -> "Cash: " + payment.cents + " cents"
+              is BankCard -> "Card ending " + payment.lastDigits + ": " + payment.cents + " cents"
+              is Voucher -> "Voucher " + payment.code + ": " + payment.cents + " cents"
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      Cash: 450 cents
+      Card ending 4921: 1250 cents
+      Voucher SPRING10: 1000 cents
+      ```
+
+      - `is Cash ->` coincide cuando el pago es un Cash, y dentro de la rama vale el smart cast: `payment.cents` compila, sin cast y sin variable extra.
+      - Kotlin prueba las ramas de arriba abajo, y la primera que coincide da el valor.
+      - No hay `else`, y no hace falta: Payment es sellada, así que el compilador sabe que todo pago es un Cash, un BankCard o un Voucher. Un when que cubre todos los valores posibles es **exhaustivo**.
+
+      La misma elección con `is` e ifs necesita un último `return` para "ninguno de estos", que nunca puede pasar. El when dice exactamente lo que el programa quiere decir, y el compilador lo comprueba.
+
+      ### El compilador encuentra los when que actualizar
+
+      El café empieza a aceptar pagos con el móvil. Alguien añade `MobilePay` al lado de Payment, y se olvida del when:
+
+      ```java error
+      fun main() {
+          println(receipt(MobilePay("040 123 4567", 300)))
+      }
+
+      fun receipt(payment: Payment): String {
+          return when (payment) {
+              is Cash -> "Cash: " + payment.cents + " cents"
+              is BankCard -> "Card ending " + payment.lastDigits + ": " + payment.cents + " cents"
+              is Voucher -> "Voucher " + payment.code + ": " + payment.cents + " cents"
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      data class MobilePay(val phone: String, val cents: Int) : Payment
+      ```
+
+      ```javac
+      Main.kt:6:12: error: 'when' expression must be exhaustive. Add the 'is MobilePay' branch or an 'else' branch.
+          return when (payment) {
+                 ^^^^
+      ```
+
+      En un programa grande, el compilador señala cada when que necesita una rama para el tipo nuevo, y lo nombra. Con un `else` en ellos, el programa compilaría, y cada pago con el móvil cobraría en silencio lo que dé el else. Así que con tipos sellados, deja el `else` fuera.
+
+      Un when usado solo como sentencia (uno que no da valor) con ramas `is` también debe cubrir cada tipo. Y como en todo when, un pago `null` no lo captura ninguna rama `is`; suele ser mejor no pasar `null` en absoluto.
+
+      ### Condiciones dentro de una rama
+
+      Java 21 permite que un case lleve una condición, `case BankCard card when card.cents() > 5000`. La respuesta de Kotlin es más sencilla: la rama ya hace el smart cast, así que la condición vive dentro de ella, en un `if`. Un pago con tarjeta de más de 50 euros necesita el PIN de la tarjeta:
+
+      ```java run
+      fun main() {
+          println(receipt(BankCard("4921", 1250)))
+          println(receipt(BankCard("4921", 8900)))
+          println(receipt(Cash(8900)))
+      }
+
+      fun receipt(payment: Payment): String {
+          return when (payment) {
+              is Cash -> "Cash: " + payment.cents + " cents"
+              is BankCard -> {
+                  if (payment.cents > 5000) {
+                      "Card ending " + payment.lastDigits + ": " + payment.cents + " cents, PIN needed"
+                  } else {
+                      "Card ending " + payment.lastDigits + ": " + payment.cents + " cents"
+                  }
+              }
+              is Voucher -> "Voucher " + payment.code + ": " + payment.cents + " cents"
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      Card ending 4921: 1250 cents
+      Card ending 4921: 8900 cents, PIN needed
+      Cash: 8900 cents
+      ```
+
+      La rama `is BankCard` cubre todas las tarjetas, y el `if` las parte: el when sigue siendo exhaustivo con una rama por tipo. El orden solo importa dentro de la rama: el caso con guarda es el `if`, y debe ir antes del caso plano, que es el `else`.
+
+      **Tu turno:** de vuelta al plano. Esta vez las formas son data classes sin métodos propios, y `Main.kt` calcula las áreas. Escribe `area(shape: Shape)` con una expresión when sobre `shape`: el área de un rectángulo es su anchura por su profundidad, y la de un círculo es `kotlin.math.PI` por el radio por el radio. No uses `else` ni `is` fuera de las ramas del when. El programa imprime el área de cada habitación y después el total:
+
+      ```
+      Living room: 22.5
+      Bedroom: 12.0
+      Tower: 7.0685834705770345
+      Total: 41.56858347057703
+      ```
+    hints:
+      - "`return when (shape) { ... }` con una rama por subtipo: `is Rectangle -> ...` e `is Circle -> ...`."
+      - "En una rama, lee los valores como propiedades, con el smart cast dentro: `shape.width * shape.depth`, `kotlin.math.PI * shape.radius * shape.radius`."
+    more:
+      - task: |
+          La app de planos recibe una tercera forma, `Triangle(val base: Double, val height: Double)`, para las buhardillas. Ya está en `Triangle.kt`, al lado de Shape, y se une a la lista sellada por sí sola. Pero ahora `Main.kt` no compila: pulsa Run, y el compilador nombra ambas expresiones when, y el subtipo que les falta. Añade a cada una una rama para los triángulos: el área de un triángulo es base por altura dividido por 2, y su etiqueta es `triangle`, la base, ` x `, y la altura, como las demás etiquetas. No añadas un `else`. El programa imprime:
+
+          ```
+          rectangle 5.0 x 4.5: 22.5
+          circle radius 1.5: 7.0685834705770345
+          triangle 4.0 x 2.5: 5.0
+          ```
+        hints:
+          - "Los dos errores del compilador señalan las dos líneas `when` y nombran `is Triangle`: cada una necesita una rama `is Triangle -> ...`."
+          - "El área es `shape.base * shape.height / 2`, y la etiqueta `\"triangle \" + shape.base + \" x \" + shape.height`."
+      - task: |
+          De vuelta en la app de chat, ChatMessage ahora es sellada, con tres data classes a su lado. Escribe `preview(message: ChatMessage)` con una expresión when, con un `if` dentro de las ramas que lo necesiten:
+
+          - un mensaje de texto de más de 20 caracteres: el remitente, `: `, sus primeros 20 caracteres y `...`;
+          - cualquier otro mensaje de texto: el remitente, `: ` y el texto;
+          - una foto de más de 1000 kB: el remitente y `: [large photo, ` y el tamaño y ` kB]`;
+          - cualquier otra foto: el remitente y `: [photo]`;
+          - un sticker: el remitente y `: [sticker ` y el nombre del sticker y `]`.
+
+          No uses `else` en el when. La comprobación ejecuta:
+
+          ```java fragment
+          println(preview(TextMessage("Aino", "Lunch at noon?")))
+          println(preview(TextMessage("Ben", "Running late, the bus never came")))
+          println(preview(PhotoMessage("Chen", "menu.jpg", 840)))
+          println(preview(PhotoMessage("Chen", "view.png", 4200)))
+          println(preview(StickerMessage("Dora", "thumbs up")))
+          ```
+
+          y espera:
+
+          ```
+          Aino: Lunch at noon?
+          Ben: Running late, the bu...
+          Chen: [photo]
+          Chen: [large photo, 4200 kB]
+          Dora: [sticker thumbs up]
+          ```
+        hints:
+          - "Una rama `is` por tipo, y dentro de la rama TextMessage un `if` que separe los textos largos de los cortos. Igual para las fotos."
+          - "`message.text.substring(0, 20)` da los primeros 20 caracteres. Una foto es grande cuando `message.kilobytes > 1000`."
+
+  - id: sealed-and-patterns-records
+    slug: record-patterns
+    title: Desmontar data classes
+    text: |
+      Una rama `is` te da el objeto entero, con smart cast a su tipo, y luego lees sus valores como propiedades. Una data class también puede **desmontarse** en un paso: una declaración de destructuring nombra cada propiedad, entre paréntesis. (Java 21 llama a la misma idea un record pattern; Kotlin lo escribe declaración de destructuring.)
+
+      ### Declaraciones de destructuring
+
+      ```java run
+      fun main() {
+          println(receipt(Cash(450)))
+          println(receipt(BankCard("4921", 1250)))
+          println(receipt(Voucher("SPRING10", 1000)))
+      }
+
+      fun receipt(payment: Payment): String {
+          return when (payment) {
+              is Cash -> {
+                  val (cents) = payment
+                  "Cash: " + cents + " cents"
+              }
+              is BankCard -> {
+                  val (digits, cents) = payment
+                  "Card ending " + digits + ": " + cents + " cents"
+              }
+              is Voucher -> {
+                  val (code, cents) = payment
+                  "Voucher " + code + ": " + cents + " cents"
+              }
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      Cash: 450 cents
+      Card ending 4921: 1250 cents
+      Voucher SPRING10: 1000 cents
+      ```
+
+      `val (digits, cents) = payment` declara una variable por propiedad, en orden: `digits` recibe el valor de `lastDigits`, y `cents` el de `cents`. Por debajo lee el `component1`, `component2` y demás de la data class, y por eso solo las data classes (y algunas otras clases) pueden desmontarse.
+
+      - Las propiedades se emparejan **por su posición**, no por nombre: la primera variable recibe la primera propiedad. Los nombres los eliges tú, como muestra `digits`.
+      - Cada propiedad recibe una variable, incluso una que la rama no use. El guion bajo se salta una: `val (_, cents) = payment` se queda solo con `cents`.
+
+      El destructuring también funciona en un `if` normal con `is`:
+
+      ```java run
+      fun main() {
+          val today: Array<Payment> = arrayOf(Voucher("SPRING10", 1000), Cash(450), Voucher("BIG50", 5000))
+          for (payment in today) {
+              if (payment is Voucher) {
+                  val (code, cents) = payment
+                  if (cents >= 5000) {
+                      println("Check the voucher " + code + " by hand")
+                  }
+              }
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      Check the voucher BIG50 by hand
+      ```
+
+      En un when, un `if` dentro de la rama puede usar las variables igual. La rama desmonta primero el pago, y el `if` parte después los vales, así que un vale grande se detiene en el if:
+
+      ```java run
+      fun main() {
+          val today: Array<Payment> = arrayOf(Voucher("SPRING10", 1000), Cash(450), Voucher("BIG50", 5000))
+          for (payment in today) {
+              println(describe(payment))
+          }
+      }
+
+      fun describe(payment: Payment): String {
+          return when (payment) {
+              is Voucher -> {
+                  val (code, cents) = payment
+                  if (cents >= 5000) {
+                      "Check the voucher " + code + " by hand"
+                  } else {
+                      "Voucher " + code
+                  }
+              }
+              is Cash -> "Cash"
+              is BankCard -> {
+                  val (digits, cents) = payment
+                  "Card " + digits
+              }
+          }
+      }
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      Voucher SPRING10
+      Cash
+      Check the voucher BIG50 by hand
+      ```
+
+      ### Patrones dentro de patrones
+
+      Una declaración de destructuring puede desmontar una data class que ya fue desmontada: un destructuring **anidado**. Un pedido del café trae el artículo y su pago, y un solo when puede mirar ambos a la vez:
+
+      ```java run
+      fun main() {
+          println(note(Order("cake", Voucher("SPRING10", 1000))))
+          println(note(Order("tea", BankCard("4921", 320))))
+          println(note(Order("bun", Cash(250))))
+      }
+
+      fun note(order: Order): String {
+          return when (val payment = order.payment) {
+              is Voucher -> {
+                  val (item, _) = order
+                  val (code, cents) = payment
+                  item + " paid with voucher " + code
+              }
+              is BankCard -> {
+                  val (item, _) = order
+                  val (digits, cents) = payment
+                  item + " paid with card " + digits
+              }
+              else -> {
+                  val (item, other) = order
+                  item + " paid"
+              }
+          }
+      }
+
+      data class Order(val item: String, val payment: Payment)
+
+      sealed interface Payment
+      data class Cash(val cents: Int) : Payment
+      data class BankCard(val lastDigits: String, val cents: Int) : Payment
+      data class Voucher(val code: String, val cents: Int) : Payment
+      ```
+
+      ```output
+      cake paid with voucher SPRING10
+      tea paid with card 4921
+      bun paid
+      ```
+
+      Aquí el when guarda su sujeto en una variable local, `when (val payment = order.payment)`, así que sus smart casts y sus destructurings trabajan sobre `payment`, mientras `order` también se desmonta: `val (item, _) = order` desmonta el Order, y tras `is Voucher`, `val (code, cents) = payment` desmonta el pago, en dos pasos en lugar de un par anidado. La rama `else` hace falta, porque el when cubre `order.payment`, y Cash no está cubierta por una rama `is` propia.
+
+      ### Data classes que contienen su propia clase
+
+      Una data class de una interfaz sellada puede tener una propiedad de esa misma interfaz. Entonces un objeto puede contener otro, que contiene otro, y una función que los desmonta se llama a sí misma (módulo 55). Un presente puede ser un regalo, o algo envuelto en papel alrededor de otro presente:
+
+      ```java run
+      fun main() {
+          val box: Present = Wrapped("red", Wrapped("gold", Gift("a scarf")))
+          println(unwrap(box))
+      }
+
+      fun unwrap(present: Present): String {
+          return when (present) {
+              is Gift -> {
+                  val (name) = present
+                  name
+              }
+              is Wrapped -> {
+                  val (paper, inside) = present
+                  paper + " paper, then " + unwrap(inside)
+              }
+          }
+      }
+
+      sealed interface Present
+      data class Gift(val name: String) : Present
+      data class Wrapped(val paper: String, val inside: Present) : Present
+      ```
+
+      ```output
+      red paper, then gold paper, then a scarf
+      ```
+
+      El caso base es el Gift, que no contiene ningún otro regalo. El último desafío de este módulo construye una calculadora con la misma idea.
+
+      **Tu turno:** un archivo de planos se ha leído en una lista de objetos: un String por el nombre de cada habitación, y una data class `Corner(val x: Int, val y: Int)` por cada esquina de los muros, en centímetros. Escribe `printCorners(items: List<Any>)`, que imprime cada esquina como `corner at x, y` y se salta todo lo demás. Desmonta la esquina con un destructuring después de `is`, sin leer `x` e `y` como propiedades. La comprobación ejecuta:
+
+      ```java fragment
+      val items = ArrayList<Any>()
+      items.add("Kitchen")
+      items.add(Corner(0, 0))
+      items.add(Corner(400, 0))
+      items.add("Hall")
+      items.add(Corner(400, 350))
+      printCorners(items)
+      ```
+
+      y espera:
+
+      ```
+      corner at 0, 0
+      corner at 400, 0
+      corner at 400, 350
+      ```
+    hints:
+      - "Recorre la lista con `for (item in items)`."
+      - "`if (item is Corner)` solo captura las esquinas, y entonces `val (x, y) = item` te da `x` e `y` para imprimir."
+    more:
+      - task: |
+          Cada muro del plano va de una esquina a otra: `Wall(val from: Corner, val to: Corner)`. Escribe `describe(wall: Wall)`, que devuelve:
+
+          - `horizontal, ` y la longitud y ` cm`, cuando ambas esquinas tienen el mismo `y`;
+          - `vertical, ` y la longitud y ` cm`, cuando ambas esquinas tienen el mismo `x` (e `y` distintos);
+          - `slanted` en los demás casos.
+
+          La longitud es la diferencia de las coordenadas que cambian, como número positivo (`kotlin.math.abs`). Desmonta el muro y ambas esquinas con un destructuring anidado, `val (from, to) = wall` y después `val (x1, y1) = from`, en un when o después de `is`, sin leer las propiedades como `wall.from` y similares. La comprobación ejecuta:
+
+          ```java fragment
+          println(describe(Wall(Corner(0, 0), Corner(400, 0))))
+          println(describe(Wall(Corner(400, 350), Corner(400, 0))))
+          println(describe(Wall(Corner(0, 0), Corner(300, 200))))
+          ```
+
+          y espera:
+
+          ```
+          horizontal, 400 cm
+          vertical, 350 cm
+          slanted
+          ```
+        hints:
+          - "`val (from, to) = wall` desmonta el muro, y después `val (x1, y1) = from` y `val (x2, y2) = to` desmontan ambas esquinas: las cuatro coordenadas a la vez."
+          - "Un `when { y1 == y2 -> ... x1 == x2 -> ... else -> \"slanted\" }` sin sujeto da a cada caso su línea, y necesita el `else` al final."
+      - task: |
+          Una calculadora pequeña guarda una expresión como `(2 + 3) * 4` en un árbol de data classes. Un `Expr` es un número, `Num(val value: Int)`, o la suma o el producto de dos expresiones más pequeñas, `Add(val left: Expr, val right: Expr)` y `Mul(val left: Expr, val right: Expr)`. La función `show` de `Main.kt` ya convierte una expresión en texto, con un when sobre ramas `is` que se llama a sí misma para las partes. Escribe `eval(expr: Expr)` de la misma manera: devuelve el valor de la expresión. Usa una rama `is` por cada una de las tres data classes, y ningún `else`. La comprobación ejecuta:
+
+          ```java fragment
+          val sum: Expr = Add(Num(2), Num(3))
+          val product: Expr = Mul(sum, Num(4))
+          println(show(sum) + " = " + eval(sum))
+          println(show(product) + " = " + eval(product))
+          ```
+
+          y espera:
+
+          ```
+          (2 + 3) = 5
+          ((2 + 3) * 4) = 20
+          ```
+        hints:
+          - "Copia la forma de `show`: `return when (expr) { ... }` con las mismas tres ramas `is`."
+          - "El valor de un Num es su `value`. Para un Add, evalúa ambas partes y súmalas: `eval(expr.left) + eval(expr.right)`. Un Mul las multiplica."

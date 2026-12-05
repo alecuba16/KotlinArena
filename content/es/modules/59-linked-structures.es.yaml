@@ -1,0 +1,1007 @@
+id: linked-structures
+summary: Un módulo extra, que no forma parte del MOOC. Estructuras de datos construidas con objetos pequeños que se refieren entre sí. Nodos y los enlaces entre ellos, una clase de lista enlazada con cabeza y cola, pilas y colas sobre nodos enlazados, el ArrayDeque de Kotlin como pila y como cola, árboles binarios de búsqueda con métodos recursivos, y los mapas y conjuntos ordenados detrás de sortedMapOf y sortedSetOf.
+steps:
+  - id: linked-structures-nodes
+    slug: nodes-and-links
+    title: Nodos y enlaces
+    text: |
+      Este módulo es un extra: el MOOC no lo cubre. Trata de estructuras de datos construidas con objetos pequeños que se refieren entre sí: listas enlazadas, pilas, colas y árboles. Conviene conocerlas por tres razones. Las propias colecciones de Kotlin las usan (LinkedList es una cadena de esos objetos, y los mapas y conjuntos ordenados guardan sus valores en un árbol). Explican por qué algunas operaciones de una colección tardan los mismos pocos pasos pese al tamaño, mientras otras recorren cada valor. Y aparecen en las entrevistas de programación. El módulo usa recursión (módulo 55).
+
+      ### Un nodo
+
+      El módulo 45 construyó una lista sobre un array: los valores están uno al lado del otro, y `get(7)` va directo al sitio 7 del array. Una **lista enlazada** guarda cada valor en un objeto propio, un **nodo**, y cada nodo guarda una referencia al siguiente nodo.
+
+      Una gimcana funciona igual. Cada pista está en un sitio, vale unos puntos, y te dice dónde está la siguiente. Aquí tienes una clase para una pista:
+
+      ```java run
+      fun main() {
+          val first = Clue("the mailbox", 10)
+          val second = Clue("the old oak", 20)
+          val third = Clue("the bike shed", 30)
+          first.next = second
+          second.next = third
+
+          println(first.place)
+          println(first.next!!.place)
+          println(first.next!!.next!!.place)
+          println(third.next)
+      }
+
+      class Clue(val place: String, val points: Int) {
+          var next: Clue? = null
+      }
+      ```
+
+      ```output
+      the mailbox
+      the old oak
+      the bike shed
+      null
+      ```
+
+      - La propiedad `next` tiene el tipo `Clue?`, el propio tipo de la clase como nullable. Una Clue no contiene otra Clue dentro: `next` guarda una referencia a una (módulo 22), o `null` cuando no hay siguiente pista. Como puede ser `null`, seguir un enlace necesita `!!` o una comprobación de null, como abajo.
+      - `first.next!!.place` sigue un enlace: `first.next` es la segunda pista, y `.place` es su sitio. `first.next!!.next!!.place` sigue dos.
+      - `next` es un `var`, con `null` al principio: es la única parte de una pista que cambia. `place` y `points` son `val`, fijados al crear la pista. Clue es una pequeña clase auxiliar cuyo único trabajo es guardar un valor y un enlace. El paso 2 esconde nodos como ella dentro de una clase de lista, donde nada más puede alcanzarlos.
+
+      Las tres pistas y sus enlaces quedan así, con una flecha por cada referencia:
+
+      ```text
+      first             second            third
+      [the mailbox] --> [the old oak] --> [the bike shed] --> null
+      ```
+
+      ### Recorrer la cadena
+
+      Para recorrer la gimcana, una variable `current` empieza en la primera pista y avanza con `current = current.next`, hasta que es `null`:
+
+      ```java run
+      fun main() {
+          val first = Clue("the mailbox", 10)
+          first.next = Clue("the old oak", 20)
+          first.next!!.next = Clue("the bike shed", 30)
+
+          var total = 0
+          var current: Clue? = first
+          while (current != null) {
+              total += current.points
+              current = current.next
+          }
+          println("The hunt is worth " + total + " points")
+          println("It starts at " + first.place)
+      }
+
+      class Clue(val place: String, val points: Int) {
+          var next: Clue? = null
+      }
+      ```
+
+      ```output
+      The hunt is worth 60 points
+      It starts at the mailbox
+      ```
+
+      `current` tiene el tipo `Clue?`: dentro del bucle, la prueba `current != null` le hace el smart cast a una Clue, así que `current.points` compila sin `!!`. Mover `current` no cambia ningún enlace, así que `first` sigue refiriendo a la primera pista después del bucle. El bucle se detiene tras la última pista, cuyo `next` es `null`.
+
+      ### Un paso de más
+
+      Una gimcana sin pistas no tiene primera pista: la variable para ella es `null`. Esta función busca el sitio de la última pista, y funciona para una gimcana de una pista, pero no para una vacía:
+
+      ```java run crash
+      fun main() {
+          val gate = Clue("the gate", 5)
+          println(lastPlace(gate))
+          println(lastPlace(null))
+      }
+
+      fun lastPlace(first: Clue?): String {
+          var current = first
+          while (current!!.next != null) {
+              current = current.next
+          }
+          return current.place
+      }
+
+      class Clue(val place: String, val points: Int) {
+          var next: Clue? = null
+      }
+      ```
+
+      ```output
+      the gate
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NullPointerException
+      	at MainKt.lastPlace(Main.kt:9)
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      La segunda llamada recibe `null`, así que `current` es `null`, y `current!!` insiste en que no lo es, lo que hace fallar el programa. Kotlin hace visible el peligro: `current` es un `Clue?`, y para usarlo donde hace falta una Clue tienes que comprobarlo (el smart cast en la prueba de un bucle hace eso) o escribir `!!`, que dice "prometo que esto no es null" y lanza una NullPointerException cuando la promesa se rompe. El arreglo es una comprobación antes del bucle: `if (first == null) { return "no clues" }`.
+
+      Todo bucle sobre nodos tiene dos extremos que pensar: una cadena vacía, donde la primera referencia ya es `null`, y el último nodo, cuyo `next` es `null`.
+
+      **Tu turno:** rellena los huecos para que la gimcana vaya de la puerta al estanque y al banco rojo, y el bucle imprima el sitio y los puntos de cada pista. El programa imprime:
+
+      ```
+      the gate: 5
+      the pond: 15
+      the red bench: 25
+      ```
+    hints:
+      - "El `next` de la puerta debe referir al estanque, y el `next` del estanque al banco. El `next` del banco se queda `null`."
+      - "El bucle se ejecuta mientras `current` refiera a una pista, así que la prueba es `current != null`. Cada vuelta la avanza una pista: `current = current.next`. La prueba hace el smart cast de `current`, así que dentro no hace falta ningún `!!`."
+    more:
+      - task: |
+          Escribe la función `route(first: Clue?)` en `Main.kt`. Devuelve los sitios de la gimcana en orden, cada uno seguido de ` -> `, y después la palabra `finish`. Una gimcana vacía (`first` es `null`) da solo `finish`. Recorre la cadena con un bucle sobre `next`. La comprobación ejecuta:
+
+          ```java fragment
+          val gate = Clue("the gate", 5)
+          gate.next = Clue("the pond", 15)
+          gate.next!!.next = Clue("the red bench", 25)
+          println(route(gate))
+          println(route(gate.next!!.next))
+          println(route(null))
+          ```
+
+          y espera:
+
+          ```
+          the gate -> the pond -> the red bench -> finish
+          the red bench -> finish
+          finish
+          ```
+        hints:
+          - "Empieza con un String vacío y una variable `current` en `first`, con el tipo `Clue?`. Mientras `current` no sea `null`, añade su sitio y ` -> `, y avanza."
+          - "Después del bucle, añade `finish`. Para una gimcana vacía el bucle no llega a ejecutarse, así que el resultado es solo `finish`, sin ningún caso especial."
+      - task: |
+          Escribe dos funciones en `Main.kt`:
+
+          - `count(first: Clue?)` devuelve cuántas pistas tiene la gimcana (0 para una vacía);
+          - `best(first: Clue?)` devuelve la pista que vale más puntos. Cuando dos pistas empatan, devuelve la primera. Para una gimcana vacía devuelve `null`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val well = Clue("the well", 8)
+          well.next = Clue("the barn", 30)
+          well.next!!.next = Clue("the hill", 12)
+          well.next!!.next!!.next = Clue("the shop", 30)
+          println(count(well).toString() + " clues")
+          println("Best: " + best(well)!!.place)
+          println(count(null).toString() + " clues")
+          println(best(null) == null)
+          ```
+
+          y espera:
+
+          ```
+          4 clues
+          Best: the barn
+          0 clues
+          true
+          ```
+        hints:
+          - "`count` es el bucle que recorre de la lección, con un contador en lugar de la suma."
+          - "En `best`, guarda la mejor pista hasta ahora en una variable que empieza en `first` (que es `null` para una gimcana vacía, la respuesta correcta entonces). Sustitúyela solo cuando una pista tenga estrictamente más puntos, para que la primera de un empate se quede."
+
+  - id: linked-structures-list-class
+    slug: a-linked-list
+    title: Una clase de lista enlazada
+    text: |
+      El paso 1 cambiaba los enlaces a mano en `main`, donde una asignación equivocada corta el resto de la cadena. Una clase de lista se guarda sus nodos para sí: el código que la usa llama a funciones como `addFirst`, y nunca ve un nodo. Aquí tienes una lista de lecturas con títulos de libros, con el último deseo al frente:
+
+      ```java run
+      fun main() {
+          val list = ReadingList()
+          list.addFirst("Emma")
+          list.addFirst("Dune")
+          list.addFirst("Beloved")
+          println(list.size().toString() + " books")
+          list.printAll()
+      }
+
+      class ReadingList {
+          private var head: TitleNode? = null
+          private var size = 0
+
+          fun addFirst(title: String) {
+              this.head = TitleNode(title, this.head)
+              this.size++
+          }
+
+          fun size(): Int {
+              return this.size
+          }
+
+          fun printAll() {
+              var current = this.head
+              while (current != null) {
+                  println(current.title)
+                  current = current.next
+              }
+          }
+      }
+
+      class TitleNode(val title: String, var next: TitleNode?)
+      ```
+
+      ```output
+      3 books
+      Beloved
+      Dune
+      Emma
+      ```
+
+      ```classes
+      class ReadingList
+      - head: TitleNode?
+      - size: int
+      + ReadingList()
+      + addFirst(title: String): void
+      + size(): int
+      + printAll(): void
+
+      class TitleNode
+      ~ title: String
+      ~ next: TitleNode?
+      + TitleNode(title: String, next: TitleNode?)
+
+      ReadingList --> 0..1 TitleNode : head
+      ```
+
+      El `next` de cada TitleNode refiere a otro TitleNode (un diagrama no puede dibujar una clase conectada consigo misma, así que se muestra como el campo).
+
+      - `head` refiere al primer nodo, o es `null` mientras la lista está vacía.
+      - `addFirst` crea un nodo cuyo `next` es el antiguo primer nodo, y después mueve `head` al nodo nuevo. En una lista vacía, la cabeza antigua es `null`, así que el `next` del nodo nuevo es `null`: la misma línea sirve para ambos casos.
+      - La lista cuenta sus valores en `size`. Contar los nodos obligaría a recorrer la lista entera cada vez.
+
+      Añadir al frente tarda los mismos pocos pasos pese a lo larga que sea la lista. El `add(0, value)` de un ArrayList tiene que mover antes cada valor de su array un sitio más allá (módulo 45).
+
+      ### Añadir al final
+
+      Para añadir al final, la lista necesita su último nodo, para poder cambiar el `next` de ese nodo. Caminar desde `head` hasta el último nodo da un paso por nodo:
+
+      ```java fragment
+      var current = this.head
+      while (current!!.next != null) {
+          current = current.next
+      }
+      current.next = TitleNode(title, null)
+      ```
+
+      Este bucle también hace fallar el programa con una lista vacía, como en el paso 1. Una lista que añade al final a menudo guarda una segunda referencia, `tail`, a su último nodo. Entonces añadir al final también tarda unos pocos pasos: enlaza el nodo nuevo detrás de `tail`, y mueve `tail` a él. Cada función que cambie la lista debe mantener `tail` correcto. Cuando la lista está vacía, `head` y `tail` son ambos `null`; tras el primer valor, ambos refieren al mismo nodo.
+
+      ### Leer y quitar
+
+      - **get(index)** no tiene ningún array al que saltar: empieza en `head` y sigue `next` index veces. El `get` de un ArrayList va directo al sitio de su array, así que tarda los mismos pasos para cualquier índice; el `get(1000)` de una lista enlazada sigue 1.000 enlaces.
+      - **removeFirst()** mueve `head` al segundo nodo, `this.head = this.head.next`. Ya nada refiere al antiguo primer nodo, así que el recolector de basura puede liberar su memoria. Cuando la lista se queda vacía, `tail` debe pasar a `null` también, o seguiría refiriendo al nodo quitado.
+      - La entrada inválida recibe una excepción, como en el módulo 45: `throw IndexOutOfBoundsException(...)` para un índice fuera de la lista.
+
+      **Tu turno:** `ReadingList.kt` es la clase de arriba, sin `printAll`. Dale una función `toString()` que devuelva los títulos del frente al final, entre corchetes y separados por una coma y un espacio, como imprime un ArrayList: `[Beloved, Dune, Emma]`. Una lista vacía da `[]`. La comprobación ejecuta:
+
+      ```java fragment
+      val list = ReadingList()
+      println(list)
+      list.addFirst("Emma")
+      list.addFirst("Dune")
+      list.addFirst("Beloved")
+      println(list)
+      println(list.size())
+      ```
+
+      y espera:
+
+      ```
+      []
+      [Beloved, Dune, Emma]
+      3
+      ```
+    hints:
+      - "La cabecera es `override fun toString(): String`. Recorre desde `this.head` con una variable `current`, como hacía `printAll`, y construye un String."
+      - "Pon `, ` entre títulos, no después del último: añádelo solo cuando `current.next != null`. Empieza con `[` y termina con `]`."
+    more:
+      - task: |
+          Dale a `ReadingList` una referencia a su último nodo, para que pueda añadir al final en unos pocos pasos:
+
+          - añade una propiedad `private var tail: TitleNode? = null;`;
+          - haz que `addFirst` la mantenga correcta: tras añadir a una lista vacía, `tail` también refiere al nodo nuevo;
+          - escribe `addLast(title: String)`, que añade el título al final, usando `tail` y ningún bucle.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val list = ReadingList()
+          list.addLast("Emma")
+          list.addLast("Dune")
+          list.addFirst("Beloved")
+          list.addLast("Ulysses")
+          println(list)
+          println(list.size())
+          ```
+
+          y espera:
+
+          ```
+          [Beloved, Emma, Dune, Ulysses]
+          4
+          ```
+        hints:
+          - "En `addLast`, crea el nodo nuevo con `next` a `null`. Si la lista está vacía (`tail` es `null`), también es el primer nodo: `this.head = node`. Si no, enlázalo detrás del último nodo: `this.tail!!.next = node`. En cualquier caso, `this.tail = node` y suma 1 al tamaño."
+          - "En `addFirst`, el nodo nuevo es también el último cuando la lista estaba vacía: tras poner `head`, `if (this.tail == null) { this.tail = this.head }`."
+      - task: |
+          `ReadingList` ya tiene `head`, `tail`, `addFirst`, `addLast` y `toString`. Escribe dos funciones más:
+
+          - `get(index: Int)` devuelve el título del índice, contando desde 0 en el frente. Para un índice menor que 0 o de tamaño en adelante, lanza un `IndexOutOfBoundsException` con el mensaje `Index 5 out of bounds for size 3` (con el índice y el tamaño que le den).
+          - `removeFirst()` quita el primer título y lo devuelve. En una lista vacía lanza un `IllegalStateException` con el mensaje `The reading list is empty`. Cuando se va el último título, `tail` debe pasar a `null` también, para que `addLast` siga funcionando después.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val list = ReadingList()
+          list.addLast("Emma")
+          list.addLast("Dune")
+          list.addLast("Ulysses")
+          println(list.get(0) + ", " + list.get(2))
+          try {
+              list.get(5)
+          } catch (e: IndexOutOfBoundsException) {
+              println(e.message)
+          }
+          println("Read " + list.removeFirst())
+          println(list.toString() + " " + list.size())
+          ```
+
+          y espera:
+
+          ```
+          Emma, Ulysses
+          Index 5 out of bounds for size 3
+          Read Emma
+          [Dune, Ulysses] 2
+          ```
+        hints:
+          - "`get` comprueba primero el índice: `if (index < 0 || index >= this.size) { throw IndexOutOfBoundsException(\"Index \" + index + \" out of bounds for size \" + this.size) }`. Después empieza en `head` y mueve `current = current.next` index veces con `for (i in 0 until index)`."
+          - "`removeFirst` guarda el primer título en una variable, mueve `head` con `this.head = this.head!!.next`, y baja el tamaño. Si `head` es ahora `null`, la lista está vacía: pon `tail` también a `null`."
+
+  - id: linked-structures-stacks-queues
+    slug: stacks-and-queues
+    title: Pilas y colas sobre nodos enlazados
+    text: |
+      Muchos programas no necesitan en absoluto el `get(index)` de una lista. Solo añaden y quitan por los extremos, y dos maneras de hacerlo tienen nombre propio.
+
+      ### Una pila: el último en entrar, el primero en salir
+
+      Una **pila** añade y quita solo por un extremo, su **cima**, como una pila de platos: el plato que pusiste al final es el primero que quitas. Sus operaciones suelen llamarse `push` (poner encima), `pop` (quitar el de la cima y devolverlo), `peek` (mirar el de la cima sin quitarlo) e `isEmpty`. La pila de llamadas (módulo 11, y la recursión del módulo 55) es una: la llamada más nueva está encima, y es la primera en terminar.
+
+      Sobre nodos enlazados, la cima es la cabeza: `push` es `addFirst`, y `pop` es `removeFirst`. Ambos tardan unos pocos pasos pese al tamaño. Esta pila de números enteros devuelve 1, 2, 3 y 4 en el orden contrario:
+
+      ```java run
+      fun main() {
+          val stack = NumberStack()
+          for (digit in 1..4) {
+              stack.push(digit)
+          }
+          while (!stack.isEmpty()) {
+              print(stack.pop().toString() + " ")
+          }
+          println()
+      }
+
+      class NumberStack {
+          private var top: NumberNode? = null
+
+          fun push(value: Int) {
+              this.top = NumberNode(value, this.top)
+          }
+
+          fun pop(): Int {
+              val value = this.top!!.value
+              this.top = this.top!!.next
+              return value
+          }
+
+          fun isEmpty(): Boolean {
+              return this.top == null
+          }
+      }
+
+      class NumberNode(val value: Int, val next: NumberNode?)
+      ```
+
+      ```output
+      4 3 2 1
+      ```
+
+      Kotlin da a cada propiedad de una clase un valor por defecto cuando la clase no lo trae escrito, así que `top` empieza como `null` sin necesidad de constructor. Este `pop` hace fallar el programa con una pila vacía, porque `!!` promete un nodo que no está; uno mejor comprueba antes y lanza una excepción con un mensaje claro.
+
+      ### Una cola: el primero en entrar, el primero en salir
+
+      Una **cola** añade por un extremo, su parte trasera, y quita por el otro, su frente, como una fila en un mostrador: el que llegó primero se atiende primero. Sus operaciones suelen llamarse `enqueue` (unirse por detrás) y `dequeue` (salir por el frente).
+
+      Sobre nodos enlazados, el frente es la cabeza y la parte trasera es la cola, con los enlaces apuntando del frente hacia atrás:
+
+      ```text
+      head                                   tail
+      [report.pdf] --> [map.png] --> [menu.txt] --> null
+      ```
+
+      - `enqueue` es el `addLast` del paso 2: enlaza el nodo nuevo detrás de `tail`, y mueve `tail` a él.
+      - `dequeue` es `removeFirst`: toma el valor de la cabeza, y mueve `head` a `head.next`. Cuando la cola se queda vacía, pon `tail` también a `null`.
+
+      ¿Por qué no al revés, añadir por la cabeza y quitar por la cola? Para quitar el último nodo, una lista debe poner a `null` el `next` del nodo anterior, y la única manera de encontrar ese nodo es caminar desde la cabeza. Con los enlaces apuntando del frente hacia atrás, ambas operaciones tardan unos pocos pasos.
+
+      ### Comprobar corchetes con una pila
+
+      Los corchetes de una fórmula deben cerrarse en el orden contrario al que se abrieron: `([])` está bien, `([)]` no. Una pila comprueba esto. Recorre los caracteres uno a uno:
+
+      - un corchete de apertura, `(`, `[` o `{`, se apila;
+      - un corchete de cierre debe emparejar con el corchete de apertura de la cima de la pila, que se desapila. Si la pila está vacía, o la cima es de la clase equivocada, los corchetes no están equilibrados;
+      - los demás caracteres se saltan.
+
+      Al final, la pila debe estar vacía: lo que quede en ella nunca se cerró.
+
+      **Tu turno:** una oficina guarda las cartas que llegan en una bandeja, y la carta más nueva está siempre encima. En `InTray.kt`, escribe una pila de Strings sobre nodos enlazados (la clase `LetterNode` ya está), con:
+
+      - `push(letter: String)` pone una carta encima;
+      - `pop()` quita la carta de encima y la devuelve;
+      - `peek()` devuelve la carta de encima sin quitarla;
+      - `isEmpty()` y `size()`.
+
+      `pop` y `peek` en una bandeja vacía lanzan un `IllegalStateException` con el mensaje `The tray is empty`. La comprobación ejecuta:
+
+      ```java fragment
+      val tray = InTray()
+      tray.push("invoice")
+      tray.push("postcard")
+      tray.push("tax form")
+      println(tray.peek() + ", " + tray.size().toString() + " letters")
+      println(tray.pop())
+      println(tray.pop())
+      println(tray.size().toString() + " " + tray.isEmpty())
+      ```
+
+      y espera:
+
+      ```
+      tax form, 3 letters
+      tax form
+      postcard
+      1 false
+      ```
+    hints:
+      - "Dos propiedades: `private var top: LetterNode? = null` y `private var size = 0`. `push` es `this.top = LetterNode(letter, this.top)` y una más en el tamaño."
+      - "`peek` y `pop` empiezan ambos con `if (this.top == null) { throw IllegalStateException(\"The tray is empty\") }`. Después `pop` guarda `this.top!!.letter`, mueve `top` a `this.top!!.next`, y baja el tamaño."
+    more:
+      - task: |
+          La impresora de una oficina imprime los documentos en el orden en que se enviaron. En `PrintQueue.kt`, escribe una cola de nombres de documentos sobre nodos enlazados (`JobNode` ya está). Guarda referencias al primer nodo y al último (`head` y `tail`), para que ninguna función recorra la cola:
+
+          - `enqueue(document: String)` añade un documento por detrás;
+          - `dequeue()` quita el documento del frente y lo devuelve. En una cola vacía lanza un `IllegalStateException` con el mensaje `Nothing to print`;
+          - `isEmpty()` y `size()`.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val queue = PrintQueue()
+          queue.enqueue("report.pdf")
+          queue.enqueue("map.png")
+          println("Printing " + queue.dequeue())
+          queue.enqueue("menu.txt")
+          while (!queue.isEmpty()) {
+              println("Printing " + queue.dequeue() + ", " + queue.size().toString() + " left")
+          }
+          ```
+
+          y espera:
+
+          ```
+          Printing report.pdf
+          Printing map.png, 1 left
+          Printing menu.txt, 0 left
+          ```
+        hints:
+          - "Tres propiedades: `head` y `tail` (ambas `JobNode?`) y `size`. `enqueue` es el `addLast` del paso 2: en una cola vacía el nodo nuevo pasa a ser la cabeza, si no `this.tail!!.next = node`, y después `this.tail = node`."
+          - "`dequeue` es `removeFirst`: comprueba la cola vacía, guarda el documento de la cabeza, mueve `head` adelante. Si la cola queda vacía, pon `tail` a `null`, o el siguiente `enqueue` enlazaría el nodo nuevo detrás de uno quitado."
+      - task: |
+          Una hoja de cálculo comprueba los corchetes de una fórmula antes de calcular nada. Escribe la función `balanced(formula: String)` en `Main.kt`. Devuelve `true` cuando cada corchete, `(`, `[` y `{`, lo cierra su `)`, `]` o `}` correspondiente en el orden correcto, y `false` en los demás casos. Los demás caracteres no importan. Usa la pila de caracteres de `CharStack.kt` (tiene `push`, `pop`, `peek` e `isEmpty`; `pop` y `peek` lanzan una excepción con una pila vacía, así que comprueba `isEmpty()` antes), como describe la lección. La comprobación ejecuta:
+
+          ```java fragment
+          println(balanced("=SUM((A1+B2)*[C3])"))
+          println(balanced("=MAX(A1,{B2)}"))
+          println(balanced("=(A1+B2"))
+          println(balanced("=A1)"))
+          ```
+
+          y espera:
+
+          ```
+          true
+          false
+          false
+          false
+          ```
+        hints:
+          - "Recorre la fórmula con un bucle for sobre sus caracteres, `for (c in formula)`. Apila cada corchete de apertura. Para uno de cierre, devuelve `false` enseguida si la pila está vacía; si no, desapila y compara: un `)` necesita un `(`, un `]` un `[`, y un `}` un `{`."
+          - "Después del bucle, cada corchete de apertura debe haberse cerrado: `return open.isEmpty()`."
+
+  - id: linked-structures-array-deque
+    slug: array-deque
+    title: ArrayDeque de la librería
+    text: |
+      Kotlin tiene una clase lista para pilas y colas: `ArrayDeque`, en la librería estándar. Un **deque** (se dice "deck", abreviatura de double-ended queue) puede añadir y quitar por sus dos extremos, así que puede ser una pila o una cola. A diferencia de las clases que este módulo ha construido hasta ahora, un ArrayDeque guarda sus valores en un array, no en nodos: un array que sustituye por otro más grande cuando se llena, como un ArrayList. A diferencia de un ArrayList, no desplaza los demás valores cuando añades o quitas por el frente. La mayoría de sus operaciones tardan un tiempo constante amortizado: los mismos pocos pasos pese al tamaño, salvo la copia ocasional a un array más grande.
+
+      Sus nombres de funciones dicen en qué extremo trabajan: `addFirst` y `addLast`, `removeFirst` y `removeLast`, `first` y `last`. El ArrayDeque de Java, la clase en que se inspira el de Kotlin, tiene también los nombres cortos `push`, `pop`, `offer` y `poll`; el de Kotlin solo los normales.
+
+      ### Como pila
+
+      La cima de una pila es el frente del deque: `addFirst` pone un valor encima, `removeFirst` lo quita, y `first` lo mira. Un pintor echa manos de pintura a una pared; la última mano es la que se ve:
+
+      ```java run
+      fun main() {
+          val coats = ArrayDeque<String>()
+          coats.addFirst("primer")
+          coats.addFirst("white")
+          coats.addFirst("sea blue")
+          println(coats)
+          println("Scraped off: " + coats.removeFirst())
+          println("Now showing: " + coats.first())
+          println(coats.toString() + ", " + coats.size.toString() + " coats")
+      }
+      ```
+
+      ```output
+      [sea blue, white, primer]
+      Scraped off: sea blue
+      Now showing: white
+      [white, primer], 2 coats
+      ```
+
+      Imprimir un deque, o recorrerlo con un bucle for, va del frente hacia atrás. Para una pila, eso es la cima primero.
+
+      ### Como cola
+
+      Una cola añade por detrás con `addLast`, y quita por el frente con `removeFirst`. Un bar de zumos prepara las bebidas en el orden en que se pidieron:
+
+      ```java run
+      fun main() {
+          val orders = ArrayDeque<String>()
+          orders.addLast("orange")
+          orders.addLast("mango")
+          orders.addLast("beet and apple")
+          println("Making " + orders.removeFirst())
+          println("Next up: " + orders.first())
+          println("Waiting: " + orders)
+          orders.removeFirst()
+          orders.removeFirst()
+          println(orders.firstOrNull())
+          println(orders.isEmpty())
+      }
+      ```
+
+      ```output
+      Making orange
+      Next up: mango
+      Waiting: [mango, beet and apple]
+      null
+      true
+      ```
+
+      Con un deque vacío, `first` lanza una NoSuchElementException, mientras que `firstOrNull` devuelve `null`. `removeFirst` también lanza una; `removeFirstOrNull` devuelve `null` en su lugar. Así que un `null` de `firstOrNull` o de `removeFirstOrNull` siempre significa que el deque estaba vacío.
+
+      ### Ambos extremos
+
+      Un deque usado como pila por su extremo trasero (`addLast` y `removeLast`) guarda sus valores en el orden en que se añadieron, lo que resulta útil al imprimirlos. `clear()` vacía un deque.
+
+      **Tu turno:** un navegador web guarda en una pila las páginas que has abierto, para que su botón atrás pueda volver a la página anterior. El programa lee líneas hasta la línea `end`:
+
+      - `back` cierra la página de encima e imprime `back to ` y la página que queda ahora encima. Cuando hay menos de dos páginas abiertas, imprime `can't go back` en su lugar y no cambia nada.
+      - Cualquier otra línea es el nombre de una página que abrir: va encima.
+
+      Con `end`, el programa imprime `now at ` y la página de encima, o `no page open` si no hay ninguna. Usa un ArrayDeque como pila, con `addFirst`, `removeFirst` y `first`. Con esta entrada:
+
+      ```input
+      home
+      news
+      weather
+      back
+      sports
+      back
+      back
+      back
+      end
+      ```
+
+      el programa imprime:
+
+      ```
+      back to news
+      back to news
+      back to home
+      can't go back
+      now at home
+      ```
+    hints:
+      - "Lee líneas con `readln()` en un bucle `while (true)` que corta en `end`. Una página se abre con `pages.addFirst(line)`."
+      - "Para `back`, comprueba primero `pages.size < 2`. Si no, `pages.removeFirst()` cierra la página de encima, y `pages.first()` es la página a la que vuelves."
+    more:
+      - task: |
+          Una taquilla atiende a la gente en el orden en que se pusieron en la fila. El programa lee líneas hasta `end`:
+
+          - `join ` y un nombre: la persona se une al final de la fila;
+          - `serve`: la persona del frente deja la fila, y el programa imprime `serving ` y su nombre, o `nobody in line` cuando la fila está vacía.
+
+          Con `end`, imprime `still waiting: ` y la fila, el frente primero, como se imprime un ArrayDeque. Usa un ArrayDeque como cola, con `addLast` y `removeFirst`. Con esta entrada:
+
+          ```input
+          join Ada
+          join Bo
+          serve
+          join Cy
+          join Dee
+          serve
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          serving Ada
+          serving Bo
+          still waiting: [Cy, Dee]
+          ```
+        hints:
+          - "`command.startsWith(\"join \")` detecta un join, y `command.substring(5)` es el nombre que va después. `line.addLast(name)` pone a la persona al final."
+          - "`line.removeFirstOrNull()` devuelve a la persona del frente, o `null` cuando la fila está vacía. Al final, `\"still waiting: \" + line` imprime el deque entre corchetes."
+      - task: |
+          Un pequeño editor de texto tiene deshacer y rehacer. El programa lee líneas hasta `end`:
+
+          - `undo` retira la última palabra tecleada que siga en el texto. Imprime `nothing to undo` cuando el texto está vacío.
+          - `redo` devuelve la palabra que el último `undo` retiró (tras dos undos, dos redos devuelven ambas palabras, en su orden). Imprime `nothing to redo` cuando no hay nada que devolver. Teclear una palabra nueva olvida todo lo que aún pudiera rehacerse.
+          - Cualquier otra línea es una palabra tecleada: va al final del texto.
+
+          Con `end`, el programa imprime el texto, sus palabras separadas por espacios simples, o `(empty)` cuando no tiene palabras. Usa dos ArrayDeque: uno para las palabras del texto, y otro como pila de las palabras que undo retiró. Con esta entrada:
+
+          ```input
+          dear
+          old
+          friend
+          undo
+          undo
+          redo
+          pal
+          redo
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          nothing to redo
+          dear old pal
+          ```
+        hints:
+          - "Guarda el texto en `words` con `addLast` y retira la última palabra con `removeLast`, para que las palabras sigan en el orden en que se teclearon. `undo` pone la palabra retirada encima de `undone` con `addFirst`."
+          - "`redo` quita la palabra de encima de `undone` con `removeFirst` y la añade al final de `words`. Una palabra tecleada se añade con `words.addLast(line)` y después `undone.clear()`. Al final, `words.joinToString(\" \")` une las palabras con espacios (módulo 39)."
+
+  - id: linked-structures-search-trees
+    slug: binary-search-trees
+    title: Árboles binarios de búsqueda
+    text: |
+      Los nodos de una lista tienen un enlace cada uno. Los de un **árbol** pueden tener varios. En un **árbol binario**, cada nodo tiene dos enlaces, `left` y `right`, y cualquiera de los dos puede ser `null`. El nodo de arriba es la **raíz**, y un nodo sin hijos es una **hoja**. El enlace izquierdo de un nodo lleva a su **subárbol izquierdo**: ese nodo y todo lo que cuelga de él.
+
+      ### La regla del árbol de búsqueda
+
+      Un **árbol binario de búsqueda** mantiene una regla en cada nodo: todo lo de su subárbol izquierdo es menor que el valor del nodo, y todo lo de su subárbol derecho es mayor. Añadir 50, 30, 70, 20, 40 y 60, en ese orden, da este árbol:
+
+      ```text
+              50
+             /  \
+           30    70
+          /  \   /
+        20   40 60
+      ```
+
+      Para buscar 40, empieza en la raíz: 40 es menor que 50, ve a la izquierda; mayor que 30, ve a la derecha; ahí está. Cada comparación baja un nivel y se salta un subárbol entero, así que una búsqueda visita como mucho un nodo por nivel. Un valor que no está en el árbol se echa en falta igual: el siguiente enlace a seguir es `null`. Diez niveles pueden guardar hasta 1.023 valores, así que un árbol de 1.000 valores con buena forma necesita solo 10 comparaciones para encontrar cualquiera de ellos.
+
+      La forma depende del orden en que lleguen los valores. Añadidos en orden, 20, 30, 40, 50 y así sucesivamente, cada valor va a la derecha del anterior, y el árbol es una cadena tan larga como una lista enlazada. El árbol detrás de los mapas ordenados de Kotlin (paso 6) evita eso: se reequilibra solo según va añadiendo valores (es de una clase llamada red-black tree).
+
+      ### Añadir, con recursión
+
+      Un árbol está hecho de árboles más pequeños, así que la recursión (módulo 55) le va bien. Para añadir un valor a un subárbol: si el subárbol está vacío (`null`), el resultado es un nodo nuevo; si no, se añade al subárbol izquierdo o al derecho, el que diga la regla, y el nodo se queda donde estaba:
+
+      ```java run
+      fun main() {
+          val tree = NumberTree()
+          val values = intArrayOf(50, 30, 70, 20, 40, 60, 40)
+          for (value in values) {
+              tree.add(value)
+          }
+          println(tree.size().toString() + " values")
+          println("Sum " + tree.sum())
+      }
+
+      class NumberTree {
+          private var root: NumberNode? = null
+
+          fun add(value: Int) {
+              this.root = add(this.root, value)
+          }
+
+          private fun add(node: NumberNode?, value: Int): NumberNode {
+              if (node == null) {
+                  return NumberNode(value)
+              }
+              if (value < node.value) {
+                  node.left = add(node.left, value)
+              } else if (value > node.value) {
+                  node.right = add(node.right, value)
+              }
+              return node
+          }
+
+          fun size(): Int {
+              return size(this.root)
+          }
+
+          private fun size(node: NumberNode?): Int {
+              if (node == null) {
+                  return 0
+              }
+              return size(node.left) + 1 + size(node.right)
+          }
+
+          fun sum(): Int {
+              return sum(this.root)
+          }
+
+          private fun sum(node: NumberNode?): Int {
+              if (node == null) {
+                  return 0
+              }
+              return sum(node.left) + node.value + sum(node.right)
+          }
+      }
+
+      class NumberNode(val value: Int) {
+          var left: NumberNode? = null
+          var right: NumberNode? = null
+      }
+      ```
+
+      ```output
+      6 values
+      Sum 270
+      ```
+
+      - Cada función pública llama a un ayudante privado con el mismo nombre que recibe un nodo: el ayudante hace el trabajo sobre un subárbol, y la función pública lo arranca en la raíz. El código que usa el árbol nunca ve un nodo. Dentro de los ayudantes, una comprobación de `null` convierte el parámetro en un NumberNode por smart cast.
+      - El `add` recursivo devuelve la raíz del subárbol. Para un subárbol vacío es el nodo nuevo, y `node.left = add(node.left, value)` lo enlaza; para cualquier otro subárbol es el nodo que ya estaba, así que la asignación no cambia nada.
+      - El segundo 40 no es ni menor ni mayor que el 40 del árbol, así que este árbol lo ignora, igual que un conjunto.
+      - `size` y `sum` visitan cada nodo: el árbol vacío es el caso base, y un árbol es su subárbol izquierdo, su raíz y su subárbol derecho.
+      - Cada llamada baja un nivel, así que la profundidad de la recursión es la altura del árbol. Tenlo en cuenta con un árbol que sea una cadena larga.
+
+      ### Visitar en orden
+
+      `sum` suma el subárbol izquierdo, después el nodo, después el derecho. Visitar los nodos en ese orden, izquierda, nodo, derecha, se llama recorrido **in-order**, y en un árbol de búsqueda visita los valores de menor a mayor: todo lo que está a la izquierda de un nodo es menor, y todo lo que está a su derecha mayor. Imprimir los valores en ese recorrido los imprime ordenados.
+
+      Las cadenas se comparan con `<`, `>` y `==` en Kotlin: `word < node.word` es cierto cuando `word` va antes en orden alfabético, `>` cuando va después, y la igualdad funciona con `==` (módulo 38). Por debajo está `compareTo`, que también da el signo como número cuando lo necesitas.
+
+      **Tu turno:** un glosario guarda sus palabras en un árbol binario de búsqueda. En `WordTree.kt`, escribe `add(word: String)`, que añade una palabra con la regla del árbol de búsqueda, comparando con `<` y `>`. Una palabra que ya esté en el árbol se ignora. Puedes escribirlo con recursión, como NumberTree, o con un bucle. La clase ya tiene `printShape()`, que imprime el árbol con cada hijo bajo su padre, indentado y marcado con `L:` o `R:`. La comprobación ejecuta:
+
+      ```java fragment
+      val glossary = WordTree()
+      glossary.add("loop")
+      glossary.add("array")
+      glossary.add("method")
+      glossary.add("class")
+      glossary.add("variable")
+      glossary.add("array")
+      glossary.printShape()
+      ```
+
+      y espera:
+
+      ```
+      loop
+        L: array
+          R: class
+        R: method
+          R: variable
+      ```
+    hints:
+      - "Sigue a NumberTree: `fun add(word: String)` pone `this.root = add(this.root, word)`, y un ayudante privado `add(node: WordNode?, word: String)` devuelve `WordNode(word)` cuando `node` es `null`."
+      - "Si no, compara: menor que 0 significa `word < node.word`, así que `node.left = add(node.left, word)`; mayor que 0, lo mismo a la derecha con `>`; igual, nada. Devuelve `node`."
+    more:
+      - task: |
+          Dale a `WordTree` la función `contains(word: String)`, que devuelve `true` cuando la palabra está en el árbol. Usa la regla del árbol de búsqueda: desde la raíz, ve a la izquierda o a la derecha en cada nodo, de modo que visite como mucho un nodo por nivel. Un bucle o recursión, ambos valen. La comprobación ejecuta:
+
+          ```java fragment
+          val glossary = WordTree()
+          val words = arrayOf("loop", "array", "method", "class", "variable")
+          for (word in words) {
+              glossary.add(word)
+          }
+          println(glossary.contains("class"))
+          println(glossary.contains("variable"))
+          println(glossary.contains("string"))
+          println(WordTree().contains("loop"))
+          ```
+
+          y espera:
+
+          ```
+          true
+          true
+          false
+          false
+          ```
+        hints:
+          - "Con un bucle: una variable `current` empieza en `this.root`, con el tipo `WordNode?`. Mientras no sea `null`, compara la palabra con `current.word`: igual significa encontrada, menor significa `current = current.left`, mayor significa `current = current.right`."
+          - "Caer del árbol (`current` pasa a `null`) significa que la palabra no está: `return false` después del bucle."
+      - task: |
+          Dale a `WordTree` la función `printInOrder()`, que imprime cada palabra del árbol en orden alfabético, una por línea, con un recorrido in-order: el subárbol izquierdo, el nodo, el subárbol derecho. No ordenes nada: el orden del árbol basta. Un árbol vacío no imprime nada. La comprobación ejecuta:
+
+          ```java fragment
+          val glossary = WordTree()
+          val words = arrayOf("loop", "array", "method", "class", "variable", "string")
+          for (word in words) {
+              glossary.add(word)
+          }
+          glossary.printInOrder()
+          ```
+
+          y espera:
+
+          ```
+          array
+          class
+          loop
+          method
+          string
+          variable
+          ```
+        hints:
+          - "Escribe un ayudante privado `printInOrder(node: WordNode?)`, y haz que la función pública lo llame con `this.root`. El caso base del ayudante es un subárbol vacío: `if (node == null) { return }`."
+          - "Si no, imprime el subárbol izquierdo con una llamada recursiva, luego `node.word`, luego el subárbol derecho."
+
+  - id: linked-structures-tree-map-set
+    slug: treemap-and-treeset
+    title: Mapas y conjuntos ordenados
+    text: |
+      Los `sortedMapOf` y `sortedSetOf` de Kotlin construyen un mapa ordenado y un conjunto ordenado, que en la JVM son el `TreeMap` y el `TreeSet` de Java: guardan sus claves en un árbol binario de búsqueda que se reequilibra solo (un red-black tree). Su documentación promete que `get`, `put`, `containsKey` y `remove` (`add`, `contains` y `remove` para un conjunto ordenado) tardan un tiempo proporcional a log n, el logaritmo del tamaño n (el logaritmo en base 2 de un millón es unos 20). La documentación de un HashMap promete tiempo constante para `get` y `put` cuando los códigos hash reparten bien las claves, pero un HashMap no tiene orden. Un mapa ordenado es el que hay que usar cuando el orden importa.
+
+      ### El mapa ordenado
+
+      El módulo 57 usó un mapa ordenado para recorrer sus claves en orden. Sus claves se guardan ordenadas por su comparación: los números de menor a mayor, los String en orden alfabético (por código de carácter, así que las mayúsculas van antes que las minúsculas). Imprimir un mapa ordenado, o recorrer sus claves o entradas, va en ese orden. Sus claves deben ser comparables: los String y los números lo son, y los objetos de tu propia clase necesitan implementar `Comparable` (módulo 38), o el mapa necesita un Comparator, dado al construirlo.
+
+      Un mapa ordenado puede responder preguntas que un HashMap no puede:
+
+      - `firstKey()` y `lastKey()` son la clave menor y la mayor;
+      - `floorKey(key)` es la mayor clave que es como mucho `key`, y `ceilingKey(key)` la menor que es al menos `key`. Ambos devuelven `null` cuando no hay tal clave;
+      - `lowerKey(key)` y `higherKey(key)` son lo mismo, pero estrictamente menor o mayor.
+
+      La programación de una emisora de radio asigna a cada programa su hora de inicio. El programa en antena a las 10:30 es el de la última hora de inicio como máximo a las 10:30, que es exactamente `floorKey`. La interfaz `SortedMap` de Kotlin guarda solo la parte de mapa, así que la programación es un `java.util.TreeMap`, la clase detrás de `sortedMapOf`, que también tiene las preguntas ordenadas de la lista de arriba:
+
+      ```java run
+      fun main() {
+          val schedule = java.util.TreeMap(
+              mapOf(
+                  "09:00" to "Morning music",
+                  "06:00" to "News and weather",
+                  "12:00" to "Lunch talk",
+                  "13:00" to "Afternoon music"
+              )
+          )
+          println(schedule)
+          println("First show at " + schedule.firstKey())
+          println("Last show at " + schedule.lastKey())
+          val start = schedule.floorKey("10:30")
+          println("At 10:30: " + schedule[start])
+          println("Next start after 10:30: " + schedule.ceilingKey("10:30"))
+          println(schedule.floorKey("05:00"))
+      }
+      ```
+
+      ```output
+      {06:00=News and weather, 09:00=Morning music, 12:00=Lunch talk, 13:00=Afternoon music}
+      First show at 06:00
+      Last show at 13:00
+      At 10:30: Morning music
+      Next start after 10:30: 12:00
+      null
+      ```
+
+      Las horas son String, comparados carácter a carácter. Funciona porque todos tienen la misma forma: dos dígitos, dos puntos y dos dígitos; el primer carácter que difiere decide, y es el más significativo. `"9:00"` iría después de `"10:30"`, porque `'9'` va después de `'1'`. Las fechas escritas como `yyyy-mm-dd`, como `2024-05-03`, se ordenan igual: primero el año, después el mes, después el día, todos con un número fijo de dígitos.
+
+      ### El conjunto ordenado
+
+      Un `sortedSetOf` construye un conjunto que guarda sus valores ordenados, con la misma clase de funciones en el TreeSet de la JVM: `first()`, `last()`, `floor(value)`, `ceiling(value)`, `lower(value)` y `higher(value)`. Como cualquier conjunto, ignora un valor que ya tiene.
+
+      ```java run
+      fun main() {
+          val sizes = sortedSetOf(42, 38, 45, 38, 40)
+          println(sizes.toString() + ", " + sizes.size.toString() + " sizes")
+          println(sizes.first().toString() + " to " + sizes.last())
+          println(sizes.floor(41).toString() + " " + sizes.ceiling(41))
+          println(sizes.floor(40).toString() + " " + sizes.lower(40))
+          val none: Int? = sizes.ceiling(46)
+          println(none)
+      }
+      ```
+
+      ```output
+      [38, 40, 42, 45], 4 sizes
+      38 to 45
+      40 42
+      40 38
+      null
+      ```
+
+      `floor` y `ceiling` pueden no tener respuesta, así que el resultado va en una variable nullable, como muestra la última línea: `val none: Int? = sizes.ceiling(46)` es `null`, e imprimirlo imprime `null`. Pedirle a una variable no nullable una respuesta que no existe detiene el programa.
+
+      **Tu turno:** cuenta las palabras de un texto e imprímelas en orden alfabético. El programa lee líneas hasta la línea `end`. Cada línea trae palabras separadas por espacios simples. Cuenta cada palabra en letras pequeñas, así que `The` y `the` son la misma palabra, y después imprime cada palabra y su contador, como `the: 3`, en orden alfabético. Usa un mapa ordenado. Con esta entrada:
+
+      ```input
+      the cat saw the dog
+      The dog ran
+      end
+      ```
+
+      el programa imprime:
+
+      ```
+      cat: 1
+      dog: 2
+      ran: 1
+      saw: 1
+      the: 3
+      ```
+    hints:
+      - "Parte cada línea con `line.split(\" \")`, y cuenta `word.lowercase()` en un `sortedMapOf<String, Int>()`: `counts[word] = counts.getOrDefault(word, 0) + 1`."
+      - "Después del bucle, `for (word in counts.keys)` recorre las palabras en orden alfabético, porque el mapa ordenado guarda sus claves ordenadas."
+    more:
+      - task: |
+          El tablero de mareas de una playa muestra, para cualquier hora que preguntes, la última marea (alta o baja) a esa hora o antes, y la siguiente a esa hora o después. La primera línea de la entrada trae las horas de las mareas, en forma `HH:MM` y en cualquier orden, separadas por espacios. Cada línea siguiente es una hora consultada, hasta la línea `end`. Por cada una, el programa imprime la hora, `: previous `, la última marea a esa hora o antes, `, next `, y la primera marea a esa hora o después. Cuando no hay tal marea, imprime `none` en su lugar. Guarda las horas de marea en un conjunto ordenado y usa `floor` y `ceiling`. Con esta entrada:
+
+          ```input
+          07:30 06:40 08:15 07:05
+          07:20
+          07:30
+          06:00
+          09:00
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          07:20: previous 07:05, next 07:30
+          07:30: previous 07:30, next 07:30
+          06:00: previous none, next 06:40
+          09:00: previous 08:15, next none
+          ```
+        hints:
+          - "Lee la primera línea, pártela con `split(\" \")`, y añade cada hora a un `sortedSetOf<String>()`. Las horas en forma `HH:MM` se ordenan bien como String."
+          - "`tides.floor(time)` es la última marea a esa hora o antes, y `tides.ceiling(time)` la primera a esa hora o después. Cada una es `null` cuando no la hay: imprime `none` entonces."
+      - task: |
+          Un jardinero lleva un diario con una nota en algunos días del año. El programa lee líneas hasta `end`. Cada línea es una fecha en forma `yyyy-mm-dd`, un espacio, y la nota, como `2024-05-03 planted beans`. Las líneas no van en orden de fecha, y una línea posterior con la misma fecha sustituye la nota de esa fecha. Guarda las notas en un mapa ordenado de fecha a nota. Al final, imprime cada nota en orden de fecha: la fecha, dos puntos, un espacio y la nota. Después imprime `from `, la primera fecha, ` to ` y la última fecha, con `firstKey` y `lastKey`. Sin ninguna nota, imprime solo `no notes`. Con esta entrada:
+
+          ```input
+          2024-05-03 planted beans
+          2024-04-20 sowed tomatoes
+          2024-06-11 first strawberry
+          2024-05-03 planted beans and peas
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          2024-04-20: sowed tomatoes
+          2024-05-03: planted beans and peas
+          2024-06-11: first strawberry
+          from 2024-04-20 to 2024-06-11
+          ```
+        hints:
+          - "Una fecha son los primeros 10 caracteres de una línea, `line.substring(0, 10)`, y la nota todo lo que va después del espacio, `line.substring(11)`. `journal[date] = note` sustituye la nota de una fecha que ya esté."
+          - "Comprueba `journal.isEmpty()` antes de llamar a `firstKey`: en un mapa ordenado vacío lanza una NoSuchElementException. Recorre las entradas con `for ((date, note) in journal)`, como en el módulo 57."

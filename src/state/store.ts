@@ -50,6 +50,9 @@ export type ProProgress = { items: Record<string, ProTick> };
 
 export type Theme = "system" | "dark" | "light";
 
+/** The interface language. English is the default; Spanish falls back to it for anything missing. */
+export type Lang = "en" | "es";
+
 /** A drill's spaced-review state: Leitner box 1 to 5, and when it's due again. */
 export type DrillStat = { box: number; right: number; wrong: number; last: number; due: number };
 
@@ -108,6 +111,8 @@ export type State = {
     boss: boolean;
     /** Deathmatch: single-key shortcuts (Y and N, line numbers, A to D, R). */
     keys: boolean;
+    /** The interface language ("en" or "es"). Spanish falls back to English for anything not translated yet. */
+    lang: Lang;
     /** The name the learner typed for the record page (/record/), as typed. Never sent anywhere. */
     name?: string;
   };
@@ -136,7 +141,7 @@ const fresh = (): State => ({
   dm: freshDm(),
   daily: {},
   placed: [],
-  settings: { theme: "system", textScale: 1, mobileData: read(MOBILE_KEY) === "1", sound: false, unlockAll: false, topicsOff: [], boss: true, keys: true },
+  settings: { theme: "system", textScale: 1, mobileData: read(MOBILE_KEY) === "1", sound: false, unlockAll: false, topicsOff: [], boss: true, keys: true, lang: "en" },
 });
 
 /** Fill in anything an older save is missing. */
@@ -167,7 +172,7 @@ function normalize(s: Partial<State>): State {
     placedAt: typeof s.placedAt === "number" ? s.placedAt : undefined,
     resetAt: typeof s.resetAt === "number" ? s.resetAt : undefined,
     importAt: typeof s.importAt === "number" ? s.importAt : undefined,
-    settings: { ...f.settings, ...s.settings, topicsOff: Array.isArray(s.settings?.topicsOff) ? s.settings.topicsOff : [] },
+    settings: { ...f.settings, ...s.settings, topicsOff: Array.isArray(s.settings?.topicsOff) ? s.settings.topicsOff : [], lang: s.settings?.lang === "es" ? "es" : "en" },
   };
 }
 

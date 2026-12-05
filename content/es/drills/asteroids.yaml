@@ -1,0 +1,84 @@
+topic: asteroids
+drills:
+  - type: predict
+    after: shapes
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Translate y rotate son doubles que empiezan en 0, así que la forma está en x `40.0` y girada 30 - 50 = `-20.0` grados. Mover y girar nunca cambian las esquinas: `getPoints()` sigue guardando los 6 números que recibió, una x y una y por cada una de las 3 esquinas."
+
+  - type: predict
+    after: keys-and-loop
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "La segunda asignación sustituye el valor de la clave UP, así que UP es `false`, y `getOrDefault` devuelve ese valor: su valor por defecto solo se usa para una clave que no está en el mapa. DOWN nunca se guardó, así que recibe el `false` por defecto. El mapa tiene una clave."
+
+  - type: predict
+    after: vectors
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Un Point2D es inmutable: `v.add(10.0, 10.0)` devuelve un punto nuevo que nadie guarda, así que `v` sigue en (1, 2). `v.add(v)` es (2, 4), y su mitad es (1, 2) otra vez, así que `w` es igual a `v`."
+
+  - type: predict
+    after: vectors
+    prompt: ¿Qué imprime esto?
+    why: "A 90 grados la dirección es (0, 1): hacia abajo en la pantalla. A 180 grados es (-1, 0): hacia la izquierda. Multiplicado por 4 y redondeado, los errores diminutos de cos y sin (como el coseno de 90 grados, que es unas 0.00000000000000006 en vez de 0) desaparecen, y `Math.round` sobre un double da un `Long`, impreso sin `.0`."
+
+  - type: predict
+    after: collisions
+    prompt: Este código se ejecuta dentro de `start`. ¿Qué imprime? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "El primer rectángulo termina en x 20, donde el segundo empieza: se tocan, pero no comparten área, así que el resultado es vacío y su anchura es `-1.0`. Movido 5 a la izquierda, el segundo empieza en 15, y comparten una franja de 5 píxeles de ancho."
+
+  - type: fill
+    after: vectors
+    prompt: Este código se ejecuta dentro de `start`. Rellena el método que da un punto nuevo con el empuje añadido a la velocidad. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "`add(x, y)` devuelve un Point2D nuevo con ambos números sumados, y la asignación lo conserva. A 0 grados el empuje de 2 va todo a la derecha: (1, 0) pasa a (3, 0)."
+
+  - type: fill
+    after: collisions
+    prompt: Este código se ejecuta dentro de `start`. Rellena el operador de comparación que hace que `overlap` sea true cuando los dos círculos comparten algo de área. (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Un resultado vacío de `Shape.intersect` tiene anchura -1, y uno no vacío es 0 o más, así que `!= -1` y `> -1` dicen los dos que las formas se solapan (`>= -1` sería siempre cierto). Los centros distan 8 y los radios suman 10, así que estos círculos se solapan."
+
+  - type: bug
+    after: edges
+    prompt: "`wrap` debería envolver cualquier valor, también los negativos, en el rango de 0 hasta `size`. Arregla la línea marcada con `// BUG`."
+    why: "En Kotlin un resto lleva el signo del número de la izquierda: `-10 % 360` es -10. Quitarle `size` lo deja en -370, aún más fuera; sumarle `size` lo trae de vuelta al mar, a 350. Un valor positivo como 370 da el resto 10, que ya está bien."
+
+  - type: bug
+    after: movers
+    prompt: Un TumblingKite debería moverse como un Kite y luego girar. Arregla la línea marcada con `// BUG`.
+    why: "Dentro de TumblingKite, `move()` llama otra vez al `move` propio de TumblingKite, que vuelve a llamarlo, hasta que el programa peta con un StackOverflowError. `super.move()` ejecuta la versión del padre, que mueve el TumblingKite 3 píxeles."
+
+  - type: compiles
+    after: keys-and-loop
+    prompt: Este código se ejecuta dentro de `start`. ¿Compilará? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Un lambda solo puede representar un tipo función, no una clase. AnimationTimer es una clase abstracta, así que necesita una clase que la extienda, como una object expression: `object : AnimationTimer() { override fun handle(now: Long) { ... } }`."
+
+  - type: compiles
+    after: movers
+    prompt: Este código se ejecuta dentro de `start`. ¿Compilará? (Las prácticas no llevan líneas de import, así que las clases de JavaFX van con su nombre completo.)
+    why: "Un Circle es un Shape, así que una variable de tipo Shape puede guardarlo, como hace la propiedad de Mover. Translate y rotate son métodos de Node, y todo Shape lo es, así que se pueden llamar a través de la variable Shape."
+
+  - type: choice
+    after: keys-and-loop
+    prompt: ¿Por qué el juego guarda las teclas pulsadas en un `MutableMap<KeyCode, Boolean>` y gira el submarino en el AnimationTimer, en vez de girarlo en el handler de tecla pulsada?
+    choices:
+      - "Un handler de tecla no puede cambiar el rotate de una forma."
+      - "Mantener una tecla da una pulsación aquí (y, en un ordenador, repeticiones solo tras una pausa), mientras que el bucle del juego se ejecuta en cada fotograma, así que girar ahí es suave e igual en todas partes."
+      - "El mapa hace el programa más rápido."
+      - "El `setOnKeyPressed` solo funciona con teclas de letra."
+    why: "El handler de pulsación se ejecuta una vez por pulsación. Aquí una tecla mantenida no se repite nada, y en un ordenador sus repeticiones arrancan tras una pausa corta y llegan a unas 30 por segundo, así que girar en el handler iría a tirones. El mapa recuerda qué teclas están bajadas, y el timer actúa sobre ellas en cada fotograma."
+
+  - type: choice
+    after: collisions
+    prompt: ¿Por qué los juegos de este módulo crean su Random con semilla, como en `Random(8)`?
+    choices:
+      - "Sin semilla, `nextInt` devolvería siempre 0."
+      - "Una semilla hace los números más aleatorios."
+      - "La página vuelve a ejecutar el programa desde el principio en cada línea nueva de teclas o de fotogramas, así que las medusas tienen que estar en los mismos sitios en cada ejecución."
+      - "JavaFX no puede usar un Random sin semilla."
+    why: "Cada evento nuevo en la página reejecuta el programa entero. Un Random con semilla da los mismos números en el mismo orden en cada ejecución, así que el juego continúa donde estaba; uno sin semilla colocaría las medusas en otro sitio cada vez, y la ventana no se podría comparar con la de la solución modelo."
+
+  - type: boss
+    after: points-and-the-end
+    prompt: |
+      Cuenta los disparos. Haz una ventana cuya raíz de escena es un `Pane` con el tamaño preferido 200 x 60, guardando un `Text` creado con `Text(10.0, 30.0, \"Shots: 0\")`. Cada pulsación de Espacio suma un disparo, y el Text dice entonces `Shots: 1`, `Shots: 2` y así; en cada disparo el programa también imprime el mismo texto. Las otras teclas no hacen nada. El título de la ventana es `Shots`. Pon el handler de teclas en la escena.
+    hints:
+      - "El recuento tiene que ser una propiedad, `private var shots = 0`, porque el lambda la cambia. El Text va al panel con `pane.getChildren().add(text)`."
+      - "`scene.setOnKeyPressed { event -> if (event.getCode() == KeyCode.SPACE) { ... } }`, donde las llaves suman uno, llaman a `text.setText(...)` e imprimen."

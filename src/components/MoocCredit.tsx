@@ -1,21 +1,27 @@
 import { Link } from "react-router-dom";
 import type { MoocSection } from "../content/types";
 import { MOOC_LICENSE_URL, MOOC_URL } from "../lib/site";
+import { useT } from "../i18n";
 
-const ext = <span className="visually-hidden"> (opens in a new tab)</span>;
+const Ext = () => {
+  const T = useT();
+  return <span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>;
+};
 
 /** Which MOOC sections a module follows, with the attribution the CC BY-NC-SA license asks for. */
 export default function MoocCredit({ module: m, compact }: { module: { mooc: MoocSection[]; course: string }; compact?: boolean }) {
+  const T = useT();
+  const ext = <Ext />;
   if (m.course === "extra" || m.mooc.length === 0) {
     return (
-      <aside className="credit" aria-label="About this module">
-        <p>This is an extra module: it is not part of the University of Helsinki's course. Lesson text: <a href={MOOC_LICENSE_URL} target="_blank" rel="noopener noreferrer license">CC BY-NC-SA 4.0{ext}</a>.</p>
+      <aside className="credit" aria-label={T("mc_about_module")}>
+        <p>{T("mc_extra_1")} <a href={MOOC_LICENSE_URL} target="_blank" rel="noopener noreferrer license">CC BY-NC-SA 4.0{ext}</a>{T("record_period")}</p>
       </aside>
     );
   }
   const sections = m.mooc.map((s, i) => (
     <span key={s.section}>
-      {i > 0 && (i === m.mooc.length - 1 ? " and " : ", ")}
+      {i > 0 && (i === m.mooc.length - 1 ? T("mc_and") : ", ")}
       <a href={MOOC_URL + s.path} target="_blank" rel="noopener noreferrer">
         {s.section} {s.title}
         {ext}
@@ -24,17 +30,17 @@ export default function MoocCredit({ module: m, compact }: { module: { mooc: Moo
     </span>
   ));
   return (
-    <aside className={"credit" + (compact ? " credit-compact" : "")} aria-label="Credits">
+    <aside className={"credit" + (compact ? " credit-compact" : "")} aria-label={T("mc_credits")}>
       <p>
-        This module follows {m.mooc.length > 1 ? "sections" : "section"} {sections} of{" "}
+        {T("mc_follows_1")} {m.mooc.length > 1 ? T("mc_sections") : T("mc_section")} {sections}{T("mc_follows_2")}{" "}
         <a href={MOOC_URL} target="_blank" rel="noopener noreferrer">
           Java Programming{ext}
         </a>{" "}
-        by Arto Hellas, Matti Luukkainen and contributors (Agile Education Research group, University of Helsinki), licensed under{" "}
+        {T("mc_follows_3")}{" "}
         <a href={MOOC_LICENSE_URL} target="_blank" rel="noopener noreferrer license">
           CC BY-NC-SA 4.0{ext}
         </a>
-        . The explanations and exercises here are written for Kotlin Arena and shared under the same license. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki. <Link to="/about/">More about credits</Link>
+        {T("mc_follows_4")} <Link to="/about/">{T("mc_more")}</Link>
       </p>
     </aside>
   );

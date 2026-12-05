@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Lightbulb } from "lucide-react";
 import type { ReportInfo } from "../lib/site";
+import { useT } from "../i18n";
 import Markdown from "./Markdown";
 import ReportLink from "./ReportLink";
 
@@ -21,6 +22,7 @@ type Props = {
 
 /** Hints one at a time, the solution after all hints or a few checks, and "Report a problem". */
 export default function HintsPanel({ hints, hintsUsed, attempts, failing, onHint, onShowSolution, solution, report }: Props) {
+  const T = useT();
   const [showSolution, setShowSolution] = useState(false);
   // A newly shown hint or solution gets focus, so it's read out and the pressed button can disappear.
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function HintsPanel({ hints, hintsUsed, attempts, failing, onHint
     <div className="hints">
       {hints.slice(0, hintsUsed).map((h, i) => (
         <div key={i} className="hint" id={`hint-${i + 1}`} tabIndex={-1}>
-          <span className="hint-n">Hint {i + 1}</span>
+          <span className="hint-n">{T("hint_n", { n: i + 1 })}</span>
           <Markdown text={h} />
         </div>
       ))}
@@ -49,7 +51,7 @@ export default function HintsPanel({ hints, hintsUsed, attempts, failing, onHint
               setFocusId(`hint-${hintsUsed + 1}`);
             }}
           >
-            <Lightbulb className="icon" aria-hidden="true" /> Hint ({hintsUsed + 1} of {hints.length})
+            <Lightbulb className="icon" aria-hidden="true" /> {T("hint_button", { n: hintsUsed + 1, m: hints.length })}
           </button>
         )}
         {canShowSolution && !showSolution && (
@@ -62,13 +64,13 @@ export default function HintsPanel({ hints, hintsUsed, attempts, failing, onHint
               onShowSolution();
             }}
           >
-            Show solution
+            {T("hint_show_solution")}
           </button>
         )}
       </div>
       {!canShowSolution && (
         <p className="muted small">
-          The solution can be shown after all the hints or {SOLUTION_AFTER_ATTEMPTS} checks.
+          {T("hint_solution_after", { n: SOLUTION_AFTER_ATTEMPTS })}
         </p>
       )}
       {showSolution && (

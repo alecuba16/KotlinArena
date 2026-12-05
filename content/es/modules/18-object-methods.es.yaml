@@ -1,0 +1,626 @@
+id: object-methods
+summary: Funciones que devuelven algo. Funciones de objeto que devuelven valores, leer y cambiar propiedades, toString, parámetros y `this`, funciones que llaman a las funciones propias del objeto, una clase que reúne números y responde preguntas sobre ellos, y el dinero guardado en céntimos enteros, ya que los Double no son exactos.
+steps:
+  - id: object-methods-returning
+    slug: returning-values
+    title: Métodos que devuelven un valor
+    text: |
+      En el módulo 17, las funciones de tus clases hacían algo: imprimían, o cambiaban las propiedades del objeto. No devolvían nada. Una función de un objeto también puede **devolver** un valor, igual que las funciones del módulo 11. Esta cesta cuenta su fruta:
+
+      ```java run
+      fun main() {
+          val basket = Basket()
+          println(basket.isEmpty())
+          basket.addApples(3)
+          basket.addPears(2)
+          val fruit = basket.total()
+          println("Fruit in the basket: $fruit")
+          println(basket.isEmpty())
+      }
+      // ==== Basket.kt ====
+      class Basket {
+          private var apples = 0
+          private var pears = 0
+
+          fun addApples(count: Int) {
+              apples = apples + count
+          }
+
+          fun addPears(count: Int) {
+              pears = pears + count
+          }
+
+          fun total(): Int {
+              return apples + pears
+          }
+
+          fun isEmpty(): Boolean {
+              return apples + pears == 0
+          }
+      }
+      ```
+
+      ```output
+      true
+      Fruit in the basket: 5
+      false
+      ```
+
+      - `fun total(): Int` devuelve un `Int`: las manzanas y las peras de *esta* cesta sumadas. La función vive dentro de la clase, porque pertenece a un objeto y trabaja con las propiedades propias de ese objeto.
+      - En `main`, la llamada `basket.total()` representa el valor que devuelve. Aquí `main` lo guarda en `fruit`, pero la llamada puede ir a donde vaya cualquier valor: una línea de impresión, un cálculo o una comparación.
+      - `isEmpty()` devuelve un `Boolean`, así que su llamada funciona como condición por sí sola: `if (basket.isEmpty()) { ... }`. Una función que responde a una pregunta de sí-o-no suele llevar un nombre que empieza por `is` o `has`, como `isEmpty` o `hasRoom`.
+
+      Ya has usado funciones así con listas y cadenas: `list.size` dice cuántos valores tiene una lista, y `word.isEmpty()` dice si una cadena está vacía. Ahora tus propias clases también pueden tenerlas.
+
+      ¿Por qué devolver el valor en vez de imprimirlo? Por la misma razón que en el módulo 11: quien llama decide qué hacer con él. `main` puede comparar los totales de dos cestas, sumarlos, o imprimirlos con sus propias palabras.
+
+      **Tu turno:** el `Scoreboard` guarda los puntos de un equipo local y uno visitante. Añade una función `totalPoints()` que devuelva los puntos de ambos equipos juntos. La comprobación le da al equipo local 3 y 1 puntos y al visitante 2, e imprime lo que devuelve `totalPoints()`:
+
+      ```
+      6
+      ```
+    hints:
+      - "La función devuelve un `Int` y no tiene parámetros: `fun totalPoints(): Int {`. Va dentro de la clase, junto a las otras funciones."
+      - "Su única línea: `return home + away`"
+    more:
+      - task: |
+          Añade una función `leader()` al `Scoreboard`. Devuelve el String `home` cuando el equipo local tiene más puntos, `away` cuando el visitante tiene más, y `tie` cuando empatan. La comprobación pregunta al principio, después de 2 puntos para el visitante, y después de 3 más para el local:
+
+          ```
+          tie
+          away
+          home
+          ```
+        hints:
+          - "La función devuelve un String: `fun leader(): String {`."
+          - "Devolviendo desde ramas, como en el módulo 11: `if (home > away) { return \"home\" }`, igual para el visitante, y `return \"tie\"` al final."
+      - task: |
+          ¿Qué imprime este programa? El agua va en mililitros, y una taza son 250.
+        hints:
+          - "`kettle.cupsLeft()` en una línea suelta devuelve 4, pero nada usa el valor, así que no se imprime nada. La siguiente línea lo imprime."
+          - "Tras servir 300 ml, quedan 700 ml, y `700 / 250` es 2 en división entera. Tras servir los otros 700 ml, el agua es 0."
+
+  - id: object-methods-getters
+    slug: getters
+    title: Getters
+    text: |
+      ### Propiedades private
+
+      El módulo 17 mantenía toda propiedad `private`, para que solo el código propio de la clase pudiera cambiarla. Private también significa que el código de fuera de la clase no puede ni leerla: `basil.height` en `main` no compila (`it is private in 'Plant'`). Pero `main` suele tener una buena razón para leer un valor, por ejemplo para comparar dos plantas.
+
+      ### Propiedades que cualquiera puede leer
+
+      En Kotlin, la forma de entrar no es una función getter sino la propia propiedad: declara una propiedad sin `private`, y cualquiera podrá leerla. Para una clase cuyos datos deban poder leerse pero no cambiarse, Kotlin tiene una herramienta limpia: una propiedad `val`. Leer queda abierto, y escribir es imposible, porque un `val` nunca cambia después de construir el objeto.
+
+      ```java run
+      fun main() {
+          val basil = Plant("basil", 12)
+          val fern = Plant("fern", 30)
+          basil.grow(5)
+          println("The ${basil.name} is ${basil.height} cm")
+          if (fern.height > basil.height) {
+              println("The ${fern.name} is taller")
+          }
+      }
+      // ==== Plant.kt ====
+      class Plant(val name: String, height: Int) {
+          var height = height
+              private set
+
+          fun grow(cm: Int) {
+              height = height + cm
+          }
+      }
+      ```
+
+      ```output
+      The basil is 17 cm
+      The fern is taller
+      ```
+
+      - El código de fuera de la clase ahora puede **leer** `name` y `height`, pero sigue sin poder **asignarlos**: `basil.height = 40` no compila, porque el setter de la propiedad es `private`. La altura solo cambia a través de las funciones propias de la clase, como `grow`, así que la clase sigue al mando de sus datos.
+      - Leer una propiedad se parece a leer una variable: `basil.height` puede ir en una línea de impresión, una comparación o un cálculo. En Java, las clases necesitaban una función `getHeight()` aparte para esto, y el código antiguo está lleno de ellas; en Kotlin, la propiedad es la lectura.
+      - Una propiedad que otros pueden leer pero solo la clase puede asignar se escribe `private set`:
+
+      ```java fragment
+      class Counter {
+          var count = 0
+              private set
+      }
+      ```
+
+      Escribe una propiedad asignable solo cuando otro código realmente necesite cambiar ese valor con libertad. Una función con significado, como `grow(5)`, suele ser mejor que un `var` abierto: dice qué pasa, y la clase puede comprobar el valor, como hacía `cut` en el módulo 17. Tampoco hace falta exponer todas las propiedades de una clase, solo las que sus usuarios necesiten.
+
+      **Tu turno:** un `Planet` tiene un nombre y un número de lunas. Haz que el nombre y las lunas se puedan leer desde fuera de la clase, y añade una función `hasMoons()` que devuelva `true` cuando el planeta tiene al menos una luna. No se guarda en una propiedad propia: dedúcelo a partir de `moons`. La comprobación crea `Planet("Mars", 2)` e imprime el nombre, las lunas y lo que devuelve `hasMoons()`:
+
+      ```
+      Mars
+      2
+      true
+      ```
+    hints:
+      - "Marca ambos parámetros del constructor como `val` para que pasen a ser propiedades legibles: `class Planet(val name: String, val moons: Int)`."
+      - "`hasMoons()` devuelve la comparación `moons > 0`."
+    more:
+      - task: |
+          La gente cambia de número de teléfono. La clase `Contact` guarda su nombre y su teléfono en propiedades legibles; haz que el teléfono se pueda asignar desde fuera, pero solo a través del `var` de la clase. La comprobación fija un número nuevo e imprime el nombre y el número del contacto:
+
+          ```
+          Noor: 050 987
+          ```
+        hints:
+          - "Una propiedad que otros pueden leer *y* asignar es un `var` sin `private`: marca el parámetro `var`, como en `class Contact(val name: String, var phone: String)`."
+          - "Entonces `contact.phone = \"050 987\"` guarda el número nuevo, y `contact.phone` lo lee."
+      - task: |
+          ¿Qué imprime este programa? Vigila qué cambia el lápiz y qué no.
+        hints:
+          - "`pencil.length` devuelve el valor 20, y `main` lo guarda en una variable propia. Cambiar esa variable no toca el lápiz."
+          - "`sharpen(30)` quita `30 / 10`, que son 3, a la longitud propia del lápiz."
+
+  - id: object-methods-tostring
+    slug: tostring
+    title: toString
+    text: |
+      ### Imprimir un objeto
+
+      Para mostrar una planta, el `Plant` del módulo 17 tenía una función `printInfo()`. Funciona, pero el texto solo puede ir directo a la pantalla, en una línea propia: no puede formar parte de una línea más larga, ni guardarse en una variable. ¿Qué pasa si imprimimos el objeto mismo, con `println(basil)`? Compila, pero para una clase como `Plant` imprime algo como `Plant@1b6d3586`: el nombre de la clase, una `@` y un código de letras y dígitos. El código es un número interno que no significa nada para quien lee, y puede variar entre ejecuciones y entre ordenadores. Por eso ninguna comprobación de este curso lo muestra jamás.
+
+      ### toString
+
+      Una clase decide cómo se ven sus objetos como texto con una función llamada `toString`. No tiene parámetros y devuelve un String. Toda clase ya tiene una, heredada de la base de todas las clases, y el extraño `Plant@1b6d3586` es lo que imprime la versión heredada. Escribir tu propia versión la sustituye, y por eso la cabecera empieza con `override`:
+
+      ```java run
+      fun main() {
+          val ferry = Ferry("Aurora")
+          println(ferry)
+          ferry.board(12)
+          println(ferry)
+          val line = "Departing: $ferry"
+          println(line)
+      }
+      // ==== Ferry.kt ====
+      class Ferry(private val name: String) {
+          private var cars = 0
+
+          fun board(count: Int) {
+              cars = cars + count
+          }
+
+          override fun toString(): String {
+              return "Ferry $name, $cars cars on board"
+          }
+      }
+      ```
+
+      ```output
+      Ferry Aurora, 0 cars on board
+      Ferry Aurora, 12 cars on board
+      Departing: Ferry Aurora, 12 cars on board
+      ```
+
+      - La cabecera debe ser exactamente `override fun toString(): String`. Con otro nombre, o con un parámetro, `println` no la usará. (`override` dice que esta versión sustituye a la que toda clase hereda; el módulo 34 estudia la herencia como es debido.)
+      - `println(ferry)` llama a `ferry.toString()` por ti e imprime el texto que devuelve.
+      - Poner un objeto en una plantilla de cadena también la llama: `"Departing: $ferry"` es `"Departing: "` seguido de lo que devuelve `toString`.
+      - El texto se construye cada vez que se llama a la función, a partir de las propiedades del objeto en ese momento. Después de `board(12)` muestra el número nuevo de coches.
+
+      `toString` **devuelve** el texto; no lo imprime. Imprimir es cosa del código que la llama, así que el mismo texto puede imprimirse, guardarse en una variable o unirse a una línea más larga. Como toda función que devuelve un String, `toString` puede usar `if` y construir su texto por pasos.
+
+      **Tu turno:** añade un `toString` a la clase `Guitar`, para que una guitarra se imprima como su modelo, con su número de cuerdas entre paréntesis. La comprobación crea `Guitar("Lark", 6)` y la imprime:
+
+      ```
+      Lark (6 strings)
+      ```
+    hints:
+      - "La cabecera es `override fun toString(): String {`, y la función devuelve el texto en vez de imprimirlo."
+      - "`return \"$model ($strings strings)\"`"
+    more:
+      - task: |
+          Una `Chore` de una lista de tareas está hecha o no. Añade un `toString` que devuelva `[ ] ` seguido del título de la tarea mientras no está hecha, y `[x] ` seguido del título una vez hecha. La comprobación imprime una tarea nueva, la marca como hecha y la imprime otra vez:
+
+          ```
+          [ ] Water the plants
+          [x] Water the plants
+          ```
+        hints:
+          - "Devuelve un texto cuando `done` es true y otro cuando es false: un `if` con un `return`, y un `return` después."
+          - "`if (done) { return \"[x] $title\" }`, y después `return \"[ ] $title\"`"
+      - task: |
+          ¿Qué imprime este programa? Vigila cuándo ocurre cada llamada a `toString`.
+        hints:
+          - "`\"Was at $oven\"` llama a `toString` justo ahí, mientras el horno está a 180 grados. El String guardado en `note` no cambia cuando cambia el horno."
+          - "La primera línea se imprime antes de calentar, y la última después de `turnOff()`: las dos veces `toString` devuelve `off`."
+
+  - id: object-methods-this
+    slug: this-and-parameters
+    title: Parámetros y this
+    text: |
+      Los constructores del módulo 17 usaban todos líneas como `this.name = name`, donde `this.name` es la propiedad del objeto y `name` el parámetro. La idea detrás: un parámetro, o cualquier variable local, con el mismo nombre que una propiedad **esconde** esa propiedad. Dentro del bloque init o de una función, un `name` a secas siempre significa el local, y `this.name` es la única forma de alcanzar la propiedad propia del objeto.
+
+      ### Sin this
+
+      Quita el `this.`, y la línea toca solo el nombre local. Aquí el bloque init guarda cada parámetro en una variable local del mismo nombre, y la propiedad nunca se fija. Conserva el valor que recibió al declararse:
+
+      ```java run
+      fun main() {
+          val guest = Guest("Amara", 3)
+          println(guest)
+      }
+      // ==== Guest.kt ====
+      class Guest(name: String, nights: Int) {
+          private var name: String? = null
+          private var nights = 0
+
+          init {
+              val name = name
+              val nights = nights
+          }
+
+          override fun toString(): String {
+              return "$name, $nights nights"
+          }
+      }
+      ```
+
+      ```output
+      null, 0 nights
+      ```
+
+      El compilador avisa de una variable local que esconde una propiedad, pero no te detiene, y las dos líneas no hacen nada útil: cada una solo crea una variable local nueva y la tira. Cuando un objeto muestra `null` o 0 donde esperabas un valor, un `this.` que falta es lo primero que hay que buscar.
+
+      ### Funciones con parámetros
+
+      Lo mismo vale para toda función cuyo parámetro lleva el nombre de una propiedad. Las funciones que cambian un objeto suelen recibir el valor nuevo como parámetro:
+
+      ```java run
+      fun main() {
+          val guest = Guest("Amara", 3)
+          guest.extend(2)
+          guest.rename("Amara Obi")
+          println(guest)
+      }
+      // ==== Guest.kt ====
+      class Guest(name: String, nights: Int) {
+          private var name: String? = null
+          private var nights = 0
+
+          init {
+              this.name = name
+              this.nights = nights
+          }
+
+          fun extend(nights: Int) {
+              this.nights = this.nights + nights
+          }
+
+          fun rename(newName: String) {
+              name = newName
+          }
+
+          override fun toString(): String {
+              return "$name, $nights nights"
+          }
+      }
+      ```
+
+      ```output
+      Amara Obi, 5 nights
+      ```
+
+      - En `extend`, `this.nights` son las noches del huésped hasta ahora, y `nights` es el parámetro: las noches que añadir.
+      - En `rename` el parámetro lleva otro nombre, así que `name` solo puede significar la propiedad, y el `this.` no hace falta. Muchos programadores lo escriben igualmente, y este curso también: con el `this.` delante, siempre queda claro qué variables pertenecen al objeto.
+
+      **Tu turno:** este programa debería imprimir `Pancakes (20 min)`, pero imprime `null (0 min)`. Arregla el bloque init de `Recipe`. La comprobación crea `Recipe("Pancakes", 20)` y lo imprime:
+
+      ```
+      Pancakes (20 min)
+      ```
+    hints:
+      - "En `val name = name`, el `name` local nuevo esconde la propiedad, así que el `name` propio del objeto nunca se fija."
+      - "Escribe `this.` delante de las propiedades: `this.name = name` y `this.minutes = minutes`"
+    more:
+      - task: |
+          El volumen de un `Speaker` va de 0 a 10. Añade una función `setLevel(level: Int)` que fije el volumen. Un nivel por encima de 10 lo pone en 10, y un nivel por debajo de 0 lo pone en 0. La comprobación fija los niveles 7, 15 y -2, e imprime el volumen después de cada uno:
+
+          ```
+          7
+          10
+          0
+          ```
+        hints:
+          - "El parámetro se llama `level`, como la propiedad, así que la propia del objeto es `this.level`."
+          - "Comprueba primero los límites: `if (level > 10) { this.level = 10 } else if (level < 0) { this.level = 0 } else { this.level = level }`"
+      - task: |
+          ¿Qué imprime este programa? Mira con detalle qué variables cambia cada función.
+        hints:
+          - "En `rename`, ambos `name` son el parámetro: la función cambia solo su propia copia, así que la insignia conserva el nombre `Mia`."
+          - "`levelUp` usa la propiedad, así que sí cambia la insignia: 1 + 2 es 3."
+
+  - id: object-methods-internal-calls
+    slug: calling-own-methods
+    title: Llamar a los métodos propios del objeto
+    text: |
+      Una función puede llamar a las otras funciones de su propio objeto. Dentro de la clase, `this.isFull()` llama a `isFull` sobre el mismo objeto en el que se llamó a la función actual. Este autobús lo usa:
+
+      ```java run
+      fun main() {
+          val bus = Bus(2)
+          bus.board()
+          println(bus)
+          bus.board()
+          bus.board()
+          println(bus)
+      }
+      // ==== Bus.kt ====
+      class Bus(private val seats: Int) {
+          private var passengers = 0
+
+          fun seatsLeft(): Int {
+              return seats - passengers
+          }
+
+          fun isFull(): Boolean {
+              return seatsLeft() == 0
+          }
+
+          fun board() {
+              if (this.isFull()) {
+                  println("Sorry, the bus is full")
+              } else {
+                  passengers++
+              }
+          }
+
+          override fun toString(): String {
+              return "$passengers on board, seats left: ${seatsLeft()}"
+          }
+      }
+      ```
+
+      ```output
+      1 on board, seats left: 1
+      Sorry, the bus is full
+      2 on board, seats left: 0
+      ```
+
+      - `seatsLeft()` calcula los asientos libres. `isFull()` pregunta a `seatsLeft()` en vez de repetir la resta, y `board()` pregunta a `isFull()` antes de dejar subir a nadie.
+      - Cada regla se escribe en un solo sitio. Si el autobús admitiera pasajeros de pie un día, solo `seatsLeft` cambiaría, y `isFull`, `board` y `toString` se adaptarían solas.
+      - El `this.` delante de la llamada se puede omitir: dentro de la clase, `isFull()` significa lo mismo. Como con las propiedades, escribirlo muestra que la función pertenece a este objeto.
+
+      Una función que solo la propia clase necesita puede ser `private`, como las propiedades. Si nada de fuera del autobús usara `seatsLeft`, podría ser `private fun seatsLeft(): Int`: `isFull` y `toString` podrían seguir llamándola, pero `main` no.
+
+      **Tu turno:** un `Flashlight` conoce la carga de su batería en porcentaje, e `isLow()` dice si está por debajo de 20. Añade un `toString` que devuelva la carga con un signo `%`, seguido de ` (low)` cuando la carga es baja. Usa `isLow()` para eso, en vez de comparar la carga otra vez. La comprobación imprime una linterna al 30 por ciento, gasta 15 y la imprime otra vez:
+
+      ```
+      30%
+      15% (low)
+      ```
+    hints:
+      - "Dentro de la clase, `this.isLow()` llama a la función sobre la misma linterna. Devuelve un Boolean, así que puede ser la condición de un `if`."
+      - "`if (this.isLow()) { return \"$charge% (low)\" }`, y después `return \"$charge%\"`"
+    more:
+      - task: |
+          Un `EggCarton` contiene como máximo 12 huevos. Añade dos funciones. `add()` mete un huevo, salvo que la caja esté llena: usa `isFull()` para comprobarlo. `addMany(count: Int)` añade `count` huevos llamando a `add()` esa cantidad de veces, así que tampoco puede desbordar la caja. La comprobación añade 1 huevo y luego 8, imprime el número de huevos, añade 8 más y lo imprime otra vez:
+
+          ```
+          9
+          12
+          ```
+        hints:
+          - "`add()` lleva un `if`: solo cuando la caja no está llena, `eggs++`. \"No llena\" es `!this.isFull()`."
+          - "`addMany` es un bucle que se ejecuta `count` veces y llama a `this.add()` cada vez."
+      - task: |
+          ¿Qué imprime este programa? Sigue cada llamada hacia dentro de la clase y de vuelta.
+        hints:
+          - "`hopMany(2)` llama a `hop()` dos veces, y cada `hop()` imprime el contador nuevo. Solo después del bucle imprime `hopMany` su propia línea."
+          - "Luego `main` llama a `hop()` directamente, con lo que son 3 saltos."
+
+  - id: object-methods-bigger-class
+    slug: a-class-that-remembers
+    title: Una clase que recuerda
+    text: |
+      Los objetos son buenos recordando. Una clase puede reunir números de uno en uno y responder preguntas sobre ellos siempre que se las hagan: cuántos ha habido, su total, su media, el mayor. Este registro de trayectos en bici lo hace:
+
+      ```java run
+      fun main() {
+          val log = TripLog()
+          log.add(12)
+          log.add(40)
+          log.add(5)
+          println("Trips: ${log.tripCount()}")
+          println("Total: ${log.totalKm()} km")
+          println("Longest: ${log.longestKm()} km")
+          println("Average: ${log.averageKm()} km")
+      }
+      // ==== TripLog.kt ====
+      class TripLog {
+          private var count = 0
+          private var total = 0
+          private var longest = 0
+
+          fun add(km: Int) {
+              count++
+              total = total + km
+              if (km > longest) {
+                  longest = km
+              }
+          }
+
+          fun tripCount(): Int {
+              return count
+          }
+
+          fun totalKm(): Int {
+              return total
+          }
+
+          fun longestKm(): Int {
+              return longest
+          }
+
+          fun averageKm(): Double {
+              if (count == 0) {
+                  return 0.0
+              }
+              return total.toDouble() / count
+          }
+      }
+      ```
+
+      ```output
+      Trips: 3
+      Total: 57 km
+      Longest: 40 km
+      Average: 19.0 km
+      ```
+
+      - El registro no guarda los trayectos en sí, solo lo que necesita para sus respuestas: cuántos trayectos, su suma, y el más largo hasta ahora. Cada `add` actualiza los tres. (Más adelante en el curso, un objeto consigue una lista propia.)
+      - La media no se guarda: `averageKm()` la calcula cuando se la piden, a partir del contador y el total. `total.toDouble()` convierte el total en un `Double` antes de la división, para no perder los decimales (módulo 4).
+      - `averageKm()` comprueba primero el registro vacío. Sin trayectos no hay media, y la función devuelve 0.0 en vez de dividir por cero.
+
+      La clase lleva la contabilidad, y `main` solo le entrega números y hace preguntas. La misma clase sirve tanto si los números están escritos en el código, como aquí, como si los teclea un usuario. Lo que un registro así recuerda depende de las preguntas que deba responder: los desafíos de abajo hacen seguimiento de otras cosas distintas de un contador y un total.
+
+      **Tu turno:** un `RainLog` reúne la lluvia de cada día, en milímetros. Escribe sus funciones: `add(mm: Int)` registra la lluvia de un día, `dryDays()` devuelve cuántos días no llovió nada, y `wettest()` devuelve la mayor lluvia en un solo día (0 antes de cualquier lluvia). Las propiedades ya están, y `add` mantiene ambas al día. La comprobación registra 4, 0, 11 y 0 mm:
+
+      ```
+      2 dry days, wettest 11 mm
+      ```
+    hints:
+      - "`add` no devuelve nada. Lleva dos `if`: uno cuenta el día cuando `mm == 0`, el otro guarda `mm` en `wettest` cuando es mayor."
+      - "`dryDays()` y `wettest()` devuelven las propiedades: `return dryDays` y `return wettest`"
+    more:
+      - task: |
+          Una racha seca es una tanda de días seguidos sin lluvia. Añade una función `longestDrySpell()` que devuelva la mayor cantidad de días secos seguidos hasta ahora (0 cuando no ha habido ningún día seco). El registro tiene que recordar dos cosas más: cuántos días secos seguidos ha habido hasta ahora, y la racha más larga hasta el momento. Añade propiedades para ellas, y actualízalas en `add`: un día seco alarga la racha actual en un día, y un día con lluvia la termina. La comprobación registra 3, 0, 0 y 5 mm y pregunta, luego registra 0, 0, 0 y 2 mm y pregunta otra vez:
+
+          ```
+          2
+          3
+          ```
+        hints:
+          - "Añade `private var currentSpell = 0` y `private var longestSpell = 0`. `longestDrySpell()` devuelve `longestSpell`."
+          - "En `add`: en un día seco, `currentSpell++`, y cuando ya supera a `longestSpell`, guárdalo allí. En un día con lluvia, `currentSpell = 0`"
+      - task: |
+          Ahora usa el `RainLog` terminado en un programa que da un veredicto del tiempo en una línea. Lee la lluvia de cada día, un número por línea, hasta una línea vacía, y añade cada número a un `RainLog`. Luego imprime una línea:
+
+          - `Drought warning: ` y la racha seca más larga seguida de ` dry days in a row`, cuando la racha seca más larga es de 3 días o más;
+          - si no, `Flood watch: ` y la lluvia del día más húmedo seguida de ` mm in one day`, cuando el día más húmedo tuvo 20 mm o más;
+          - si no, `Normal weather`.
+
+          Para la entrada `0`, `0`, `4`, `0`, `0`, `0`, `1` y una línea vacía, el programa imprime:
+
+          ```
+          Drought warning: 3 dry days in a row
+          ```
+        hints:
+          - "Un bucle `while (true)` lee una línea, para con `break` cuando `line.isEmpty()`, y si no llama a `log.add(line.toInt())`."
+          - "Después del bucle, pregunta al registro: `if (log.longestDrySpell() >= 3) { ... } else if (log.wettest() >= 20) { ... } else { ... }`."
+
+  - id: object-methods-money
+    slug: money-and-rounding
+    title: Dinero y errores de redondeo
+    text: |
+      ### Los Double no son exactos
+
+      Prueba a sumar unos pocos números decimales pequeños:
+
+      ```java main
+      println(0.1 + 0.2)
+      var total = 0.0
+      for (i in 1..10) {
+          total = total + 0.1
+      }
+      println(total)
+      println(total == 1.0)
+      ```
+
+      ```output
+      0.30000000000000004
+      0.9999999999999999
+      false
+      ```
+
+      Un `Double` guarda su número en binario, con una cantidad fija de dígitos binarios. La mayoría de las fracciones decimales, 0.1 entre ellas, no se pueden escribir exactamente así, igual que 1/3 no se puede escribir exactamente como número decimal (0,3333...). Así que un Double contiene el número más cercano que puede, que se desvía una cantidad minúscula. Normalmente la diferencia es demasiado pequeña para notarse, pero puede aparecer tras una sola suma, como en `0.1 + 0.2`, y los errores se acumulan al sumar más valores, como en el bucle. Y `==` puede decir `false` para dos Double que deberían ser iguales.
+
+      Para una temperatura o una distancia, errores tan pequeños no importan. Para el dinero, sí: un saldo no debería desviarse ni una fracción de céntimo.
+
+      ### Dinero en céntimos enteros
+
+      La solución simple es contar el dinero en su unidad más pequeña, céntimos, y guardarlo en un `Int`: 2,50 euros son 250 céntimos. Sumar y restar números enteros es exacto, siempre que el resultado quepa en un `Int`: su valor máximo es 2147483647, así que hasta unos 21 millones de euros en céntimos. (Kotlin también tiene una clase para decimales exactos, `BigDecimal`, pero los céntimos enteros en un `Int` son todo lo que este curso necesita.)
+
+      Para mostrar céntimos como euros, divide entre 100 para los euros, y toma lo que sobra con `%` para los céntimos. Los céntimos siempre necesitan dos dígitos: 205 céntimos son `2.05`, no `2.5`, así que los céntimos por debajo de 10 llevan un `0` delante. Esta cuota de impresión para la impresora de una biblioteca guarda su saldo así:
+
+      ```java run
+      fun main() {
+          val quota = PrintQuota(500)
+          println(quota)
+          quota.printPages(7)
+          println(quota)
+          val printed = quota.printPages(30)
+          println(printed)
+          println(quota)
+      }
+      // ==== PrintQuota.kt ====
+      class PrintQuota(private var cents: Int) {
+          fun printPages(pages: Int): Boolean {
+              val cost = pages * 15
+              if (cost > cents) {
+                  return false
+              }
+              cents = cents - cost
+              return true
+          }
+
+          override fun toString(): String {
+              val euros = cents / 100
+              val rest = cents % 100
+              if (rest < 10) {
+                  return "$euros.0$rest euros"
+              }
+              return "$euros.$rest euros"
+          }
+      }
+      ```
+
+      ```output
+      5.00 euros
+      3.95 euros
+      false
+      3.95 euros
+      ```
+
+      - El saldo va en céntimos, en un `Int`. Una página cuesta 15 céntimos, así que 7 páginas cuestan exactamente 105 céntimos.
+      - `printPages` tiene una regla: imprime solo cuando el saldo cubre el coste, así que el saldo nunca baja de cero. Devuelve `true` o `false`, para que quien llama sepa si funcionó. 30 páginas costarían 450 céntimos, más que los 395 que quedan.
+      - Solo `toString` muestra el dinero como euros. Todos los cálculos se quedan en céntimos enteros.
+
+      **Tu turno:** un `CoinJar` guarda su dinero en céntimos. Añade un `toString` que muestre el dinero como euros y céntimos, con dos dígitos para los céntimos y la palabra `euros` detrás. La comprobación añade una moneda de 2 euros (200 céntimos) y una de 5 céntimos, e imprime el tarro:
+
+      ```
+      2.05 euros
+      ```
+    hints:
+      - "`cents / 100` da los euros enteros, y `cents % 100` los céntimos que sobran."
+      - "Cuando los céntimos son menos de 10, ponles un `0` delante: `if (rest < 10) { return \"$euros.0$rest euros\" }`"
+    more:
+      - task: |
+          Un parquímetro solo acepta monedas de 10, 20, 50, 100 y 200 céntimos, y cada 10 céntimos compran 3 minutos. Escribe `insert(coin: Int)`, que añade una moneda válida al dinero pagado y devuelve `true`, pero devuelve `false` para cualquier otro valor y deja el dinero como estaba. Escribe también `minutes()`, que devuelva los minutos que compra el dinero pagado. `toString` ya está, y llama a `minutes()`. La comprobación inserta 100, 5 y 20 céntimos, imprimiendo lo que devuelve `insert` cada vez, y luego imprime el parquímetro:
+
+          ```
+          true
+          false
+          true
+          120 cents, 36 minutes
+          ```
+        hints:
+          - "`insert` devuelve un Boolean. Comprueba la moneda con `||`: `if (coin == 10 || coin == 20 || ...) { ... return true }`, y `return false` después del `if`."
+          - "Toda moneda es un número entero de 10 céntimos, así que `minutes()` puede ser `return paid / 10 * 3`"
+      - task: |
+          Una `VendingMachine` guarda el dinero introducido como crédito, en céntimos. Escribe dos funciones. `buy(price: Int)` descuenta el precio del crédito y devuelve `true` cuando el crédito cubre el precio; si no, devuelve `false`, y el crédito queda como estaba. `change()` devuelve el crédito que queda y pone el crédito a 0, como cuando la máquina devuelve las monedas. La comprobación mete 200 céntimos, intenta comprar dos cosas que cuestan 150 céntimos, y pide el cambio dos veces:
+
+          ```
+          true
+          false
+          50
+          0
+          ```
+        hints:
+          - "`buy` devuelve un Boolean: `if (credit >= price) { ... return true }`, y `return false` después."
+          - "`change()` tiene que recordar el crédito antes de ponerlo a 0: `val left = credit`, luego `credit = 0`, luego `return left`"

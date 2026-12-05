@@ -633,6 +633,29 @@ const lessonSession = await newPage();
     await page.check('input[name="size"][value="1"]');
     await page.check('input[name="theme"][value="system"]');
   });
+  await test('settings: the language switch swaps the lesson for Spanish and back (code stays English)', async () => {
+    await page.goto(BASE + 'settings/');
+    await page.locator('fieldset.radio-row legend', { hasText: 'Language / Idioma' }).waitFor();
+    await page.check('input[name="lang"][value="es"]');
+    await page.reload();
+    // The choice is kept, and the page still has its language row.
+    expect((await page.evaluate(() => JSON.parse(localStorage.getItem('kotlin-arena-v1')).settings?.lang)) === 'es', 'language kept');
+    await page.locator('fieldset.radio-row legend', { hasText: 'Language / Idioma' }).waitFor();
+    // The lesson page: step title and task in Spanish, code untouched.
+    await page.goto(BASE + 'learn/printing/first-program/');
+    await page.locator('h1', { hasText: 'Tu primer programa en Kotlin' }).waitFor();
+    const task = await page.locator('.task-card').innerText();
+    expect(task.includes('Rellena el hueco') && task.includes('Grace Hopper'), `the task is Spanish: ${task.slice(0, 120)}`);
+    const code = await page.locator('.step-text pre').first().innerText();
+    expect(code.includes('fun main()') && code.includes('println'), `the code stays English: ${code}`);
+    // Back to English: the same page recovers its English lesson.
+    await page.goto(BASE + 'settings/');
+    await page.check('input[name="lang"][value="en"]');
+    await page.goto(BASE + 'learn/printing/first-program/');
+    await page.locator('h1', { hasText: 'Your first Kotlin program' }).waitFor();
+    const taskEn = await page.locator('.task-card').innerText();
+    expect(taskEn.includes('Fill in the blank') && taskEn.includes('Grace Hopper'), `the task is English again: ${taskEn.slice(0, 120)}`);
+  });
   await test('sync: the header shows the GitHub mark with a status dot only while connected', async () => {
     // Logged out: no icon in the top bar.
     await page.goto(BASE + 'settings/');
@@ -736,13 +759,29 @@ const lessonSession = await newPage();
     await ph.getByRole('button', { name: /Type instead/ }).tap();
     await ph.locator('.cm-content').waitFor({ timeout: 10000 });
     await ph.locator('.cm-content').click();
+    // "Tap to fill instead" undoes the choice: the line editor comes back and the saved
+    // preference is gone, so the offer to type stays visible too.
+    await ph.getByRole('button', { name: /Tap to fill instead/ }).tap();
+    await ph.locator('.lc-slot').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.lc-typemode').count()) === 1, 'Type instead is offered again');
+    // And typing again still works after going back once.
+    await ph.getByRole('button', { name: /Type instead/ }).tap();
+    await ph.locator('.cm-content').waitFor({ timeout: 10000 });
+    await ph.locator('.cm-content').click();
     // The choice persists for the next step in the same session (compiler-errors is a code step).
     await ph.goto(BASE + 'learn/printing/compiler-errors/');
     await ph.locator('.cm-content').waitFor({ timeout: 10000 });
 
-    // Fill steps show tappable field placeholders (no keyboard, no token bank).
+    // Fill steps keep the saved typing choice too: the blanks are plain text inputs, and the
+    // way back to tapping sits under the editor.
     await ph.goto(BASE + 'learn/printing/first-program/');
+    await ph.locator('input.blank').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.fc-field').count()) === 0, 'fields stayed tappable despite the typing choice');
+    expect((await ph.getByRole('button', { name: /Tap to fill instead/ }).count()) === 1, 'no way back to tapping');
+    // Going back brings the tappable fields (no keyboard, no token bank).
+    await ph.getByRole('button', { name: /Tap to fill instead/ }).tap();
     await ph.locator('.fc-field').first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('input.blank').count()) === 0, 'text inputs still present after going back');
     const fcCount = await ph.locator('.fc-field').count();
     expect(fcCount >= 1, 'expected field placeholders, saw ' + fcCount);
     await ph.locator('.fc-field').first().tap();
@@ -760,6 +799,14 @@ const lessonSession = await newPage();
     await ph.locator('.fc-opt').filter({ hasText: /^println$/ }).first().tap();
     const fcVal = await ph.locator('.fc-field').first().innerText();
     expect(fcVal.trim() === 'println', 'field holds ' + JSON.stringify(fcVal));
+    // Fill steps offer typing too: "Type instead" turns the fields into plain text boxes.
+    await ph.getByRole('button', { name: /Type instead/ }).tap();
+    const blanks = ph.locator('input.blank');
+    await blanks.first().waitFor({ timeout: 10000 });
+    expect((await ph.locator('.fc-field').count()) === 0, 'tappable fields are gone');
+    await blanks.first().tap();
+    await blanks.first().fill('println');
+    expect((await blanks.first().inputValue()) === 'println', 'typed text lands in the blank');
     // The check passes and the pass banner shows under the workbench.
     await lessonReady(ph);
     const out = await check(ph);
@@ -4233,7 +4280,9 @@ await test('moving progress: /transfer/ works offline after a visit', async () =
     const u = new URL(route.request().url());
     const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
     const location = response.headers()['location'];
-    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) });
+    // A test may close the page while a github.io request is mid-flight; its response is then
+    // disposed and fulfilling it throws (the main route in newPage has the same catch).
+    await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) }).catch(() => {});
   });
   await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
   const page = await ctx.newPage();

@@ -1,0 +1,97 @@
+topic: packages
+drills:
+  - type: predict
+    after: package-line
+    why: "Lantern no lleva línea de package, así que está en el paquete por defecto, y su nombre completo es solo su nombre: `Lantern`. Una clase en un paquete imprimiría con su paquete delante, como `quiz.domain.Question`."
+
+  - type: compiles
+    after: access
+    why: "No. En Kotlin, `protected` significa la propia clase y sus subclases. Main no es ninguna de las dos, así que el compilador dice `cannot access 'level': it is protected in 'Badge'`. (En Java, `protected` también dejaba entrar a todas las clases del mismo paquete, así que allí habría compilado.)"
+
+  - type: predict
+    after: import
+    why: "Un nombre completo funciona sin import: `java.util.Arrays` es el Arrays de la librería de Java, ordenado en 2, 7, 9. `maxOf` es propio de Kotlin, que no necesita import. Tras ordenar, `points[0]` es 2, y el mayor de 2 y 5 es 5."
+
+  - type: predict
+    after: access
+    why: "`count` y `add` no llevan palabra delante, y el valor por defecto de Kotlin es `public`: cualquiera puede usarlas, así que Main puede leer y cambiar `count` directamente. 3, luego 30, luego 31. (En Java, ninguna palabra delante significaba package-private, y esto solo funcionaba porque Main compartía paquete.)"
+
+  - type: fill
+    after: import
+    prompt: "Rellena el hueco, un nombre de paquete, para que Collections se escriba con su nombre completo."
+    why: "Collections está en el paquete `java.util`, como ArrayList, así que su nombre completo es `java.util.Collections`. Con el nombre completo, el programa no necesita import para ella."
+
+  - type: fill
+    after: import
+    prompt: "Rellena el hueco, un nombre de paquete, para que la función de texto de Kotlin se escriba con su nombre completo."
+    why: "Las funciones matemáticas propias de Kotlin viven en `kotlin.math`. Los paquetes de la librería de Kotlin se importan en cada archivo automáticamente, así que `max` también funciona a secas; aquí va su nombre completo escrito entero."
+
+  - type: bug
+    after: import
+    prompt: El programa debería imprimir la puntuación más pequeña. ¿Qué línea está mal?
+    why: "El paquete es `java.util`, sin ese s. El compilador dice `unresolved reference: utils`: un nombre completo tiene que escribir el paquete exacto, igual que un import."
+
+  - type: bug
+    after: access
+    prompt: Main debería poder preguntar a una postal por su franqueo. ¿Qué línea está mal?
+    why: "Una función `private` solo la puede llamar el código de su propia clase, así que la llamada de Main no compila: `cannot access 'postage': it is private in 'Postcard'`. Sin palabra delante, cualquier clase puede llamarla, porque el valor por defecto de Kotlin es public."
+
+  - type: compiles
+    after: access
+    why: "No, por partida doble. `size` es una propiedad de constructor de `Box`, privada, y además es `val`: Main no puede ni leerla ni asignarla. El compilador dice `cannot access 'size': it is private in 'Box'` y, para la asignación, que no se puede reasignar."
+
+  - type: compiles
+    after: import
+    why: "No. El paquete es `java.util`, y un nombre completo lo necesita entero: el compilador dice `unresolved reference: util`. `java.util.ArrayList` compilaría, y también el `mutableListOf` de Kotlin sin ningún import."
+
+  - type: choice
+    after: package-line
+    prompt: "El archivo `garden/tools/Rake.kt` guarda la clase Rake. ¿Qué línea tiene que ser su primera línea de código?"
+    choices:
+      - "`package garden.tools`"
+      - "`package garden.tools.Rake`"
+      - "`package garden/tools`"
+      - "`import garden.tools`"
+    why: "La línea de package nombra el paquete, no la clase, con puntos entre las carpetas: `garden/tools/` es el paquete `garden.tools`. El nombre completo de la clase es entonces `garden.tools.Rake`."
+
+  - type: choice
+    after: import
+    prompt: "Las clases de un programa son `quiz.domain.Question` y `quiz.logic.Scorer`, y el paquete `quiz` no tiene clases propias. `Main.kt` empieza con `import quiz.*`. ¿Qué pasa?"
+    choices:
+      - "Main puede usar Question y Scorer con sus nombres simples."
+      - "Main puede usar Question con su nombre simple, pero no Scorer."
+      - "El import compila, pero los nombres siguen sin resolverse: el `*` toma las clases del propio `quiz`, y no hay ninguna."
+      - "Main sigue teniendo que escribir los nombres completos."
+    why: "El `*` cubre las clases de un paquete, no los paquetes de sus carpetas, y `quiz` no tiene clases propias, así que los nombres quedan sin resolver. `import quiz.domain.*` e `import quiz.logic.*` sí funcionarían."
+
+  - type: choice
+    after: access
+    prompt: "`quiz.logic.Scorer` tiene una función `fun bonus(): Int`, marcada `internal`. ¿Quién puede llamarla?"
+    choices:
+      - "Cualquier código que pueda importar Scorer"
+      - "Cualquier clase de un paquete cuya carpeta esté dentro de `quiz/logic/`"
+      - "Solo código compilado en el mismo módulo que Scorer, como el resto del mismo programa"
+      - "Solo las clases del paquete `quiz.logic`"
+    why: "`internal` va de módulo, no de paquete: todo lo que se compila junto, como un programa o una librería. Un paquete dentro de `quiz/logic/` en otro módulo no recibe nada, y las clases del mismo módulo pueden llamarla desde cualquier paquete."
+
+  - type: choice
+    after: layers
+    prompt: "Un quiz se reparte en los paquetes `quiz.domain`, `quiz.logic` y `quiz.ui`. ¿Qué import delata que los paquetes se usan en la dirección contraria?"
+    choices:
+      - "`import quiz.ui.TextUI` en un archivo de `quiz.logic`"
+      - "`import quiz.domain.Question` en un archivo de `quiz.ui`"
+      - "`import quiz.logic.Quiz` en un archivo de `quiz.ui`"
+      - "`import java.util.Scanner` en un archivo de `quiz.domain`"
+    why: "La interfaz usa la lógica y el dominio, y la lógica usa el dominio, nunca al revés. Una lógica que importa a la interfaz no sirve con ninguna otra interfaz, ni se puede comprobar sola. Los paquetes de Java, como `java.util`, se pueden usar en todas partes."
+
+  - type: boss
+    after: import
+    prompt: |
+      Escribe la función `distinctCount(words: List<String>): Int`, que devuelve cuántas palabras distintas tiene la lista. `Main.kt` no lleva líneas de import, y tiene que seguir así: escribe las clases de Java con su nombre completo, como `java.util.HashSet`. (El `List` de Kotlin no necesita import: viene de la librería de Kotlin, no de la de Java.) El programa imprime:
+
+      ```
+      3
+      ```
+    hints:
+      - "Un HashSet guarda cada valor una sola vez (módulo 35). Mete cada palabra en uno, y devuelve su `size`."
+      - "La cabecera es `fun distinctCount(words: List<String>): Int`, y el conjunto es `val seen = java.util.HashSet<String>()`."

@@ -1,0 +1,112 @@
+topic: class-diagrams
+drills:
+  - type: choice
+    after: boxes
+    prompt: "Una clase tiene la propiedad `private val kilos: Double`. ¿Qué línea la representa en la caja de la clase?"
+    choices:
+      - "`-kilos: double`"
+      - "`+kilos: double`"
+      - "`-Double kilos`"
+      - "`-kilos(): double`"
+    why: "Un campo en una caja es su visibilidad, su nombre, dos puntos y su tipo, con el nombre primero. `-` es privado y `+` público, y los paréntesis lo convertirían en función."
+
+  - type: bug
+    after: boxes
+    prompt: "La caja de Sack dice `-kilos: double`, y el programa debería imprimir `7.5`. ¿Qué línea está mal?"
+    why: "La caja dice que el saco guarda sus kilos como `Double`, pero `more.toInt()` convierte cada suma en un número entero primero, así que se pierden los medios kilos: 5 + 2 da 7.0. Sumar el `Double` tal cual conserva 7.5."
+
+  - type: fill
+    after: methods
+    prompt: "Una caja tiene la línea `+refill(liters: int): boolean`. Rellena el hueco, un tipo, para que la función coincida con ella."
+    why: "En una caja, el tipo de retorno va tras los dos puntos del final: `refill(liters: int): boolean` devuelve un Boolean. Kotlin lo escribe igual, tras los dos puntos de la función: `fun refill(liters: Int): Boolean`."
+
+  - type: predict
+    after: methods
+    why: "La función privada de apoyo `room` (una línea `-room(): int` en la caja) da 4 * 3 = 12 menos las semillas ya plantadas. Caben 5 semillas, dejando sitio para 7, así que las 9 se rechazan, y las 3 caben: 8 semillas, sitio para 4."
+
+  - type: choice
+    after: from-code
+    prompt: ¿Qué línea va en la caja de esta clase?
+    choices:
+      - "`+enter(day: int): boolean`"
+      - "`+enter(int day): boolean`"
+      - "`+boolean enter(day: int)`"
+      - "`+Wristband(holder: String, days: int): void`"
+    why: "En una caja, un parámetro se escribe con el nombre primero, `day: int`, y el tipo de retorno va al final, tras dos puntos. Un constructor no tiene tipo de retorno, ni siquiera `void`."
+
+  - type: compiles
+    after: connections
+    prompt: ¿Esto compila? (En el diagrama de estas clases, una flecha va de Performance a Play.)
+    why: "No. La flecha va de Performance a Play: una Performance conoce su Play, pero un Play no tiene ningún campo para sus funciones ni ninguna función que devuelva una. El compilador dice `unresolved reference`. Yendo en el sentido de la flecha sí funciona: `opening.getPlay().getTitle()`."
+
+  - type: fill
+    after: connections
+    prompt: "En el diagrama, una flecha va de Patient a Nurse, con un `1` en el extremo de Nurse y el nombre `nurse`. Rellena el hueco, un tipo."
+    why: "Una flecha de Patient a Nurse es una propiedad en Patient cuyo tipo es Nurse, y el nombre junto a la flecha es el nombre de la propiedad: `private val nurse: Nurse`. Por eso el campo no es una línea en la caja de Patient."
+
+  - type: predict
+    after: connections
+    why: '"Cada Patient tiene una Nurse" no significa que cada uno tenga una enfermera propia. `leo` y `mei` apuntan al mismo objeto Nurse, así que los dos turnos van a `sara`: 2. La enfermera de Ana es otro objeto, aunque se llame igual, y tiene 0 turnos.'
+
+  - type: predict
+    after: many
+    prompt: "En el diagrama de estas clases, una flecha va de GameShelf a BoardGame, con un `*` en el extremo de BoardGame. ¿Qué imprime esto?"
+    why: "La lista del asterisco guarda referencias. `chess` está dos veces, así que la estantería cuenta 3 juegos, y la única partida del objeto chess se cuenta en los dos sitios de la lista: 1 + 0 + 1 = 2."
+
+  - type: bug
+    after: many
+    prompt: "Un Stage tiene cualquier número de Acts (una flecha con asterisco), guardados en una lista. El programa debería imprimir `2`. El constructor debería quedarse como está. ¿Qué línea está mal?"
+    why: "La flecha con asterisco es una lista, pero la lista también tiene que crearse y ser mutable. Aquí `acts` no puede recibir nunca un elemento, así que el primer `add` falla. El constructor se queda como está, así que la lista se crea en la declaración de la propiedad: con `= mutableListOf<Act>()` ahí, cada escenario empieza con su propia lista mutable vacía."
+
+  - type: choice
+    after: inheritance
+    prompt: "En un diagrama, una línea sólida une `Band` con `Performer`, con un triángulo hueco en el extremo de Performer. ¿Qué código encaja?"
+    choices:
+      - "`class Band : Performer`"
+      - "`class Performer : Band`"
+      - "`class Band` con una propiedad `private val performer: Performer`"
+      - "`class Performer` con una propiedad `private val band: Band`"
+    why: "El triángulo hueco apunta al padre, la clase que se extiende, así que la cabecera de Band pone Performer tras los dos puntos: `class Band : Performer`. Una línea discontinua sería `implements`, que se escribe igual en Kotlin, y un campo sería una flecha con punta abierta."
+
+  - type: predict
+    after: inheritance
+    why: "`trays` está escrito una vez, en Meal, pero el `portions()` al que llama es el del propio objeto: 10 para la sopa, 3 para el potaje. Con división de Int, (10 + 3) / 4 es 3 y (3 + 3) / 4 es 1."
+
+  - type: compiles
+    after: interfaces
+    prompt: ¿Esto compila? (En el diagrama de estas clases, una línea discontinua con triángulo hueco va de Stretcher a Cleanable.)
+    why: "Sí. El triángulo hueco discontinuo de Stretcher a Cleanable dice que una Stretcher es un Cleanable, así que una variable Cleanable puede apuntar a una, y llamar a las funciones que la caja de Cleanable lista. `item.fold()` no compilaría: `fold` está en la caja de Stretcher, no en la de Cleanable."
+
+  - type: predict
+    after: interfaces
+    why: "Cada elemento ejecuta el `weight` de su propia clase. Un cajón pesa 2 más la mitad de sus botellas, en división de Int: 2 + 4 = 6 con 9 botellas y 2 + 6 = 8 con 12. Con las 40 de la paca, son 54."
+
+  - type: boss
+    after: many
+    prompt: |
+      Una cafetería de juegos de mesa guarda sus juegos en una estantería. Escribe las dos clases de este diagrama, `BoardGame` en `BoardGame.kt` y `GameShelf` en `GameShelf.kt`. Las líneas de sus cajas:
+
+      - BoardGame: `-title: String`, `-minPlayers: int`, `-maxPlayers: int`, `+BoardGame(title: String, minPlayers: int, maxPlayers: int)`, `+getTitle(): String`, `+fits(players: int): boolean`
+      - GameShelf: `+GameShelf()`, `+add(game: BoardGame): void`, `+gamesFor(players: int): List<String>`
+      - Una flecha va de GameShelf a BoardGame, con un `*` en el extremo de BoardGame.
+
+      `fits` dice si ese número de jugadores puede jugar a la partida. `gamesFor` devuelve los títulos de los juegos que encajan, en el orden en que se añadieron. La comprobación ejecuta:
+
+      ```java fragment
+      val shelf = GameShelf()
+      shelf.add(BoardGame("Harbor Lights", 2, 4))
+      shelf.add(BoardGame("Word Tiles", 2, 6))
+      shelf.add(BoardGame("Night Market", 5, 8))
+      println(shelf.gamesFor(5))
+      println(shelf.gamesFor(2))
+      ```
+
+      y espera:
+
+      ```
+      [Word Tiles, Night Market]
+      [Harbor Lights, Word Tiles]
+      ```
+    hints:
+      - "BoardGame recibe sus tres campos como propiedades privadas. La flecha con asterisco es la única propiedad de GameShelf: `private val games = mutableListOf<BoardGame>()`."
+      - "`fits` devuelve `players >= this.minPlayers && players <= this.maxPlayers`. `gamesFor` crea una `mutableListOf<String>()` nueva y añade el título de cada juego que encaja."

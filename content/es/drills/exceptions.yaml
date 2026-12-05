@@ -1,0 +1,96 @@
+topic: exceptions
+drills:
+  - type: predict
+    after: try-and-catch
+    why: "El `try` abarca todo el bucle, así que la excepción de la `x` termina también el bucle, y el 5 nunca se suma. El bloque `catch` convierte el 7 acumulado en -7."
+
+  - type: predict
+    after: choosing-what-to-catch
+    why: "`\"x\".toInt()` lanza una NumberFormatException, que es una IllegalArgumentException, así que casa el primer bloque `catch` y el segundo se salta. El bloque `finally` se ejecuta en cualquier caso."
+
+  - type: predict
+    after: try-with-resources
+    why: "El recurso se abre primero, luego el bloque `use` se ejecuta hasta que `10 / 0` lanza la excepción. El recurso se cierra en cuanto el bloque termina, antes de que se ejecute el `catch`, y `finally` va al final."
+
+  - type: predict
+    after: throwing-exceptions
+    why: "Las plantas 6 y -1 no existen, así que `goTo` lanza la excepción antes de cambiar `floor`, y el bloque `catch` imprime cada mensaje. El ascensor se queda donde lo dejó la última petición aceptada: la planta 3."
+
+  - type: predict
+    after: details-of-an-exception
+    why: "`e.message` devuelve el texto con el que se creó la excepción. `b` no recibió ninguno, así que su mensaje es `null`. Imprimir una excepción muestra su clase con el paquete, seguida de dos puntos y el mensaje solo cuando lo hay."
+
+  - type: fill
+    after: checked-exceptions
+    prompt: "Rellena el hueco, una palabra, para que el programa capture la excepción e imprima su mensaje."
+    why: "El bloque `try` guarda las llamadas que pueden lanzar, y el bloque `catch` se ejecuta cuando una lo hace: imprime el mensaje de la excepción. En Java, `check` necesitaba además `throws Exception` en su cabecera; en Kotlin no se comprueba nada, así que el `catch` solo es la red de seguridad."
+
+  - type: fill
+    after: details-of-an-exception
+    prompt: "Rellena el hueco para que el programa imprima solo el mensaje de la excepción: `Index 12 out of bounds for length 10`."
+    why: "`e.message` devuelve solo el mensaje. Imprimir `e` misma pondría la clase delante: `java.lang.ArrayIndexOutOfBoundsException: Index 12 out of bounds for length 10`."
+
+  - type: bug
+    after: choosing-what-to-catch
+    prompt: "El programa debería imprimir `Not a number: 3 cm` y luego `0`, pero peta. ¿Qué línea está mal?"
+    why: "`toInt()` lanza una NumberFormatException, y un bloque `catch` para ArithmeticException no casa con ella, así que la excepción sigue su camino y peta el programa. El `catch` debe nombrar la clase que se lanza, o una de sus clases madre."
+
+  - type: bug
+    after: throwing-exceptions
+    prompt: "El asiento 2 no puede reservarse dos veces: el programa debería imprimir `Seat 2 is taken`. ¿Qué línea está mal?"
+    why: "`IllegalStateException(...)` solo crea el objeto de la excepción. Sin `throw`, no le pasa nada: la función continúa y marca el asiento otra vez. `throw` detiene la función y manda la excepción a quien la llamó."
+
+  - type: compiles
+    after: throwing-exceptions
+    why: "Sí. En Kotlin no hay checked exceptions, así que la función no necesita `throws` y la llamada no necesita `try`. Imprime 3. (En Java esto también compilaba, porque IllegalArgumentException era una RuntimeException, que era unchecked.)"
+
+  - type: compiles
+    after: checked-exceptions
+    why: "No, pero no por culpa del compilador: el código compila, ya que Kotlin no comprueba ninguna excepción, y luego peta en ejecución con `no file`. En Java esto ni compilaba: javac decía `unreported exception Exception; must be caught or declared to be thrown`."
+
+  - type: choice
+    after: checked-exceptions
+    prompt: "En Java, ¿cuál de estas excepciones obligaba javac a capturar o declarar?"
+    choices:
+      - "`NumberFormatException`"
+      - "`ArrayIndexOutOfBoundsException`"
+      - "`IOException`"
+      - "`IllegalArgumentException`"
+    why: "IOException es una checked exception: no es una RuntimeException. Las otras tres son RuntimeExceptions, que son unchecked, así que javac las dejaba en tu mano. En Kotlin la pregunta no tiene respuesta: no se comprueba ninguna excepción."
+
+  - type: choice
+    after: exceptions-and-interfaces
+    prompt: "Una interfaz tiene la función `fun isValid(code: String): Boolean`. Una clase que la implementa lee un archivo dentro de `isValid`, lo que puede lanzar una `NoSuchFileException` en ejecución. ¿Qué afirmación es cierta?"
+    choices:
+      - "La clase no compila: la cabecera de la interfaz no dice nada de excepciones"
+      - "La clase compila, y quien la llama captura la excepción o peta si falta el archivo"
+      - "La clase solo compila con `throws IOException` en `isValid`"
+      - "La clase tiene que usar `use` para que se le permita leer el archivo"
+    why: "Kotlin no comprueba ninguna excepción, así que la implementación puede lanzar lo que necesite, y ninguna cabecera tiene que decirlo. Es quien llama quien decide si capturar. En Java la interfaz habría necesitado `throws IOException` para esto, y la cabecera habría obligado a todo llamador a estar preparado."
+
+  - type: boss
+    after: details-of-an-exception
+    prompt: |
+      Escribe la función `toMinutes(time: String)`, que convierte una hora del día escrita como `horas:minutos`, como `7:05` o `23:59`, en minutos desde medianoche. Cuando el texto no es una hora así, lanza una IllegalArgumentException con el mensaje `Not a time: ` seguido del texto. Eso pasa cuando no hay exactamente una coma de dos puntos, cuando una parte no es un número entero, o cuando las horas no van de 0 a 23 o los minutos de 0 a 59.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      println(toMinutes("7:05"))
+      try {
+          toMinutes("7.05")
+          println("accepted")
+      } catch (e: IllegalArgumentException) {
+          println(e.message)
+      }
+      ```
+
+      y espera:
+
+      ```
+      425
+      Not a time: 7.05
+      ```
+    hints:
+      - "Corta por la coma de dos puntos y comprueba primero `parts.size`. `split` descarta las partes vacías del final, así que rechaza también un texto que termine en dos puntos. Después convierte las dos partes dentro de un `try`, y en `catch (e: NumberFormatException)` lanza tu propia IllegalArgumentException con el mensaje correcto."
+      - "Por último, comprueba los rangos de las horas y los minutos, y lanza otra vez si alguno se sale. Solo una hora que pasa todas las comprobaciones llega al `return hours * 60 + minutes`."

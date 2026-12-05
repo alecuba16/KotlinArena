@@ -1,12 +1,65 @@
 // The course index (every page needs it) and each step's lesson, loaded when needed.
 import { useEffect, useState } from "react";
 import raw from "../generated/course.json";
+import rawEs from "../generated/course-es.json";
+import { getState, subscribe, useStore } from "../state/store";
 import type { Challenge, CourseIndex, ModuleSummary, PlannedModule, Project, ProjectSummary, Step, StepSummary } from "./types";
 
 export const course = raw as unknown as CourseIndex;
 export const modules = course.modules;
 export const plan = course.plan;
 export const moduleById = new Map(modules.map((m) => [m.id, m]));
+
+// ---------------------------------------------------------------- Spanish (es)
+// What content exists in Spanish (scripts/build-content-es.mjs): sparse, keyed by id, so anything
+// missing falls back to English at runtime.
+export type CourseEsIndex = {
+  modules: { id: string; title?: string; summary?: string; steps: { id: string; slug: string; title?: string; lesson?: boolean }[] }[];
+  plan: { id: string; title?: string }[];
+  projects?: { id: string; title?: string; summary?: string; milestones: { id: string; title?: string }[] }[];
+};
+const courseEs = rawEs as unknown as CourseEsIndex;
+const moduleEsById = new Map(courseEs.modules.map((m) => [m.id, m]));
+const stepEsById = new Map(courseEs.modules.flatMap((m) => m.steps.map((s) => [s.id, s] as const)));
+const projectEsById = new Map((courseEs.projects ?? []).map((p) => [p.id, p]));
+
+/** The learner's interface language (src/state/store.ts), as a hook. */
+export function useLang(): "en" | "es" {
+  return useStore((s) => s.settings.lang);
+}
+
+/** A module's Spanish title and summary, or undefined when they don't exist. */
+export function moduleEs(id: string): { title?: string; summary?: string } {
+  const m = moduleEsById.get(id);
+  return m ? { title: m.title, summary: m.summary } : {};
+}
+
+/** A step's Spanish title, or undefined (used by titles and navigation the lesson isn't loaded for). */
+export function stepTitleEs(stepId: string): string | undefined {
+  return stepEsById.get(stepId)?.title;
+}
+
+/** A step title in the current language: the Spanish one when it exists, English otherwise. */
+export function stepTitle(step: { id: string; title: string }): string {
+  return getState().settings.lang === "es" ? (stepEsById.get(step.id)?.title ?? step.title) : step.title;
+}
+
+/** A plan entry's title in the current language (Spanish only has titles there). */
+export function planTitle(p: { id: string; title: string }): string {
+  return getState().settings.lang === "es" ? (courseEs.plan.find((x) => x.id === p.id)?.title ?? p.title) : p.title;
+}
+
+/** A module's title and summary in the current language (see stepTitle). */
+export function moduleTitleSummary(m: { id: string; title: string; summary: string }): { title: string; summary: string } {
+  const es = getState().settings.lang === "es" ? moduleEsById.get(m.id) : undefined;
+  return es?.title ? { title: es.title, summary: es.summary ?? m.summary } : { title: m.title, summary: m.summary };
+}
+
+/** The address of a step's Spanish lesson file, or null when the step has none (fall back to English). */
+export function lessonUrlEs(moduleId: string, s: StepSummary): string | null {
+  if (!stepEsById.get(s.id)?.lesson) return null;
+  return `${import.meta.env.BASE_URL}lessons/${moduleId}/${s.slug}-${s.hash}-es.json`;
+}
 
 // Addresses end with a slash, like the pre-rendered pages (/learn/printing/first-program/index.html).
 export const modulePath = (m: { id: string }) => `/learn/${m.id}/`;
@@ -22,7 +75,8 @@ export const totalChallenges = modules.reduce((a, m) => a + m.steps.reduce((b, s
 
 // ---------------------------------------------------------------- steps
 // Each step's lesson and challenges are a file of their own, fetched when the step is opened. The
-// hash in its name changes with its content, so a saved copy is never out of date.
+// hash in its name changes with its content, so a saved copy is never out of date. In Spanish the
+// file is the same name with -es (lessonUrlEs); a step without one falls back to English.
 const loaded = new Map<string, Step>();
 const loading = new Map<string, Promise<Step | null>>();
 const stepSummary = (moduleId: string, slug: string) => moduleById.get(moduleId)?.steps.find((s) => s.slug === slug);
@@ -42,7 +96,14 @@ export function loadStep(moduleId: string, slug: string): Promise<Step | null> {
   if (have) return Promise.resolve(have);
   let p = loading.get(key);
   if (!p) {
-    p = fetch(lessonUrl(moduleId, summary))
+    // The lesson the learner should see: Spanish when it exists and the language is es, English
+    // otherwise (getState, not a hook, so non-React callers can load too).
+    let url = lessonUrl(moduleId, summary);
+    if (getState().settings.lang === "es") {
+      const es = lessonUrlEs(moduleId, summary);
+      if (es) url = es;
+    }
+    p = fetch(url)
       .then((res) => {
         if (res.status === 404) throw new LessonGone(res.url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -57,6 +118,21 @@ export function loadStep(moduleId: string, slug: string): Promise<Step | null> {
     loading.set(key, p);
   }
   return p;
+}
+
+// The lesson cache is per language: switching drops it, so the other language's files load fresh
+// (a step shown before the switch keeps its language until it's reloaded, like a page would).
+{
+  let lang = getState().settings.lang;
+  subscribe(() => {
+    const now = getState().settings.lang;
+    if (now === lang) return;
+    lang = now;
+    loaded.clear();
+    loading.clear();
+    loadedProjects.clear();
+    loadingProjects.clear();
+  });
 }
 
 /** Runs `fn` when the browser has nothing else to do; returns a function that cancels it. */
@@ -153,6 +229,27 @@ export const projectAfter = (p: { after: string }) => plan.find((m) => m.id === 
 /** The address of a project's file (its intro and milestones). */
 export const projectUrl = (p: ProjectSummary) => `${import.meta.env.BASE_URL}lessons/projects/${p.id}-${p.hash}.json`;
 
+/** Whether a project has a Spanish file to load instead (its title or summary is translated). */
+export const projectHasEs = (p: ProjectSummary): boolean => !!projectEsById.get(p.id)?.title;
+
+/** The address of a project's Spanish file, or null when it has none (fall back to English). */
+export function projectUrlEs(p: ProjectSummary): string | null {
+  if (!projectHasEs(p)) return null;
+  return `${import.meta.env.BASE_URL}lessons/projects/${p.id}-${p.hash}-es.json`;
+}
+
+/** A project's title and summary in the current language (see stepTitle). */
+export function projectTitleSummary(p: { id: string; title: string; summary: string }): { title: string; summary: string } {
+  const es = getState().settings.lang === "es" ? projectEsById.get(p.id) : undefined;
+  return es?.title ? { title: es.title, summary: es.summary ?? p.summary } : { title: p.title, summary: p.summary };
+}
+
+/** A project milestone's title in the current language (see stepTitle). */
+export function milestoneTitle(projectId: string, m: { id: string; title: string }): string {
+  const es = getState().settings.lang === "es" ? projectEsById.get(projectId)?.milestones.find((x) => x.id === m.id) : undefined;
+  return es?.title ?? m.title;
+}
+
 const loadedProjects = new Map<string, Project>();
 const loadingProjects = new Map<string, Promise<Project | null>>();
 
@@ -164,7 +261,14 @@ export function loadProject(id: string): Promise<Project | null> {
   if (have) return Promise.resolve(have);
   let p = loadingProjects.get(id);
   if (!p) {
-    p = fetch(projectUrl(summary))
+    // The project file the learner should see: Spanish when it exists and the language is es, like
+    // a step's lesson (loadStep).
+    let url = projectUrl(summary);
+    if (getState().settings.lang === "es") {
+      const es = projectUrlEs(summary);
+      if (es) url = es;
+    }
+    p = fetch(url)
       .then((res) => {
         if (res.status === 404) throw new LessonGone(res.url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);

@@ -1,0 +1,258 @@
+id: problem-patterns
+summary: El arranque de la parte 2 del MOOC. La mayoría de los programas pequeños siguen unos pocos patrones, y conocerlos hace que los problemas nuevos resulten familiares. Leer, calcular e imprimir; las funciones de kotlin.math; leer, decidir e imprimir; y programas que los combinan.
+steps:
+  - id: patterns-read-calculate-print
+    slug: read-calculate-print
+    title: Leer, calcular, imprimir
+    text: |
+      Muchos programas tienen las mismas tres partes, de lo que sea que traten:
+
+      1. **Leer** la entrada en variables.
+      2. **Calcular** el resultado a partir de ellas.
+      3. **Imprimir** el resultado.
+
+      Aquí la entrada es una temperatura en Celsius, y el resultado la misma temperatura en Fahrenheit:
+
+      ```java run
+      fun main() {
+          // 1. Read
+          val celsius = readln().toInt()
+          // 2. Calculate
+          val fahrenheit = celsius * 9 / 5.0 + 32
+          // 3. Print
+          println("$celsius C is $fahrenheit F")
+      }
+      ```
+
+      ```input
+      25
+      ```
+
+      ```output
+      25 C is 77.0 F
+      ```
+
+      Cuando un problema nuevo parece difícil, empieza nombrando las tres partes: ¿qué recibe el programa, qué calcula y qué muestra? Cada parte suele ser solo una o dos líneas.
+
+      Mantener el cálculo en su propia variable (`fahrenheit`) hace corta la línea de impresión y le da un nombre al resultado.
+
+      **Tu turno:** lee el lado de un jardín cuadrado en metros e imprime su área. Para la entrada `7` el programa imprime:
+
+      ```
+      Area: 49
+      ```
+    hints:
+      - "Leer: `val side = readln().toInt()`"
+      - "Calcular: el área de un cuadrado es el lado por sí mismo. Luego imprímela con su etiqueta."
+    more:
+      - task: |
+          Lee la anchura y luego la altura de un rectángulo, e imprime su área y su perímetro (la longitud de los cuatro lados juntos). Para las entradas `4` y `3` el programa imprime:
+
+          ```
+          Area: 12
+          Perimeter: 14
+          ```
+        hints:
+          - Dos lecturas, dos cálculos, dos impresiones.
+          - "El perímetro son dos anchuras y dos alturas: `2 * width + 2 * height`."
+      - task: |
+          Lee una duración en minutos e imprímela en horas y minutos. Para la entrada `135` el programa imprime:
+
+          ```
+          2 h 15 min
+          ```
+        hints:
+          - "Dividir dos `Int` descarta el resto: `minutes / 60` son las horas enteras."
+          - "El operador de resto da los minutos que sobran: `minutes % 60`."
+
+  - id: patterns-math
+    slug: math-methods
+    title: Funciones matemáticas
+    text: |
+      Kotlin tiene una caja de herramientas de cálculos listos para usar en `kotlin.math` (en Java esa misma caja se llama `Math`). Las llamas con valores entre paréntesis y devuelven un resultado que puedes guardar o imprimir:
+
+      | Llamada | Devuelve | Ejemplo |
+      |---|---|---|
+      | `kotlin.math.sqrt(x)` | la raíz cuadrada de `x`, como `Double` | `kotlin.math.sqrt(9.0)` es `3.0` |
+      | `a.pow(b)` | `a` elevado a `b`, como `Double` | `2.0.pow(10.0)` es `1024.0` |
+      | `maxOf(a, b)` | el mayor de los dos | `maxOf(3, 8)` es `8` |
+      | `minOf(a, b)` | el menor de los dos | `minOf(3, 8)` es `3` |
+      | `kotlin.math.abs(x)` | `x` sin su signo negativo | `kotlin.math.abs(-5)` es `5` |
+
+      Una regla de Kotlin que conviene conocer aquí: el compilador nunca convierte un `Int` en un `Double` por su cuenta. `kotlin.math.sqrt` y `pow` piden `Double`, así que un número entero tiene que decir `.toDouble()` antes de entrar:
+
+      ```java main
+      val a = 3
+      val b = 4
+      val hypotenuse = kotlin.math.sqrt((a * a + b * b).toDouble())
+      println(hypotenuse)
+      println(maxOf(a, b))
+      println(a.toDouble().pow(3.0))
+      ```
+
+      ```output
+      5.0
+      4
+      27.0
+      ```
+
+      `maxOf` y `minOf` conservan el tipo que reciben (dos `Int` dan un `Int`), mientras que `kotlin.math.sqrt` y `pow` siempre dan un `Double`. Una llamada puede formar parte de un cálculo más grande, e incluso puede ir dentro de otra: `maxOf(a, maxOf(b, c))` es el mayor de tres.
+
+      **Tu turno:** lee un número entero e imprime su raíz cuadrada. Para la entrada `16` el programa imprime:
+
+      ```
+      4.0
+      ```
+    hints:
+      - "`kotlin.math.sqrt(number.toDouble())` da la raíz cuadrada como `Double`."
+      - "Guárdala en un `val`, o imprime la llamada directamente: `println(kotlin.math.sqrt(number.toDouble()))`"
+    more:
+      - task: |
+          El tamaño de una pantalla se mide por su diagonal. Lee la anchura y luego la altura de una pantalla en pulgadas (números enteros), e imprime la diagonal: con `kotlin.math.sqrt`, la raíz cuadrada de anchura por anchura más altura por altura. Para las entradas `16` y `9` el programa imprime:
+
+          ```
+          Diagonal: 18.35755975068582
+          ```
+        hints:
+          - El cálculo va dentro de los paréntesis de `kotlin.math.sqrt`, con su `.toDouble()`.
+          - "`kotlin.math.sqrt((width * width + height * height).toDouble())`"
+      - task: |
+          Lee las notas de tres pruebas e imprime la más alta y la más baja, con `maxOf` y `minOf`. Para las entradas `67`, `92` y `80` el programa imprime:
+
+          ```
+          Highest: 92
+          Lowest: 67
+          ```
+        hints:
+          - "`maxOf` toma dos valores. Para tres, mete una llamada dentro de otra: `maxOf(first, maxOf(second, third))`."
+          - "La más baja funciona igual con `minOf`."
+
+  - id: patterns-read-decide-print
+    slug: read-decide-print
+    title: Leer, decidir, imprimir
+    text: |
+      En el segundo patrón, la entrada decide lo que el programa imprime. Entre leer e imprimir hay un `if`:
+
+      ```java run
+      fun main() {
+          val battery = readln().toInt()
+          if (battery < 20) {
+              println("Charge soon")
+          } else {
+              println("Battery OK")
+          }
+      }
+      ```
+
+      ```input
+      12
+      ```
+
+      ```output
+      Charge soon
+      ```
+
+      Una decisión también puede cambiar un valor en lugar de imprimir: el `if` arregla una variable, y una línea de impresión después muestra el resultado. Así la impresión queda en un solo sitio:
+
+      ```java main
+      var speed = 140
+      if (speed > 120) {
+          speed = 120
+      }
+      println("Speed: $speed")
+      ```
+
+      ```output
+      Speed: 120
+      ```
+
+      **Tu turno:** una app del tiempo lee cuántos grados cambió la temperatura desde ayer, en negativo si hizo más frío. Imprime el tamaño del cambio, sin signo negativo. Usa un `if`, no `kotlin.math.abs`, para practicar el patrón. Para la entrada `-7` el programa imprime:
+
+      ```
+      Change of 7 degrees
+      ```
+    hints:
+      - Solo un cambio negativo necesita arreglarse antes de imprimirse.
+      - "`-change` es el número con el signo cambiado: `if (change < 0) { change = -change }`"
+    more:
+      - task: |
+          Un control de volumen va de 0 a 100. Lee un volumen y mantenlo en ese rango: por debajo de 0 se convierte en 0, por encima de 100 en 100, y cualquier otro valor se queda igual. Para la entrada `130` el programa imprime:
+
+          ```
+          Volume: 100
+          ```
+        hints:
+          - Dos comprobaciones separadas, cada una arreglando la variable cuando se sale del rango.
+          - "Imprime una sola vez, tras las dos comprobaciones: `println(\"Volume: $volume\")`"
+      - task: |
+          Lee los puntos de dos rondas de un juego e imprime el total. Luego imprime `Level up!` cuando el total llega a 100 o más, `Almost there` cuando está entre 80 y 99, y `Keep going` en el resto de casos. Para las entradas `45` y `60` el programa imprime:
+
+          ```
+          Total: 105
+          Level up!
+          ```
+        hints:
+          - Calcula primero el total e imprímelo. Luego decide, usando el total.
+          - "Comprueba primero el rango más alto: `if (total >= 100)`, luego `else if (total >= 80)` y luego `else`."
+
+  - id: patterns-combining
+    slug: combining-patterns
+    title: Combinar los patrones
+    text: |
+      Los programas más grandes combinan los patrones: leer varios valores, calcular con ellos, decidir e imprimir una frase que use los resultados. Aquí hay dos precios, y el programa dice cuál es más barato y por cuánto:
+
+      ```java run
+      fun main() {
+          val shopA = readln().toInt()
+          val shopB = readln().toInt()
+          val difference = kotlin.math.abs(shopA - shopB)
+          if (shopA < shopB) {
+              println("Shop A is cheaper by $difference")
+          } else if (shopB < shopA) {
+              println("Shop B is cheaper by $difference")
+          } else {
+              println("Same price")
+          }
+      }
+      ```
+
+      ```input
+      35
+      29
+      ```
+
+      ```output
+      Shop B is cheaper by 6
+      ```
+
+      La diferencia se calcula una vez, antes de la decisión, y cada rama la usa. El mismo plan sirve para la mayoría de problemas de este tipo: leerlo todo, calcular lo que necesiten las frases y luego decidir qué frase imprimir.
+
+      **Tu turno:** lee las alturas de dos plantas en centímetros. Imprime `The first plant is taller by X cm`, `The second plant is taller by X cm` o `The plants are equally tall`. Para las entradas `30` y `25` el programa imprime:
+
+      ```
+      The first plant is taller by 5 cm
+      ```
+    hints:
+      - "Calcula primero la diferencia: `kotlin.math.abs(first - second)` da lo mismo sea cual sea la planta más alta."
+      - Tres casos, como en el ejemplo de las tiendas.
+    more:
+      - task: |
+          Lee los precios de dos artículos y luego cuánto dinero tienes. Imprime `You can buy both` cuando el dinero cubre ambos, y si no `You need X more`. Para las entradas `12`, `15` y `20` el programa imprime:
+
+          ```
+          You need 7 more
+          ```
+        hints:
+          - Calcula primero el precio total.
+          - "Con el dinero justo basta: `if (total <= money)`. Si no, lo que falta es `total - money`."
+      - task: |
+          Alex y Sam hicieron cada uno dos pruebas. Lee las dos notas de Alex, luego las dos de Sam, e imprime las dos medias y quién tiene la más alta (o `Same average`). Para las entradas `80`, `90`, `85` y `86` el programa imprime:
+
+          ```
+          Alex: 85.0
+          Sam: 85.5
+          Sam has the higher average
+          ```
+        hints:
+          - "Divide entre `2.0`, no entre `2`, para que la media conserve sus decimales."
+          - Calcula e imprime las dos medias, y luego compara las dos medias entre sí.

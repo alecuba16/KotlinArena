@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { CircleCheck, Download, TriangleAlert } from "lucide-react";
 import { downloadMegabytes, engineSupported, ensureEngine, getEngineStatus, mayAutoDownload, mobileData, subscribeEngine, type EngineStatus } from "../engine/client";
 import { patchSettings, useStore } from "../state/store";
+import { useT } from "../i18n";
 
 export function useEngineStatus(): EngineStatus {
   return useSyncExternalStore(subscribeEngine, getEngineStatus, getEngineStatus);
@@ -12,25 +13,26 @@ const percent = (s: Extract<EngineStatus, { state: "loading" }>) => Math.round((
 
 /** A small status pill: shown once the engine starts loading. */
 export function EngineBadge() {
+  const T = useT();
   const s = useEngineStatus();
   if (s.state === "idle") return null;
   if (s.state === "ready")
     return (
-      <span className="pill pill-ready" title="The compiler and virtual machine are running in this browser">
-        <span className="live-dot" aria-hidden="true" /> Engine ready
+      <span className="pill pill-ready" title={T("eng_pill_ready_title")}>
+        <span className="live-dot" aria-hidden="true" /> {T("eng_pill_ready")}
       </span>
     );
   if (s.state === "error")
     return (
       <span className="pill pill-error" title={s.message}>
-        <TriangleAlert className="icon" aria-hidden="true" /> Engine error
+        <TriangleAlert className="icon" aria-hidden="true" /> {T("eng_pill_error")}
       </span>
     );
   const p = s.stage === "start" ? 100 : percent(s);
   return (
     <span className="pill pill-loading">
       <span className="pill-bar" style={{ width: `${p}%` }} aria-hidden="true" />
-      <span className="pill-text">{s.stage === "start" ? "Starting the engine" : `Loading the engine ${p}%`}</span>
+      <span className="pill-text">{s.stage === "start" ? T("eng_pill_starting") : T("eng_pill_loading", { n: p })}</span>
     </span>
   );
 }
@@ -80,28 +82,29 @@ function startAndFocusCheck() {
 
 /** Asks before the one-time download when the learner may be on mobile data. */
 export function DownloadCard({ what, now = "read the lesson now", button = "Check" }: { what: string; now?: string; button?: string }) {
+  const T = useT();
   const allow = useStore((s) => s.settings.mobileData);
   const [mb, setMb] = useState<number | null>(null);
   useEffect(() => {
     downloadMegabytes().then(setMb);
   }, []);
-  const size = mb ? `${mb} MB` : "about 15 MB";
+  const size = mb ? `${mb} MB` : T("set_about_15");
   const data = mobileData();
   return (
     <section className="card data-card" aria-labelledby="dl-h">
       <h2 id="dl-h" className="h3">
-        <Download className="icon" aria-hidden="true" /> Download the engine?
+        <Download className="icon" aria-hidden="true" /> {T("eng_dl_title")}
       </h2>
       <p>
-        {what} needs the compiler and virtual machine, which run on your device: a one-time download of {size}. After that they're saved in this browser and work offline.
+        {T("eng_dl_p1", { what, size })}
       </p>
-      <p className="muted small">{data === "yes" ? "Your browser says you're on mobile data." : "Your browser can't tell whether you're on Wi-Fi or mobile data."} You can {now} and download on Wi-Fi later; pressing {button} also starts the download.</p>
+      <p className="muted small">{data === "yes" ? T("eng_mobile_yes") : T("eng_mobile_unsure")} {T("eng_you_can", { now, button })}</p>
       <div className="actions">
         <button type="button" className="btn btn-primary" onClick={startAndFocusCheck}>
-          Download now ({size})
+          {T("set_download_now")} ({size})
         </button>
         <label className="inline-check small">
-          <input type="checkbox" checked={allow} onChange={(e) => patchSettings({ mobileData: e.target.checked })} /> Always download without asking
+          <input type="checkbox" checked={allow} onChange={(e) => patchSettings({ mobileData: e.target.checked })} /> {T("eng_always_dl")}
         </label>
       </div>
     </section>
@@ -110,31 +113,34 @@ export function DownloadCard({ what, now = "read the lesson now", button = "Chec
 
 /** Shown instead of the editor's buttons when this browser can't run the engine. */
 export function UnsupportedCard() {
+  const T = useT();
   return (
     <section className="card data-card" aria-labelledby="unsup-h">
       <h2 id="unsup-h" className="h3">
-        <TriangleAlert className="icon" aria-hidden="true" /> This browser can't run the engine
+        <TriangleAlert className="icon" aria-hidden="true" /> {T("eng_unsup_title")}
       </h2>
-      <p>The engine needs WebAssembly features that recent versions of Chrome, Edge, Firefox and Safari have (garbage collection and exception handling). Updating the browser, or opening this page in another one, should fix it. You can still read every lesson here.</p>
+      <p>{T("eng_unsup_p")}</p>
     </section>
   );
 }
 
 export function EngineErrorCard({ message }: { message: string }) {
+  const T = useT();
   return (
     <div className="banner banner-fail" role="alert">
-      <span>The engine couldn't start: {message}.</span>
+      <span>{T("eng_couldnt_start", { message })}</span>
       <button type="button" className="btn" onClick={startAndFocusCheck}>
-        Try again
+        {T("eng_try_again")}
       </button>
     </div>
   );
 }
 
 export function EngineReadyNote() {
+  const T = useT();
   return (
     <span className="muted small">
-      <CircleCheck className="icon ic-good" aria-hidden="true" /> The engine is ready
+      <CircleCheck className="icon ic-good" aria-hidden="true" /> {T("eng_ready_note")}
     </span>
   );
 }

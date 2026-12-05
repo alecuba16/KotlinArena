@@ -1,0 +1,370 @@
+id: conditionals
+summary: Programas que eligen qué hacer. if, bloques e indentación, los operadores de comparación, else, las cadenas de else if y por qué importa el orden de las condiciones.
+steps:
+  - id: conditionals-if
+    slug: if-statements
+    title: if
+    text: |
+      Hasta ahora, cada línea de un programa se ejecutaba siempre. Una sentencia `if` ejecuta un bloque de código solo cuando una **condición** es cierta:
+
+      ```java main
+      val temperature = 31
+      if (temperature > 30) {
+          println("Hot day: drink water.")
+      }
+      println("Temperature: " + temperature)
+      ```
+
+      ```output
+      Hot day: drink water.
+      Temperature: 31
+      ```
+
+      - La condición va entre paréntesis después de `if`. Aquí es `temperature > 30`, que es verdadera o falsa.
+      - El **bloque** entre llaves `{ }` se ejecuta solo cuando la condición es cierta. Con `temperature = 25`, el programa imprimiría solo la segunda línea.
+      - La línea que va después del bloque se ejecuta pase lo que pase.
+
+      En Kotlin los paréntesis alrededor de la condición también son opcionales: `if temperature > 30 { ... }` significa lo mismo. Esta web los mantiene, para que la condición destaque.
+
+      Una trampa de Java que conviene conocer: un punto y coma justo después de `if (...)`, como en `if (speed > 50);`, termina ahí el `if` sin nada dentro, y el bloque de debajo se ejecuta siempre. En Kotlin ese punto y coma es directamente un error de sintaxis, así que la trampa no puede ocurrir.
+
+      **Tu turno:** rellena la condición, para que el programa imprima `Too heavy for the cabin.` solo cuando la maleta pese más de 8 kilos. Todas las ejecuciones acaban con `Have a good flight.`
+    hints:
+      - "La condición compara `weight` con 8 usando `>`."
+      - "Exactamente 8 no es más de 8, así que `weight > 8` es correcta y `weight >= 8` no."
+    more:
+      - task: |
+          Lee una temperatura e imprime `Hot day: drink water.` cuando pasa de 30. Luego imprime siempre la temperatura. Para la entrada `31` el programa imprime:
+
+          ```
+          Hot day: drink water.
+          Temperature: 31
+          ```
+        hints:
+          - El aviso va dentro de un bloque `if`; la línea de la temperatura va después.
+          - "`if (temperature > 30) { ... }`"
+      - task: |
+          Dos comprobaciones separadas sobre un mismo número. Imprime `Big number` cuando pasa de 100 y `Negative number` cuando es menor que 0, y luego siempre `Done`. Para la entrada `250` el programa imprime:
+
+          ```
+          Big number
+          Done
+          ```
+        hints:
+          - Dos sentencias `if`, una detrás de otra, cada una con su bloque.
+          - "`number < 0` es verdadera para los números negativos."
+
+  - id: conditionals-indentation
+    slug: indentation
+    title: Bloques e indentación
+    text: |
+      Un **bloque** es el código entre un `{` y su `}`. La función main y cada `if` tienen uno, y los bloques se encajan unos dentro de otros.
+
+      A Kotlin en sí los espacios del principio de una línea le dan bastante igual. A las personas no: la indentación muestra de un vistazo qué líneas están dentro de cada bloque. La regla habitual, la que usa toda esta web:
+
+      - cada línea dentro de un bloque se indenta **4 espacios** más que la línea que abrió el bloque;
+      - el `}` de cierre se alinea con la línea que abrió el bloque.
+
+      ```java run
+      fun main() {
+          val points = 12
+          if (points > 10) {
+              println("Level up!")
+          }
+          println("Points: " + points)
+      }
+      ```
+
+      ```output
+      Level up!
+      Points: 12
+      ```
+
+      El editor ayuda: tras un `{`, pulsar Enter indenta la línea siguiente, y la tecla **Tab** (también en la barra de símbolos del móvil) añade 4 espacios.
+
+      ### Comprobar el estilo
+
+      En los dos primeros desafíos de este paso, **Check** también comprueba la indentación. En el resto del sitio, una indentación que no encaje con las llaves aparece como una nota después de las pruebas, pero no impide superar un desafío.
+
+      **Tu turno:** este programa funciona, pero su indentación es un desastre. Reindenta cada línea para que cumpla la regla. La salida sigue siendo:
+
+      ```
+      Warm day
+      Have a nice day
+      ```
+    hints:
+      - "Cuenta los bloques alrededor de cada línea: `val temperature` está dentro de 1 bloque (4 espacios)."
+      - "`println(\"Warm day\")` está dentro de 2 bloques: 8 espacios. Cada `}` se alinea con la línea que abrió su bloque."
+    more:
+      - task: |
+          Reindenta también este programa. Lee un número y lo comprueba dos veces. Para la entrada `250` la salida sigue siendo:
+
+          ```
+          Big number
+          Checked
+          ```
+        hints:
+          - "Dentro de main (1 bloque de profundidad) las líneas llevan 4 espacios; dentro de un `if` en main, 8."
+          - "Los dos `if` están al mismo nivel, así que empiezan en la misma columna."
+      - task: |
+          La indentación de este programa hace parecer que las dos líneas extra pertenecen al `if` interior, pero solo la primera es suya: un `if` sin llaves controla una sola sentencia. Añade las llaves, para que ambas líneas se impriman solo cuando los puntos pasan de 20. Para la entrada `25` el programa imprime:
+
+          ```
+          Level up!
+          Bonus!
+          Double bonus!
+          ```
+
+          Para `15` imprime solo `Level up!`.
+        hints:
+          - "Sin llaves, `if (points > 20)` solo controla la sentencia siguiente, `Bonus!`. `Double bonus!` se ejecuta siempre que los puntos pasen de 10."
+          - "Pon `{` después de `if (points > 20)` y el `}` que hace juego después de la línea `Double bonus!`."
+
+  - id: conditionals-comparisons
+    slug: comparisons
+    title: Operadores de comparación
+    text: |
+      Una condición suele ser una comparación. Kotlin tiene seis operadores de comparación, y cada uno da `true` o `false`:
+
+      | Operador | Significa | Ejemplo verdadero |
+      |---|---|---|
+      | `>` | mayor que | `5 > 3` |
+      | `>=` | mayor o igual que | `3 >= 3` |
+      | `<` | menor que | `2 < 7` |
+      | `<=` | menor o igual que | `7 <= 7` |
+      | `==` | igual a | `4 == 4` |
+      | `!=` | distinto de | `4 != 5` |
+
+      ### `==` compara, `=` asigna
+
+      Comparar usa dos signos igual. Con uno, Kotlin lo lee como una asignación:
+
+      ```java error
+      fun main() {
+          var number = 5
+          if (number = 5) {
+              println("Five!")
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:9: error: only expressions are allowed in this context.
+          if (number = 5) {
+              ^^^^^^^^^^
+      ```
+
+      Kotlin lee `number = 5` como una asignación, y un `if` necesita una comparación (una expresión) entre sus paréntesis, así que el programa se detiene ahí.
+
+      Con números el compilador caza este error. Con una variable `Boolean` (el siguiente módulo las presenta) no puede: `if (done = true)` guarda `true` en `done`, compila sin ningún aviso, y el bloque se ejecuta siempre. Para comparar, usa siempre `==`.
+
+      Estos operadores comparan números. Comparar texto es otra cosa, y el siguiente módulo muestra cómo.
+
+      **Tu turno:** lee un número e imprime `Correct!` cuando es exactamente 7. Luego imprime siempre `Game over.` Para la entrada `7` el programa imprime:
+
+      ```
+      Guess the number:
+      Correct!
+      Game over.
+      ```
+    hints:
+      - "Igual a es `==`, con dos signos igual."
+      - "`if (guess == 7) { ... }`, y después del bloque la última línea."
+    more:
+      - task: |
+          Lee un año e imprime `That's before Unix time began.` cuando es anterior a 1970. (El tiempo Unix, que usan muchos ordenadores para contar el tiempo, empieza el 1 de enero de 1970.) Termina siempre con `Thanks!` Para la entrada `1969` el programa imprime:
+
+          ```
+          Year:
+          That's before Unix time began.
+          Thanks!
+          ```
+        hints:
+          - "Anterior a 1970 significa menor que: `year < 1970`."
+          - Una prueba oculta prueba el propio 1970, que no es anterior.
+      - task: |
+          Lee un código de estado. Cuando no es 0, imprime `Error code: ` y el código. Cuando es 500 o más, imprime también `Server error`. Termina siempre con `Checked.` Para la entrada `503` el programa imprime:
+
+          ```
+          Error code: 503
+          Server error
+          Checked.
+          ```
+        hints:
+          - "Distinto de es `!=`: `if (code != 0) { ... }`."
+          - "500 o más es `code >= 500`, en un segundo `if`."
+
+  - id: conditionals-else
+    slug: else
+    title: else
+    text: |
+      `else` añade un segundo bloque que se ejecuta cuando la condición es **falsa**. De los dos bloques se ejecuta exactamente uno, nunca ambos y nunca ninguno:
+
+      ```java main
+      val balance = -4
+      if (balance >= 0) {
+          println("Balance OK")
+      } else {
+          println("Overdrawn")
+      }
+      ```
+
+      ```output
+      Overdrawn
+      ```
+
+      `else` no tiene condición propia: simplemente atrapa todos los casos que el `if` no atrapó. La línea `} else {` cierra el primer bloque y abre el segundo, así que se alinea con el `if`.
+
+      **Tu turno:** lee la hora del día (de 0 a 23) e imprime `Good morning` cuando es antes de las 12, y `Good afternoon` en caso contrario. Para la entrada `9` el programa imprime:
+
+      ```
+      Good morning
+      ```
+    hints:
+      - "`if (hour < 12) { ... } else { ... }`"
+      - 12 no es antes de 12, así que al mediodía ya es "Good afternoon".
+    more:
+      - task: |
+          Lee una edad e imprime `Adult` para 18 o más, y si no `Not yet an adult`. Para la entrada `18` el programa imprime:
+
+          ```
+          How old are you?
+          Adult
+          ```
+        hints:
+          - "18 o más es `age >= 18`."
+          - Una prueba oculta prueba 17, la última edad que aún no es adulta.
+      - task: |
+          Lee un número de puntos. Con 50 o más, imprime `Passed with N points`; si no, `N points is not enough, 50 needed`. Para la entrada `72` el programa imprime:
+
+          ```
+          Passed with 72 points
+          ```
+        hints:
+          - Ambos mensajes incluyen el número, dentro de una plantilla de cadena.
+          - "`if (points >= 50) { ... } else { ... }`"
+
+  - id: conditionals-else-if
+    slug: else-if
+    title: Cadenas de else if
+    text: |
+      Con más de dos casos, encadena condiciones con `else if`. Kotlin las comprueba de arriba abajo, ejecuta el bloque de la **primera** condición que sea cierta y se salta el resto. Un `else` final atrapa todo lo demás.
+
+      ```java main
+      val temperature = 12
+      if (temperature > 25) {
+          println("Hot")
+      } else if (temperature > 15) {
+          println("Warm")
+      } else if (temperature > 5) {
+          println("Cool")
+      } else {
+          println("Cold")
+      }
+      ```
+
+      ```output
+      Cool
+      ```
+
+      Para 12, las dos primeras condiciones son falsas y la tercera es cierta, así que el programa imprime `Cool` y el resto de la cadena se salta. De la cadena se ejecuta exactamente un bloque. El `else` final es opcional; sin él, no se ejecuta ningún bloque cuando ninguna condición es cierta.
+
+      **Tu turno:** lee un número e imprime si es `Positive`, `Negative` o `Zero`. Para la entrada `-3` el programa imprime:
+
+      ```
+      Negative
+      ```
+    hints:
+      - "Tres casos: `if (number > 0)`, `else if (number < 0)` y `else`."
+      - Cuando el número no es ni mayor ni menor que 0, es 0.
+    more:
+      - task: |
+          Dos jugadores terminan una partida. Lee la puntuación del jugador 1, luego la del jugador 2, e imprime `Player 1 wins`, `Player 2 wins` o `Draw`. Para las entradas `4` y `9` el programa imprime:
+
+          ```
+          Player 2 wins
+          ```
+        hints:
+          - "Tres casos: `first > second`, `second > first`, y ninguno de los dos."
+          - "El último caso no necesita condición: `else` atrapa el empate."
+      - task: |
+          Lee tres números e imprime el mayor. Cuando dos o más comparten el valor mayor, imprímelo una sola vez. Para las entradas `3`, `11` y `7` el programa imprime:
+
+          ```
+          The largest is 11
+          ```
+        hints:
+          - "Una forma: empieza con `var largest = a` y reemplázalo cuando `b` o `c` sean mayores."
+          - "Aquí `>` y `>=` funcionan igual: cuando dos números son iguales, cualquiera de los dos es el mayor."
+
+  - id: conditionals-order
+    slug: order-of-conditions
+    title: Gana la primera rama verdadera
+    text: |
+      En una cadena de `else if` solo cuenta la primera condición cierta, así que el **orden** de las condiciones cambia lo que hace el programa. Mira esta cadena, pensada para dar una nota:
+
+      ```java main
+      val points = 95
+      if (points >= 50) {
+          println("Passed")
+      } else if (points >= 90) {
+          println("Excellent")
+      }
+      ```
+
+      ```output
+      Passed
+      ```
+
+      95 debería ser `Excellent`, pero `points >= 50` se comprueba primero, es cierta, y el resto de la cadena se salta. `Excellent` no puede imprimirse nunca. Comprobar primero la condición más estricta lo arregla:
+
+      ```java main
+      val points = 95
+      if (points >= 90) {
+          println("Excellent")
+      } else if (points >= 50) {
+          println("Passed")
+      }
+      ```
+
+      ```output
+      Excellent
+      ```
+
+      Cuando las condiciones se solapan, pon primero la más específica. Cada `else if` puede entonces confiar en que las condiciones anteriores eran falsas: en la segunda versión, la rama `>= 50` solo ve puntos por debajo de 90.
+
+      **Tu turno:** esta cadena está en el orden equivocado, así que nunca imprime `Gold`. Reordena las ramas, de modo que 1000 puntos o más den `Gold`, 500 o más `Silver`, y el resto `Bronze`. Para la entrada `1200` el programa imprime `Gold`.
+    hints:
+      - Todo número que llega a 1000 también llega a 500, así que la comprobación de Silver lo caza primero.
+      - "Intercambia las dos condiciones con sus mensajes: comprueba primero `>= 1000`."
+    more:
+      - task: |
+          Lee una puntuación de 0 a 100 e imprime su banda: de 90 a 100 es `A`, de 70 a 89 es `B`, de 50 a 69 es `C`, y por debajo de 50 es `D`. Para la entrada `75` el programa imprime:
+
+          ```
+          B
+          ```
+        hints:
+          - Empieza por la banda más alta, así cada rama posterior solo ve puntuaciones más bajas.
+          - "`if (score >= 90)`, luego `else if (score >= 70)`, luego `else if (score >= 50)` y luego `else`."
+      - task: |
+          Una escala más fina, y una comprobación de la entrada. Las puntuaciones van de 0 a 100; cualquier otra cosa es `Invalid score`. Las notas (una escala inventada para este ejercicio):
+
+          | Puntuación | Nota |
+          |---|---|
+          | 95 a 100 | `A+` |
+          | 85 a 94 | `A` |
+          | 75 a 84 | `B` |
+          | 65 a 74 | `C` |
+          | 55 a 64 | `D` |
+          | 45 a 54 | `E` |
+          | 0 a 44 | `F` |
+
+          Para la entrada `88` el programa imprime:
+
+          ```
+          A
+          ```
+        hints:
+          - Comprueba primero las puntuaciones por encima de 100, y luego baja las bandas desde arriba.
+          - "Lo que queda tras `score >= 0` es negativo: también es inválido, así que el `else` final imprime `Invalid score`."

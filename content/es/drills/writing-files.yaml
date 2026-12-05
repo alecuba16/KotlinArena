@@ -1,0 +1,96 @@
+topic: writing-files
+drills:
+  - type: predict
+    after: printwriter
+    prompt: ¿Qué imprime esto? (Las prácticas no llevan líneas de import, así que las clases van con su nombre completo, como `java.io.PrintWriter`.)
+    why: "`print` no termina la línea, así que `Back ` y `at 2` forman una línea del archivo, y `Ring` y ` twice` otra. `lines` devuelve las dos líneas del archivo en una lista."
+
+  - type: predict
+    after: printwriter
+    prompt: ¿Qué imprime esto? (Las prácticas no llevan líneas de import, así que las clases van con su nombre completo.)
+    why: "El PrintWriter guarda el texto en memoria, y `close()` lo escribe en el archivo. El archivo existe desde que se crea el writer, pero no tiene líneas hasta que el writer se cierra."
+
+  - type: compiles
+    after: printwriter
+    prompt: ¿Esto compila? (`java.io.PrintWriter` es `PrintWriter` escrito con su nombre completo, así que aquí no necesita import.)
+    why: "Sí. El constructor de PrintWriter puede lanzar una FileNotFoundException, pero Kotlin no comprueba excepciones, así que el código compila sin `try` ni `throws`. En Java esto no compilaba: javac decía `unreported exception FileNotFoundException; must be caught or declared to be thrown`. El fallo, cuando el archivo de verdad no se puede crear, aparece en tiempo de ejecución."
+
+  - type: choice
+    after: printwriter
+    prompt: "El archivo `notes.txt` guarda tres líneas. Un programa crea `PrintWriter(\"notes.txt\")` y lo cierra enseguida, sin escribir nada. ¿Qué guarda `notes.txt` después?"
+    choices:
+      - "Nada: el archivo queda vacío"
+      - "Las mismas tres líneas"
+      - "Las tres líneas y una línea vacía detrás"
+      - "El programa peta, porque el archivo ya existe"
+    why: "Crear un PrintWriter vacía un archivo que ya exista, antes de escribir nada. No se escribió nada, así que el archivo queda vacío. Para conservar las líneas viejas, un programa añade con `FileWriter(\"notes.txt\", true)`."
+
+  - type: fill
+    after: adding-to-a-file
+    prompt: "Rellena el hueco, para que la línea del martes se añada detrás de la del lunes."
+    why: "El segundo parámetro de FileWriter dice si se añade. Con `true`, el archivo conserva lo que guarda y la línea nueva va detrás. Con `false`, el archivo se vaciaría primero, y solo quedaría la línea del martes."
+
+  - type: compiles
+    after: adding-to-a-file
+    prompt: ¿Esto compila? (Las clases van con su nombre completo, así que aquí no necesitan imports.)
+    why: "No. Un FileWriter tiene funciones `write`, pero no `println`, así que el compilador dice `unresolved reference: println`. Dale el FileWriter a un PrintWriter, `PrintWriter(FileWriter(\"log.txt\", true))`, para tener `println` y `print`."
+
+  - type: predict
+    after: lists-of-objects
+    why: "La línea de Rosa, `Rosa,12`, se parte en el nombre y los puntos. El nombre de Lee lleva una coma propia, así que `Lee, Jr.,9` se parte en tres trozos, y un programa que leyera el archivo tomaría ` Jr.` por los puntos. Un separador no puede aparecer en los datos."
+
+  - type: predict
+    after: lists-of-objects
+    prompt: ¿Qué imprime esto? (Las prácticas no llevan líneas de import, así que las clases van con su nombre completo.)
+    why: "`\"DNF\".toInt()` lanza en la tercera ronda, así que el 40 no se escribe nunca. El `use` cierra el writer al salir, antes de que corra el bloque `catch`, así que las dos líneas escritas antes del problema llegan al archivo."
+
+  - type: bug
+    after: lists-of-objects
+    prompt: "El archivo debería guardar líneas que `split(\",\")` pueda volver a partir, así que el programa imprime `[Mia,40, Leo,25]`. ¿Qué línea está mal? (`toString` está bien como está: es para la pantalla.)"
+    why: "`println(score)` escribe lo que devuelve `toString`, `Mia: 40`, que va dirigido a personas. El archivo necesita la línea que devuelve `toCsv()`, con la coma en la que la lectura parte."
+
+  - type: predict
+    after: saving-and-loading
+    why: "`load` añade las líneas del archivo a lo que la lista ya guarda. `larder` seguía con sus dos tarros, y cargar añade los mismos dos otra vez, así que tiene 4. `other` empieza vacío, así que recibe justo las dos líneas del archivo."
+
+  - type: fill
+    after: saving-and-loading
+    prompt: "Rellena el hueco con el nombre de una función, para que se sumen los puntos leídos del archivo."
+    why: "Un archivo guarda texto, así que los puntos vuelven como Strings como `\"40\"`. `toInt()` convierte cada uno otra vez en número, que ya se puede sumar. (`toIntOrNull` da `null` para un texto que no es número, así que no encaja con el `+` de aquí.)"
+
+  - type: bug
+    after: saving-and-loading
+    prompt: "`save` debería escribir la lista entera, sustituyendo lo que había en el archivo, para que el programa imprima `[jam, honey, figs]`. ¿Qué línea está mal?"
+    why: "`save` escribe la lista entera cada vez. Añadir con `true` conserva también las líneas del primer guardado, así que el archivo acaba como `[jam, honey, jam, honey, figs]`. Un archivo que guarda todos los datos se sustituye: `PrintWriter(fileName)`."
+
+  - type: choice
+    after: saving-and-loading
+    prompt: Una app de tareas carga su lista completa al arrancar, y la guarda al final de cada ejecución. ¿Qué writer debería usar su función `save`?
+    choices:
+      - "`PrintWriter(fileName)`, que sustituye lo que había en el archivo"
+      - "`PrintWriter(FileWriter(fileName, true))`, que añade"
+      - "Cualquiera de los dos: los dos dan el mismo archivo"
+    why: "`save` escribe todas las tareas, las que se cargaron del archivo incluidas. Añadirlas las metería en el archivo una vez más en cada ejecución. Añadir encaja con un log, donde cada ejecución solo suma lo nuevo."
+
+  - type: boss
+    after: end-of-part-11
+    prompt: |
+      Una piscina cuenta a sus nadadores. El archivo `swimmers.txt` trae un día por línea: el nombre del día y el número de nadadores, separados por una coma, como `Mon,180`. Escribe `main` para que escriba el archivo `busy.txt`: los días con 200 nadadores o más, uno por línea como `Tue: 240`, en el orden del archivo, y como última línea `Busy days: ` seguido de cuántos hay. El programa no imprime nada. Cuando `swimmers.txt` guarda estas líneas:
+
+      ```text
+      Mon,180
+      Tue,240
+      Wed,150
+      Sat,310
+      ```
+
+      entonces `busy.txt` debería guardar:
+
+      ```text
+      Tue: 240
+      Sat: 310
+      Busy days: 2
+      ```
+    hints:
+      - 'Lee `swimmers.txt` con `File("swimmers.txt").forEachLine { line -> ... }` y escribe `busy.txt` con un PrintWriter. Parte cada línea con `split(",")`, y convierte la segunda parte en número con `toInt()`.'
+      - "Escribe la línea de un día y cuéntalo cuando su número llega a 200 o más. Tras el bucle, aún antes del `close()`, escribe la línea `Busy days: `."

@@ -1,0 +1,475 @@
+id: lists-of-objects
+summary: Listas que contienen objetos de tus propias clases. Añadir objetos a una lista, crearlos a partir de la entrada del usuario con uno o varios valores cada uno, imprimir solo los objetos que cumplen una condición, y encontrar el que buscas.
+steps:
+  - id: lists-of-objects-adding
+    slug: a-list-of-objects
+    title: Una lista de objetos
+    text: |
+      Las listas de la parte 3 contenían Strings e Ints. El tipo entre los corchetes angulares puede ser cualquier clase, incluidas las que escribes tú. Aquí hay una clase `Pet`, con nombre, edad y un `toString`, y una lista de mascotas:
+
+      ```java run
+      fun main() {
+          val pets = mutableListOf<Pet>()
+          pets.add(Pet("Rex", 4))
+          pets.add(Pet("Misty", 2))
+          val kiwi = Pet("Kiwi", 11)
+          pets.add(kiwi)
+
+          println("${pets.size} pets")
+          for (pet in pets) {
+              println(pet)
+          }
+          println("The first one is ${pets[0].name}")
+      }
+      // ==== Pet.kt ====
+      class Pet(val name: String, val age: Int) {
+          override fun toString(): String {
+              return "$name, $age years old"
+          }
+      }
+      ```
+
+      ```output
+      3 pets
+      Rex, 4 years old
+      Misty, 2 years old
+      Kiwi, 11 years old
+      The first one is Rex
+      ```
+
+      - `val pets = mutableListOf<Pet>()` crea una lista para objetos `Pet`. Como toda lista nueva, empieza vacía. El tipo entre corchetes dice qué puede contener la lista; aquí el compilador podría deducirlo, pero escribirlo declara para qué sirve la lista.
+      - `pets.add(Pet("Rex", 4))` crea una mascota y la añade de una vez. El objeto no necesita variable propia: la lista se refiere a él. Añadir una mascota que tiene variable, como `kiwi`, funciona igual.
+      - En el bucle for, `pet` es un `Pet`: en cada vuelta, el siguiente objeto de la lista. `println(pet)` imprime lo que devuelve el `toString` del objeto.
+      - `pets[0]` también es un `Pet`, así que puedes usar sus propiedades de inmediato: `pets[0].name`. (`pets.get(0)` significa lo mismo.)
+
+      `size`, `pets[index]` y `removeAt(index)` funcionan igual que con Strings. Las funciones que buscan un valor, como `contains` e `indexOf`, son distintas: `pets.contains(Pet("Rex", 4))` es `false`, porque la mascota nueva es otro objeto distinto del Rex de la lista, aunque su nombre y su edad sean los mismos. (Un módulo posterior muestra cómo una clase puede cambiar eso.) Para encontrar una mascota por su nombre o su edad, recorre la lista y pregunta a cada mascota por sus propiedades, como hace el paso 5.
+
+      La lista solo admite mascotas: `pets.add("Rex")` no compila, porque un String no es un `Pet`.
+
+      Imprimir un objeto cuya clase no tiene `toString` propio muestra solo el nombre de la clase, una `@` y un código que puede cambiar de una ejecución a otra. Por eso las clases de este módulo llevan un `toString`.
+
+      **Tu turno:** la clase `Camper` ya está, en su propia pestaña. En `main`, crea una lista `campers` y añade tres campistas: Ines en la tienda 2, Tom en la 5 y Mia en la 2. Luego imprime el número de campistas con `size`, seguido de ` campers`, y cada campista con un bucle for. El programa imprime:
+
+      ```
+      3 campers
+      Ines (tent 2)
+      Tom (tent 5)
+      Mia (tent 2)
+      ```
+    hints:
+      - "Crea la lista con `val campers = mutableListOf<Camper>()`, y luego añade cada campista con `campers.add(Camper(\"Ines\", 2))`."
+      - "Imprime primero `\"${campers.size} campers\"`. Luego `for (camper in campers) { println(camper) }` imprime cada campista con su `toString`."
+    more:
+      - task: |
+          `Main.kt` crea una lista de rutas y la imprime, pero `Hike` todavía no tiene `toString`, así que cada línea muestra solo el nombre de la clase, una `@` y un código. Añade una función `toString` a `Hike` que devuelva el nombre, dos puntos y un espacio, y luego la longitud, seguida de ` km`. El programa entonces imprime:
+
+          ```
+          Lake loop: 12 km
+          Ridge path: 7 km
+          Old mill: 4 km
+          ```
+        hints:
+          - "La función va dentro de la clase: `override fun toString(): String { ... }`."
+          - "Devuelve el texto, no lo imprime: `return \"$name: $km km\"`"
+      - task: |
+          ¿Qué imprime este programa? `Pet` es la clase de la lección.
+        hints:
+          - "`pets[1]` es la segunda mascota, y `.name` da solo su nombre."
+          - "`removeAt(0)` quita a Rex, así que Misty pasa al índice 0. Imprimir una mascota entera imprime lo que devuelve su `toString`."
+
+  - id: lists-of-objects-from-input
+    slug: objects-from-input
+    title: Objetos desde la entrada del usuario
+    text: |
+      Los objetos de una lista no tienen que estar escritos en el programa. Un bucle puede leer lo que teclea el usuario y crear un objeto a partir de cada línea. Aquí el usuario teclea tareas, una por línea, y una línea vacía cuando no hay más:
+
+      ```java run
+      fun main() {
+          val tasks = mutableListOf<Task>()
+
+          while (true) {
+              val description = readln()
+              if (description.isEmpty()) {
+                  break
+              }
+              tasks.add(Task(description))
+          }
+
+          tasks[0].markDone()
+          println("${tasks.size} tasks")
+          for (task in tasks) {
+              println(task)
+          }
+      }
+      // ==== Task.kt ====
+      class Task(private val description: String) {
+          private var done = false
+
+          fun markDone() {
+              done = true
+          }
+
+          override fun toString(): String {
+              if (done) {
+                  return "[x] $description"
+              }
+              return "[ ] $description"
+          }
+      }
+      ```
+
+      ```input
+      water the plants
+      call the dentist
+      buy stamps
+
+      ```
+
+      ```output
+      3 tasks
+      [x] water the plants
+      [ ] call the dentist
+      [ ] buy stamps
+      ```
+
+      - El bucle es el `while (true)` que ya conoces: lee una línea, para en la línea vacía, y si no usa la línea.
+      - `Task(description)` crea un objeto nuevo en cada vuelta, y `add` lo mete en la lista. La variable `description` dura solo una vuelta, pero la lista sigue refiriéndose a cada objeto.
+      - `tasks[0].markDone()` cambia el primer objeto de la lista. Como las variables de lista del módulo 14, la lista se refiere a sus objetos: no se copia nada, así que `tasks[0]` es justamente la tarea que se añadió, y el cambio aparece al imprimir la lista. (Sin tareas, `tasks[0]` fallaría; un programa real comprobaría antes `tasks.isEmpty()`.)
+
+      ### Comprueba antes de crear
+
+      El `if` con `break` va antes que el `Task(...)`. Si el `add` viniera primero, la línea vacía se convertiría en una tarea propia: la lista terminaría con una tarea sin descripción, y el contador saldría uno de más.
+
+      ### Entrada que termina con línea vacía
+
+      La entrada de un programa así termina con una línea vacía: eso es lo que detiene el bucle. Las tarjetas de tarea la muestran como "(an empty line)". Cuando ejecutes un programa así con tu propia entrada, termínala también con una línea vacía. Si la entrada se agota antes, `readln()` no tiene nada que leer y el programa se detiene con un error.
+
+      **Tu turno:** `NameTag.kt` ya está. Lee nombres hasta una línea vacía. Para cada nombre, crea un `NameTag` y añádelo a la lista `tags`. Luego imprime el número de etiquetas, seguido de ` name tags`, y cada etiqueta con un bucle for. Para la entrada `Ines`, `Tom` y una línea vacía, el programa imprime:
+
+      ```
+      2 name tags
+      Hello, my name is Ines
+      Hello, my name is Tom
+      ```
+    hints:
+      - "Un bucle `while (true)` lee un nombre, para con `break` cuando `name.isEmpty()`, y si no ejecuta `tags.add(NameTag(name))`."
+      - "Después del bucle, imprime `\"${tags.size} name tags\"`, y luego cada etiqueta con `for (tag in tags)`."
+    more:
+      - task: |
+          Los corredores se inscriben en una carrera por nombre, y cada uno recibe el siguiente número de salida: el primero el 1, el segundo el 2, y así sucesivamente. `Racer.kt` ya está. Lee nombres hasta una línea vacía, crea un `Racer` para cada nombre con su número de salida, y añádelo a la lista `racers`. Luego imprime cada corredor. Para la entrada `Ines`, `Tom`, `Mia` y una línea vacía, el programa imprime:
+
+          ```
+          #1 Ines
+          #2 Tom
+          #3 Mia
+          ```
+        hints:
+          - "Antes de añadir a un corredor, la lista contiene a todos los anteriores. Así que el número siguiente es `racers.size + 1`. (Una variable contador también vale.)"
+          - "`racers.add(Racer(name, racers.size + 1))` dentro del bucle de lectura, y un bucle for después para imprimir."
+      - task: |
+          Este programa debería leer deseos hasta una línea vacía, y luego imprimir cuántos hay y cada uno. Pero para la entrada `a bike`, `a kite` y una línea vacía, dice `3 wishes`, y su última línea es `I wish for` sin nada detrás. Arréglalo, para que el programa imprima:
+
+          ```
+          2 wishes
+          I wish for a bike
+          I wish for a kite
+          ```
+        hints:
+          - "Sigue la línea vacía por el bucle: se añade a la lista como deseo antes de que el `if` detenga el bucle."
+          - "Mueve `wishes.add(Wish(thing))` debajo del `if`, para que el bucle pare antes de que la línea vacía se convierta en deseo."
+
+  - id: lists-of-objects-several-values
+    slug: several-values-each
+    title: Varios valores por objeto
+    text: |
+      La mayoría de los objetos guardan más de un valor, y sus constructores toman varios parámetros. Para crearlos desde la entrada del usuario, el bucle lee los valores uno tras otro. El nombre viene primero, porque la línea vacía que termina la entrada llega donde iría un nombre:
+
+      ```java run
+      fun main() {
+          val pets = mutableListOf<Pet>()
+
+          while (true) {
+              val name = readln()
+              if (name.isEmpty()) {
+                  break
+              }
+              val age = readln().toInt()
+              pets.add(Pet(name, age))
+          }
+
+          for (pet in pets) {
+              println(pet)
+          }
+      }
+      // ==== Pet.kt ====
+      class Pet(val name: String, val age: Int) {
+          override fun toString(): String {
+              return "$name, $age years old"
+          }
+      }
+      ```
+
+      ```input
+      Rex
+      4
+      Misty
+      2
+      Kiwi
+      11
+
+      ```
+
+      ```output
+      Rex, 4 years old
+      Misty, 2 years old
+      Kiwi, 11 years old
+      ```
+
+      - Cada vuelta lee un nombre y lo comprueba primero. Solo cuando hay mascota lee el programa su edad, con `readln().toInt()`.
+      - `Pet(name, age)` entrega los valores en el orden de los parámetros del constructor, `Pet(name: String, age: Int)`. `Pet(age, name)` no compila, porque el primer parámetro debe ser un String.
+      - Los valores solo hacen falta para crear el objeto, así que pueden vivir en variables que duran una vuelta.
+
+      ### Varios valores en una línea
+
+      Los datos a menudo traen todos los valores de un objeto en una línea, como `Rex,4`. Entonces cada vuelta lee una línea y la divide, como en el módulo 16:
+
+      ```java fragment
+      while (true) {
+          val line = readln()
+          if (line.isEmpty()) {
+              break
+          }
+          val parts = line.split(",")
+          pets.add(Pet(parts[0], parts[1].toInt()))
+      }
+      ```
+
+      Al constructor no le importa de dónde vienen sus valores: tecleados en líneas propias, divididos de una línea, o escritos en el programa.
+
+      **Tu turno:** un cine admite reservas. `Booking.kt` ya está. Lee las reservas: de cada una, el nombre de la persona y luego el número de fila. La entrada termina con una línea vacía donde iría el siguiente nombre. Crea un `Booking` por cada una y añádelo a la lista `bookings`, y luego imprime cada reserva. Para la entrada `Ines`, `12`, `Tom`, `3` y una línea vacía, el programa imprime:
+
+      ```
+      Ines: row 12
+      Tom: row 3
+      ```
+    hints:
+      - "Lee el nombre y compruébalo primero con `isEmpty()`. Solo después, lee la fila: `val row = readln().toInt()`."
+      - "`bookings.add(Booking(name, row))` cierra cada vuelta. Imprime las reservas con un bucle for después del bucle de lectura."
+    more:
+      - task: |
+          `Main.kt` lee podcasts, un título y luego cuántos episodios tiene, hasta que el título sea una línea vacía. Todavía no compila, porque `Podcast` solo acepta un título. Cambia `Podcast` para que su constructor tome el título y el número de episodios, el objeto conserve ambos, y un podcast se imprima como `Night Sky (12 episodes)`. Para la entrada `Night Sky`, `12`, `Word Play`, `40` y una línea vacía, el programa imprime:
+
+          ```
+          Night Sky (12 episodes)
+          Word Play (40 episodes)
+          ```
+        hints:
+          - "Un cambio en `Podcast`: una segunda propiedad de constructor `episodes: Int`, conservada con `private val`, y un `toString` nuevo."
+          - "`return \"$title ($episodes episodes)\"`"
+      - task: |
+          Cada línea de la entrada es un viaje: una ciudad y el número de días, separados por una coma, como `Oslo,5`. La entrada termina con una línea vacía. `Trip.kt` ya está. Lee las líneas, divide cada una y añade un `Trip` a la lista `trips`. Luego imprime cada viaje, y al final `Total: ` con los días de todos los viajes sumados. Para la entrada `Oslo,5`, `Rome,3`, `Lima,4` y una línea vacía, el programa imprime:
+
+          ```
+          Oslo, 5 days
+          Rome, 3 days
+          Lima, 4 days
+          Total: 12 days
+          ```
+        hints:
+          - "`val parts = line.split(\",\")` da la ciudad en `parts[0]` y los días, como texto, en `parts[1]`. `parts[1].toInt()` los convierte en número."
+          - "En el bucle que imprime los viajes, suma también `trip.days`. Imprime el total después de ese bucle."
+
+  - id: lists-of-objects-filtering
+    slug: choosing-from-the-list
+    title: Elegir de la lista
+    text: |
+      Un bucle sobre la lista no tiene que imprimir todos los objetos. Un `if` dentro escoge cuáles imprimir, y las propiedades dan los valores con los que probar:
+
+      ```java run
+      fun main() {
+          val pets = mutableListOf<Pet>()
+          pets.add(Pet("Rex", 4))
+          pets.add(Pet("Misty", 2))
+          pets.add(Pet("Kiwi", 11))
+
+          println("At least 3 years old:")
+          printAtLeast(pets, 3)
+          println("At least 10 years old:")
+          printAtLeast(pets, 10)
+      }
+
+      fun printAtLeast(pets: MutableList<Pet>, minAge: Int) {
+          for (pet in pets) {
+              if (pet.age >= minAge) {
+                  println(pet)
+              }
+          }
+      }
+      // ==== Pet.kt ====
+      class Pet(val name: String, val age: Int) {
+          override fun toString(): String {
+              return "$name, $age years old"
+          }
+      }
+      ```
+
+      ```output
+      At least 3 years old:
+      Rex, 4 years old
+      Kiwi, 11 years old
+      At least 10 years old:
+      Kiwi, 11 years old
+      ```
+
+      - `pet.age` es la edad de la mascota de esta vuelta. La condición puede usar cualquier propiedad, y cualquier cosa que funcione sobre el valor que devuelve: `pet.name.startsWith("K")`, o `pet.name == name`.
+      - La propiedad se puede leer porque es un `val` sin `private`. `pet.age` no compilaría si `age` fuera private en `Pet`: el compilador diría que es private.
+      - La lista puede ser parámetro de una función, como en el módulo 14. La función sirve entonces para cualquier lista de mascotas y cualquier edad.
+
+      ### El límite desde el usuario
+
+      A menudo la lista se lee primero, y luego el usuario dice qué buscar. El bucle que lee la lista para en la línea vacía, así que el siguiente `readln()` lee la línea de después:
+
+      ```java fragment
+      // ... the loop that reads the pets, until an empty line
+      val minAge = readln().toInt()
+      printAtLeast(pets, minAge)
+      ```
+
+      ### Cuando nada coincide
+
+      Para decirlo cuando ningún objeto coincidió, cuenta las coincidencias mientras imprimes, y comprueba el contador después del bucle:
+
+      ```java fragment
+      var count = 0
+      for (pet in pets) {
+          if (pet.age >= minAge) {
+              println(pet)
+              count++
+          }
+      }
+      if (count == 0) {
+          println("No pets that old")
+      }
+      ```
+
+      **Tu turno:** ¿qué imprime este programa? Comprueba la condición para cada mascota por turnos.
+    hints:
+      - "Con `||`, se imprime una mascota cuando es mayor de 3, o cuando su nombre empieza por M. Misty solo tiene 2, pero su nombre empieza por M."
+      - "Bo tiene 3, que no es más de 3, y su nombre no empieza por M. Así que se imprimen tres mascotas, y el contador es 3 de las 4."
+    more:
+      - task: |
+          Un recuento anual de aves. Cada línea de la entrada trae una especie, el recuento del año pasado y el de este año, separados por comas, como `robin,15,12`. La entrada termina con una línea vacía. `BirdCount.kt` ya está. Lee las líneas a la lista `counts`. Luego imprime cada especie que se vio menos este año que el pasado, con cuántas aves menos, como `robin: 3 fewer`, en el orden en que se leyeron. Al final, imprime cuántas especies bajaron, como `2 of 4 species went down`. Para la entrada `robin,15,12`, `heron,4,6`, `sparrow,40,31`, `owl,2,2` y una línea vacía, el programa imprime:
+
+          ```
+          robin: 3 fewer
+          sparrow: 9 fewer
+          2 of 4 species went down
+          ```
+        hints:
+          - "Lee las líneas como en el paso anterior: `split(\",\")` da la especie en `parts[0]` y los dos recuentos, como texto, en `parts[1]` y `parts[2]`."
+          - "La condición compara dos propiedades del mismo objeto: `count.thisYear < count.lastYear`. La diferencia es `count.lastYear - count.thisYear`. Cuenta las especies que imprimes, e imprime la última línea después del bucle."
+      - task: |
+          Escribe una función `printFrom(friends: MutableList<Friend>, city: String)` que imprima el nombre de cada amigo que viva en `city`, uno por línea, y luego cuántos había, como `2 in Lisbon`. `Friend.kt` ya está. La comprobación llama a la función con la lista de `main` (Ines y Mia en Lisbon, Tom en Leeds) y la ciudad `Lisbon`, y espera:
+
+          ```
+          Ines
+          Mia
+          2 in Lisbon
+          ```
+        hints:
+          - "En Kotlin, los Strings se comparan con `==`: `if (friend.city == city)`."
+          - "Imprime `friend.name`, no el amigo entero, y cuenta las coincidencias. La línea `\"$count in $city\"` va después del bucle."
+
+  - id: lists-of-objects-searching
+    slug: finding-in-the-list
+    title: Buscar en la lista
+    text: |
+      El módulo 13 encontró el número mayor de una lista: guarda el mayor hasta ahora en una variable, y sustitúyelo cada vez que aparezca uno mayor. Con objetos, la variable contiene un objeto entero. Después del bucle tienes el valor mayor y también de quién es:
+
+      ```java run
+      fun main() {
+          val pets = mutableListOf<Pet>()
+          pets.add(Pet("Rex", 4))
+          pets.add(Pet("Misty", 2))
+          pets.add(Pet("Kiwi", 11))
+
+          println("Oldest: ${findOldest(pets)}")
+          printPet(pets, "Misty")
+          printPet(pets, "Bo")
+      }
+
+      fun findOldest(pets: MutableList<Pet>): Pet {
+          var oldest = pets[0]
+          for (pet in pets) {
+              if (pet.age > oldest.age) {
+                  oldest = pet
+              }
+          }
+          return oldest
+      }
+
+      fun printPet(pets: MutableList<Pet>, name: String) {
+          for (pet in pets) {
+              if (pet.name == name) {
+                  println("Found: $pet")
+                  return
+              }
+          }
+          println("No pet called $name")
+      }
+      // ==== Pet.kt ====
+      class Pet(val name: String, val age: Int) {
+          override fun toString(): String {
+              return "$name, $age years old"
+          }
+      }
+      ```
+
+      ```output
+      Oldest: Kiwi, 11 years old
+      Found: Misty, 2 years old
+      No pet called Bo
+      ```
+
+      - `var oldest = pets[0]` empieza con la primera mascota, que siempre es candidata real. El bucle compara la edad de cada mascota con la mayor hasta ahora, y cuando una mascota es mayor, pasa a ser la nueva `oldest`.
+      - `findOldest` devuelve un `Pet`: una función puede devolver un objeto, como cualquier otro valor. Quien llama recibe la mascota entera, y puede imprimirla o leer sus propiedades.
+      - Con `>`, de dos mascotas de la misma edad se queda la primera como la mayor; con `>=`, ganaría la última.
+      - `pets[0]` necesita al menos una mascota en la lista. Cuando la lista puede estar vacía, comprueba primero `pets.isEmpty()`.
+
+      ### Encontrar una por nombre
+
+      `printPet` recorre la lista hasta que el nombre de una mascota coincide con el nombre buscado. En Kotlin, `==` sobre Strings compara lo que dicen, letra a letra, así que aquí es la herramienta correcta. El `return` termina la función en cuanto aparece la mascota. Solo cuando el bucle recorre toda la lista sin encontrarla se ejecuta la última línea.
+
+      **Tu turno:** `Swimmer.kt` ya está. Escribe una función `fastest(swimmers: MutableList<Swimmer>): Swimmer` que devuelva al nadador con el tiempo menor. Cuando dos nadadores comparten el mejor tiempo, devuelve el que aparece primero en la lista. La lista siempre tiene al menos un nadador. La comprobación ejecuta `println(fastest(swimmers))` para la lista de `main` y espera:
+
+      ```
+      Tom (64 s)
+      ```
+    hints:
+      - "La función devuelve un nadador, así que empieza `fun fastest(swimmers: MutableList<Swimmer>): Swimmer {`. Empieza con `var best = swimmers[0]`."
+      - "Sustituye `best` cuando `swimmer.seconds < best.seconds`. Con `<` y no `<=`, de dos tiempos iguales se queda el primero. Devuelve `best` después del bucle."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Vigila las dos comparaciones cuando dos mascotas tienen la misma edad.
+        hints:
+          - "`>=` también sustituye `oldest` por una mascota de la misma edad, así que de Misty y Kiwi (ambas 7), gana la última."
+          - "`<` sustituye a `youngest` solo por una mascota realmente más joven. Bo (2) sustituye a Rex, pero Nala (también 2) no sustituye a Bo."
+      - task: |
+          Un programa para cerrar el módulo, con una clase propia. Escribe primero `Crop`: un cultivo tiene un nombre y un peso en kilos, guardados en propiedades private, y se imprime como `potatoes (42 kg)`. Luego escribe `main`. Lee cultivos, un nombre y luego los kilos, hasta que el nombre sea una línea vacía. Luego imprime:
+
+          - `10 kg or more:` y luego cada cultivo de al menos 10 kilos, uno por línea;
+          - `Total: ` con los kilos de todos los cultivos sumados, y ` kg`;
+          - `Best: ` y el cultivo más pesado (el primero, si dos pesan lo mismo).
+
+          Si no se introdujo ningún cultivo, imprime solo `No crops.` Para la entrada `potatoes`, `42`, `beans`, `3`, `carrots`, `12` y una línea vacía, el programa imprime:
+
+          ```
+          10 kg or more:
+          potatoes (42 kg)
+          carrots (12 kg)
+          Total: 57 kg
+          Best: potatoes (42 kg)
+          ```
+        hints:
+          - "`Crop` necesita dos propiedades private `name` y `kilos` en su constructor, una función `getKilos()` para los kilos (el nombre se queda dentro, y `toString` lo usa), y un `toString`."
+          - "En `main`: el bucle de lectura, luego `if (crops.isEmpty())` para `No crops.`. Un solo bucle for puede con el resto: imprimir los cultivos de 10 kilos o más, sumar los kilos, y guardar el cultivo más pesado hasta ahora, empezando desde `crops[0]`."

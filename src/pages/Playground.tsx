@@ -11,6 +11,7 @@ import { WindowPanel, useWindowSession } from "../components/WindowView";
 import SampleImages, { sampleAssets, sampleFiles } from "../components/SampleImages";
 import { decodeShare, encodeShare } from "../lib/share";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
 import { PLAYGROUND_KEY as KEY } from "../state/store";
 
 const EXAMPLE = `import java.util.Scanner;
@@ -50,19 +51,20 @@ function save(s: Saved) {
   }
 }
 
-function announce(r: FreeRun): string {
-  if (r.status === "compile-error") return "It didn't compile. The errors are listed below.";
-  if (r.status === "internal-error") return r.assetError ?? "The engine couldn't run this. Try again.";
-  const files = r.written?.length ? ` and the ${r.written.length === 1 ? "file" : "files"} it wrote` : "";
-  if (!r.note) return `The program finished. Its output${files} ${files ? "are" : "is"} below.`;
+function announce(r: FreeRun, T: (k: string, v?: Record<string, string | number>) => string): string {
+  if (r.status === "compile-error") return T("pg_ann_no_compile");
+  if (r.status === "internal-error") return r.assetError ?? T("pg_ann_engine_fail");
+  const files = r.written?.length ? T("pg_ann_files", { n: r.written.length, file_files: T(r.written.length === 1 ? "pg_file" : "pg_files") }) : "";
+  if (!r.note) return T("pg_ann_finished", { files, is_are: files ? T("pg_are") : T("pg_is") });
   // It ended normally but printed an error (an event handler's exception, or on System.err).
-  if (r.run && r.run.exitCode === 0 && !r.run.timedOut && !r.run.truncated) return `The program finished but printed an error. The output${files} and an explanation are below.`;
-  return `The program stopped with a problem. The output${files} and an explanation are below.`;
+  if (r.run && r.run.exitCode === 0 && !r.run.timedOut && !r.run.truncated) return T("pg_ann_finished_err", { files });
+  return T("pg_ann_stopped", { files });
 }
 
 /** Write and run any program, with your own input; share it as a link. */
 export default function Playground() {
-  useTitle("Playground");
+  const T = useT();
+  useTitle(T("pg_title"));
   const [code, setCode] = useState(() => loadSaved().code);
   const [stdin, setStdin] = useState(() => loadSaved().stdin);
   const [samples, setSamples] = useState(() => loadSaved().samples);
@@ -127,9 +129,9 @@ export default function Playground() {
         setShared(true);
         setResult(null);
         resetWindow();
-        setLive("You opened a shared program. Your own playground program is still saved.");
+        setLive(T("pg_live_shared"));
       },
-      () => current && setShareError("This share link is damaged, so it couldn't be opened. Your own program is shown instead."),
+      () => current && setShareError(T("pg_share_damaged")),
     );
     return () => {
       current = false;
@@ -156,15 +158,15 @@ export default function Playground() {
       // The window is running the program again for a click: Run waits for it (the effect below).
       if (fx.replaying && !queued) {
         setQueued(true);
-        setStatus("Your program runs once the window's run for your click finishes.");
-        setLive("Your program runs once the window's run for your click finishes.");
+        setStatus(T("pg_queued"));
+        setLive(T("pg_queued"));
       }
       return;
     }
     busyRef.current = true;
     setBusy(true);
     setStatus("");
-    setLive("Running your program.");
+    setLive(T("pg_running"));
     const g = stamp();
     try {
       // A JavaFX program keeps its clicks and typing while its code stays the same.
@@ -175,12 +177,12 @@ export default function Playground() {
       took(code, r);
       setResult(r);
       setRuns((n) => n + 1);
-      setLive(announce(r));
+      setLive(announce(r, T));
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
-  }, [code, stdin, samples, eventsFor, took, stamp, isCurrent, fx.replaying, queued]);
+  }, [code, stdin, samples, eventsFor, took, stamp, isCurrent, fx.replaying, queued, T]);
 
   // A Run that waited: once the window's run is drawn (and no click of it took the lock again).
   useEffect(() => {
@@ -199,19 +201,19 @@ export default function Playground() {
     setLink(url);
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ title: "A program", url });
-        tell("Shared.");
+        await navigator.share({ title: T("pg_share_title"), url });
+        tell(T("pg_shared"));
         return;
       } catch {
         /* cancelled: the link is still shown below */
       }
     }
-    const what = samples.length ? "this program, its input and its sample images" : "this program and its input";
+    const what = samples.length ? T("pg_what_with_images") : T("pg_what");
     try {
       await navigator.clipboard.writeText(url);
-      tell(`Link copied. Anyone who opens it sees ${what}.`);
+      tell(T("pg_link_copied", { what }));
     } catch {
-      tell(`Copy the link below. Anyone who opens it sees ${what}.`);
+      tell(T("pg_copy_below", { what }));
     }
   };
 
@@ -224,13 +226,13 @@ export default function Playground() {
     <div className="playground">
       <div className="page-head">
         <h1 ref={headingRef} tabIndex={-1}>
-          Playground
+          {T("pg_title")}
         </h1>
-        <p className="muted">Write any program and run it with your own input. It runs on your device, and it's saved in this browser.</p>
+        <p className="muted">{T("pg_lead")}</p>
       </div>
       {shared && (
         <div className="banner banner-info">
-          <span>You opened a shared program. Your own playground program is still saved; editing this one replaces it.</span>
+          <span>{T("pg_banner_shared")}</span>
           <button
             type="button"
             className="btn btn-sm"
@@ -241,10 +243,10 @@ export default function Playground() {
               dropHash();
               // The banner (and this button) goes away: keep the keyboard focus on the page.
               headingRef.current?.focus();
-              setLive("Your own program is back in the editor.");
+              setLive(T("pg_own_back"));
             }}
           >
-            Back to my program
+            {T("pg_back_to_mine")}
           </button>
         </div>
       )}
@@ -254,51 +256,51 @@ export default function Playground() {
         </p>
       )}
       <div className="workbench" ref={boxRef} data-checks={runs}>
-        {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what="Running programs" now="write your program now" button="Run" />}
+        {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what={T("pg_dc_what")} now={T("pg_dc_now")} button={T("pg_dc_button")} />}
         {engine.state === "error" && !unsupported && <EngineErrorCard message={engine.message} />}
-        <FilesEditor value={code} onChange={(v) => edit({ code: v })} onRun={run} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="16rem" label="Code editor" runAction="runs the program" canAddFiles />
+        <FilesEditor value={code} onChange={(v) => edit({ code: v })} onRun={run} diagnostics={result?.status === "compile-error" ? result.diagnostics : undefined} minHeight="16rem" label={T("pg_code_editor")} runAction={T("pg_runs_program")} canAddFiles />
         <SymbolBar container={boxRef} />
         <label className="lbl" htmlFor="pg-stdin">
-          Input (what the program reads)
+          {T("pg_input")}
         </label>
         <textarea id="pg-stdin" className="stdin" rows={3} value={stdin} onChange={(e) => edit({ stdin: e.target.value })} spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off" />
         <SampleImages names={samples} onChange={(names) => edit({ samples: names })} say={setLive} />
         <div className="actions">
           <button type="button" className="btn btn-primary" id="check" onClick={run} aria-busy={busy || queued || undefined} aria-keyshortcuts="Control+Enter Meta+Enter" disabled={unsupported}>
             {queued && !busy ? (
-              "Waiting…"
+              T("pg_waiting")
             ) : busy ? (
               waiting ? (
-                "Starting the engine…"
+                T("pg_starting_engine")
               ) : (
-                "Running…"
+                T("pg_running_dots")
               )
             ) : (
               <>
-                <Play className="icon" aria-hidden="true" /> Run <kbd aria-hidden="true">Ctrl ↵</kbd>
+                <Play className="icon" aria-hidden="true" /> {T("pg_run")} <kbd aria-hidden="true">Ctrl ↵</kbd>
               </>
             )}
           </button>
           <button type="button" className="btn" onClick={share}>
-            <Link2 className="icon" aria-hidden="true" /> Share
+            <Link2 className="icon" aria-hidden="true" /> {T("pg_share")}
           </button>
           <button
             type="button"
             className="btn btn-ghost"
             onClick={() => {
-              if (!confirm("Replace your program with the example?")) return;
+              if (!confirm(T("pg_confirm_example"))) return;
               edit({ code: EXAMPLE, stdin: "Ada\n" });
               setResult(null);
               resetWindow();
             }}
           >
-            <RotateCcw className="icon" aria-hidden="true" /> Example
+            <RotateCcw className="icon" aria-hidden="true" /> {T("pg_example")}
           </button>
         </div>
         {link && (
           <div className="share-box">
             <label className="lbl" htmlFor="pg-link">
-              Share link
+              {T("pg_share_link")}
             </label>
             <input id="pg-link" className="share-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
           </div>
@@ -310,11 +312,11 @@ export default function Playground() {
         {result && (
           <div className="results">
             {result.status === "internal-error" ? (
-              <div className="banner banner-fail">{result.assetError ?? `The engine couldn't run this (${result.internalError}). Try again.`}</div>
+              <div className="banner banner-fail">{result.assetError ?? T("pg_engine_err", { err: result.internalError })}</div>
             ) : result.status === "compile-error" ? (
               <>
                 <div className="banner banner-fail">
-                  <span>It didn't compile</span>
+                  <span>{T("pg_didnt_compile")}</span>
                 </div>
                 <DiagnosticList diagnostics={result.diagnostics} raw={result.javacOutput} multiFile={result.multiFile} />
               </>
@@ -322,12 +324,12 @@ export default function Playground() {
             {fx.session && <WindowPanel session={fx.session} replaying={fx.replaying} replay={fx.replay} codeChanged={fx.session.code !== code} />}
             {result.status === "ran" && (
               <>
-                <span className="lbl">Output</span>
+                <span className="lbl">{T("pg_output")}</span>
                 <pre tabIndex={0} className="console">
-                  {out || "(no output)"}
+                  {out || T("pg_no_output")}
                 </pre>
                 {result.note && <div className="t-note">{result.note}</div>}
-                {result.run && <div className="muted small">Exit code {result.run.exitCode ?? "none"}</div>}
+                {result.run && <div className="muted small">{T("pg_exit_code", { code: result.run.exitCode ?? T("pg_none") })}</div>}
                 <WrittenFiles files={result.written} />
               </>
             )}

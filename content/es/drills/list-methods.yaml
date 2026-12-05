@@ -1,0 +1,91 @@
+topic: list-methods
+drills:
+  - type: predict
+    after: for-each
+    why: "El bucle recorre la lista en orden, pero cada ronda pone la letra nueva delante de la palabra que llevaba: `s`, `ts`, `ots`, `pots`. Es `letter + word` lo que le da la vuelta al orden."
+
+  - type: predict
+    after: totals-flags-and-text
+    why: "El `else` vuelve a poner el indicador a `true` con cada valor mayor que 0, así que solo decide el último. El -2 lo pone a `false`, pero el 5 que va detrás lo vuelve a poner `true`. Un indicador así necesita el `if` sin el `else`."
+
+  - type: predict
+    after: contains-and-index-of
+    why: "`indexOf` da el primer índice donde está el valor, así que `red` está en el 0 aunque aparezca dos veces en la lista. La comparación es exacta: `Blue` con B mayúscula no está en la lista, así que eso da -1. `blue` sí está, así que `contains` es `true`."
+
+  - type: predict
+    after: removing-values
+    why: "`numbers.removeAt(2)` quita el índice 2, el 5: la lista queda `[2, 0, 1]`. `numbers.remove(2)` busca el valor 2 y lo quita, lo que deja `[0, 1]`."
+
+  - type: predict
+    after: same-list-two-names
+    why: "La función recibe una copia del `Int`, así que su propio `newCount` no cambia nada de fuera: el `count` de `main` sigue siendo 1. De la lista recibe una copia de la referencia, que lleva a la lista propia de `main`, así que `map` se añade a esa lista. (Un parámetro es un `val`, así que `count++` dentro de la función ni siquiera compilaría; el `count` de `main` también es un `val`, pero no es por eso que sigue siendo 1: `pack` no tiene forma de alcanzarlo, sea del tipo de variable que sea.)"
+
+  - type: fill
+    after: for-each
+    prompt: "Rellena el hueco con la variable del bucle, para que el programa imprima la salida que se muestra."
+    why: "El nombre de la variable del bucle lo eliges tú: el cuerpo la usa, así que el nombre tiene que coincidir. Su tipo se deduce de la lista, así que `price` es un `Int`."
+
+  - type: fill
+    after: same-list-two-names
+    prompt: "`saved` debería conservar los nombres tal como estaban antes de la eliminación. Rellena el hueco con una expresión."
+    why: "`names.toMutableList()` crea una lista aparte con los mismos valores. Con `saved = names`, los dos nombres llevarían a la misma lista, y `saved` imprimiría `[Jon]`."
+
+  - type: bug
+    after: contains-and-index-of
+    prompt: "El programa debería imprimir `Found at 0`, porque `Ada` es el primer nombre. ¿Qué línea está mal?"
+    why: 'El 0 es un índice de verdad: el primero. `indexOf` dice "no está" con -1, así que la comprobación debe ser `index >= 0` (o `index != -1`). Con `index > 0`, un valor en primera posición cuenta como si faltara.'
+
+  - type: bug
+    after: removing-values
+    prompt: El programa debería quitar el valor 4 de la lista. ¿Qué línea está mal?
+    why: "`removeAt` recibe un índice, y una lista de tres valores no tiene índice 4, así que el programa peta. La que busca el valor 4 es `remove`: `spots.remove(4)` deja `[10, 7]`."
+
+  - type: compiles
+    after: for-each
+    why: "No. La variable del bucle de un for-each no se puede reasignar: el compilador dice `val cannot be reassigned`. (En Java la copia sí se puede cambiar, pero la lista queda igual de todas formas. Para cambiar los valores, usa un bucle con índice y `set`.)"
+
+  - type: compiles
+    after: lists-as-parameters
+    why: "No. El parámetro es un `MutableList<Int>`, y una lista de Strings no encaja en él, aunque las Strings parezcan números. El compilador dice que los tipos no coinciden."
+
+  - type: choice
+    after: removing-values
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`[C, D]`"
+      - "`[B, D]`"
+      - "`[B, C]`"
+    why: "Tras `removeAt(0)` la lista es `[B, C, D]`: cada valor baja un puesto, así que `C` pasa al índice 1. `removeAt(1)` quita entonces la `C`."
+
+  - type: choice
+    after: list-toolbox
+    prompt: ¿Qué línea pone a `Zoe` al principio de la lista `names`, conservando todos los nombres que ya están?
+    choices:
+      - '`names.set(0, "Zoe")`'
+      - '`names.add(0, "Zoe")`'
+      - '`names.add("Zoe")`'
+    why: '`add(index, value)` mete el valor en el índice, y los valores desde ahí suben un puesto. `set(0, ...)` sustituiría al primer nombre, y `add("Zoe")` añade al final.'
+
+  - type: boss
+    after: lists-as-parameters
+    prompt: |
+      Escribe la función `countAtLeast(scores: MutableList<Int>, passMark: Int): Int`, que devuelve cuántas puntuaciones de la lista alcanzan al menos `passMark`. La comprobación crea una lista de 45, 70, 50 y 38, y ejecuta `println(countAtLeast(scores, 50))`:
+
+      ```
+      2
+      ```
+    hints:
+      - "La función empieza así: `fun countAtLeast(scores: MutableList<Int>, passMark: Int): Int {`."
+      - "Un contador, un bucle for-each con `if (score >= passMark)`, y `return count` después del bucle."
+
+  - type: boss
+    after: list-toolbox
+    prompt: |
+      Escribe la función `removeEvery(list: MutableList<String>, value: String)`, que quita de la lista todas las copias de `value`, no solo la primera. No devuelve nada: cambia la lista del que la llama. La comprobación crea una lista de `red`, `sale`, `red`, `new` y `red`, llama a `removeEvery(tags, "red")` e imprime la lista:
+
+      ```
+      [sale, new]
+      ```
+    hints:
+      - "`list.remove(value)` quita solo la primera copia. Sigue quitando mientras la lista aún contenga el valor."
+      - "`while (list.contains(value)) { list.remove(value) }` (también vale un bucle de índices hacia atrás)."

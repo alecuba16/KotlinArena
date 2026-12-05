@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, ChevronRight, Lock } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { projectAfter, projectById, useProject } from "../content";
+import { projectAfter, projectById, useProject, milestoneTitle, projectTitleSummary } from "../content";
 import type { Project, ProjectSummary } from "../content/types";
 import { getState, patchMilestone, patchProject, useStore } from "../state/store";
 import { firstMilestone, milestoneOpen, startCode } from "../lib/projects";
@@ -13,15 +13,17 @@ import NotFound from "./NotFound";
 import { setEngineModule } from "../engine/client";
 import { useTitle } from "../lib/title";
 import { isoDay, recordDate } from "../lib/record";
+import { useT } from "../i18n";
 
 export default function ProjectPage() {
+  const T = useT();
   const { projectId = "" } = useParams();
   // A project is a larger Kotlin program (multi-file) for its after-module's band: route it with
   // the Kotlin engine, like the module it follows.
   const summary = projectById.get(projectId);
   useEffect(() => setEngineModule(summary?.after ?? null), [projectId]);
   const { project, waited } = useProject(projectId);
-  useTitle(summary ? `${summary.title} · Projects` : "Project not found");
+  useTitle(summary ? `${summary.title} · ${T("footer_projects")}` : T("proj_not_found"));
   if (!summary || project === null) return <NotFound />;
   if (project === undefined || project === "error" || project === "gone") {
     return (
@@ -29,22 +31,22 @@ export default function ProjectPage() {
         <h1 tabIndex={-1}>{summary.title}</h1>
         {project === "gone" ? (
           <p role="alert">
-            Kotlin Arena has been updated since this page was opened.{" "}
+            {T("proj_gone_1")}{" "}
             <button type="button" className="linkish" onClick={() => location.reload()}>
-              Reload the page
+              {T("step_reload")}
             </button>{" "}
-            to get this project.
+            {T("proj_gone_2")}
           </p>
         ) : project === "error" ? (
           <p role="alert">
-            This project couldn't be loaded. Check the connection and{" "}
+            {T("proj_error")}{" "}
             <button type="button" className="linkish" onClick={() => location.reload()}>
-              reload the page
+              {T("step_reload_lower")}
             </button>
             .
           </p>
         ) : (
-          <p className="muted">Loading the project…</p>
+          <p className="muted">{T("proj_loading")}</p>
         )}
       </div>
     );
@@ -53,6 +55,7 @@ export default function ProjectPage() {
 }
 
 function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary; project: Project; takeFocus: boolean }) {
+  const T = useT();
   const h1Ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (takeFocus && (document.activeElement === document.body || !document.activeElement)) h1Ref.current?.focus({ preventScroll: true });
@@ -89,18 +92,18 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
       const all = ms.every((x) => now?.milestones[x.id]?.done);
       if (all && !now?.done) patchProject(project.id, { done: true, doneAt: Date.now() });
       if (curRef.current !== k) return;
-      if (all) setBanner({ text: `Project complete: ${project.title}`, next: null, record: true });
+      if (all) setBanner({ text: T("proj_complete", { title: project.title }), next: null, record: true });
       else {
         const next = ms.findIndex((x, i) => i > k && !now?.milestones[x.id]?.done);
-        setBanner({ text: `Milestone ${k + 1} of ${ms.length} complete`, next: next >= 0 ? next : ms.findIndex((x) => !now?.milestones[x.id]?.done) });
+        setBanner({ text: T("proj_milestone_complete", { n: k + 1, m: ms.length }), next: next >= 0 ? next : ms.findIndex((x) => !now?.milestones[x.id]?.done) });
       }
     },
-    [ms, project],
+    [ms, project, T],
   );
 
   const useModel = () => {
     const have = getState().projects[project.id]?.milestones[m.id]?.code;
-    if (have != null && have !== m.seed && !confirm(`Replace your code in this milestone with the model solution of milestone ${cur}? Your changes here will be lost.`)) return;
+    if (have != null && have !== m.seed && !confirm(T("proj_confirm_model", { n: cur }))) return;
     patchMilestone(project.id, m.id, { code: m.seed });
     setVersion((v) => v + 1);
   };
@@ -108,17 +111,17 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
   const after = projectAfter(project);
   return (
     <div className="step-page project-page">
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/learn/">Learn</Link> <ChevronRight className="icon" aria-hidden="true" /> <Link to="/projects/">Projects</Link>
+      <nav className="crumbs" aria-label={T("nav_breadcrumb")}>
+        <Link to="/learn/">{T("step_breadcrumb")}</Link> <ChevronRight className="icon" aria-hidden="true" /> <Link to="/projects/">{T("footer_projects")}</Link>
       </nav>
       <div className="step-grid">
         <article className="step-text">
           <div className="step-count">
             {/* One inline run of text, so on a phone it wraps like a sentence (as flex items, "Project · After" and the link were two narrow columns). */}
-            <span className="project-label">Project{after ? <> · <AfterModule p={project} /></> : null}</span>
+            <span className="project-label">{T("proj_project")}{after ? <> · <AfterModule p={project} /></> : null}</span>
             {progress?.done && (
               <span className="done-chip">
-                <Check className="icon" aria-hidden="true" /> done
+                <Check className="icon" aria-hidden="true" /> {T("step_done")}
               </span>
             )}
           </div>
@@ -129,13 +132,13 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
             <p className="record-link">
               <Check className="icon" aria-hidden="true" />
               <span>
-                You finished this project{progress.doneAt != null ? <> on <time dateTime={isoDay(progress.doneAt)}>{recordDate(progress.doneAt)}</time></> : null}. <Link to="/record/">See your record</Link>
+                {T("proj_you_finished")}{progress.doneAt != null ? <> {T("proj_on")} <time dateTime={isoDay(progress.doneAt)}>{recordDate(progress.doneAt)}</time></> : null}. <Link to="/record/">{T("step_see_record")}</Link>
               </span>
             </p>
           )}
           <Markdown text={project.intro} top={2} />
-          <h2 className="h3">Milestones</h2>
-          <p className="muted small">Each milestone starts from your code of the one before it, so you build one program. A milestone opens when the one before it passes, or after you look at that one's solution.</p>
+          <h2 className="h3">{T("proj_milestones")}</h2>
+          <p className="muted small">{T("proj_milestones_p")}</p>
           <ol className="milestones">
             {ms.map((x, i) => {
               const done = !!progress?.milestones[x.id]?.done;
@@ -149,10 +152,10 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
                         {done ? <Check className="icon" /> : i + 1}
                       </span>
                       <span className="step-title">
-                        <span className="visually-hidden">Milestone {i + 1}: </span>
+                        <span className="visually-hidden">{T("proj_milestone_colon", { n: i + 1 })}</span>
                         {x.title}
                       </span>
-                      <span className="kind-tag">{done ? "done" : "open"}</span>
+                      <span className="kind-tag">{done ? T("proj_done") : T("proj_open")}</span>
                     </button>
                   ) : (
                     <span className="milestone-locked-row">
@@ -160,10 +163,10 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
                         <Lock className="icon" />
                       </span>
                       <span className="step-title">
-                        <span className="visually-hidden">Milestone {i + 1}: </span>
+                        <span className="visually-hidden">{T("proj_milestone_colon", { n: i + 1 })}</span>
                         {x.title}
                       </span>
-                      <span className="kind-tag">locked</span>
+                      <span className="kind-tag">{T("proj_locked")}</span>
                     </span>
                   )}
                 </li>
@@ -171,7 +174,7 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
             })}
           </ol>
         </article>
-        <section className="step-work" aria-label="Milestone">
+        <section className="step-work" aria-label={T("proj_milestone")}>
           {banner && (
             <div className="banner banner-pass big">
               <span>
@@ -179,46 +182,46 @@ function ProjectView({ summary, project, takeFocus }: { summary: ProjectSummary;
                 {banner.record ? (
                   <>
                     {" · "}
-                    <Link to="/record/">See your record</Link>
+                    <Link to="/record/">{T("step_see_record")}</Link>
                   </>
                 ) : null}
               </span>
               {banner.next != null && banner.next >= 0 ? (
                 <button type="button" className="btn btn-primary" onClick={() => goMilestone(banner.next!)} autoFocus>
-                  Next milestone <ArrowRight className="icon" aria-hidden="true" />
+                  {T("proj_next_milestone")} <ArrowRight className="icon" aria-hidden="true" />
                 </button>
               ) : (
                 <Link className="btn btn-primary" to="/projects/" autoFocus>
-                  All projects
+                  {T("proj_all_projects")}
                 </Link>
               )}
             </div>
           )}
           <h2 className="milestone-title" id="milestone-h">
-            Milestone {cur + 1}: {m.title}
+            {T("proj_milestone_n", { n: cur + 1, title: milestoneTitle(project.id, m) })}
           </h2>
-          {cur > 0 && !mp?.code && start.from === "own" && <p className="milestone-note">You haven't passed milestone {cur} yet, so this milestone starts from your own code of it.</p>}
-          {cur > 0 && !mp?.code && start.from === "model" && <p className="milestone-note">This milestone starts from the model solution of milestone {cur}.</p>}
+          {cur > 0 && !mp?.code && start.from === "own" && <p className="milestone-note">{T("proj_not_passed_own", { n: cur })}</p>}
+          {cur > 0 && !mp?.code && start.from === "model" && <p className="milestone-note">{T("proj_starts_model", { n: cur })}</p>}
           {Object.keys(m.files ?? {}).length > 0 && !mp?.code && (
             <p className="milestone-note">
-              This milestone adds {Object.keys(m.files ?? {}).length === 1 ? "the file" : "the files"} {Object.keys(m.files ?? {}).join(" and ")} to your program.
+              {T(Object.keys(m.files ?? {}).length === 1 ? "proj_adds_file" : "proj_adds_files", { files: Object.keys(m.files ?? {}).join(" and ") })}
             </p>
           )}
           {prevSaw && (
             <p>
               <button type="button" className="btn btn-sm" onClick={useModel}>
-                Start from the model solution of milestone {cur}
+                {T("proj_start_model", { n: cur })}
               </button>
             </p>
           )}
-          <TaskCard ex={ex} task={m.task} index={cur} total={ms.length} label="Milestone" />
+          <TaskCard ex={ex} task={m.task} index={cur} total={ms.length} label={T("proj_milestone")} />
           <Workbench
             key={`${m.id}#${version}`}
             ex={ex}
             progress={mp}
             onChange={(patch) => patchMilestone(project.id, m.id, patch)}
             onPass={(info) => onPass(cur, info.code)}
-            report={{ kind: "Project milestone", title: `${project.title}: ${m.title} (milestone ${cur + 1})`, id: `${project.id}#${m.id}`, path: `/projects/${project.id}/` }}
+            report={{ kind: T("proj_report_kind"), title: `${projectTitleSummary(project).title}: ${milestoneTitle(project.id, m)} ${T("proj_report_milestone", { n: cur + 1 })}`, id: `${project.id}#${m.id}`, path: `/projects/${project.id}/` }}
           />
         </section>
       </div>

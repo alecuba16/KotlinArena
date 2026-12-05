@@ -1,0 +1,108 @@
+topic: text-ui
+drills:
+  - type: predict
+    after: command-loop
+    why: "Los comandos tecleados no son parte de la salida, así que cada respuesta sigue a su `> ` en la misma línea: el prompt se imprime con `print`. `go` tiene 2 caracteres y `wait` tiene 4. `stop` imprime `done` y termina el bucle."
+
+  - type: predict
+    after: command-loop
+    why: "Cada `nextLine()` lee una línea nueva. La primera ronda lee `one` para la comprobación, e imprime la línea siguiente, `two`. La comprobación de la segunda ronda lee `quit`, así que el bucle termina tras 2 rondas, y `four` no se lee nunca. Guardar el comando una vez en una variable evita esto."
+
+  - type: predict
+    after: remembering
+    why: "`count` se crea dentro del bucle, así que cada ronda la vuelve a crear, empezando en 0, y nunca pasa de 1. `total` se crea antes del bucle, así que dura de ronda en ronda y cuenta los tres comandos."
+
+  - type: predict
+    after: text-ui-ui-class
+    why: "La interfaz lee hasta `quit`, así que suma dos veces y nunca lee el último `add`. El `counter` de `main` y la propiedad `counter` de la interfaz apuntan al mismo objeto Counter, así que el `add()` propio de `main` después de `start()` lo sube a 3."
+
+  - type: predict
+    after: changing-the-inside
+    why: "`lowest` empieza en 0, y ni el 7 ni el 4 son menores que 0, así que la lectura más baja sigue siendo 0, aunque ninguna lectura fue 0. Solo el -2 es menor. La primera lectura debería fijar la más baja, sea cual sea."
+
+  - type: fill
+    after: command-loop
+    why: "El prompt se imprime con `print`, que no termina la línea, así que la respuesta llega justo detrás del `> `. Con `println`, cada `>` iría en su propia línea, y las respuestas en las líneas de abajo."
+
+  - type: fill
+    after: text-ui-ui-class
+    prompt: Rellena las palabras que faltan del constructor, para que el programa imprima la salida que se muestra.
+    why: "Un parámetro a secas, `scanner: Scanner`, solo existe mientras se ejecuta el constructor: `start()` no puede verlo, y el compilador de Kotlin dice que `scanner` es un unresolved reference. `private val` convierte el parámetro en una propiedad que el objeto conserva, así que cualquier función de la clase puede usarla. También es la razón de que las clases Kotlin no necesiten una línea `this.scanner = scanner`: la propiedad se declara directamente en el constructor primario."
+
+  - type: bug
+    after: command-loop
+    prompt: El programa debería contar los comandos anteriores a `quit`, e imprimir `2 commands`. ¿Qué línea está mal?
+    why: "`===` pregunta si dos Strings son el mismo objeto, y la línea que lee el Scanner es un objeto distinto de `\"quit\"`, aunque las letras coincidan. Así que el bucle no para nunca, y `nextLine()` peta cuando la entrada se agota. En Kotlin, el `==` sobre Strings compara el texto, carácter a carácter, así que es la comprobación que toca."
+
+  - type: bug
+    after: changing-the-inside
+    prompt: StepLog antes guardaba una lista con los pasos de cada día. Ahora solo guarda el total y el número de días, y el programa debería seguir imprimiendo `5000`. ¿Qué línea está mal?
+    why: "`total = steps` sustituye el total por los pasos del último día, así que la media es 6000 / 2, que son 3000. El total tiene que crecer con los pasos de cada día: `total += steps`. Un cambio dentro de una clase tiene que seguir dando las mismas respuestas que antes."
+
+  - type: compiles
+    after: logic-class
+    why: "No. `sessions` es private, así que solo el código dentro de PracticeLog puede usarla: el compilador de Kotlin dice que `sessions` es invisible porque es privada. `main` solo puede usar las funciones públicas. También es la razón de que PracticeLog pueda cambiar cómo guarda sus sesiones sin romper `main`."
+
+  - type: compiles
+    after: text-ui-ui-class
+    why: "No. Un parámetro a secas solo existe dentro de su propia función, aquí el constructor, así que `start()` no puede ver `scanner`: el compilador da un unresolved reference. El constructor tiene que guardar el Scanner en una propiedad, `class Menu(private val scanner: Scanner)`, y entonces `start()` lee `scanner.nextLine()`."
+
+  - type: choice
+    after: logic-class
+    prompt: ¿Qué función encaja mejor en una clase de lógica como `PracticeLog`?
+    choices:
+      - "`fun total(): Int`, que devuelve los minutos totales"
+      - "`fun printTotal()`, que imprime `Total: 65 minutes`"
+      - "`fun askMinutes()`, que lee los minutos con un Scanner propio"
+    why: "La clase de lógica guarda los datos y responde con valores de retorno. Leer e imprimir es trabajo de la interfaz de usuario, así que las palabras `Total:` y `minutes` van ahí. Una función que devuelve el número sirve a cualquier interfaz, y se puede comprobar sin teclear nada."
+
+  - type: choice
+    after: text-ui-ui-class
+    prompt: ¿Por qué `UserInterface` recibe su Scanner como parámetro del constructor, en vez de crear ella misma `Scanner(System.`in`)`?
+    choices:
+      - "Un Scanner solo se puede crear en `main`"
+      - "Así el programa tiene un solo Scanner leyendo `System.in`, y la interfaz puede leer de cualquier Scanner, como uno que lee un String"
+      - "Una clase no puede tener un Scanner como propiedad"
+    why: "Un Scanner puede leer más entrada que la línea que devuelve, así que un segundo Scanner sobre `System.in` podría perderse líneas. Y una interfaz que acepta cualquier Scanner se puede ejecutar con comandos escritos en un String, como hacen las comprobaciones. Un Scanner se puede crear en cualquier sitio, y guardarse en una propiedad como cualquier objeto."
+
+  - type: choice
+    after: changing-the-inside
+    prompt: "Una interfaz llama a `add(minutes: Int)`, `total()` y `longest()` de `PracticeLog`. ¿Qué cambio en `PracticeLog` obliga a tocar la interfaz?"
+    choices:
+      - "Guardar el total en un `Int` en vez de sumar una lista"
+      - "Renombrar la propiedad privada de `sessions` a `minutes`"
+      - "Renombrar `total()` a `sum()`"
+      - "Añadir una función nueva `average()`"
+    why: "La interfaz llama a `total()`, así que tras el renombrado su código ya no compila. Las funciones públicas son lo que usan las demás clases. Las propiedades privadas y cómo se calculan las respuestas pueden cambiar libremente, y una función nueva no rompe nada: nadie la llama aún."
+
+  - type: choice
+    after: adding-a-feature
+    prompt: Un comando nuevo, `reset`, debería vaciar el registro de práctica, cuyas sesiones están en una lista privada. ¿Dónde va el código?
+    choices:
+      - "Solo en `UserInterface`: ella vacía la lista del registro"
+      - "Una función `reset()` en `PracticeLog`, y un `else if` más en `UserInterface` que la llame e imprima un mensaje"
+      - "Solo en `main`, antes de `ui.start()`"
+    why: "Vaciar el registro es lógica, y solo PracticeLog puede tocar su lista privada, así que le toca una función `reset()`. El comando y su mensaje son la parte de la interfaz. `main` solo monta el programa, y el código anterior a `start()` se ejecuta antes de leer cualquier comando."
+
+  - type: boss
+    after: bigger-program
+    prompt: |
+      Una máquina de vending vende aperitivos a 180 céntimos cada uno. `UserInterface.kt` y `Main.kt` están listos. Escribe la clase de lógica, `VendingMachine.kt`:
+
+      - `VendingMachine(price: Int)`: una máquina con ese precio por aperitivo, y sin crédito.
+      - `insert(cents: Int)`: suma los céntimos de la moneda al crédito.
+      - `buy()`: si el crédito alcanza el precio, le resta el precio y devuelve `true`. Si no, no cambia nada y devuelve `false`.
+      - La propiedad `credit`: el crédito, legible desde fuera.
+
+      La clase no imprime nada. Para la entrada que se muestra, el programa imprime:
+
+      ```
+      > Credit: 100
+      > Not enough credit
+      > Credit: 200
+      > Enjoy! Credit: 20
+      > Bye
+      ```
+    hints:
+      - "La máquina recuerda dos números: el precio, escrito en el constructor primario, y el crédito, que empieza en 0. Declara el crédito como `var credit = 0` con `private set` en la línea siguiente, para que la interfaz pueda leerlo."
+      - "En `buy()`, devuelve primero `false` cuando `credit < price`. Si no, resta el precio al crédito y devuelve `true`."

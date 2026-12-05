@@ -1,0 +1,691 @@
+id: list-methods
+summary: Más formas de trabajar con listas. El bucle for-each, totales, marcas verdadero-o-falso y texto unido, buscar con contains e indexOf, quitar valores, listas como parámetros de funciones, por qué dos variables pueden compartir una lista, y un resumen de las funciones de lista.
+steps:
+  - id: list-methods-for-each
+    slug: for-each
+    title: El bucle for-each
+    text: |
+      El último módulo recorrió las listas con un índice: `for (i in 0 until list.size)` y `list.get(i)`. Cuando solo quieres todos los valores, del primero al último, Kotlin tiene un bucle más corto, el bucle **for-each**:
+
+      ```java run
+      fun main() {
+          val planets = mutableListOf("Mercury", "Venus", "Earth")
+
+          for (planet in planets) {
+              println("$planet orbits the Sun")
+          }
+      }
+      ```
+
+      ```output
+      Mercury orbits the Sun
+      Venus orbits the Sun
+      Earth orbits the Sun
+      ```
+
+      Lee `for (planet in planets)` como "para cada valor `planet` de `planets`".
+
+      - El bucle se ejecuta una vez por cada valor de la lista. En cada vuelta, `planet` contiene el siguiente valor: primero `"Mercury"`, luego `"Venus"`, luego `"Earth"`.
+      - El compilador deduce el tipo de `planet` a partir de la lista: para una `MutableList<Int>`, cada valor sale como un `Int`.
+      - Tú eliges el nombre. El singular del nombre de la lista, como `planet` para `planets`, se lee bien.
+
+      El mismo bucle con índice necesita un rango, `size` y `get`:
+
+      ```java fragment
+      for (i in 0 until planets.size) {
+          val planet = planets.get(i)
+          println("$planet orbits the Sun")
+      }
+      ```
+
+      ### Cuándo el bucle con índice sigue siendo la herramienta adecuada
+
+      Un bucle for-each te da los valores, pero no sus posiciones en la lista. Usa un bucle con índice cuando:
+
+      - necesitas el propio índice, por ejemplo para imprimir `1. Mercury`, o para comparar un valor con el que está al lado;
+      - recorres la lista en otro orden, por ejemplo hacia atrás desde el último valor;
+      - quitas valores de la lista mientras la recorres (el paso 4 muestra por qué).
+
+      Para todo lo demás, como imprimir, sumar o contar, el bucle for-each es más corto, y no hay ningún índice al que equivocarse.
+
+      Una forma rápida de ver una lista entera de golpe: `println(planets)` imprime `[Mercury, Venus, Earth]`, los valores entre corchetes. Es útil para comprobar tu trabajo.
+
+      **Tu turno:** rellena los huecos para que el bucle for-each imprima cada tarea de la lista. El programa imprime:
+
+      ```
+      - water the plants
+      - call the dentist
+      - buy stamps
+      ```
+    hints:
+      - "El primer hueco es la variable del bucle: su nombre. La línea de impresión la llama `task`."
+      - "`for (task in tasks)`: la lista va después de `in`."
+    more:
+      - task: |
+          Lee los ingredientes de una receta hasta la línea `end`, añadiendo cada uno a la lista `ingredients`. Luego usa un bucle for-each para imprimir `You need: ` y cada ingrediente, en orden, y al final `Happy cooking!`. Para la entrada `flour`, `butter`, `two eggs` y `end` el programa imprime:
+
+          ```
+          You need: flour
+          You need: butter
+          You need: two eggs
+          Happy cooking!
+          ```
+        hints:
+          - "Primero un bucle `while (true)` que lee una línea, se detiene con `break` en `end`, y si no añade la línea a `ingredients`."
+          - "Después: `for (ingredient in ingredients) { ... }`, y `Happy cooking!` tras ese bucle."
+      - task: |
+          Las cosas salen de una caja de mudanzas en el orden contrario al que entraron. Lee objetos hasta la línea `close`. Imprime `Packed: ` y cada objeto en orden con un bucle for-each. Luego imprime `Unpacked: ` y cada objeto del último al primero, con un bucle de índice que cuenta hacia atrás. Para la entrada `books`, `lamp`, `mugs` el programa imprime:
+
+          ```
+          Packed: books
+          Packed: lamp
+          Packed: mugs
+          Unpacked: mugs
+          Unpacked: lamp
+          Unpacked: books
+          ```
+        hints:
+          - "El bucle for-each hace el empaquetado. Un bucle for-each solo avanza hacia delante, así que desempaquetar necesita un índice."
+          - "El último índice es `box.size - 1`: `for (i in box.size - 1 downTo 0)`, con `box.get(i)` dentro."
+
+  - id: list-methods-sum-average
+    slug: totals-flags-and-text
+    title: Totales, marcas y texto unido
+    text: |
+      En el último módulo sumaste una lista con un bucle de índice. Con un bucle for-each es más corto, porque no hay índice que llevar:
+
+      ```java main
+      val pages = mutableListOf(12, 30, 18)
+
+      var total = 0
+      for (count in pages) {
+          total += count
+      }
+      println("Pages read: $total")
+      println("Per day: ${total.toDouble() / pages.size}")
+      ```
+
+      ```output
+      Pages read: 60
+      Per day: 20.0
+      ```
+
+      Medias y cuentas funcionan igual que antes; solo el bucle es nuevo. Este paso añade dos cosas más que un bucle sobre una lista suele tener que calcular: una respuesta de sí-o-no sobre todos los valores, y una línea de texto hecha con ellos.
+
+      ### ¿Cumple cada valor? Una marca
+
+      Algunas preguntas son sobre la lista entera: ¿todos los valores son válidos? ¿Hay algún valor negativo? Una variable `Boolean` las responde. Se llama **marca**: empieza con la respuesta que vale hasta que algún valor demuestre lo contrario, y el bucle la cambia cuando un valor lo hace.
+
+      ```java main
+      val ages = mutableListOf(19, 23, 17, 30)
+
+      var allAdults = true
+      for (age in ages) {
+          if (age < 18) {
+              allAdults = false
+          }
+      }
+
+      if (allAdults) {
+          println("Everyone is 18 or over")
+      } else {
+          println("Someone is under 18")
+      }
+      ```
+
+      ```output
+      Someone is under 18
+      ```
+
+      Una sola edad por debajo de 18 basta para poner la marca a `false`, y nada la devuelve a `true`. Por eso el `if` del bucle no lleva `else`: con `else { allAdults = true }`, solo decidiría la última edad, y aquí el 30 escondería el 17.
+
+      Para "¿hay algún...?", dale la vuelta: empieza la marca en `false`, y ponla a `true` cuando un valor coincida.
+
+      ### Unir valores en una línea
+
+      El texto se puede construir en un bucle, como en el módulo 11: empieza desde `""` y añade cada valor con `+=`. Para poner un separador entre los valores, pero no delante del primero, comprueba si el texto sigue vacío:
+
+      ```java main
+      val stops = mutableListOf("Home", "Park", "School")
+
+      var route = ""
+      for (stop in stops) {
+          if (route != "") {
+              route += " > "
+          }
+          route += stop
+      }
+      println(route)
+      ```
+
+      ```output
+      Home > Park > School
+      ```
+
+      En la primera vuelta `route` sigue vacío, así que no entra ningún separador. Desde entonces, cada parada lleva uno delante.
+
+      **Tu turno:** una furgoneta de reparto lleva paquetes de 25 kg como máximo cada uno, y 100 kg como máximo en total. El programa lee pesos de paquetes hasta `0`, en la lista `parcels`. Añade un bucle for-each que sume los pesos y lleve una marca que diga si cada paquete pesa 25 kg o menos. Imprime el total, y luego `Ready to go` cuando se cumplen ambas reglas, o `Repack the van` cuando se rompe cualquiera. Para la entrada 20, 18, 25 y 9 el programa imprime:
+
+      ```
+      Total: 72 kg
+      Ready to go
+      ```
+    hints:
+      - "Antes del bucle: `var total = 0` y `var allLight = true`. Dentro, suma el peso, y pon la marca a `false` cuando el peso pasa de 25."
+      - "Después del bucle, ambas reglas a la vez: `if (allLight && total <= 100)`."
+    more:
+      - task: |
+          Lee números enteros hasta `0`, e imprímelos como una suma con su resultado: los números con ` + ` entre ellos, luego ` = ` y el total. Construye la línea con un bucle for-each. Siempre hay al menos un número. Para la entrada 4, 7 y 2 el programa imprime:
+
+          ```
+          4 + 7 + 2 = 13
+          ```
+        hints:
+          - "Dos cosas que llevar mientras recorres la lista: el texto hasta ahora (empezando en `\"\"`) y la suma (empezando en 0)."
+          - "Como con la ruta de la lección: añade `\" + \"` solo cuando el texto ya no esté vacío, y luego añade el número."
+      - task: |
+          Lee los nombres de tus invitados a cenar hasta la línea `end` (hay al menos uno). Imprímelos en una línea como los escribirías en una frase: una coma entre los nombres, pero `and` antes del último. Para la entrada `Ada`, `Ben`, `Cleo` y `Dev` el programa imprime:
+
+          ```
+          Guests: Ada, Ben, Cleo and Dev
+          ```
+
+          Dos invitados son `Ada and Ben`, y un solo invitado es solo el nombre.
+        hints:
+          - "Lo que va delante de un nombre depende de dónde está: nada para el primero, ` and ` para el último, `, ` para los demás. Eso es trabajo para un bucle de índice."
+          - "El último índice es `guests.size - 1`. Compruébalo primero, y solo cuando `i > 0`, para que un invitado único no lleve nada delante."
+
+  - id: list-methods-contains
+    slug: contains-and-index-of
+    title: contains e indexOf
+    text: |
+      El último módulo buscó en una lista con un bucle. Dos funciones de lista hacen esa búsqueda por ti:
+
+      - `list.contains(value)` es `true` cuando el valor está en la lista, y `false` cuando no.
+      - `list.indexOf(value)` da el índice del valor, o `-1` cuando no está en la lista. Si el valor está más de una vez, obtienes el primer índice.
+
+      ```java main
+      val colors = mutableListOf("red", "green", "blue", "green")
+
+      println(colors.contains("blue"))
+      println(colors.contains("pink"))
+      println(colors.indexOf("green"))
+      println(colors.indexOf("pink"))
+      ```
+
+      ```output
+      true
+      false
+      1
+      -1
+      ```
+
+      Ambas comparan con `==`, igual que compararías tú los valores, así que también encuentran texto escrito por el usuario. La comparación es exacta: `"Green"` con G mayúscula no está en esta lista.
+
+      También funcionan con listas de números: `numbers.contains(7)` y `numbers.indexOf(7)` buscan el valor 7.
+
+      ### Buscar en un if
+
+      `contains` devuelve un `Boolean`, así que la llamada puede ser la condición de un `if`. Con `indexOf`, comprueba el -1 antes de usar el índice:
+
+      ```java main
+      val queue = mutableListOf("Ines", "Tomas", "Yuki")
+
+      if (queue.contains("Tomas")) {
+          println("Tomas is in the queue")
+      }
+
+      val name = "Yuki"
+      val index = queue.indexOf(name)
+      if (index == -1) {
+          println("$name is not in the queue")
+      } else {
+          println("$name has $index people ahead")
+      }
+      ```
+
+      ```output
+      Tomas is in the queue
+      Yuki has 2 people ahead
+      ```
+
+      Yuki está en el índice 2, y el índice es exactamente el número de personas que van delante de ella.
+
+      **Tu turno:** el programa lee un asiento y dice si está ocupado. Rellena el hueco con la función de lista correcta. Para la entrada `B4` imprime:
+
+      ```
+      Seat B4 is taken
+      ```
+    hints:
+      - "La función que responde `true` o `false` a \"¿está este valor en la lista?\""
+      - "`taken.contains(seat)`"
+    more:
+      - task: |
+          La lista `finishers` guarda a los corredores de una carrera en el orden en que terminaron. Lee un nombre e imprime el puesto en que llegó ese corredor (el ganador es el puesto 1), o di que no está en los resultados. Usa `indexOf`, sin bucle. Para la entrada `Kim` el programa imprime:
+
+          ```
+          Kim finished in place 3
+          ```
+
+          y para la entrada `Otto` imprime `Otto is not in the results`.
+        hints:
+          - "`val index = finishers.indexOf(name)` y luego un `if` sobre `index == -1`."
+          - "Los índices empiezan en 0 y los puestos en 1, así que el puesto es `index + 1`. Ponlo entre llaves en la línea de impresión."
+      - task: |
+          Algunos visitantes firman un libro de visitas más de una vez. Lee nombres hasta la línea `done`, y guarda cada nombre solo la primera vez que aparece: añade un nombre a la lista solo si la lista no lo contiene todavía. Luego imprime los nombres en el orden en que firmaron por primera vez, y cuántos invitados distintos hubo. Para la entrada `Ada`, `Ben`, `Ada`, `Cleo`, `Ben` el programa imprime:
+
+          ```
+          Ada
+          Ben
+          Cleo
+          3 different guests
+          ```
+        hints:
+          - "En el bucle de lectura: `if (!guests.contains(name)) { guests.add(name) }`. El `!` convierte \"contiene\" en \"no contiene\"."
+          - "El número de invitados distintos es el size de la lista."
+
+  - id: list-methods-remove
+    slug: removing-values
+    title: Quitar valores
+    text: |
+      `remove` saca un valor de una lista, y `removeAt` saca uno por su posición:
+
+      - `list.removeAt(index)` quita el valor de ese índice.
+      - `list.remove(value)` quita la primera copia de ese valor. Si el valor no está en la lista, no pasa nada.
+
+      Al quitar un valor, la lista se acorta en uno, y cada valor posterior baja un puesto: su índice disminuye en 1.
+
+      ```java main
+      val queue = mutableListOf("Ana", "Ben", "Cai", "Dee")
+
+      queue.removeAt(0)
+      println(queue)
+      println("First now: ${queue.get(0)}")
+
+      queue.remove("Dee")
+      println(queue)
+      println("Size: ${queue.size}")
+      ```
+
+      ```output
+      [Ben, Cai, Dee]
+      First now: Ben
+      [Ben, Cai]
+      Size: 2
+      ```
+
+      ### Sin trampa en las listas de números
+
+      En Kotlin las dos eliminaciones tienen nombres distintos, así que no hay nada que confundir: `removeAt` es siempre el índice, y `remove` es siempre el valor, igual en una lista de cadenas que de números.
+
+      ```java main
+      val numbers = mutableListOf(8, 3, 5, 9)
+
+      numbers.removeAt(3)
+      println(numbers)
+
+      numbers.remove(3)
+      println(numbers)
+      ```
+
+      ```output
+      [8, 3, 5]
+      [8, 5]
+      ```
+
+      `numbers.removeAt(3)` quitó el valor del índice 3, el 9. `numbers.remove(3)` busca el valor 3 esté donde esté. (Java usa un solo nombre, `remove`, para ambos, y de ahí viene su famosa trampa con listas de números. Los dos nombres de Kotlin la esquivan.)
+
+      ### No quites valores dentro de un for-each
+
+      Un bucle for-each no permite que su lista crezca o se encoja mientras se ejecuta. Cuando pasa al siguiente valor, nota que el size cambió y detiene el programa:
+
+      ```java run crash
+      fun main() {
+          val readings = mutableListOf(12, -1, 15, 9)
+
+          for (reading in readings) {
+              if (reading < 0) {
+                  readings.remove(reading)
+              }
+          }
+          println(readings)
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.util.ConcurrentModificationException
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      La línea 4 es la del for-each: "concurrent modification" significa que la lista cambió mientras el bucle la recorría. (La última línea `at` es el frame del punto de entrada del compilador para `Main.kt`, sin número de línea. Añadir a la lista dentro del bucle hace lo mismo. Una eliminación en la penúltima vuelta pasa desapercibida: el bucle simplemente termina antes y nunca mira el último valor, lo cual no es mejor.)
+
+      Para quitar valores mientras recorres una lista, usa un bucle de índice que va **hacia atrás**:
+
+      ```java main
+      val readings = mutableListOf(12, -1, -4, 9)
+
+      for (i in readings.size - 1 downTo 0) {
+          if (readings.get(i) < 0) {
+              readings.removeAt(i)
+          }
+      }
+      println(readings)
+      ```
+
+      ```output
+      [12, 9]
+      ```
+
+      Yendo desde el final, una eliminación solo mueve valores que ya has comprobado. Yendo hacia delante, el valor posterior al eliminado se movería a su puesto, y el bucle pasaría de largo por encima: aquí el -4 quedaría saltado.
+
+      **Tu turno:** el programa lee precios hasta `0`, y debería quitar de la lista cada precio por encima de 50. Falla, porque elimina dentro de un bucle for-each. Reescribe el bucle de eliminación como un bucle de índice que va hacia atrás. Para la entrada 20, 75, 35, 60, 90 y 10 imprime:
+
+      ```
+      Within budget: [20, 35, 10]
+      ```
+    hints:
+      - "Empieza en el último índice y cuenta hacia atrás: `for (i in prices.size - 1 downTo 0)`."
+      - "Dentro, comprueba `prices.get(i) > 50` y quita con `prices.removeAt(i)`. Aquí `i` es un índice, y `removeAt` es el que toma un índice."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Revisa cada eliminación: ¿se le da un índice o un valor?
+        hints:
+          - "`numbers.removeAt(1)` quita el valor del índice 1: el 2."
+          - "`numbers.remove(1)` quita el valor 1. Luego `removeAt(0)` vuelve a ser un índice, así que quita el primer valor, el 4."
+      - task: |
+          La lista `taken` guarda los números de las plazas ocupadas de un aparcamiento. Lee los números de plazas de los coches que se van hasta `0`, y quita cada uno de la lista por su valor. Luego imprime lo que sigue ocupado. Para la entrada `3` y `25` el programa imprime:
+
+          ```
+          Still taken: [12, 7, 1]
+          ```
+        hints:
+          - "Un bucle de lectura que se detiene en 0, y quita cada plaza que lee."
+          - "Quita por valor: `taken.remove(spot)`."
+
+  - id: list-methods-parameters
+    slug: lists-as-parameters
+    title: Listas como parámetros
+    text: |
+      Una lista puede ser el parámetro de una función, como cualquier otro valor. El tipo del parámetro es el tipo completo de la lista, como `MutableList<String>`:
+
+      ```java run
+      fun main() {
+          val guests = mutableListOf("Mira", "Oskar")
+          printInvitations(guests)
+
+          val scores = mutableListOf(34, 52, 41)
+          println("Best score: ${highest(scores)}")
+      }
+
+      fun printInvitations(names: MutableList<String>) {
+          for (name in names) {
+              println("Dear $name, you're invited!")
+          }
+      }
+
+      fun highest(numbers: MutableList<Int>): Int {
+          var best = numbers.get(0)
+          for (number in numbers) {
+              if (number > best) {
+                  best = number
+              }
+          }
+          return best
+      }
+      ```
+
+      ```output
+      Dear Mira, you're invited!
+      Dear Oskar, you're invited!
+      Best score: 52
+      ```
+
+      - Las funciones están junto a `main`, en el nivel superior del archivo. Cada una es una función completa en sí misma, con sus propios parámetros.
+      - La llamada pasa la lista por su nombre: `printInvitations(guests)`. Como con cualquier parámetro, los nombres de la llamada y de la función no tienen que coincidir.
+      - Una función puede devolver algo calculado a partir de la lista: una suma, una cuenta, el mayor valor. (`highest` espera al menos un valor: con una lista vacía, `numbers.get(0)` falla.)
+
+      Una función también puede construir una lista nueva y devolverla. Su tipo de retorno es entonces el tipo de la lista:
+
+      ```java run
+      fun main() {
+          val scores = mutableListOf(7, 12, 9)
+          println(withBonus(scores, 5))
+          println(scores)
+      }
+
+      fun withBonus(scores: MutableList<Int>, bonus: Int): MutableList<Int> {
+          val result = mutableListOf<Int>()
+          for (score in scores) {
+              result.add(score + bonus)
+          }
+          return result
+      }
+      ```
+
+      ```output
+      [12, 17, 14]
+      [7, 12, 9]
+      ```
+
+      La lista original queda como estaba: la función solo la leyó, y puso los valores nuevos en una lista propia.
+
+      ### Desafíos que pasan una lista
+
+      Las comprobaciones de este paso construyen una lista, la llenan y llaman a tu función con ella, igual que hace `main` arriba.
+
+      **Tu turno:** escribe una función `groupPrice(ages: MutableList<Int>): Int` que devuelva lo que paga un grupo por entradas de museo: 12 por cada persona de 12 años o más, 5 por cada niño de 3 a 11, y nada por un menor de 3. La comprobación construye una lista con las edades 34, 8, 2 y 40, e imprime lo que devuelve `groupPrice`:
+
+      ```
+      29
+      ```
+    hints:
+      - "La función empieza así: `fun groupPrice(ages: MutableList<Int>): Int {`."
+      - "Empieza un total en 0. En un bucle for-each sobre las edades, añade 12 cuando `age >= 12`, si no 5 cuando `age >= 3`, y nada en otro caso. Devuelve el total después del bucle."
+    more:
+      - task: |
+          Escribe una función `printNumbered(items: MutableList<String>)` que imprima los elementos uno por línea, cada uno con su número delante: `1. ` para el primero, `2. ` para el segundo, y así. La comprobación construye una lista con `oats`, `pears` y `honey`, y llama a `printNumbered(items)`:
+
+          ```
+          1. oats
+          2. pears
+          3. honey
+          ```
+        hints:
+          - "La función no devuelve nada: `fun printNumbered(items: MutableList<String>) {`."
+          - "El número es el índice más uno, así que encaja un bucle de índice: `\"${i + 1}. ${items.get(i)}\"`."
+      - task: |
+          Escribe una función `onlyEven(numbers: MutableList<Int>): MutableList<Int>` que devuelva una lista nueva con solo los valores pares de `numbers`, en el mismo orden. La lista original queda como estaba. La comprobación construye una lista con 4, 7, 12 y 9, e imprime lo que devuelve `onlyEven`:
+
+          ```
+          [4, 12]
+          ```
+        hints:
+          - "El tipo de retorno es una lista: `fun onlyEven(numbers: MutableList<Int>): MutableList<Int> {`."
+          - "Crea una lista nueva vacía, añade cada número donde `number % 2 == 0`, y devuelve la lista nueva."
+
+  - id: list-methods-references
+    slug: same-list-two-names
+    title: Una lista, dos nombres
+    text: |
+      El módulo 10 mostró que una función recibe una copia de un argumento `Int`, así que cambiar el parámetro no cambia la variable de quien llama. Las listas se comportan distinto, y aquí está el porqué.
+
+      Una variable de lista no contiene los valores de la lista. Contiene una **referencia**: una nota de dónde está la lista en la memoria del ordenador. `mutableListOf` crea la lista, y la variable recuerda dónde está. Copiar la variable copia la nota, no la lista:
+
+      ```java main
+      val mine = mutableListOf("tea")
+      val yours = mine
+      yours.add("coffee")
+      println(mine)
+      println(yours)
+      ```
+
+      ```output
+      [tea, coffee]
+      [tea, coffee]
+      ```
+
+      Aquí solo hay una lista, con dos nombres. Añadir a través de `yours` cambia la lista a la que se refiere `mine`, porque es la misma lista.
+
+      ### Una función puede cambiar la lista de quien llama
+
+      Un parámetro de lista funciona igual. La función recibe una copia de la referencia, y esa copia lleva a la lista propia de quien llama. Lo que la función haga a esa lista, quien llama lo ve:
+
+      ```java run
+      fun main() {
+          val prices = mutableListOf(10, 25)
+          raiseAll(prices, 2)
+          println(prices)
+      }
+
+      fun raiseAll(list: MutableList<Int>, amount: Int) {
+          for (i in 0 until list.size) {
+              list.set(i, list.get(i) + amount)
+          }
+      }
+      ```
+
+      ```output
+      [12, 27]
+      ```
+
+      `list.set(index, value)` pone un valor nuevo en un índice, en el sitio del anterior. `raiseAll` no devuelve nada, y aun así la lista de `main` cambió. Eso es útil cuando cambiar la lista es el trabajo de la función. Cuando no lo es, es una sorpresa desagradable, así que una función que solo necesita leer una lista (como `groupPrice` en el paso anterior) debería dejarla tranquila.
+
+      ### Una copia de verdad
+
+      Para una segunda lista, separada, crea una lista nueva a partir de la antigua: `original.toMutableList()` crea una lista nueva con los mismos valores en el mismo orden.
+
+      ```java main
+      val original = mutableListOf("tea")
+      val copy = original.toMutableList()
+      copy.add("coffee")
+      println(original)
+      println(copy)
+      ```
+
+      ```output
+      [tea]
+      [tea, coffee]
+      ```
+
+      Ahora hay dos listas, y cambiar una deja la otra como estaba.
+
+      **Tu turno:** ¿qué imprime este programa? Cuenta cuántas listas hay de verdad.
+    hints:
+      - "`other = plan` le da un segundo nombre a la única lista. `plan.toMutableList()` crea una lista aparte con `swim` y `run`."
+      - "Añadir `bike` a través de `other` también cambia `plan`. Quitar el índice 0 de `backup` cambia solo la copia."
+    more:
+      - task: |
+          Escribe una función `capAt(levels: MutableList<Int>, max: Int)` que cambie la propia lista: cada valor por encima de `max` pasa a ser `max`. No devuelve nada. La comprobación construye una lista con 40, 120, 75 y 101, llama a `capAt(levels, 100)`, y luego imprime la lista:
+
+          ```
+          [40, 100, 75, 100]
+          ```
+        hints:
+          - "La función no devuelve nada: cambia la lista de quien llama, así que no hay nada que devolver."
+          - "Un bucle de índice, y dentro `if (levels.get(i) > max) { levels.set(i, max) }`."
+      - task: |
+          El programa lee puntuaciones hasta la línea `end`, guarda la lista tal cual en `before`, y luego duplica cada puntuación. Pero `Before:` también muestra las puntuaciones duplicadas. Arregla la línea que crea `before`, para que contenga una copia de verdad. Para la entrada 3, 5 y 8 el programa imprime:
+
+          ```
+          Before: [3, 5, 8]
+          After: [6, 10, 16]
+          ```
+        hints:
+          - "`before = scores` le da un segundo nombre a la misma lista, así que duplicar las puntuaciones se ve por ambos nombres."
+          - "Crea una lista nueva con los mismos valores: `val before = scores.toMutableList()`"
+
+  - id: list-methods-summary
+    slug: list-toolbox
+    title: La caja de herramientas de las listas
+    text: |
+      Aquí están las funciones de lista de este módulo y del anterior. Tres son nuevas: `add(index, value)`, `isEmpty()` y `clear()`.
+
+      | Función | Qué hace |
+      |---|---|
+      | `add(value)` | Añade el valor al final de la lista. |
+      | `add(index, value)` | Pone el valor en el índice. Los valores a partir de ahí se desplazan un sitio. |
+      | `get(index)` | Da el valor del índice. |
+      | `set(index, value)` | Sustituye el valor del índice. |
+      | `size` | Da el número de valores. |
+      | `removeAt(index)` | Quita el valor del índice. Los valores posteriores se desplazan un sitio. |
+      | `remove(value)` | Quita la primera copia del valor, si la hay. |
+      | `contains(value)` | `true` cuando el valor está en la lista. |
+      | `indexOf(value)` | El índice de la primera copia del valor, o -1. |
+      | `isEmpty()` | `true` cuando la lista no tiene valores. |
+      | `clear()` | Quita todos los valores. |
+
+      Las funciones que toman un índice fallan con una `IndexOutOfBoundsException` cuando ese índice no existe. `add(index, value)` también acepta `size` como índice, lo que añade al final.
+
+      Las tres nuevas en acción:
+
+      ```java main
+      val line = mutableListOf<String>()
+      println(line.isEmpty())
+      line.add("Bea")
+      line.add("Carl")
+      line.add(0, "Abe")
+      line.add(2, "Bill")
+      println(line)
+      line.clear()
+      println(line.isEmpty())
+      println(line.size)
+      ```
+
+      ```output
+      true
+      [Abe, Bea, Bill, Carl]
+      true
+      0
+      ```
+
+      `isEmpty()` dice lo mismo que `size == 0`, pero se lee más como lo que quieres decir.
+
+      ### Un programa gobernado por comandos
+
+      Muchos programas son un bucle que lee un comando, hace lo que dice, y vuelve a empezar hasta que el usuario sale. Una lista sirve bien de memoria para un programa así: el último desafío de este módulo es una lista de la compra que manejas escribiendo comandos.
+
+      Aquí se acaba la sección de listas. Vienen los arrays: otra forma de guardar muchos valores, con un tamaño fijado cuando se crea el array. (Si te encuentras código Java, su clase de lista es `ArrayList`, y las funciones de esta tabla son sus métodos.)
+
+      **Tu turno:** rellena los huecos para que un caso urgente pase al frente de la lista de espera, y el programa vacíe luego la lista y compruebe que está vacía. El programa imprime:
+
+      ```
+      [Urgent case, Lotta, Sven]
+      Nobody is waiting
+      ```
+    hints:
+      - "El frente de la lista es el índice 0, y `add(index, value)` toma primero el índice."
+      - "`clear()` quita todos los valores, e `isEmpty()` dice si queda alguno."
+    more:
+      - task: |
+          Un teléfono guarda una lista de apps usadas recientemente, la más reciente primero. Escribe una función `markUsed(recent: MutableList<String>, app: String)` que mueva `app` al frente de la lista: si ya está en la lista, se le saca antes de su posición antigua, así que nunca está dos veces. La comprobación construye una lista con `maps`, `mail` y `camera`, llama a `markUsed` con `camera` y luego con `notes`, e imprime la lista después de cada llamada:
+
+          ```
+          [camera, maps, mail]
+          [notes, camera, maps, mail]
+          ```
+        hints:
+          - "`recent.remove(app)` saca la primera copia de la app, y no hace nada si no está."
+          - "Luego `recent.add(0, app)` la pone al frente. La función no devuelve nada: cambia la lista de quien llama."
+      - task: |
+          Escribe un programa de lista de la compra que lea comandos hasta `quit`. Los comandos `add` y `remove` van seguidos de una línea con un artículo.
+
+          - `add`: añade el artículo e imprime `Added ` y el artículo. Si ya está en la lista, imprime `bread is already on the list` (con el nombre del artículo) en su lugar.
+          - `remove`: quita el artículo e imprime `Removed ` y el artículo. Si no está en la lista, imprime `cheese is not on the list` (con el nombre del artículo) en su lugar.
+          - `show`: imprime cada artículo como `- ` y el artículo, con un bucle for-each, o `The list is empty` cuando no hay nada.
+          - `quit`: imprime `Bye!` y termina.
+
+          Para la entrada mostrada, el programa imprime:
+
+          ```
+          Added bread
+          Added apples
+          bread is already on the list
+          cheese is not on the list
+          Removed bread
+          - apples
+          Bye!
+          ```
+        hints:
+          - "Un `if` por comando. Para `add` y `remove`, lee el artículo con otro `readln()` dentro de esa rama."
+          - "`items.contains(item)` decide entre los dos mensajes de `add`, y los de `remove`. Para `show`, `items.isEmpty()` dice cuándo imprimir `The list is empty`."

@@ -1,0 +1,113 @@
+topic: useful-techniques
+drills:
+  - type: predict
+    after: for-loop-again
+    why: "`i` toma los valores 20, 14, 8 y 2. El siguiente, -4, ya no está en el rango, así que el bucle da 4 rondas, y 20 + 14 + 8 + 2 = 44."
+
+  - type: predict
+    after: stringbuilder
+    why: "`reverse()` convierte tops en spot y devuelve el mismo StringBuilder, así que `append` añade el `!` a él: spot!, que tiene 5 caracteres. `insert(0, 5)` pone entonces el número 5 delante."
+
+  - type: predict
+    after: quantifiers
+    why: "`+` necesita al menos una a, así que aaab encaja con `a+b`, pero b solo no. `*` admite cero aes, así que b encaja con `a*b`. En `a?b?c?` cada parte es opcional: ab tiene la a y la b, y ninguna c."
+
+  - type: predict
+    after: enums
+    why: "`ordinal` cuenta desde 0, así que AUTUMN, la tercera constante, es 2. `values()` lista las constantes en el orden en que están escritas, así que la última es WINTER. `name` es el texto AUTUMN, 6 letras."
+
+  - type: predict
+    after: enum-fields
+    why: "Cada constante recibió su número del constructor. Del sótano, -1, a la azotea, 12, hay 12 - (-1) = 13 plantas. El número del vestíbulo es 0, y ROOFTOP es la tercera constante, así que su ordinal es 2."
+
+  - type: fill
+    after: stringbuilder
+    prompt: "Rellena el hueco, el nombre de una función, para que el programa compruebe si la palabra se lee igual al revés."
+    why: "`reverse()` da la vuelta a los caracteres del StringBuilder, y `toString()` los devuelve como String, que el `==` puede comparar con la palabra. racecar se lee igual en los dos sentidos, así que el programa imprime `true`."
+
+  - type: fill
+    after: enums
+    prompt: "Rellena el hueco, el nombre de una función, para que el bucle imprima todas las medallas."
+    why: "`values()` devuelve un array con las constantes del enum, en el orden en que están escritas, y un bucle for lo recorre."
+
+  - type: bug
+    after: for-loop-again
+    prompt: El programa debería imprimir 10, 5 y 0. ¿Qué línea está mal?
+    why: "`10..0` es un rango que sube, y 10 ya pasó su final, así que el bucle no se ejecuta ni una vez, y nada te lo avisa. Contar hacia abajo necesita `downTo`."
+
+  - type: bug
+    after: stringbuilder
+    prompt: El programa debería imprimir `palindrome` para una palabra que se lee igual al revés. La variable `backwards` debería seguir siendo un StringBuilder. ¿Qué línea está mal?
+    why: "StringBuilder no tiene `equals` propio: el `==` sobre builders pregunta si es el mismo objeto, y un StringBuilder nunca es igual a un String. `backwards.toString()` devuelve el texto como String, y el `==` de String compara los caracteres."
+
+  - type: bug
+    after: regular-expressions
+    prompt: "`isFood` debería aceptar exactamente `cat food` y `dog food`. ¿Qué línea está mal?"
+    why: "Sin paréntesis, el `|` parte el regex entero: `cat|dog food` significa `cat`, o `dog food`. Así que `cat food` no encaja, y `cat` a secas sí. Un grupo, `(cat|dog) food`, guarda la elección para la primera palabra."
+
+  - type: compiles
+    after: stringbuilder
+    why: "No. `append` devuelve el StringBuilder, y un StringBuilder no es un String: el compilador dice `type mismatch: inferred type is StringBuilder but String was expected`. Con un `.toString()` al final, compila."
+
+  - type: compiles
+    after: enums
+    why: "No. El `==` compara valores del mismo tipo, y un Light no es un String: el compilador dice `operator == cannot be applied to Light and String`. Compara constantes con `==` y la propia constante: `light == Light.RED`."
+
+  - type: choice
+    after: quantifiers
+    prompt: "¿Qué regex encaja tanto con `color` como con `colour`, y con nada más?"
+    choices:
+      - "`colou?r`"
+      - "`colou*r`"
+      - "`colo(u)+r`"
+      - "`colo|colour`"
+    why: "El `?` hace la u opcional: una vez, o ninguna. `colou*r` también encaja con colouuur, `colo(u)+r` necesita al menos una u, así que pierde color, y `colo|colour` significa colo, o colour."
+
+  - type: choice
+    after: iterators
+    prompt: "`iterator` recorre una lista de nombres, y su `next()` acaba de devolver Ben. ¿Qué hace `iterator.remove()`?"
+    choices:
+      - "Quita Ben, el elemento que devolvió el último `next()`."
+      - "Quita el elemento que va después de Ben."
+      - "Quita el primer elemento de la lista."
+      - "Quita todos los Ben de la lista."
+    why: "El `remove()` de un iterador quita el elemento que devolvió el último `next()`, de la propia colección, y el bucle sigue desde ahí. No lleva parámetro, así que no se le puede decir qué otra cosa quitar."
+
+  - type: boss
+    after: iterators
+    prompt: |
+      Los códigos de descuento de una tienda son cuatro letras mayúsculas seguidas de dos dígitos, como `SAVE10`. Escribe la función `removeInvalid(codes: MutableList<String>)`, que quita de la lista todo código de otra forma, con un iterador, y devuelve cuántos códigos quitó. La comprobación ejecuta:
+
+      ```java fragment
+      val codes = mutableListOf("SAVE10", "save10", "DEAL5", "GIFT25")
+      println("${removeInvalid(codes)} $codes")
+      ```
+
+      y espera:
+
+      ```
+      2 [SAVE10, GIFT25]
+      ```
+    hints:
+      - "La forma es `[A-Z]{4}[0-9]{2}`. Recorre la lista con `val iterator = codes.iterator()` y `while (iterator.hasNext())`."
+      - "Cuando `iterator.next()` no encaja con la forma, llama a `iterator.remove()` y cuéntalo. Devuelve el recuento tras el bucle."
+
+  - type: boss
+    after: stringbuilder
+    prompt: |
+      La **codificación por longitud** acorta un texto con muchas repeticiones seguidas del mismo carácter: cada racha se escribe con su carácter seguido de cuántas veces viene seguido. `aaabccdddd` se convierte en `a3b1c2d4`. Escribe la función `compress(text: String)`, que devuelve el texto escrito así, construido con un StringBuilder. Las mayúsculas y las minúsculas son caracteres distintos, y un texto vacío da un texto vacío. La comprobación ejecuta:
+
+      ```java fragment
+      println(compress("aaabccdddd"))
+      println(compress("wwwwwwwwwwwwb"))
+      ```
+
+      y espera:
+
+      ```
+      a3b1c2d4
+      w12b1
+      ```
+    hints:
+      - "Recorre los índices y compara cada carácter con el anterior. Mientras sean iguales, la racha crece en uno. Cuando difieran, o el texto termine, añade el carácter de la racha y su longitud, y empieza una racha nueva de 1."
+      - "Añade el carácter y el recuento por separado, como en `result.append(c).append(run)`. `result.append(c + run)` sumaría el código del carácter y el recuento como números: `'a' + 3` es 100."

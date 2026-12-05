@@ -1,0 +1,97 @@
+topic: object-methods
+drills:
+  - type: predict
+    after: returning-values
+    why: "`shelf.freeSpace()` en su propia línea devuelve 12, pero nadie usa el valor, así que no se imprime nada. La línea de impresión vuelve a preguntar tras 13 libros: 20 - 13 es 7."
+
+  - type: predict
+    after: getters
+    why: "Cada corredor tiene su propio `laps`: Ana hizo 2 y Ben 1. En la última línea las dos propiedades son un `Int` y no hay ningún String delante, así que el `+` las suma: 1 + 2 es 3."
+
+  - type: predict
+    after: tostring
+    why: "`println(clock)` y `\"Now $clock\"` llaman los dos a `toString`. Tras `advance(10)` los minutos son 65, así que el reloj pasa a 10:05: una hora más, 5 minutos. `toString` pone un 0 delante de los minutos menores de 10."
+
+  - type: predict
+    after: this-and-parameters
+    why: "`private val event = event` usa el parámetro, así que el evento de la entrada es `Concert`. Pero `private val price = 0` le da a la propiedad `price` propia de la entrada un valor que ignora el parámetro, y un `val` no se puede cambiar después. El parámetro simplemente no se usa, y la entrada imprime 0 euros. En Kotlin la propiedad se fija en su declaración, así que el parámetro tiene que usarse justo ahí: `private val price = price`."
+
+  - type: predict
+    after: a-class-that-remembers
+    why: "`sum / count` divide dos `Int`, así que 9 / 2 es 4, y solo después el 4 se convierte en el `Double` 4.0 que se devuelve. `sum.toDouble() / count` daría 4.5."
+
+  - type: fill
+    after: getters
+    why: "Una propiedad legible se declara con `val`, y leerla no lleva paréntesis: `album.title` es el String, y tiene la función `uppercase()`. En Java esto pedía una función `getTitle()`; en Kotlin, la propiedad es la lectura."
+
+  - type: fill
+    after: tostring
+    why: "`println` y las plantillas de cadena buscan una función que se llame exactamente `toString`. Con cualquier otro nombre, imprimir la moneda mostraría el nombre de la clase y un código en vez de `20 cents`."
+
+  - type: bug
+    after: this-and-parameters
+    prompt: "El programa debería imprimir `Station 5`. ¿Qué línea está mal?"
+    why: "Dentro de `setStation`, un `station` a secas es el parámetro, así que `station = station` copia el parámetro sobre sí mismo, y la radio sigue en la 1. `this.station` es la propiedad propia del objeto."
+
+  - type: bug
+    after: calling-own-methods
+    prompt: "`isFull()` está bien: la canoa tiene 3 plazas. El programa debería imprimir `3`. ¿Qué línea está mal?"
+    why: "Alguien solo puede subir cuando la canoa *no* está llena. Tal como está, la canoa vacía nunca está llena, así que nadie sube nunca e imprime 0. Con `!this.isFull()` la gente sube hasta que la canoa tiene 3, y al cuarto se le dice que no."
+
+  - type: compiles
+    after: getters
+    why: "No. La cabecera promete un `Int`, pero `name` es un String, y el compilador dice que no puede convertir un String en un Int. (Por eso Kotlin prefiere una propiedad `val name` a secas: su tipo es el tipo, y no hay cabecera en la que equivocarse.)"
+
+  - type: compiles
+    after: tostring
+    why: "No. `toString` promete devolver un String, pero solo imprime uno y no devuelve nada, así que el compilador da `missing return statement`. La solución es `return \"A $color kite\"`, e imprimir se le deja a quien llama."
+
+  - type: choice
+    after: getters
+    prompt: "Una clase `Plant` tiene `private var height: Int` y un `val name` legible. ¿Qué línea de `main` compila?"
+    choices:
+      - "`val h = plant.height`"
+      - "`plant.height = 5`"
+      - "`plant.name.uppercase()`"
+      - "`plant.name = \"Fern\"`"
+    why: "`height` es private, así que el código de fuera de la clase no puede leerla ni asignarla. `name` es un `val` legible, así que su valor se puede leer y usar, como en `plant.name.uppercase()`, pero a un `val` no se le puede asignar nunca, y a una propiedad private no se le puede tocar en absoluto."
+
+  - type: choice
+    after: this-and-parameters
+    prompt: "En la línea del bloque init `this.name = name`, ¿qué es `this.name`?"
+    choices:
+      - El parámetro del constructor
+      - La propiedad del objeto que se está creando
+      - Una variable local nueva del bloque init
+    why: "`this` es el objeto mismo, así que `this.name` es su propiedad. El `name` a secas de la derecha es el parámetro, y la línea copia su valor dentro del objeto."
+
+  - type: choice
+    after: money-and-rounding
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`true true`"
+      - "`false true`"
+      - "`true false`"
+      - "`false false`"
+    why: "Un `Double` no puede guardar 0.1 ni 0.2 exactos, así que su suma es 0.30000000000000004, que no es igual al Double más cercano a 0.3. Los números enteros de un `Int` son exactos, y por eso el dinero se guarda mejor en céntimos enteros."
+
+  - type: choice
+    after: money-and-rounding
+    prompt: Una clase guarda el precio de 4,35 euros. ¿Qué propiedad le encaja mejor?
+    choices:
+      - "`private var euros: Double` con 4.35"
+      - "`private var cents: Int` con 435"
+      - "`private var euros: Int` con 4"
+    why: "Los céntimos enteros en un `Int` son exactos, y sumarlos o restarlos nunca se desvía una fracción de céntimo. Un `Double` no puede guardar 4.35 exacto, y los euros enteros pierden los céntimos directamente."
+
+  - type: boss
+    after: a-class-that-remembers
+    prompt: |
+      Escribe la clase `TemperatureLog` para las lecturas de temperatura de un día, en grados enteros (pueden ser negativos). Tiene las funciones `add(degrees: Int)`, `lowest()` y `highest()`, que devuelven la lectura más baja y la más alta hasta el momento, y `spread()`, que devuelve la diferencia entre la más alta y la más baja (haz que llame a las otras dos). Sin lecturas, las tres devuelven 0. La comprobación añade -3, 4 y 1 e imprime las tres respuestas:
+
+      ```
+      -3 4 7
+      ```
+    hints:
+      - "Guarda tres propiedades: cuántas lecturas ha habido, la más baja y la más alta. La primera lectura es a la vez la más baja y la más alta hasta el momento, sea cual sea."
+      - "En `add`: `if (count == 0 || degrees < lowest) { lowest = degrees }`, lo mismo para la más alta, y después `count++`. `spread()` devuelve `this.highest() - this.lowest()`."

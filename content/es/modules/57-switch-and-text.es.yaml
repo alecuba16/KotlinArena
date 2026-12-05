@@ -1,0 +1,708 @@
+id: switch-and-text
+summary: Un módulo extra, que no forma parte del MOOC. La expresión when y sus ramas (que nunca caen a la siguiente), when sobre cadenas y enums (y cómo el compilador comprueba que cada constante está cubierta), la inferencia de tipos local con val y var y dónde necesita una ayuda, y las raw strings con trimIndent y el format de String para alinear columnas.
+steps:
+  - id: switch-and-text-switch-statements
+    slug: switch-statements
+    title: La expresión when
+    text: |
+      Este módulo es un extra: el MOOC no lo cubre. Muestra tres piezas de Kotlin que este curso solo ha usado por encima, pero que encontrarás en mucho código Kotlin escrito hoy: `when`, que elige una entre varias ramas según un valor; la inferencia de tipos de `val` y `var`, y sus rincones; y las raw strings con `trimIndent` y `format`, para texto de varias líneas y para alinear columnas. Ninguna permite a un programa hacer algo que antes no pudiera. Hacen que parte del código sea más corto, y a menudo más fácil de leer.
+
+      ### Un valor, muchas ramas
+
+      Una máquina de aperitivos tiene botones numerados. Con las herramientas del curso, un programa que diga el aperitivo que hay detrás de un botón es una cadena de `if` y `else if`:
+
+      ```java main
+      val button = 3
+      if (button == 1) {
+          println("Chips")
+      } else if (button == 2) {
+          println("Chocolate bar")
+      } else if (button == 3) {
+          println("Apple")
+      } else {
+          println("No such button")
+      }
+      ```
+
+      ```output
+      Apple
+      ```
+
+      Cada condición compara la misma variable con un valor distinto. La expresión `when` dice exactamente eso:
+
+      ```java main
+      val button = 3
+      when (button) {
+          1 -> println("Chips")
+          2 -> println("Chocolate bar")
+          3 -> println("Apple")
+          else -> println("No such button")
+      }
+      ```
+
+      ```output
+      Apple
+      ```
+
+      - `when (button)` evalúa una sola vez el valor de los paréntesis. Después el programa ejecuta la rama cuyo valor coincide, aquí `3 ->`, y solo esa rama.
+      - `else ->` es a donde va el programa cuando ninguna rama coincide. Usado solo como sentencia, un `when` puede dejar fuera el `else`: un valor sin rama no hace nada. Cuando el `when` da un valor (siguiente paso), hace falta un `else` (o que todos los casos estén cubiertos).
+      - Una rama empieza con sus valores y luego `->`. Tras la flecha viene una sentencia, o un bloque entre llaves para varias. Varios valores comparten una rama, separados por comas: `4, 5 -> println("Water")`.
+      - Los valores se comparan con `equals`: los Int, los String, los enums y cualquier clase con un `equals` con sentido funcionan.
+      - Gana la primera rama que coincide, y un valor pertenece exactamente a una rama. Un valor listado dos veces nunca llega a su segunda rama, así que repetirlo no tiene sentido.
+
+      ### Sin caer a la rama siguiente
+
+      El `switch` de Java, al que `when` sustituye, tiene una trampa famosa: cuando falta un `break`, el programa sigue desde una etiqueta `case` hacia las sentencias del siguiente `case`, y `default` es la palabra de Java para el `else` del `when`. El `when` de Kotlin nunca cae a la rama siguiente: una rama es solo lo que va después de su propia flecha. Un `break` olvidado no puede pasar, porque no hay breaks que olvidar.
+
+      Que varios valores compartan una rama es el único uso honesto del fall-through de Java, y `when` lo escribe directamente con comas. Los botones 4 y 5 son ambos agua, con y sin gas:
+
+      ```java main
+      val button = 5
+      when (button) {
+          1 -> println("Chips")
+          4, 5 -> println("Water")
+          else -> println("Something else")
+      }
+      ```
+
+      ```output
+      Water
+      ```
+
+      **Tu turno:** un organizador semanal de pastillas numera sus cajas del 1 (lunes) al 7 (domingo). Lee el número de un día, un número entero en una línea, e imprime el nombre del día con un when: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday` o `Sunday`. Para cualquier otro número, imprime `No such day`. Con la entrada `3`, el programa imprime:
+
+      ```
+      Wednesday
+      ```
+    hints:
+      - "Empieza con `when (day) {`, luego una rama por día: `1 -> println(\"Monday\")`."
+      - "`else -> println(\"No such day\")` captura todos los demás números, como 0 o 9. No hay ningún `break` que olvidar: una rama es solo sus propias líneas."
+    more:
+      - task: |
+          En el juego de mesa Carrera de Escaleras, una tirada de dado decide lo que haces. El programa lee una tirada, un número entero en una línea, e imprime lo que significa. Con un 2 debería imprimir `Pick a card`, pero imprime dos líneas. Encuentra la línea que no pertenece a la rama 2 y quítala, manteniendo el when. Con la entrada `2`, el programa imprime:
+
+          ```
+          Pick a card
+          ```
+        hints:
+          - "La rama 6 imprime dos líneas a propósito, entre llaves: sacar un 6 significa ambas cosas. La rama 2 imprime dos líneas también, pero solo la primera es lo que significa sacar un 2."
+          - "Todo lo que hay dentro de las llaves de una rama pertenece a esa rama. La línea `println(\"Move 3 squares\")` dentro de la rama 2 es asunto de la rama 3."
+      - task: |
+          El recordatorio del organizador de pastillas ahora solo necesita saber la clase de día. Lee el número de un día (1 es lunes, 7 es domingo), un número entero en una línea, e imprime `weekday` para 1 a 5, `weekend` para 6 y 7, y `No such day` para cualquier otro número. Usa un when en el que varios valores comparten una rama, de forma que el programa tenga solo tres líneas `println`. Con la entrada `6`, el programa imprime:
+
+          ```
+          weekend
+          ```
+        hints:
+          - "Varios valores comparten una rama, separados por comas: `6, 7 -> println(\"weekend\")`."
+          - "Los días 1 a 5 son también una rama: `1, 2, 3, 4, 5 -> println(\"weekday\")`. Y `else` para todo lo demás."
+
+  - id: switch-and-text-switch-expressions
+    slug: switch-expressions
+    title: when como valor
+    text: |
+      Las ramas de un `when` se escriben con flechas: tras una flecha viene una sentencia, o un bloque entre llaves para varias, y varios valores comparten una rama con comas, `4, 5 ->`. Una rama ejecuta solo lo que va después de su propia flecha:
+
+      ```java main
+      val button = 2
+      when (button) {
+          1 -> println("Chips")
+          2 -> println("Chocolate bar")
+          4, 5 -> println("Water")
+          else -> println("No such button")
+      }
+      ```
+
+      ```output
+      Chocolate bar
+      ```
+
+      La mayoría de los when eligen un valor: el nombre de un aperitivo, un precio, un número de puntos. En Kotlin, un `when` es una **expresión**, así que da un valor igual que `a + b`. El valor de cada rama es lo que va después de su flecha:
+
+      ```java main
+      val button = 4
+      val snack = when (button) {
+          1 -> "Chips"
+          2 -> "Chocolate bar"
+          3 -> "Apple"
+          4, 5 -> "Water"
+          else -> "nothing"
+      }
+      println("You get: " + snack)
+      ```
+
+      ```output
+      You get: Water
+      ```
+
+      - El `when (...) { ... }` entero es el valor que se asigna a `snack`, así que la línea termina con normalidad tras la llave de cierre.
+      - Cada rama da un valor de la misma clase, aquí un String.
+      - Una expresión when puede usarse donde quepa un valor: asignada a una variable, impresa o devuelta, como en `return when (button) { ... }`.
+
+      Java necesitó un segundo tipo entero de `switch`, la "switch expression", para esto: mismas etiquetas `case` y `default`, pero con valor. En Kotlin el mismo `when` es a la vez sentencia y expresión: cuando el programa solo ejecuta sus ramas, funciona como una sentencia; cuando se usa su valor, las ramas tienen que dar uno.
+
+      ### Todo valor necesita una rama
+
+      Una variable tiene que recibir un valor, así que una expresión when debe tener una rama para cada valor que su sujeto pueda tener. Para un Int, eso significa un `else`:
+
+      ```java error
+      fun main() {
+          val button = 4
+          val snack = when (button) {
+              1 -> "Chips"
+              2 -> "Chocolate bar"
+          }
+          println(snack)
+      }
+      ```
+
+      ```javac
+      Main.kt:3:17: error: 'when' expression must be exhaustive. Add an 'else' branch.
+          val snack = when (button) {
+                      ^^^^
+      ```
+
+      Un when usado solo como sentencia, como los ejemplos del paso 1, no tiene esa regla: un valor sin rama no hace nada.
+
+      ### Varias sentencias: la última línea es el valor
+
+      Cuando una rama necesita unas sentencias para calcular su valor, la flecha va seguida de un bloque, y la **última línea** del bloque es el valor de la rama. Los botones 6 a 9 son bocadillos, que cuestan más el fin de semana:
+
+      ```java run
+      fun main() {
+          println(price(2, false))
+          println(price(7, false))
+          println(price(7, true))
+      }
+
+      fun price(button: Int, weekend: Boolean): Int {
+          return when (button) {
+              1, 2, 3 -> 150
+              4, 5 -> 120
+              6, 7, 8, 9 -> {
+                  var base = 350
+                  if (weekend) {
+                      base = base + 50
+                  }
+                  base
+              }
+              else -> 0
+          }
+      }
+      ```
+
+      ```output
+      150
+      350
+      400
+      ```
+
+      `base` en la última línea del bloque es el valor de la rama. Es la última línea, no un `yield` (las switch expressions de Java lo necesitan) ni un `return`: un `return` intentaría salir de la función entera, y el valor del when entero se perdería. Un bloque cuya última línea tiene el tipo equivocado tampoco compila: kotlinc dice `type mismatch`.
+
+      **Tu turno:** el cartel de un centro comercial indica lo que hay en cada nivel. El programa lee el número de una planta, un número entero en una línea, e imprime su lugar, con una cadena de `if` y `else if`. Reescríbelo para que una expresión when dé el lugar, y el programa lo imprima. Mantén lo que imprime igual: `Parking` para -1, `Lobby` para 0, `Shops` para 1, `Food court` para 2, y `Offices` para cualquier otra planta. Con la entrada `2`, el programa imprime:
+
+      ```
+      Food court
+      ```
+    hints:
+      - "Empieza con `val place = when (floor) {` y da a cada planta una línea como `0 -> \"Lobby\"`."
+      - "El último `else` se convierte en `else -> \"Offices\"`. El when entero es el valor de `place`, y `println(place)` lo imprime."
+    more:
+      - task: |
+          Un calendario necesita el número de días de cada mes de un año que no es bisiesto. Escribe la función `daysInMonth(month: Int)`, que devuelve el número de días del mes (1 es enero, 12 es diciembre) con una expresión when con flechas: 31 para los meses 1, 3, 5, 7, 8, 10 y 12, 30 para los meses 4, 6, 9 y 11, y 28 para el mes 2. Para cualquier otro número devuelve 0. Da a cada número de días una rama, con varios valores por rama. La comprobación ejecuta `println(daysInMonth(4))`, que imprime:
+
+          ```
+          30
+          ```
+        hints:
+          - "Una rama puede listar varios valores con comas: `4, 6, 9, 11 -> 30`."
+          - "Devuelve directamente el valor del when: `return when (month) { ... }`, con `else -> 0` como última rama."
+      - task: |
+          Un servicio de paquetes cobra por zona, en céntimos. Escribe la función `postage(zone: Int, grams: Int)` con una expresión when sobre la zona:
+
+          - zona 1 (el mismo pueblo): 150, pese al peso que sea;
+          - zona 2 (el mismo país): 300, pese al peso que sea;
+          - zona 3 (al extranjero): 800, más 50 por cada 100 gramos completos que pasen de 500 gramos. Un paquete de 1250 gramos pasa 750 gramos, que lleva siete cientos completos, así que cuesta 800 + 7 * 50 = 1150.
+          - cualquier otra zona: -1
+
+          Calcula el precio de la zona 3 en un bloque, cuya última línea da el valor. La comprobación ejecuta `println(postage(3, 1250))`, que imprime:
+
+          ```
+          1150
+          ```
+        hints:
+          - "La rama de la zona 3 es un bloque: `3 -> { ... }`. Dentro, calcula cuántos gramos pasa el paquete de 500. Un paquete de menos de 500 gramos pasa 0, no un número negativo: `maxOf(0, grams - 500)`."
+          - "La división entera descarta el resto: `750 / 100` es 7, el número de cientos completos. Después la última línea del bloque da el precio: `800 + over / 100 * 50`."
+
+  - id: switch-and-text-strings-and-enums
+    slug: strings-and-enums
+    title: when sobre cadenas y enums
+    text: |
+      ### Cadenas
+
+      Un when puede elegir por un String. Las ramas son literales de String, y una rama coincide cuando el String la `equals` con exactitud: las mayúsculas cuentan, y los espacios también. Una radio lee comandos:
+
+      ```java main
+      var volume = 5
+      while (true) {
+          val command = readln()
+          if (command == "off") {
+              break
+          }
+          when (command) {
+              "louder" -> volume++
+              "quieter" -> volume--
+              "status" -> println("Volume " + volume)
+              else -> println("Unknown command: " + command)
+          }
+      }
+      println("Radio off at volume " + volume)
+      ```
+
+      ```input
+      louder
+      louder
+      status
+      Quieter
+      off
+      ```
+
+      ```output
+      Volume 7
+      Unknown command: Quieter
+      Radio off at volume 7
+      ```
+
+      `Quieter` con Q mayúscula no es `quieter`, así que va al `else`. Un programa que quiera aceptar ambos puede hacer el when sobre `command.lowercase()`.
+
+      La comprobación de `off` sigue siendo un `if` antes del when: no es uno de los comandos, y los comandos que controlan el bucle pertenecen fuera del when, de modo que el when se encarga solo de los comandos en sí. Mezclar el control del bucle en una rama hace el bucle difícil de seguir.
+
+      Una cosa más que conviene saber: en Kotlin, `==` sobre Strings compara sus contenidos, no si son el mismo objeto, así que `command == "off"` hace lo mismo que el `equals` de Java.
+
+      ### Enums
+
+      Un when sobre un enum (módulo 39) usa las constantes como valores de rama. Las entradas de un cine vienen en tres clases:
+
+      ```java run
+      fun main() {
+          println(price(Ticket.CHILD))
+          println(price(Ticket.ADULT) + price(Ticket.SENIOR))
+      }
+
+      fun price(ticket: Ticket): Int {
+          return when (ticket) {
+              Ticket.CHILD -> 6
+              Ticket.ADULT -> 12
+              Ticket.SENIOR -> 8
+          }
+      }
+
+      enum class Ticket {
+          CHILD, ADULT, SENIOR
+      }
+      ```
+
+      ```output
+      6
+      20
+      ```
+
+      - Un valor de rama es el nombre completo de la constante, `Ticket.CHILD`. (El `switch` de Java ya conoce el enum y te deja escribir `CHILD` a secas; Kotlin quiere aquí el nombre completo.)
+      - Esta expresión when no tiene `else`, y no lo necesita: un enum solo tiene las constantes que lista, y las tres ramas las cubren todas, así que el compilador sabe que el when siempre da un valor.
+
+      ### Cuando el enum crece
+
+      Dejar fuera el `else` da su fruto cuando alguien añade una constante. Digamos que el cine empieza a vender entradas STUDENT:
+
+      ```java error
+      fun main() {
+          println(price(Ticket.STUDENT))
+      }
+
+      fun price(ticket: Ticket): Int {
+          return when (ticket) {
+              Ticket.CHILD -> 6
+              Ticket.ADULT -> 12
+              Ticket.SENIOR -> 8
+          }
+      }
+
+      enum class Ticket {
+          CHILD, ADULT, SENIOR, STUDENT
+      }
+      ```
+
+      ```javac
+      Main.kt:6:12: error: 'when' expression must be exhaustive. Add the 'STUDENT' branch or an 'else' branch.
+          return when (ticket) {
+                 ^^^^
+      ```
+
+      El compilador señala cada when que no tiene rama para STUDENT, y dice el nombre de la constante que falta, así que cada uno es fácil de encontrar y arreglar. Con un `else -> 0` en el when, habría compilado, y cada estudiante habría entrado gratis sin que nadie se diera cuenta. Así que para un enum, lista cada constante y deja el `else` fuera.
+
+      Un when usado solo como sentencia, sobre un enum igual que sobre un Int, puede dejar constantes fuera.
+
+      **Tu turno:** una máquina de bebidas funciona por comandos, uno por línea, hasta la línea `quit`. Mantiene un crédito de monedas, al principio 0. Escribe el when sobre el comando, de forma que:
+
+      - `coin` añade una moneda al crédito e imprime el crédito, como `Credit: 2`
+      - `tea` cuesta 2 monedas: si el crédito es al menos 2, las quita e imprime `Here is your tea`; si no, imprime `Tea costs 2 coins`
+      - `refund` imprime las monedas devueltas, como `Returned 3 coins`, y pone el crédito a 0
+      - cualquier otro comando imprime `Unknown command: ` y el comando
+
+      El bucle y la comprobación de `quit` ya están escritos. Con esta entrada:
+
+      ```input
+      coin
+      tea
+      coin
+      coin
+      coin
+      tea
+      refund
+      dance
+      quit
+      ```
+
+      el programa imprime:
+
+      ```
+      Credit: 1
+      Tea costs 2 coins
+      Credit: 2
+      Credit: 3
+      Credit: 4
+      Here is your tea
+      Returned 2 coins
+      Unknown command: dance
+      Bye
+      ```
+    hints:
+      - "Escribe `when (command) {` con una rama por palabra: `\"coin\" -> { ... }`. Una rama con dos sentencias necesita llaves."
+      - "La rama de `tea` lleva un `if`: crédito suficiente o no. `else -> ...` captura cualquier otra palabra."
+    more:
+      - task: |
+          Un túnel de lavado cobra según el programa. `Wash.kt` tiene la enum class `Wash`, con las constantes `BASIC`, `FOAM` y `DELUXE`. En `Main.kt`, escribe la función `washPrice(wash: Wash)`, que devuelve el precio en euros con una expresión when: 4 para BASIC, 7 para FOAM y 12 para DELUXE. Cubre cada constante, y deja el `else` fuera. La comprobación ejecuta `println(washPrice(Wash.FOAM))`, que imprime:
+
+          ```
+          7
+          ```
+        hints:
+          - "Los valores de rama son los nombres completos de las constantes: `Wash.BASIC -> 4`."
+          - "`return when (wash) { ... }` con una rama por cada una de las tres constantes compila sin `else`, porque no queda nada más."
+      - task: |
+          Un juego de puzles fija las vidas y el tiempo del jugador según la dificultad. La diseñadora acaba de añadir una cuarta dificultad, `EXPERT`, al enum de `Difficulty.kt`, y ahora `Main.kt` no compila: el compilador dice que las expresiones when deben ser exhaustivas. Pulsa Run para verlo. Arregla ambas funciones: una partida de experto da 1 vida y 60 segundos. No añadas un `else`. La comprobación ejecuta:
+
+          ```java fragment
+          println("Lives: " + startingLives(Difficulty.EXPERT) + ", time: " + timeLimit(Difficulty.EXPERT) + " seconds")
+          ```
+
+          que imprime:
+
+          ```
+          Lives: 1, time: 60 seconds
+          ```
+        hints:
+          - "El compilador nombra dos when, uno por función, y te dice qué constante falta: al estilo de `Ticket.STUDENT`, aquí `Difficulty.EXPERT`."
+          - "Añade `Difficulty.EXPERT -> 1` a `startingLives` y `Difficulty.EXPERT -> 60` a `timeLimit`."
+
+  - id: switch-and-text-var
+    slug: var
+    title: val no necesita tipo
+    text: |
+      Cada `val` y `var` de este curso ha sacado su tipo de su valor: `val name = "Ada"` crea un String, porque un String es lo que hay a la derecha. El compilador calcula el tipo una vez, cuando la variable se declara, y se queda:
+
+      ```java main
+      val name = "Ada"
+      val age = 36
+      val height = 1.65
+      val languages = ArrayList<String>()
+      languages.add("Kotlin")
+      println("${name.length} $age $height $languages")
+      ```
+
+      ```output
+      3 36 1.65 [Kotlin]
+      ```
+
+      `name` es un String, `age` un Int, `height` un Double y `languages` un `ArrayList<String>`. El tipo se decide una vez y se queda:
+
+      ```java error
+      fun main() {
+          var count = 0
+          count = "many"
+          println(count)
+      }
+      ```
+
+      ```javac
+      Main.kt:3:11: error: assignment type mismatch: actual type is 'String', but 'Int' was expected.
+          count = "many"
+                ^
+      ```
+
+      ### Donde hay que escribir el tipo
+
+      El compilador solo puede deducir un tipo a partir de la propia declaración. Una colección vacía no dice nada de lo que va a contener:
+
+      ```java error
+      fun main() {
+          val scores = ArrayList()
+          println("Done")
+      }
+      ```
+
+      ```javac
+      Main.kt:2:18: error: cannot infer type for type parameter 'E'. Specify it explicitly.
+          val scores = ArrayList()
+                       ^^^^^^^^^
+      ```
+
+      Escribe el argumento de tipo a la derecha, `ArrayList<String>()`, o el tipo a la izquierda, `val scores: ArrayList<String> = ArrayList()`. Cualquiera de las dos le da al compilador algo de lo que partir.
+
+      La inferencia da su mejor resultado cuando el tipo es largo y la parte derecha ya lo muestra:
+
+      ```java fragment
+      val scores: HashMap<String, ArrayList<Int>> = HashMap<String, ArrayList<Int>>()
+      val scores = HashMap<String, ArrayList<Int>>()
+      ```
+
+      Las dos líneas declaran la misma variable; la segunda dice el tipo una sola vez. Donde la parte derecha no muestra el tipo, el lado izquierdo ayuda al lector: en `val result = calculate(data)`, el lector tiene que buscar `calculate` para saber qué es `result`, y `val result: Int = calculate(data)` lo dice en el sitio.
+
+      Una variable que aún no tiene valor necesita el tipo escrito, porque no hay valor del que deducirlo:
+
+      ```java error
+      fun main() {
+          var total
+          println("Done")
+      }
+      ```
+
+      ```javac
+      Main.kt:2:9: error: this variable must either have an explicit type or be initialized.
+          var total
+              ^^^^^
+      ```
+
+      `var total = 0` lo arregla, o `var total: Int`. Y un `null` a secas tampoco dice qué tipo se quiere: `val best = null` compila, pero le da a `best` el tipo `Nothing?`, un tipo cuyo único valor es null, así que no sirve de nada. Escribe `val best: String? = null` en su lugar.
+
+      La inferencia es para variables locales (las variables de bucle de `for` incluidas) y nada más: los parámetros y el tipo de retorno de una función siempre necesitan sus tipos escritos. A cambio, los tipos de las locales nunca estorban el código.
+
+      ### Bucles, y las entradas de un mapa
+
+      La variable de un bucle for toma su tipo de la colección que recorre. Eso resulta útil con un mapa. Hasta ahora, el curso ha recorrido las claves de un mapa con `keys` y ha buscado cada valor con `get`. Un bucle for puede desempaquetar cada **entrada**, una clave y su valor juntas, en dos variables: un par de nombres entre paréntesis. `sortedMapOf` crea un mapa que mantiene sus claves ordenadas (un `TreeMap`), así que el bucle las recorre en orden alfabético:
+
+      ```java run
+      fun main() {
+          val stock = sortedMapOf<String, Int>()
+          stock["water"] = 12
+          stock["apple"] = 4
+          stock["chips"] = 0
+          for ((item, count) in stock) {
+              if (count == 0) {
+                  println(item + ": sold out")
+              } else {
+                  println(item + ": " + count)
+              }
+          }
+      }
+      ```
+
+      ```output
+      apple: 4
+      chips: sold out
+      water: 12
+      ```
+
+      **Tu turno:** un torneo de dados lee tiradas, una por línea con el nombre de un jugador y la tirada, como `Noor 5`, hasta la línea `end`, e imprime el total de cada jugador, en el orden en que tiraron por primera vez. El programa funciona, pero cada variable local tiene su tipo escrito, algo que Kotlin no necesita. Quita el tipo de cada declaración, y de las variables de los bucles también. Lo que imprime se queda igual. Con esta entrada:
+
+      ```input
+      Noor 5
+      Elif 6
+      Noor 3
+      Elif 6
+      end
+      ```
+
+      el programa imprime:
+
+      ```
+      Noor: 8
+      Elif: 12
+      ```
+    hints:
+      - "Cada declaración pierde su tipo: `val line = readln()`. En los bucles también: `for (player in players)`."
+      - "Mantén el argumento de tipo a la derecha donde lo haya: `val players = ArrayList<String>()`. El compilador no puede saber qué contiene un `ArrayList()` vacío."
+    more:
+      - task: |
+          Un juego de dados lee tiradas, una por línea con un nombre y la tirada, como `Ada 4`, hasta la línea `end`, e imprime el ganador: el primer jugador con la tirada más alta. Alguien lo escribió confiando en la inferencia en todas partes, y ahora no compila. Pulsa Run para ver los errores del compilador y arregla cada línea que nombre; luego vuelve a ejecutar: con las primeras arregladas, el compilador nombra más líneas. Sigue hasta que el programa funcione. Con esta entrada:
+
+          ```input
+          Ada 4
+          Bo 6
+          Cy 6
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          Bo wins with 6
+          ```
+        hints:
+          - "Los parámetros de una función siempre necesitan sus tipos: dale a `announce` los parámetros `name: String?, roll: Int`."
+          - "`var highest` no tiene valor del que deducir un tipo: dale uno, `var highest = 0`. Y un `null` a secas da el tipo `Nothing?`, que solo puede contener null: escribe `var winner: String? = null`."
+      - task: |
+          Un club de juegos de mesa comprueba sus dados contando cuántas veces sale cada cara. El programa lee tiradas, un número entero por línea, hasta la línea `end`, y las cuenta en un mapa con claves ordenadas. Escribe el bucle que imprime cada cara que haya salido y su contador, como `3: 2`, empezando por la cara más pequeña. Recorre las entradas del mapa con un bucle que desempaquete cada entrada en una cara y un contador. Con esta entrada:
+
+          ```input
+          6
+          3
+          6
+          1
+          3
+          6
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          1: 1
+          3: 2
+          6: 3
+          ```
+        hints:
+          - "`for ((face, count) in counts) {` desempaqueta cada entrada en dos variables, primero la clave más pequeña, porque el mapa mantiene sus claves ordenadas."
+          - "El bucle imprime la cara, dos puntos y el contador."
+
+  - id: switch-and-text-text-blocks
+    slug: text-blocks-and-format
+    title: Raw strings y texto formateado
+    text: |
+      ### Raw strings
+
+      El texto de varias líneas, como un billete, hasta ahora ha sido muchas llamadas a `println`, o un String lleno de `\n`. Una **raw string** guarda texto de varias líneas tal y como se ve. Empieza con tres comillas dobles y termina con tres comillas dobles en una línea propia:
+
+      ```java main
+      val ticket = """
+          FERRY TICKET
+          From: Harbor A
+          To:   Island Pier
+            Deck seat 14
+          """.trimIndent()
+      print(ticket)
+      ```
+
+      ```output
+      FERRY TICKET
+      From: Harbor A
+      To:   Island Pier
+        Deck seat 14
+      ```
+
+      - El texto empieza en la línea siguiente a la `"""` de apertura. (A diferencia de los text blocks de Java, Kotlin también permite texto en la línea de las comillas de apertura: `"""Closed` empieza una raw string cuya primera línea es `Closed`.)
+      - Una raw string conserva cada espacio y cada salto de línea exactamente como están escritos. `trimIndent()` después quita la indentación que comparten todas las líneas, contando la línea de la `"""` de cierre: aquí cada línea tiene ocho espacios delante, así que `FERRY TICKET` empieza en el borde izquierdo, y `Deck seat 14`, dos espacios más adentro, conserva sus dos espacios.
+      - Como la `"""` de cierre va en una línea propia, el texto termina con un salto de línea, después de `Deck seat 14`. Por eso el ejemplo usa `print`: `println` añadiría un segundo salto de línea, una línea vacía. Pon las comillas de cierre justo detrás de la última palabra, `Deck seat 14"""`, para una raw string sin ese último salto.
+      - Una comilla doble dentro de una raw string no necesita barra invertida: `Seat "14"` puede escribirse tal cual. No hay escapes de ningún tipo: `\n` en una raw string es una barra invertida y una n. `${...}` sigue funcionando.
+      - Una raw string es un String normal una vez creada: `ticket.length`, `ticket.split("\n")` y el resto funcionan como siempre.
+
+      ### El format de String
+
+      Construir una línea con texto y valores usando `+` se hace difícil de leer cuando hay muchos. La función `format` toma un **formato**, un String con sitios marcados con `%`, y los valores que van ahí, en orden. (Java lo escribe `String.format`; Kotlin tiene un `format` en cada String.) En Kotlin es una extensión sobre String, así que el formato va primero:
+
+      ```java main
+      val name = "Ada"
+      val seat = 14
+      val price = 23.5
+      val line = "%s sits in seat %d and paid %.2f euros".format(name, seat, price)
+      println(line)
+      System.out.printf("Seat %d of %d%n", seat, 120)
+      ```
+
+      ```output
+      Ada sits in seat 14 and paid 23.50 euros
+      Seat 14 of 120
+      ```
+
+      - `%s` pone un valor como texto (cualquier valor: un String, un número, el `toString` de un objeto), `%d` un número entero y `%f` un número decimal. `%.2f` lo redondea a dos decimales.
+      - `System.out.printf` (un método de la JVM que Kotlin hereda) formatea e imprime de una vez. A diferencia de `println`, no añade salto de línea: `%n` en el formato es uno. La forma propia de Kotlin son las plantillas de cadena para los casos sencillos, `"%d of %d".format(...)` más `println` para los formateados.
+      - `format` es una función de cualquier String, así que una raw string puede ser el formato: escribe la raw string con `%s` y `%d` dentro, llámala con `trimIndent()` y luego con `.format(...)`.
+      - `%%` imprime un signo de porcentaje.
+      - El punto decimal sigue la configuración de idioma del ordenador: en Kotlin Arena es un punto, pero `"%.2f".format(23.5)` da `23,50` en un ordenador configurado para un idioma que usa coma, como el alemán o el finés.
+
+      Un valor de la clase equivocada para su sitio solo es un error cuando el programa se ejecuta: `%d` con un Double hace fallar el programa.
+
+      ```java run crash
+      fun main() {
+          val weight = 2.5
+          println("%d kg".format(weight))
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.util.IllegalFormatConversionException: d != java.lang.Double
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      ### Columnas
+
+      Un número entre el `%` y la letra es una **anchura**: el valor ocupa al menos esos caracteres, rellenado con espacios delante, de modo que queda alineado a la derecha. Un signo menos rellena después del valor, y lo alinea a la izquierda. `%8.2f` es un número decimal con dos decimales en ocho caracteres, `%-10s` un texto alineado a la izquierda en diez, y `%03d` rellena un número entero con ceros en lugar de espacios:
+
+      ```java main
+      println("%-10s|%8.2f|".format("tea", 3.5))
+      println("%-10s|%8.2f|".format("cake", 12.25))
+      println("Locker %03d".format(7))
+      ```
+
+      ```output
+      tea       |    3.50|
+      cake      |   12.25|
+      Locker 007
+      ```
+
+      Cada línea tiene su nombre en los mismos diez caracteres y su precio en los mismos ocho, así que las columnas quedan alineadas, pese a las longitudes. Un valor más largo que su anchura no se corta: simplemente ocupa más sitio.
+
+      **Tu turno:** una pista de hielo imprime un cartel para sus noches de patinaje. Imprime este cartel con una raw string y un solo `print` o `println`. Cuida la indentación: la segunda y la tercera línea empiezan con cuatro espacios.
+
+      ```
+      *** SKATE NIGHT ***
+          Friday at 19:00
+          Rink B
+      Skates for rent at the desk
+      ```
+    hints:
+      - "Empieza la raw string con `\"\"\"` al final de la línea `val sign = \"\"\"`, y escribe las líneas del cartel en las líneas siguientes."
+      - "`trimIndent()` quita la indentación que tenga la línea menos indentada, contando las comillas de cierre. Pon la `\"\"\"` de cierre tan adentro como `*** SKATE NIGHT ***`, y las líneas con `Friday` y `Rink B` cuatro espacios más."
+    more:
+      - task: |
+          Un juego de dados muestra una línea después de cada ronda. Escribe la función `roundLine(player: String, points: Int, round: Int)`, que devuelve una línea como `Round 03: Mia scored 12 points`: la ronda con al menos dos dígitos, rellenada con un cero delante, el jugador y los puntos. Constrúyela con `format`, sin `+`. La comprobación ejecuta `println(roundLine("Mia", 12, 3))`, que imprime:
+
+          ```
+          Round 03: Mia scored 12 points
+          ```
+        hints:
+          - "Los valores llenan los sitios en orden, así que la ronda va primero: `\"Round %02d: ...\".format(round, ...)`."
+          - "`%02d` es un número entero en al menos dos caracteres, rellenado con ceros: 3 pasa a `03`, 12 se queda `12`. Luego `%s` para el jugador y `%d` para los puntos."
+      - task: |
+          Un bar de aperitivos imprime recibos. El programa lee líneas, cada una un artículo, su precio y una cantidad separados por espacios, como `coffee 2.80 2`, hasta la línea `end`. Por cada artículo imprime el nombre alineado a la izquierda en 10 caracteres y el total del artículo (precio por cantidad) alineado a la derecha en 8 caracteres con dos decimales. Después imprime una línea de 18 guiones, y `TOTAL` con la suma de los totales en las mismas dos columnas. Con esta entrada:
+
+          ```input
+          coffee 2.80 2
+          bagel 3.25 1
+          juice 4.10 3
+          end
+          ```
+
+          el programa imprime:
+
+          ```
+          coffee        5.60
+          bagel         3.25
+          juice        12.30
+          ------------------
+          TOTAL        21.15
+          ```
+        hints:
+          - "Parte cada línea con `split(\" \")`: el nombre, el precio (`toDouble`) y la cantidad (`toInt`). Lleva una suma acumulada de los totales."
+          - "`\"%-10s%8.2f\".format(name, total)` hace una línea del recibo, y la línea del TOTAL usa el mismo formato."

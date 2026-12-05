@@ -15,6 +15,7 @@
 // A window with frames gets the animation player under it (window-player.ts, through usePlayer).
 import { Fragment, createElement, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { RotateCcw } from "lucide-react";
+import { tt } from "../i18n";
 import { rerun, timeLimitFor, type CompiledProgram, type FreeRun } from "../grader/grade";
 import { NOT_SHOWN_NOTE, keyName, mouseNotices, neverShown, quoteText, windowOutline, type DrawCall, type OutlineLine, type WindowCheck, type WindowState } from "../grader/window";
 import { TITLE_BUTTONS_SVG, WIDE_NOTE, drawWindows, drawingLabel, outlineLines, sliderValueText, type Drawn, type DrawnControl, type DrawnWindow } from "./window-drawing";
@@ -441,7 +442,7 @@ function WindowFrame({ w, live }: { w: DrawnWindow; live?: Live }) {
         {titleButtons}
       </div>
       <div className="fx-scene" style={w.sceneStyle}>
-        {w.scene ? toReact(w.scene, live) : <p className="fx-no-scene">(no scene)</p>}
+        {w.scene ? toReact(w.scene, live) : <p className="fx-no-scene">{tt("win_no_scene")}</p>}
       </div>
     </div>
   );
@@ -515,7 +516,8 @@ function usePlayer(w: WindowState | null | undefined, from: number, autoplay: bo
  * (.fx-line): the box never scrolls, on a phone either. The "\n" between lines stays text, so the
  * box's text is exactly the outline.
  */
-export function WindowText({ outline, lines, open, summary = "The window as text" }: { outline: string; lines?: OutlineLine[]; open?: boolean; summary?: string }) {
+export function WindowText({ outline, lines, open, summary }: { outline: string; lines?: OutlineLine[]; open?: boolean; summary?: string }) {
+  summary ??= tt("win_text_summary");
   const shown = lines ?? outline.split("\n").map((text) => ({ text, differs: false }));
   const indents = outlineLines(shown.map((l) => l.text).join("\n"));
   return (
@@ -527,7 +529,7 @@ export function WindowText({ outline, lines, open, summary = "The window as text
             <span className="fx-line" style={{ "--indent": indents[i].indent } as CSSProperties}>
               {l.differs ? (
                 <mark className="fx-differs">
-                  <span className="visually-hidden">Differs: </span>
+                  <span className="visually-hidden">{tt("win_differs")}</span>
                   {l.text}
                 </mark>
               ) : (
@@ -562,22 +564,22 @@ export function WindowCompare({ check }: { check: WindowCheck }) {
   return (
     <div className="fx-compare">
       <div>
-        <span className="lbl">The window should look like</span>
-        <WindowDrawing window={check.expected ?? null} label="Drawing of the window it should be (as text below)" />
-        <WindowText outline={check.expectedOutline ?? ""} lines={expectedLines} open summary="As text" />
+        <span className="lbl">{tt("win_should_look")}</span>
+        <WindowDrawing window={check.expected ?? null} label={tt("win_drawing_expected")} />
+        <WindowText outline={check.expectedOutline ?? ""} lines={expectedLines} open summary={tt("win_as_text")} />
       </div>
       <div>
-        <span className="lbl">Your window</span>
+        <span className="lbl">{tt("win_your_window")}</span>
         {check.missing ? (
-          <p className="fx-none">{check.stopped ? "(no window: your program was stopped at the time limit, before its window was written)" : "(no window: your program didn't leave one)"}</p>
+          <p className="fx-none">{check.stopped ? tt("win_none_stopped") : tt("win_none_left")}</p>
         ) : (
           <>
-            <WindowDrawing window={check.got ?? null} label="Drawing of your window (as text below)" />
-            <WindowText outline={check.gotOutline ?? ""} lines={gotLines} open summary="As text" />
+            <WindowDrawing window={check.got ?? null} label={tt("win_drawing_got")} />
+            <WindowText outline={check.gotOutline ?? ""} lines={gotLines} open summary={tt("win_as_text")} />
           </>
         )}
       </div>
-      {check.lines && <p className="fx-legend small muted">The lines that differ are highlighted.</p>}
+      {check.lines && <p className="fx-legend small muted">{tt("win_lines_differ")}</p>}
     </div>
   );
 }
@@ -704,8 +706,8 @@ function clicksAndEnters(list: Pending[]) {
   const enters = list.filter((p) => p.kind === "enter").length;
   const slides = list.filter((p) => p.kind === "events" && p.control === "slider").length;
   const drawings = list.filter((p) => p.kind === "events" && p.control !== "slider").length;
-  const parts = [count(clicks, "click", "clicks"), count(enters, "Enter", "Enters"), count(slides, "slider move", "slider moves"), count(drawings, "use of the mouse", "uses of the mouse")].filter(Boolean);
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts.join("");
+  const parts = [count(clicks, tt("win_ev_click"), tt("win_ev_clicks")), count(enters, tt("win_ev_enter"), tt("win_ev_enters")), count(slides, tt("win_ev_slide"), tt("win_ev_slides")), count(drawings, tt("win_ev_mouse"), tt("win_ev_mouses"))].filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} ${tt("win_and")} ${parts[parts.length - 1]}` : parts.join("");
 }
 
 /**
@@ -717,9 +719,9 @@ function pointerNote(pointers: DrawnControl[]): string {
   const about = drawing.length ? drawing : pointers;
   const canvas = about.some((c) => c.kind === "canvas");
   const image = about.some((c) => c.kind === "image");
-  const what = canvas && image ? "the canvas or the image" : canvas ? "the canvas" : "the image";
-  if (drawing.length) return `Draw on ${what} with the mouse or a finger: the ${canvas && !image ? "drawing" : "window"} updates when you lift your finger.`;
-  return `Click ${what} with the mouse or a finger: the window updates when you lift your finger.`;
+  const what = canvas && image ? tt("win_what_both") : canvas ? tt("win_what_canvas") : tt("win_what_image");
+  if (drawing.length) return tt(canvas && !image ? "win_pointer_draw" : "win_pointer_draw_image", { what });
+  return tt("win_pointer_click", { what });
 }
 
 /**
@@ -728,9 +730,9 @@ function pointerNote(pointers: DrawnControl[]): string {
  * press, drag or release has a handler.
  */
 function pointerKeysHelp(pointers: DrawnControl[]): string {
-  const shift = pointers.some((c) => c.kind === "canvas") ? " (with Shift, one pixel at a time)" : "";
-  if (!pointers.some((c) => c.pointer?.draws)) return `With the keyboard: the arrow keys move the point${shift}, and Enter clicks there.`;
-  return `With the keyboard: the arrow keys move the point${shift}, Enter clicks there, and Space presses the mouse there and, after the arrow keys move it, lets it go.`;
+  const shift = pointers.some((c) => c.kind === "canvas") ? tt("win_shift") : "";
+  if (!pointers.some((c) => c.pointer?.draws)) return tt("win_keys_enter", { shift });
+  return tt("win_keys_space", { shift });
 }
 
 /** A run that took this share of the time limit or more, with events: the panel warns that each event adds to it. */
@@ -738,8 +740,8 @@ const SLOW_SHARE = 0.4;
 
 /** The warning about a run made slow by the events so far (see SLOW_SHARE). */
 function slowNote(ms: number, limit: number): string {
-  const secs = (n: number) => `${Math.round(n / 1000)} seconds`;
-  return `Your program took ${secs(ms)} to run again with everything you did in the window, and each click, key, frame, slider move or stroke you draw makes the next run longer. A run is stopped after ${secs(limit)}: Start over forgets what you did, so the runs are quick again.`;
+  const secs = (n: number) => tt("win_seconds", { n: Math.round(n / 1000) });
+  return tt("win_slow_note", { ms: secs(ms), limit: secs(limit) });
 }
 
 /** Arrows drawn next to the arrow keys' names (hidden from screen readers, which say the name). */
@@ -783,25 +785,25 @@ function GameKeys({ code, events, keys: withKeys, nodeOnly, replaying, send }: {
     <div className="fx-game">
       {keys.length > 0 && (
         <>
-          <div className="fx-key-row" role="group" aria-label="Keys to hold" aria-describedby={hint} tabIndex={0} onKeyDown={onKeyDown}>
+          <div className="fx-key-row" role="group" aria-label={tt("win_keys_to_hold")} aria-describedby={hint} tabIndex={0} onKeyDown={onKeyDown}>
             {keys.map((k) => (
               <button key={k} type="button" className={"btn fx-key" + (want.has(k) ? " fx-key-held" : "")} aria-pressed={want.has(k)} onClick={() => toggle(k)}>
                 {KEY_GLYPHS[k] && <span aria-hidden="true">{KEY_GLYPHS[k]}</span>}
                 <span className="fx-key-name">{keyName(k)}</span>
                 {/* Only a held key says so: "up" read like the Up key's own name. A space keeps the button's height. */}
                 <span className="fx-key-state" aria-hidden="true">
-                  {want.has(k) ? "held" : "\u00a0"}
+                  {want.has(k) ? tt("win_held") : "\u00a0"}
                 </span>
               </button>
             ))}
           </div>
           <p id={hint} className="fx-note">
-            Press a key to hold it, again to let go. With a keyboard, while the keys have the focus, press the key itself.
-            {changed ? " Your changes are sent with the next frames you run." : ""}
+            {tt("win_press_hint")}
+            {changed ? tt("win_changes_sent") : ""}
           </p>
           {nodeOnly && (
             <p className="fx-note">
-              Your key handlers are on a node, not on the scene. In this site keys go only to the scene&apos;s handlers, so a node&apos;s own never run: put them on the scene (<code>scene.setOnKeyPressed</code>).
+              {tt("win_node_keys")}<code>scene.setOnKeyPressed</code>{tt("win_close_paren")}
             </p>
           )}
         </>
@@ -809,27 +811,25 @@ function GameKeys({ code, events, keys: withKeys, nodeOnly, replaying, send }: {
       <div className="fx-run-row">
         {RUN_FRAMES.map((n) => (
           <button key={n} type="button" className="btn btn-sm fx-run-frames" aria-disabled={replaying || undefined} onClick={() => send(runLines(keys, want, held, n))}>
-            Run {n} frames
+            {tt("win_run_frames", { n })}
           </button>
         ))}
       </div>
       {keys.length > 0 && (
         <details className="fx-tap">
-          <summary>Tap a key</summary>
+          <summary>{tt("win_tap_summary")}</summary>
           <div className="fx-tap-keys">
-            <p className="fx-note">A press and a release with no frames between, for a program that reacts to a single press.</p>
+            <p className="fx-note">{tt("win_tap_note")}</p>
             {keys.map((k) => (
               <button key={k} type="button" className="btn btn-sm fx-tap-key" aria-disabled={replaying || held.has(k) || undefined} title={held.has(k) ? tapHeldTitle(k, want.has(k)) : undefined} onClick={() => !held.has(k) && send([`key ${k}`])}>
-                Tap {keyName(k)}
+                {tt("win_tap_key", { key: keyName(k) })}
               </button>
             ))}
           </div>
         </details>
       )}
       <p className="fx-note fx-game-note">
-        {keys.length > 0
-          ? "The game doesn't run live here: choose the keys to hold, run some frames, and the page shows them as an animation."
-          : "The animation doesn't run live here: run some frames, and the page shows them as an animation."}
+        {keys.length > 0 ? tt("win_game_note") : tt("win_anim_note")}
       </p>
     </div>
   );
@@ -841,15 +841,15 @@ function GameKeys({ code, events, keys: withKeys, nodeOnly, replaying, send }: {
  */
 const tapHeldTitle = (k: string, stillWanted: boolean) =>
   stillWanted
-    ? `${keyName(k)} is held: let go of it and run some frames first (the release is sent with the next frames you run).`
-    : `${keyName(k)} is still held until you run frames: the release is sent with the next frames you run.`;
+    ? tt("win_tap_held", { key: keyName(k) })
+    : tt("win_tap_still", { key: keyName(k) });
 
 /** The note over a drawing that isn't the latest run's window. */
 const STALE_NOTE: Record<Exclude<WindowFailure, false>, string> = {
-  compile: "Out of date: your code didn't compile, so this is the window from the last run that did.",
-  engine: "Out of date: the engine couldn't run your program this time, so this is the window from the run before.",
-  time: "Out of date: the last run was stopped at the time limit before it left a window, so this is the one from before it.",
-  none: "Out of date: the last run didn't leave a window, so this is the one from before it.",
+  compile: tt("win_stale_compile"),
+  engine: tt("win_stale_engine"),
+  time: tt("win_stale_time"),
+  none: tt("win_stale_none"),
 };
 
 /**
@@ -913,7 +913,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
   const dropQueue = (why: string) => {
     const list = queue.current;
     queue.current = [];
-    if (list.length) tell(`${clicksAndEnters(list)} made while your program was running ${list.length === 1 ? "wasn't" : "weren't"} sent, because ${why}. Do it again if you still want to.`);
+    if (list.length) tell(tt(list.length === 1 ? "win_queue_dropped_1" : "win_queue_dropped_n", { events: clicksAndEnters(list), why }));
   };
 
   /** The event lines for the typing not sent yet, against the window as drawn. */
@@ -944,12 +944,12 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
     if (!typed.length && !extra.length) return false;
     markBase();
     setMessage("");
-    setSaid("Running your program again with everything you did in the window.");
+    setSaid(tt("win_run_again"));
     void replay([...s.events, ...typed, ...extra]).then((started) => {
       // The page's own Run was going on: nothing was sent, so the typing is still to send.
       if (started) return;
       base.current = {};
-      tell(`Your program was already running. Wait for it to finish, then click or type again.${extra.length ? " Your last click or Enter wasn't sent." : ""}`);
+      tell(tt("win_already_running") + (extra.length ? tt("win_last_not_sent") : ""));
     });
     return true;
   };
@@ -1008,7 +1008,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
     if (lastCode.current !== session.code) {
       lastCode.current = session.code;
       setSaid(neverShown(session.window) && !session.failed ? NOT_SHOWN_NOTE : "");
-      dropQueue("your code changed");
+      dropQueue(tt("win_why_code"));
       base.current = {};
       edited.current = new Set();
       setDraftsNow({});
@@ -1033,18 +1033,18 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
     }
     setDraftsNow(keep);
     if (session.failed) {
-      dropQueue(session.failed === "time" ? "that run was stopped at the time limit" : session.failed === "none" ? "that run didn't leave a window" : "the window couldn't be updated");
-      if (session.failed === "time") setSaid(session.window ? "The program was stopped at the time limit, so the drawing is out of date." : "The program was stopped at the time limit before it left a window.");
-      else if (session.failed === "none") setSaid(session.window ? "The program didn't leave a window this time, so the drawing is out of date." : "The program didn't leave a window.");
+      dropQueue(session.failed === "time" ? tt("win_why_time") : session.failed === "none" ? tt("win_why_none") : tt("win_why_engine"));
+      if (session.failed === "time") setSaid(session.window ? tt("win_stopped_out_of_date") : tt("win_stopped_before"));
+      else if (session.failed === "none") setSaid(session.window ? tt("win_no_window_out_of_date") : tt("win_no_window"));
       restoreFocus();
       return;
     }
     if (!latest.current.usable) {
-      dropQueue("your code changed");
+      dropQueue(tt("win_why_code"));
       restoreFocus();
       return;
     }
-    setSaid(neverShown(session.window) ? NOT_SHOWN_NOTE : session.window ? "The window is updated." : "");
+    setSaid(neverShown(session.window) ? NOT_SHOWN_NOTE : session.window ? tt("win_updated") : "");
     restoreFocus();
     let sentNow = false;
     while (queue.current.length && !sentNow) {
@@ -1052,7 +1052,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
       const c = controls.get(p.path);
       if (!c || c.disabled || (p.kind === "events" ? c.kind !== p.control : p.kind === "click" ? c.kind !== "button" || c.text !== p.text : c.kind !== "field" && c.kind !== "password")) {
         queue.current.unshift(p);
-        dropQueue("the window changed first");
+        dropQueue(tt("win_why_changed"));
         break;
       }
       if (p.kind === "events") sentNow = send(p.lines(c.target));
@@ -1101,7 +1101,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
         return;
       }
       if (!c.onAction && !typedEvents().length) {
-        tell(`The button ${quoteText(c.text)} has no handler (setOnAction), so clicking it does nothing.`);
+        tell(tt("win_button_no_handler", { text: quoteText(c.text) }));
         return;
       }
       send(c.onAction ? [`click ${c.target}`] : []);
@@ -1122,7 +1122,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
         return;
       }
       if (!c.onAction && !typedEvents().length) {
-        tell("This text field has no handler (setOnAction), so Enter does nothing.");
+        tell(tt("win_field_no_handler"));
         return;
       }
       send(c.onAction ? [`enter ${c.target}`] : []);
@@ -1141,7 +1141,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
     setDraftsNow({});
     markBase();
     setMessage("");
-    setSaid("Starting over: running your program as if nothing was done in the window.");
+    setSaid(tt("win_starting_over"));
     void replay([]);
   };
 
@@ -1170,7 +1170,7 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
   const game = usable && (keyHandlers || /\bAnimationTimer\b/.test(session.code) || (session.window?.frames?.count ?? 0) > 0);
   const runKeys = (lines: string[]) => {
     if (latest.current.replaying) {
-      tell("Your program is still running: wait for it to finish, then try again.");
+      tell(tt("win_still_running"));
       return;
     }
     send(lines);
@@ -1189,31 +1189,29 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
     <section ref={panelRef} className={"fx-panel" + (stale ? " fx-stale" : "")} aria-labelledby="fx-panel-h" aria-busy={replaying || undefined}>
       <div className="fx-panel-head">
         <span id="fx-panel-h" className="lbl" tabIndex={-1} ref={headingRef}>
-          Your window <span className="fx-approx">(drawn approximately)</span>
+          {tt("win_your_window")} <span className="fx-approx">{tt("win_approx")}</span>
         </span>
         {replaying && (
           <span className="fx-busy">
-            <span className="fx-spinner" aria-hidden="true" /> Running again…
+            <span className="fx-spinner" aria-hidden="true" /> {tt("win_running_again")}
           </span>
         )}
         {/* Always there (aria-disabled, not removed, when there's nothing to forget), so the keyboard focus stays on it. */}
         {!codeChanged && session.program && (
           <button type="button" className="btn btn-sm fx-start-over" onClick={startOver} aria-disabled={replaying || !session.events.length || undefined}>
-            <RotateCcw className="icon" aria-hidden="true" /> Start over
+            <RotateCcw className="icon" aria-hidden="true" /> {tt("win_start_over")}
           </button>
         )}
       </div>
       <p className="fx-note">
-        {game
-          ? "Kotlin Arena draws your window and runs your program again from the start each time you run frames, tap a key, click, type, move a slider or use the mouse, with everything you did before."
-          : "Kotlin Arena draws your window and runs your program again from the start each time you click, type, move a slider or use the mouse, with everything you did before."}
+        {game ? tt("win_live_game") : tt("win_live")}
       </p>
       {session.failed && session.window && <p className="fx-stale-note">{STALE_NOTE[session.failed]}</p>}
-      {stale === "code" && <p className="fx-stale-note">Out of date: your code changed since this run. Run it again to use the window.</p>}
+      {stale === "code" && <p className="fx-stale-note">{tt("win_stale_code")}</p>}
       {!usable || !drawn.length ? (
         // No window yet (the first run left none): the outline's "No window is open." and why. A
         // window out of date or kept from before a failed run shows its end and never plays.
-        <WindowDrawing window={session.window} autoplay={false} label={stale && session.window ? `${drawingLabel(session.window)}, out of date` : undefined} />
+        <WindowDrawing window={session.window} autoplay={false} label={stale && session.window ? `${drawingLabel(session.window)}${tt("win_out_of_date")}` : undefined} />
       ) : (
         <Frame label={drawingLabel(session.window)} focusable={!hasControls} deps={[drawn]} anim={player.on ? player.anim : undefined}>
           <div className="fx-desktop">
@@ -1231,13 +1229,13 @@ export function WindowPanel({ session, replaying, replay, codeChanged }: { sessi
           {pointerKeysHelp(allPointers)}
         </p>
       )}
-      {!session.window && session.failed === "time" && <p className="fx-stale-note">Your program was stopped at the time limit before it left a window.</p>}
-      {!session.window && session.failed === "none" && <p className="fx-stale-note">Your program ended before it left a window: main must call launch, as in launch(Main.class), and start must run to its end. The output below may say why.</p>}
+      {!session.window && session.failed === "time" && <p className="fx-stale-note">{tt("win_stopped_before")}</p>}
+      {!session.window && session.failed === "none" && <p className="fx-stale-note">{tt("win_ended_before")}</p>}
       {notShown && <p className="fx-stale-note">{NOT_SHOWN_NOTE}</p>}
       {slow && <p className="fx-stale-note fx-slow-note">{slowNote(session.ms!, limit)}</p>}
       {message && <p className="fx-message">{message}</p>}
       {session.window && session.window.problems.length > 0 && (
-        <ul className="rules" aria-label="What you did that couldn't happen">
+        <ul className="rules" aria-label={tt("win_problems_label")}>
           {session.window.problems.map((p, i) => (
             <li key={i}>{p}</li>
           ))}

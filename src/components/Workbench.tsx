@@ -4,6 +4,7 @@ import type { Exercise } from "../content/types";
 import { grade, runOnly, type FreeRun, type GradeResult } from "../grader/grade";
 import { blankMatches, fillTemplate, parseTemplate } from "../grader/assemble.js";
 import type { ChallengeProgress } from "../state/store";
+import { useT, tt } from "../i18n";
 import type { ReportInfo } from "../lib/site";
 import FilesEditor from "./FilesEditor";
 import FillCode from "./FillCode";
@@ -28,28 +29,29 @@ type Props = {
 
 /** A short summary of a result for screen readers; the results panel has the details. */
 function announce(r: GradeResult): string {
-  if (r.status === "pass") return "All tests passed.";
-  if (r.status === "compile-error") return "It didn't compile. The errors are listed below the editor.";
-  if (r.status === "call-error") return "The check couldn't call your code. What to change is explained below the editor.";
-  if (r.status === "internal-error") return r.assetError ?? "The engine couldn't check this. Try again.";
+  if (r.status === "pass") return tt("wb_announce_pass");
+  if (r.status === "compile-error") return tt("wb_announce_compile");
+  if (r.status === "call-error") return tt("wb_announce_call");
+  if (r.status === "internal-error") return r.assetError ?? tt("wb_announce_engine");
   const failed = r.tests.filter((t) => !t.pass).length;
-  const rules = r.ruleProblems.length ? ` ${r.ruleProblems.length} rule${r.ruleProblems.length > 1 ? "s" : ""} not met.` : "";
-  const style = r.styleProblems.length ? " The indentation doesn't match the braces." : "";
-  return `${failed ? `${failed} of ${r.tests.length} tests failed.` : "All tests passed."}${rules}${style} Details are below the editor.`;
+  const rules = r.ruleProblems.length ? tt(r.ruleProblems.length > 1 ? "wb_announce_rule_n" : "wb_announce_rule_1", { n: r.ruleProblems.length }) : "";
+  const style = r.styleProblems.length ? tt("wb_announce_style") : "";
+  return `${failed ? tt("wb_announce_fail", { n: failed, m: r.tests.length }) : tt("wb_announce_pass")}${rules}${style}${tt("wb_announce_details")}`;
 }
 
 function announceRun(r: FreeRun): string {
-  if (r.status === "compile-error") return "It didn't compile. The errors are listed below the input box.";
-  if (r.status === "internal-error") return r.assetError ?? "The engine couldn't run this. Try again.";
-  const files = r.written?.length ? ` and the ${r.written.length === 1 ? "file" : "files"} it wrote` : "";
-  if (!r.note) return `The program finished. Its output${files} ${files ? "are" : "is"} below the input box.`;
+  if (r.status === "compile-error") return tt("wb_run_announce_compile");
+  if (r.status === "internal-error") return r.assetError ?? tt("wb_run_announce_engine");
+  const files = r.written?.length ? tt(r.written.length === 1 ? "wb_run_files_1" : "wb_run_files_n") : "";
+  if (!r.note) return tt("wb_run_announce_done", { files, is_are: files ? "are" : "is" });
   // It ended normally but printed an error (an event handler's exception, or on System.err).
-  if (r.run && r.run.exitCode === 0 && !r.run.timedOut && !r.run.truncated) return `The program finished but printed an error. The output${files} and an explanation are below the input box.`;
-  return `The program ran and stopped with a problem. The output${files} and an explanation are below the input box.`;
+  if (r.run && r.run.exitCode === 0 && !r.run.timedOut && !r.run.truncated) return tt("wb_run_announce_error", { files });
+  return tt("wb_run_announce_problem", { files });
 }
 
 /** The editor (or the fill-in code), Check, Run with my input, results, hints and the solution. */
 export default function Workbench({ ex, progress, onChange, onPass, report }: Props) {
+  const T = useT();
   const isFill = ex.kind === "fill";
   const blanksOf = parseTemplate(ex.seed).blanks as { answer: string; accept: string[] }[];
   const [code, setCode] = useState(progress?.code ?? ex.seed);
@@ -65,6 +67,16 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
   // learner asked for the keyboard (kept in localStorage so it survives the next step).
   const [coarse, setCoarse] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   const [typeMode, setTypeMode] = useState(() => localStorage.getItem("kotlin-arena-typemode") === "1");
+  const toTypeMode = () => {
+    setTypeMode(true);
+    localStorage.setItem("kotlin-arena-typemode", "1");
+  };
+  // The way back: typing was asked for, so it stays per-step only (the saved choice is dropped,
+  // and the next exercise starts tapped again unless the learner types in it too).
+  const toTapMode = () => {
+    setTypeMode(false);
+    localStorage.removeItem("kotlin-arena-typemode");
+  };
   // Counts finished checks (the browser tests wait on it).
   const [checks, setChecks] = useState(0);
   const status = useEngineStatus();
@@ -143,7 +155,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
   });
 
   const reset = () => {
-    if (!confirm("Reset this challenge to its starting code? Your changes will be lost.")) return;
+    if (!confirm(T("wb_reset_confirm"))) return;
     setCode(ex.seed);
     setBlanks(blanksOf.map(() => ""));
     setResult(null);
@@ -190,20 +202,21 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
   const useSlots = !isFill && coarse && !typeMode;
   const waiting = status.state !== "ready";
   const unsupported = !engineSupported();
-  const busyLabel = waiting ? (status.state === "loading" && status.stage !== "start" ? `Loading Java ${Math.round((status.loaded / Math.max(status.total, 1)) * 100)}%…` : "Starting Java…") : busy === "run" ? "Running…" : "Checking…";
+  const busyLabel = waiting ? (status.state === "loading" && status.stage !== "start" ? T("wb_loading_java", { n: Math.round((status.loaded / Math.max(status.total, 1)) * 100) }) : T("wb_starting_java")) : busy === "run" ? T("wb_running") : T("wb_checking");
 
   return (
-    <div className={"workbench" + (wide ? " workbench-wide" : "")} ref={boxRef} data-checks={checks} role={wide ? "dialog" : undefined} aria-modal={wide || undefined} aria-label={wide ? "Your code, full window" : undefined}>
-      {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what="Checking your code" />}
+    <div className={"workbench" + (wide ? " workbench-wide" : "")} ref={boxRef} data-checks={checks} role={wide ? "dialog" : undefined} aria-modal={wide || undefined} aria-label={wide ? T("wb_full_window") : undefined}>
+      {unsupported ? <UnsupportedCard /> : askFirst && <DownloadCard what={T("wb_download_what")} />}
       {status.state === "error" && !unsupported && <EngineErrorCard message={status.message} />}
       {isFill ? (
         <FillCode
           template={ex.seed}
           values={blanks}
           wrong={wrongBlanks}
-          fields={coarse}
+          fields={coarse && !typeMode}
           fieldKey={ex.seed}
           autoFocus={false}
+          onTypeMode={toTypeMode}
           onChange={(v) => {
             setBlanks(v);
             onChange({ blanks: v });
@@ -220,10 +233,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
             onChange({ code: v });
           }}
           lineKey={ex.seed}
-          onTypeMode={() => {
-            setTypeMode(true);
-            localStorage.setItem("kotlin-arena-typemode", "1");
-          }}
+          onTypeMode={toTypeMode}
         />
       ) : (
         <FilesEditor
@@ -237,16 +247,23 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
         />
       )}
       {!isFill && <SymbolBar container={boxRef} />}
+      {/* On a phone, the choice between tapping and typing stays open: after "Type instead"
+          the offer to go back sits under the editor, so the tap editor is never a one-way door. */}
+      {coarse && typeMode && (
+        <button type="button" className="wb-tapmode" onClick={toTapMode}>
+          {T("wb_tap_to_fill")}
+        </button>
+      )}
 
       <div className="actions">
         <button type="button" className="btn btn-primary" id="check" onClick={check} aria-busy={busy === "check" || queued === "check" || undefined} aria-keyshortcuts="Control+Enter Meta+Enter" disabled={unsupported}>
           {busy === "check" ? (
             busyLabel
           ) : queued === "check" ? (
-            "Waiting…"
+            T("wb_waiting")
           ) : (
             <>
-              Check <kbd aria-hidden="true">Ctrl ↵</kbd>
+              {T("wb_check")} <kbd aria-hidden="true">Ctrl ↵</kbd>
             </>
           )}
         </button>
@@ -262,19 +279,19 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
               aria-busy={busy === "run" || queued === "run" || undefined}
               disabled={unsupported}
             >
-              <Play className="icon" aria-hidden="true" /> {busy === "run" ? busyLabel : queued === "run" ? "Waiting…" : "Run my tests"}
+              <Play className="icon" aria-hidden="true" /> {busy === "run" ? busyLabel : queued === "run" ? T("wb_waiting") : T("wb_run_my_tests")}
             </button>
           ) : (
             <button type="button" className="btn" aria-expanded={showConsole} onClick={() => setShowConsole(!showConsole)} disabled={unsupported}>
-              {showConsole ? "Hide my input" : "Run with my input"}
+              {showConsole ? T("wb_hide_my_input") : T("wb_run_with_my_input")}
             </button>
           ))}
         <button type="button" className="btn btn-ghost" onClick={reset}>
-          Reset
+          {T("wb_reset")}
         </button>
         {!isFill && (
           <button type="button" className="btn btn-ghost expand-btn" ref={expandRef} onClick={() => setWide(!wide)}>
-            {wide ? <Minimize2 className="icon" aria-hidden="true" /> : <Maximize2 className="icon" aria-hidden="true" />} {wide ? "Back to the task" : "Full window"}
+            {wide ? <Minimize2 className="icon" aria-hidden="true" /> : <Maximize2 className="icon" aria-hidden="true" />} {wide ? T("wb_back_to_task") : T("wb_expand")}
           </button>
         )}
       </div>
@@ -284,30 +301,30 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
           {!testsOnly && (
             <>
               <label className="lbl" htmlFor="stdin">
-                Input (what the program reads)
+                {T("wb_input_label")}
               </label>
               <textarea id="stdin" className="stdin" rows={3} value={stdin} onChange={(e) => setStdin(e.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off" />
-              {inputFiles && <p className="muted small">The program can also read {Object.keys(inputFiles).join(" and ")}, as in the task.</p>}
-              {checksGiveArgs && <p className="muted small">Run starts your program without command-line arguments: only the checks give it the arguments of the task.</p>}
+              {inputFiles && <p className="muted small">{T("wb_input_files", { names: Object.keys(inputFiles).join(" and ") })}</p>}
+              {checksGiveArgs && <p className="muted small">{T("wb_run_no_args")}</p>}
               <button type="button" className="btn" onClick={runFree} aria-busy={busy === "run" || queued === "run" || undefined}>
-                <Play className="icon" aria-hidden="true" /> {busy === "run" ? busyLabel : queued === "run" ? "Waiting…" : "Run"}
+                <Play className="icon" aria-hidden="true" /> {busy === "run" ? busyLabel : queued === "run" ? T("wb_waiting") : T("wb_run")}
               </button>
             </>
           )}
           {freeRun && (
             <div className="results">
               {freeRun.status === "internal-error" ? (
-                <div className="banner banner-fail">{freeRun.assetError ?? `The engine couldn't run this (${freeRun.internalError}). Try again.`}</div>
+                <div className="banner banner-fail">{freeRun.assetError ?? T("wb_engine_run_error", { error: freeRun.internalError })}</div>
               ) : freeRun.status === "compile-error" ? (
                 <DiagnosticList diagnostics={freeRun.diagnostics} raw={freeRun.javacOutput} multiFile={freeRun.multiFile} />
               ) : null}
               {windowSession && <WindowPanel session={windowSession} replaying={replaying} replay={replay} codeChanged={windowSession.code !== source} />}
               {freeRun.status === "ran" && (
                 <>
-                  <span className="lbl">Output</span>
+                  <span className="lbl">{T("wb_output")}</span>
                   {/* What the program printed and its error messages, in the order it wrote them. */}
                   <pre tabIndex={0} className="console">
-                    {freeRun.run?.output || "(no output)"}
+                    {freeRun.run?.output || T("wb_no_output")}
                   </pre>
                   {freeRun.note && <div className="t-note">{freeRun.note}</div>}
                   <WrittenFiles files={freeRun.written} />
@@ -319,7 +336,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
       )}
 
       <p className="visually-hidden" role="status" aria-live="polite">
-        {busy === "check" ? "Checking your code." : busy === "run" ? "Running your program." : queued ? `${queued === "check" ? "Your code is checked" : "Your program runs"} once the window's run for your click finishes.` : freeRun ? announceRun(freeRun) : result ? announce(result) : ""}
+        {busy === "check" ? T("wb_sr_checking") : busy === "run" ? T("wb_sr_running") : queued ? T("wb_sr_queued", { which: queued === "check" ? T("wb_sr_queued_check") : T("wb_sr_queued_run") }) : freeRun ? announceRun(freeRun) : result ? announce(result) : ""}
       </p>
       {result && <Results result={result} />}
 
@@ -332,8 +349,8 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
         onShowSolution={() => onChange({ sawSolution: true })}
         solution={
           <>
-            <div className="lbl">A solution (typing it in yourself helps it stick)</div>
-            <CodeView code={ex.solution} label="Solution" />
+            <div className="lbl">{T("wb_solution_note")}</div>
+            <CodeView code={ex.solution} label={T("wb_solution_label")} />
             {isFill && (
               <button
                 type="button"
@@ -344,7 +361,7 @@ export default function Workbench({ ex, progress, onChange, onPass, report }: Pr
                   onChange({ blanks: answers });
                 }}
               >
-                Fill the blanks for me
+                {T("wb_fill_for_me")}
               </button>
             )}
           </>

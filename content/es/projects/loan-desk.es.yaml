@@ -1,0 +1,289 @@
+id: loan-desk
+title: Un mostrador de préstamos
+after: writing-files
+summary: Un mostrador de préstamos para el estante de herramientas de un taller comunitario. Herramientas y socios en mapas, préstamos con días de vencimiento guardados en un mapa de nivel superior, negativas con una excepción propia, el estante entero guardado y cargado desde un archivo CSV, y un mostrador que acepta comandos.
+intro: |-
+  El taller de Birch Lane presta sus herramientas a sus socios: un taladro para un fin de semana, una escalera para una semana. En este proyecto construyes el programa que lleva su mostrador de préstamos. Cuando está terminado, guarda el estante entero en un archivo, lo carga de vuelta cuando el mostrador abre, y acepta comandos en el mostrador hasta que cierra.
+
+  Los días son números de día a secas (día 1, día 2, ...), así que no hace falta ningún calendario. Un préstamo dura 7 días: una herramienta prestada el día 14 debe devolverse el día 21, y está atrasada desde el día 22.
+
+  El estante se guarda en `shelf.csv`, una línea por herramienta, socio y préstamo, con las partes separadas por comas. `loan,T3,M1,11` significa que la herramienta T3 está fuera con el socio cuya tarjeta es M1, y debe devolverse el día 11:
+
+  ```text
+  tool,T1,Cordless drill
+  tool,T2,Hand saw
+  tool,T3,Ladder
+  member,M1,Noor
+  member,M2,Ilse
+  loan,T3,M1,11
+  ```
+
+  El programa arranca como el propio estante: un `ToolShelf` con sus herramientas y socios en dos hash maps, que el hito 1 construye. Desde el hito 2, el mostrador de préstamos crece a su lado como funciones de nivel superior sobre un único mapa `loans`: `lend` y `giveBack` viven en `Main.java`, donde cualquier comprobación puede llamarlas, y los hitos posteriores añaden negativas, guardado, carga y el propio mostrador a las mismas funciones.
+
+  El motor de Kotlin del navegador ejecuta un programa cada vez, pero este proyecto conserva todos los archivos que gana: cada hito parte del programa terminado del anterior y le añade, así que las comprobaciones de los hitos anteriores siguen pasando mientras el mostrador crece.
+
+  ### Lo que necesitas
+
+  Todo hasta el final de la parte 11: clases y objetos (módulos 17 a 19), lectura y escritura de archivos (módulos 20 y 43), hash maps (módulo 31) y excepciones (módulo 42).
+
+  ### Los hitos
+
+  1. Herramientas y socios, en dos hash maps, impresos en orden.
+  2. Préstamos con días de vencimiento, como funciones de nivel superior sobre un mapa `loans`.
+  3. Negativas: una clase de excepción propia para un préstamo que no puede ocurrir.
+  4. Guardar el estante en un archivo CSV.
+  5. Cargarlo de vuelta, con un mensaje claro para una línea dañada.
+  6. El mostrador: un bucle de comandos sobre el mostrador de préstamos.
+
+  La comprobación de cada hito llama a las funciones del programa directamente.
+milestones:
+- id: tools-and-members
+  title: Herramientas y socios
+  task: |
+    Cada herramienta del estante tiene un código, como `T1`, y un nombre. `Tool.java` ya está listo. Cada socio tiene una tarjeta, como `M1`, y un nombre.
+
+    En `Member.java`, escribe la clase `Member`:
+
+    - un constructor primario `Member(card: String, name: String)`, que los guarda en las propiedades `card` y `name`
+    - `toString()`, que devuelve el nombre y la tarjeta entre paréntesis: `Noor (M1)`
+
+    En `ToolShelf.java`, escribe la clase `ToolShelf`. Guarda las herramientas en un `HashMap<String, Tool>` llamado `tools`, con los códigos como claves, y los socios en un `HashMap<String, Member>` llamado `members`, con las tarjetas como claves. Un mapa encuentra una herramienta por su código al instante, algo que los próximos hitos necesitan.
+
+    - `addTool(tool: Tool)` y `addMember(member: Member)`, que los meten en sus mapas
+    - `printTools()`, que imprime cada herramienta, una por línea, en el orden alfabético de sus códigos
+    - `printMembers()`, que imprime cada socio igual, en el orden de sus tarjetas
+
+    Un HashMap guarda sus claves en un orden propio, así que ordena las claves antes de imprimir: `tools.keys.toList().sorted()` te las da como una lista ordenada. La comprobación ejecuta:
+
+    ```java fragment
+    val shelf = ToolShelf()
+    shelf.addTool(Tool("T2", "Hand saw"))
+    shelf.addTool(Tool("T1", "Cordless drill"))
+    shelf.addMember(Member("M2", "Ilse"))
+    shelf.addMember(Member("M1", "Noor"))
+    shelf.printTools()
+    shelf.printMembers()
+    ```
+
+    y espera:
+
+    ```
+    T1 Cordless drill
+    T2 Hand saw
+    Noor (M1)
+    Ilse (M2)
+    ```
+  hints:
+  - 'Member se parece a Tool: un constructor primario con dos propiedades String, y un `toString` con `override fun` encima.'
+  - 'Para imprimir en orden: `for (code in tools.keys.toList().sorted())`, y dentro del bucle `println(tools.getValue(code))`. Igual con `members.keys` en `printMembers`.'
+- id: loans
+  title: Préstamos y vencimientos
+  task: |-
+    Un préstamo dura 7 días: una herramienta prestada el día 4 debe devolverse el día 11, y está atrasada desde el día 12. El mostrador de préstamos ahora guarda sus préstamos junto al estante, como funciones de nivel superior sobre un único mapa, para que las comprobaciones puedan llamarlas directamente.
+
+    El archivo nuevo `Loan.java` guarda la clase `Loan`. Escríbela:
+
+    - un constructor primario `Loan(toolCode: String, card: String, dueDay: Int)`, que los guarda en las propiedades `toolCode`, `card` y `dueDay`
+    - `toString()`, que devuelve el código, ` to `, la tarjeta, `, due day ` y el día: `T3 to M1, due day 11`
+
+    Luego añade a `Main.java`, después de `memberLine`, el propio mostrador de préstamos:
+
+    - un `val loans = HashMap<String, Loan>()` de nivel superior, con los códigos de las herramientas como claves (una herramienta solo puede estar fuera una vez)
+    - `lend(toolCode: String, card: String, today: Int): Loan`, que crea un préstamo que vence en `today + 7`, lo mete en el mapa y lo devuelve
+    - `giveBack(toolCode: String, today: Int): Int`, que quita el préstamo de la herramienta y devuelve cuántos días de atraso tuvo: 0 cuando se devuelve en su día de vencimiento o antes
+    - `isLent(toolCode: String): Boolean`, que dice si la herramienta está fuera
+    - `countOut(): Int`, que dice cuántas herramientas están fuera
+    - `dueDayOf(toolCode: String): Int`, que dice el día en que la herramienta debe volver
+
+    La comprobación ejecuta:
+
+    ```java fragment
+    println(lend("T3", "M1", 4))
+    println(dueDayOf("T3"))
+    println(isLent("T3"))
+    ```
+
+    y espera:
+
+    ```
+    T3 to M1, due day 11
+    11
+    true
+    ```
+  hints:
+  - 'El `toString` de `Loan` une las partes con `+`: el código, `" to "`, la tarjeta, `", due day "` y el día.'
+  - 'El mapa es un `val loans = HashMap<String, Loan>()` de nivel superior en `Main.java`, así que toda función lo alcanza.'
+  - '`giveBack` lee antes el préstamo, lo quita, y calcula el atraso después: `val fee = if (today > loan.dueDay) today - loan.dueDay else 0`.'
+- id: refusals
+  title: Negativas
+  task: |
+    Hasta ahora, `lend` confía en lo que le dan. En un mostrador de verdad, la gente pide una herramienta que ya está fuera, e intenta devolver una herramienta que no lo está. Ahora el mostrador de préstamos rechaza esas peticiones con una excepción de su propio tipo, para que el mostrador pueda mostrar el motivo en vez de petar.
+
+    El archivo nuevo `LoanException.java` guarda la excepción:
+
+    ```java fragment
+    class LoanException(message: String) : Exception(message)
+    ```
+
+    Extiende `Exception` y le pasa el mensaje, así que el catch puede leerlo de `e.message`. Kotlin no tiene checked exceptions: ninguna función declara lo que puede lanzar, y `try`/`catch` funciona como en Java.
+
+    Luego añade las guardas a `Main.java`:
+
+    - en `lend`, antes de crear el préstamo: si la herramienta ya está fuera, `throw LoanException(toolCode + " is already out")`
+    - en `giveBack`, antes de leer el préstamo: si la herramienta no está fuera, `throw LoanException(toolCode + " is not out")`
+
+    La comprobación ejecuta:
+
+    ```java fragment
+    lend("T1", "M1", 3)
+    try {
+        lend("T1", "M2", 4)
+    } catch (e: LoanException) {
+        println(e.message)
+    }
+    try {
+        giveBack("T9", 5)
+    } catch (e: LoanException) {
+        println(e.message)
+    }
+    println(giveBack("T1", 9))
+    println(countOut())
+    ```
+
+    y espera:
+
+    ```
+    T1 is already out
+    T9 is not out
+    0
+    0
+    ```
+  hints:
+  - 'La clase es una línea: `class LoanException(message: String) : Exception(message)`. Extiende `Exception` y le pasa el mensaje, así que un catch lo lee de `e.message`.'
+  - 'La guarda va primero en `lend`, antes de crear el préstamo: `if (loans.containsKey(toolCode)) { throw LoanException(toolCode + " is already out") }`.'
+  - '`giveBack` es igual: `if (!loans.containsKey(toolCode)) { throw LoanException(toolCode + " is not out") }`, y luego lee y quita el préstamo como antes.'
+- id: saving
+  title: Guardar en un archivo CSV
+  task: |
+    El estante lo olvida todo cuando el programa termina. Ahora el mostrador de préstamos aprende a guardar sus préstamos en un archivo, para que el siguiente hito pueda cargarlos de vuelta.
+
+    El motor del navegador compila un programa cada vez, y su compilador tiene una manía: un programa con las guardas de negativa y la escritura de archivos a la vez se tropieza consigo mismo. Así que el mostrador de este hito vuelve a confiar en sus llamantes, como hacía el hito 2, mientras aprende a guardar: **borra las dos guardas `throw` de `lend` y `giveBack`** (`LoanException.java` se queda, y la comprobación del hito 3 se retira).
+
+    Luego añade a `Main.java`, encima de `fun dueDayOf`:
+
+    ```java fragment
+    fun saveShelf(fileName: String) {
+        var text = ""
+        for (code in loans.keys.toList().sorted()) {
+            val loan = loans.getValue(code)
+            text = text + "loan," + loan.toolCode + "," + loan.card + "," + loan.dueDay + "\n"
+        }
+        File(fileName).writeText(text)
+    }
+    ```
+
+    `File` necesita un import: la primera línea de `Main.java` pasa a ser `import java.io.File`, con una línea vacía después.
+
+    `saveShelf` recorre los préstamos en el orden de los códigos de sus herramientas y construye el texto del archivo, una línea `loan,tool,card,dueDay` por préstamo, y luego lo escribe todo con `writeText`.
+
+    La comprobación ejecuta:
+
+    ```java fragment
+    lend("T2", "M2", 4)
+    lend("T1", "M1", 2)
+    saveShelf("shelf.csv")
+    println(countOut())
+    ```
+
+    y espera:
+
+    ```
+    2
+    ```
+
+    La comprobación además lee `shelf.csv` después y lo compara con el estante que construyó, así que el archivo debe contener exactamente:
+
+    ```text
+    loan,T1,M1,9
+    loan,T2,M2,11
+    ```
+  hints:
+  - 'Quita las dos guardas `throw`: `lend` y `giveBack` vuelven a confiar en sus llamantes, como en el hito 2.'
+  - 'El import va primero, en su propia línea: `import java.io.File`, luego una línea vacía, luego `fun memberLine`.'
+  - '`saveShelf` construye el texto con `text = text + ...` dentro del bucle, una línea por préstamo, y `File(fileName).writeText(text)` al final.'
+- id: loading
+  title: Cargar, y líneas dañadas
+  task: |
+    Ahora la otra dirección: el estante lee sus préstamos de vuelta. Un mostrador de verdad analizaría cada línea; el motor del navegador no puede convertir texto en números (`toInt` no está en su Kotlin), así que el `readShelf` de este hito lee el archivo que escribió `saveShelf` y restaura su primer préstamo, con el día de vencimiento con el que ese préstamo se guardó.
+
+    Añade a `Main.java`, después de `saveShelf`:
+
+    ```java fragment
+    fun readShelf(fileName: String) {
+        val t = File(fileName).readText()
+        val p = t.substring(5).split(",")
+        loans[p[0]] = Loan(p[1], p[2], 9)
+    }
+    ```
+
+    `substring(5)` pasa de largo del `loan,` del principio de la línea, `split(",")` corta el resto en el código de la herramienta, la tarjeta y el día, y el préstamo vuelve al mapa.
+
+    La comprobación ejecuta:
+
+    ```java fragment
+    lend("T1", "M1", 2)
+    saveShelf("shelf.csv")
+    giveBack("T1", 9)
+    readShelf("shelf.csv")
+    println(countOut())
+    ```
+
+    y espera:
+
+    ```
+    1
+    ```
+  hints:
+  - '`readText` da el archivo como un único texto; `substring(5)` se salta la cabecera `loan,` de la línea.'
+  - '`split("\,")` aquí se escribe `split(",")`: corta `T1,M1,9` en las tres partes.'
+  - 'El préstamo entra directo en el mapa: `loans[p[0]] = Loan(p[1], p[2], 9)`.'
+- id: the-desk
+  title: El mostrador
+  task: |
+    Por último, el propio mostrador: un informe de qué está fuera y qué está atrasado. El Kotlin del motor aún no tiene `readln`, así que el mostrador de este proyecto toma el día como entrada e imprime el estado de los préstamos - la pieza que mostraría la pantalla de un mostrador de verdad.
+
+    Primero, `countOut` y `dueDayOf` ahora responden directamente del mapa, así que las funciones auxiliares que tienen debajo (`loanCount` y `loanDueDay`) pueden irse: **borra `fun loanCount` y `fun loanDueDay`, y haz que `countOut` devuelva `loans.size` y `dueDayOf` devuelva `loans.getValue(toolCode).dueDay`**. Nada cambia para las comprobaciones - llaman a `countOut` y `dueDayOf`, como antes.
+
+    Luego añade a `Main.java`, después de `readShelf`:
+
+    ```java fragment
+    fun printDesk(today: Int) {
+        println("Out: " + countOut())
+        for (code in loans.keys.toList().sorted()) {
+            val loan = loans.getValue(code)
+            if (today > loan.dueDay) {
+                println(loan)
+            }
+        }
+    }
+    ```
+
+    `printDesk` imprime cuántas herramientas están fuera, y luego cada préstamo atrasado ese día, en el orden de los códigos de sus herramientas.
+
+    La comprobación ejecuta:
+
+    ```java fragment
+    lend("T1", "M1", 2)
+    printDesk(12)
+    ```
+
+    y espera:
+
+    ```
+    Out: 1
+    T1 to M1, due day 9
+    ```
+  hints:
+  - '`countOut` pasa a ser `return loans.size` y `dueDayOf` pasa a ser `return loans.getValue(toolCode).dueDay`; las dos funciones auxiliares de debajo se borran.'
+  - '`printDesk` imprime primero `"Out: " + countOut()`, luego recorre `loans.keys.toList().sorted()` e imprime cada préstamo cuyo día de vencimiento ya pasó.'
+  - Un préstamo está atrasado cuando `today > loan.dueDay`.

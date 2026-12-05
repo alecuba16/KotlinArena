@@ -1,0 +1,116 @@
+topic: objects-with-lists
+drills:
+  - type: predict
+    after: list-as-instance-variable
+    why: "El inicializador de la propiedad crea una lista nueva para cada Jar, así que hay dos botes con una lista cada uno. `val mine = red` no crea un tercer bote: `mine` apunta al rojo, así que la menta también va al bote rojo. El rojo tiene 2, el azul 1, y `mine` es el rojo."
+
+  - type: predict
+    after: going-through-the-list
+    why: "Los nombres tienen 4, 6, 5 y 4 letras. Más largas que 4 son `pepper` y `cumin`, así que 2. Más larga que 5 solo `pepper`, así que 1: `cumin` tiene exactamente 5 letras, y `>` no cuenta lo igual."
+
+  - type: predict
+    after: totals-from-the-list
+    why: "Primero 10 + 5 es 15. Luego el globo rojo crece hasta 30, y la lista guarda una referencia a él, no una copia, así que la fiesta ve el cambio. Añadir `red` otra vez pone en la lista una segunda referencia al mismo globo: 30 + 5 + 30 es 65."
+
+  - type: predict
+    after: printing-the-owner
+    why: "toString empieza con `bread`, añade `, ` y un ingrediente por cada ingrediente, y termina con `, bread`. Sin ingredientes el bucle no se ejecuta, así que son solo las dos rebanadas. Unir `lunch` en una plantilla String también llama a su toString."
+
+  - type: predict
+    after: finding-an-object
+    why: "Sin picos el bucle nunca se ejecuta, así que `best` sigue en `null`, e imprimirlo imprime `null`. Birch y Cedar miden lo mismo, y con `>=` un pico tan alto como el mejor le quita el sitio, así que gana el último de ellos, Cedar. Con `>` sería Birch."
+
+  - type: fill
+    after: list-as-instance-variable
+    prompt: "Rellena la expresión que da su lista a cada biblioteca, para que el programa imprima la salida mostrada."
+    why: "El inicializador de la propiedad crea una lista nueva y vacía con `mutableListOf<String>()` y la guarda en la propiedad. Kotlin ni siquiera permite dejar sin valor una propiedad de lista no nula: una propiedad de lista sin inicializar tendría que ser `MutableList<String>?` y sería `null` hasta que se le diera una lista."
+
+  - type: fill
+    after: finding-an-object
+    prompt: "Rellena lo que devuelve `find` cuando ningún perro tiene ese nombre."
+    why: "El tipo de retorno de la función es `Dog?`, y cuando ningún perro coincide no hay ninguno que entregar. `null` significa *ningún objeto*, y se admite donde se espera un `Dog?`. Quien llama comprueba antes de usar las funciones del resultado."
+
+  - type: bug
+    after: list-as-instance-variable
+    prompt: "El programa debería imprimir `1`, pero peta con una NullPointerException. ¿Qué línea está mal?"
+    why: "Con `val` delante, `val stamps = ...` declara una variable local nueva dentro de `init`, que desaparece cuando `init` termina. La propiedad `stamps` conserva su `null`, y el `!!` de `add` peta. Sin el `val`, el inicializador va a la propiedad: `stamps = mutableListOf<String>()`."
+
+  - type: bug
+    after: clearing-and-removing
+    prompt: "`cancel` debería quitar la puntuación que recibe, y conserva su parámetro `Int`. El programa debería imprimir `Scores: [3, 7]`. ¿Qué línea está mal?"
+    why: "`removeAt` quita por índice (módulo 14). `cancel(0)` quita el índice 0, el 3, e imprime `Scores: [0, 7]`. `remove(score)` busca el valor de la puntuación y quita su primera copia."
+
+  - type: bug
+    after: totals-from-the-list
+    prompt: "El total de la cuenta debería ser 12. ¿Qué línea está mal?"
+    why: "Cada ronda asigna a `total` el precio de un tentempié, olvidando lo anterior, así que la función devuelve el último precio, 5. Una suma añade cada precio al total acumulado: `total = total + snack.getPrice()`."
+
+  - type: compiles
+    after: list-as-instance-variable
+    why: "No. `cards` es privada, así que solo el código de Deck puede usarla, y el compilador dice `cannot access 'cards': it is private in 'Deck'`. Para que `main` pueda añadir cartas, Deck necesita una función para ello, como `fun add(card: String)`."
+
+  - type: compiles
+    after: objects-on-the-list
+    why: "Sí. Las dos funciones `add` tienen tipos de parámetro distintos, así que Kotlin elige la que encaja con cada llamada (módulo 21). La que recibe un String construye el Book ella misma, así que en la `MutableList<Book>` solo entran objetos Book."
+
+  - type: choice
+    after: list-as-instance-variable
+    prompt: "Un `Recipe` guarda sus ingredientes en una propiedad. ¿Dónde debe crearse la lista?"
+    choices:
+      - "En la declaración de la propiedad: `private val ingredients = mutableListOf<String>()`"
+      - "En `addIngredient`, justo antes de añadir el ingrediente"
+      - "En ningún sitio: el tipo solo ya crea una lista vacía"
+      - "En `main`, antes de crear la receta"
+    why: "El inicializador de la propiedad se ejecuta una vez por cada receta nueva, así que cada receta tiene una lista propia, lista antes de que cualquier función la use. Creada en `addIngredient`, una propiedad `val` no podría sustituirse en cada añadido, y el tipo solo no crea ninguna lista: Kotlin exige darle una a la propiedad, en su declaración o en `init`. Una lista en `main` no es la de la receta."
+
+  - type: choice
+    after: printing-the-owner
+    prompt: El toString de Book devuelve su título. ¿Qué imprime esto?
+    choices:
+      - "`Hall: Emma, Dune`"
+      - "`Hall: [Emma, Dune]`"
+      - "`Hall: 2 books`"
+      - "`Hall: EmmaDune`"
+    why: "Unir una lista en una plantilla String la escribe como la imprimiría: entre corchetes, con el toString de cada objeto y una coma y un espacio entre ellos. Para otro texto, constrúyelo en un bucle."
+
+  - type: choice
+    after: rules-for-adding
+    prompt: "`ParkingGarage` añade coches solo en `park`, que comprueba que haya sitio libre. ¿Qué función, añadida a la clase, permitiría a un llamador saltarse esa regla?"
+    choices:
+      - "`fun count(): Int { return cars.size }`"
+      - "`fun getCars(): MutableList<Car> { return cars }`"
+      - "`fun isParked(plate: String): Boolean`"
+      - "`override fun toString(): String`"
+    why: "`getCars()` devuelve una referencia a la lista propia del garaje, no una copia, así que un llamador puede escribir `garage.getCars().add(car)` y meter un coche en la lista sin pasar por `park`. Las otras solo devuelven un número, un booleano o texto, que no pueden cambiar la lista."
+
+  - type: boss
+    after: rules-for-adding
+    prompt: |
+      La tabla de récords de un juego guarda una puntuación por jugador. `Score.kt` está listo, con `getPlayer()`, `getPoints()` y `setPoints(points: Int)`. En `Leaderboard.kt`, escribe dos funciones:
+
+      - `submit(player: String, points: Int)`: cuando el jugador aún no tiene puntuación en la tabla, añade un Score nuevo. Cuando ya tiene una, la tabla se queda con la mayor de las dos, así que una puntuación menor no cambia nada.
+      - `best()` devuelve el Score con más puntos, o `null` si la tabla está vacía. En caso de empate, devuelve el que llegó primero a la tabla.
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val board = Leaderboard()
+      println(board.best())
+      board.submit("Ada", 40)
+      board.submit("Ben", 55)
+      board.submit("Ada", 70)
+      board.submit("Ben", 30)
+      println(board)
+      println(board.best())
+      ```
+
+      y espera:
+
+      ```
+      null
+      [Ada 70, Ben 55]
+      Ada 70
+      ```
+    hints:
+      - "En `submit`, busca primero el Score del jugador. Al encontrarlo, sube sus puntos con `setPoints` si los nuevos son mayores, y haz `return`, que el trabajo está hecho. Después del bucle, nadie tenía ese nombre: añade `Score(player, points)`."
+      - "`best` guarda el mejor Score hasta el momento, empezando en `null`: `var best: Score? = null`, luego `if (best == null || score.getPoints() > best.getPoints()) { best = score }`. Con `>`, una puntuación posterior que solo empata nunca quita el sitio a la primera. Una tabla vacía no ejecuta el bucle, así que devuelve `null`."

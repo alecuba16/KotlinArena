@@ -1,0 +1,99 @@
+topic: paradigms
+drills:
+  - type: predict
+    after: paradigms-procedural
+    why: "`addMinutes` mantiene el límite de 60 minutos, pero solo en las llamadas que pasan por él. `minutes += 30` cambia la variable directamente, así que llega a 45 + 30 = 75. La llamada siguiente suma 15 y luego recorta el resultado a 60. En un programa procedural, una regla solo se cumple donde se usa su función."
+
+  - type: predict
+    after: paradigms-objects
+    why: "El `addLap` de nivel superior recibe una copia del valor de `laps` y le suma uno a su copia, así que la variable de `main` se queda en 0. Tendría que devolver el valor nuevo, y `main` tendría que guardarlo. El `addLap` del objeto cambia el objeto mismo, así que el contador conserva las dos vueltas."
+
+  - type: predict
+    after: paradigms-objects
+    why: "`same = phone` no crea ninguna batería nueva, así que las dos variables apuntan a un solo objeto, que se carga dos veces: 50 + 30 es 80, y 80 + 30 para en 100. El reloj es un objeto aparte, con su propio nivel: 60. Como se llegue al objeto, su propio `charge` mantiene el límite."
+
+  - type: predict
+    after: paradigms-procedural-commands
+    why: "La estantería guarda como mucho 20 panes. Hornear 12 y vender 5 deja 7. Hornear 15 daría 22, así que la primera condición es falsa, la segunda no va de `bake`, y el `else` lo rechaza. Vender 9 teniendo 7 también se rechaza, así que quedan 7 panes."
+
+  - type: predict
+    after: paradigms-object-commands
+    why: "El ferry temprano toma 6 coches, y luego rechaza otros 6, porque 12 son más que sus 10 plazas. El rechazo no cambia nada. El ferry tardío es otro objeto con su propio `cars`, empezando en 0, así que toma sus 6. Las reglas están escritas una vez, en la clase, y valen para los dos ferris."
+
+  - type: fill
+    after: paradigms-procedural
+    prompt: "En un juego, una compra que cuesta más monedas de las que tiene el jugador no cambia nada. Rellena el hueco (una expresión), para que el programa imprima la salida que se muestra."
+    why: "La función recibe las monedas del jugador como parámetro y compara el precio con ellas. Un precio de 50 es más que 30, así que devuelve las monedas sin tocar. El 20 se lo puede permitir, así que devuelve 10, las monedas restantes. El 15 es más que esos 10, así que la última compra no cambia nada. `main` guarda cada respuesta, así que cada llamada parte de las monedas que dejó la anterior."
+
+  - type: fill
+    after: paradigms-object-commands
+    prompt: Rellena el tipo de retorno de `add`.
+    why: "`add` devuelve `true` o `false`: si hizo lo que le pidieron. La clase guarda la regla, y el código que la llama decide qué imprimir. Así es como una clase de lógica le dice a su interfaz de usuario que se negó, sin imprimir nada ella."
+
+  - type: bug
+    after: paradigms-procedural
+    prompt: "Una tarjeta de café recibe un sello por cada 3 cafés, así que esto debería imprimir `3 stamps`. ¿Qué línea está mal?"
+    why: "`addStamp` trabaja con una copia del valor y devuelve el recuento nuevo, pero la llamada tira la respuesta, así que `stamps` se queda en 0. En un programa procedural, quien llama tiene que guardar lo que la función devuelve: `stamps = addStamp(stamps)`."
+
+  - type: bug
+    after: paradigms-procedural-commands
+    prompt: "Un reembolso no puede devolver más entradas de las vendidas, así que esto debería imprimir `Sold: 3`. ¿Qué línea está mal?"
+    why: "El reembolso compara el número con los asientos, así que cualquier reembolso de hasta 10 entradas pasa, y `sold` baja a -2. El límite de un reembolso es lo vendido: `count <= sold`. En un programa procedural, cada rama guarda su copia de una regla, y una copia puede equivocarse."
+
+  - type: bug
+    after: paradigms-object-commands
+    prompt: "Una furgoneta que aguanta 500 kg debería aceptar justo 500 kg, así que esto debería imprimir `true true 500`. ¿Qué línea está mal?"
+    why: "Con `>=`, una carga que llena la furgoneta exacto se rechaza: 300 + 200 es 500, que no es más que el límite, pero sí igual. El límite solo se rompe cuando la carga superaría `max`. Como la regla vive en una sola función, arreglar esa línea la arregla para todos los que llaman."
+
+  - type: compiles
+    after: paradigms-procedural
+    why: "No. `page` es una variable local de `main`, y una función solo ve sus propias variables y parámetros: el compilador dice `unresolved reference: page`. En un programa procedural, una función recibe sus datos como parámetros, como `turnPage(page: Int)`, y devuelve el valor nuevo con `return`."
+
+  - type: compiles
+    after: paradigms-objects
+    why: "No. `page` es private, así que solo el código de Book puede usarla: el compilador dice `cannot access 'page': it is private in 'Book'`. Eso es lo que mantiene la regla a salvo: la única forma de mover el marcador es `read`, que nunca pasa de la última página. En la versión procedural, cualquier línea de `main` podría poner la página en lo que quisiera."
+
+  - type: choice
+    after: paradigms-objects
+    prompt: ¿Qué frase sobre Kotlin y los paradigmas es verdad?
+    choices:
+      - "El código Kotlin no tiene por qué vivir en una clase: las funciones de nivel superior hacen naturales los programas procedurales, y el código dentro de las funciones suele ejecutarse paso a paso, una sentencia tras otra"
+      - "Un programa Kotlin no puede ser procedural, porque todo valor es un objeto"
+      - "Las funciones de nivel superior son orientación a objetos, porque el archivo se compila a una clase por detrás"
+      - "Un programa Kotlin tiene que usar un mismo paradigma en todas partes"
+    why: "Las funciones Kotlin pueden vivir en el nivel superior, así que un programa de `main` y funciones que se pasan valores ya es procedural por derecho propio. Dentro de esas funciones, el código suele ejecutarse paso a paso, con ifs y bucles. La mayoría de los programas Kotlin mezclan los dos: objetos para los datos y sus reglas, código procedural dentro de las funciones."
+
+  - type: choice
+    after: paradigms-object-commands
+    prompt: "Una taquilla tiene una clase `Concert` que guarda los asientos y las entradas vendidas, y su función `sell` comprueba el límite. La sala añade un segundo concierto. ¿Qué necesita el programa?"
+    choices:
+      - "Un `Concert(...)` más: el objeto nuevo recibe sus propios asientos y entradas vendidas, y las mismas reglas"
+      - "Una copia de la clase, `Concert2`, para el segundo concierto"
+      - "Dos propiedades más en `Concert`, para los asientos y las entradas del segundo"
+      - "Una copia de la comprobación en cada rama que venda entradas del segundo concierto"
+    why: "Una clase describe un concierto, y cada objeto creado con ella tiene sus propias propiedades. Las reglas están en las funciones, así que el objeto nuevo las sigue sin una línea de código nueva. Copiar la clase, o las comprobaciones, es lo que necesitaría la versión procedural."
+
+  - type: boss
+    after: paradigms-object-commands
+    prompt: |
+      Una pista de hielo alquila patines, y tiene 30 pares. `Main.kt` tiene una versión procedural que funciona. Traslada el estado y las reglas a una clase, `SkateRental.kt`, y cambia `main` para que solo lea los comandos, llame a las funciones e imprima. La clase necesita:
+
+      - `SkateRental(pairs: Int)`: una pista con esos pares, ninguno alquilado.
+      - `rent(count: Int)`: si en la estantería hay al menos `count` pares, los alquila y devuelve `true`. Si no, no cambia nada y devuelve `false`.
+      - `giveBack(count: Int)`: si hay al menos `count` pares alquilados, los recibe y devuelve `true`. Si no, no cambia nada y devuelve `false`.
+      - `onShelf()`: devuelve el número de pares en la estantería.
+      - `rentedOut()`: devuelve el número de pares alquilados.
+
+      La clase no imprime nada. El programa imprime lo que imprime ahora. Para la entrada que se muestra:
+
+      ```
+      > Have fun! On the shelf: 18
+      > Sorry, on the shelf: 18
+      > Thanks! On the shelf: 23
+      > Sorry, rented out: 7
+      > On the shelf: 23
+      > Rink closed
+      ```
+    hints:
+      - "Las dos variables locales `pairs` y `rented` se convierten en las propiedades de SkateRental: `pairs` en el constructor primario, `rented` empezando en 0. Cada comprobación de `main` pasa a una función que devuelve `true` o `false`."
+      - "En `main`, crea `val rink = SkateRental(30)` y escribe cada rama como `if (rink.rent(count)) { ... } else { ... }`, imprimiendo lo que imprimía antes, con `rink.onShelf()` y `rink.rentedOut()` para los números."

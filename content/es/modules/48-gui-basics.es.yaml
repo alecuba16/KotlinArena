@@ -1,0 +1,1040 @@
+id: gui-basics
+summary: Programas con ventanas, escritos con JavaFX. Una Application y su método start, la ventana (un Stage) y la Scene que muestra, etiquetas, botones, campos de texto y áreas de texto, los layouts FlowPane, BorderPane, HBox, VBox y GridPane, espaciado, padding y alineación, y ventanas construidas con layouts dentro de layouts. Secciones 13.1 y 13.2 del MOOC.
+steps:
+  - id: gui-basics-first-window
+    slug: first-window
+    title: Una primera ventana
+    text: |
+      Todos los programas de este curso hasta ahora han usado la consola: imprimían líneas de texto y leían las que tú escribías, una detrás de otra. La mayoría de los programas que la gente usa a diario son distintos. Abren una **ventana** con texto, botones y campos donde escribir, y el usuario pulsa y escribe donde quiere, en el orden que quiera. Eso es una **interfaz gráfica de usuario**, o GUI para abreviar. La parte 13 las construye con **JavaFX**, una librería de ventanas que los programas de Kotlin usan en la JVM.
+
+      ### JavaFX en Kotlin Arena
+
+      JavaFX no forma parte de Kotlin: es una librería que un programa usa, igual que las pruebas del módulo 26 usaban JUnit. El Kotlin que se ejecuta dentro de esta página no puede ejecutar el JavaFX de verdad, así que Kotlin Arena tiene una versión de práctica escrita para esta web, su GUI de práctica. Tiene las clases y los métodos que estas lecciones usan, con los nombres propios de JavaFX, así que el código que escribes aquí es código JavaFX corriente. La página luego dibuja la ventana que tu programa muestra. El dibujo es aproximado: el JavaFX real tiene sus propias fuentes, colores y tamaños.
+
+      Puedes pulsar los botones y escribir en los campos de una ventana dibujada en esta página. Cada vez que lo haces, Kotlin Arena ejecuta tu programa otra vez desde el principio, con todos tus clics y todo lo que escribiste antes, y dibuja la ventana tal como queda después de ellos. (En este módulo, pulsar un botón aún no hace nada. El módulo 49 hace que los botones hagan cosas.)
+
+      En tu propio ordenador, el mismo código se ejecuta con el JavaFX real. Instalarlo es un paso aparte, que el MOOC describe en [su sección 13.1](https://java-programming.mooc.fi/part-13/1-graphical-user-interfaces). Una comprobación ejecuta también cada solución modelo de estas lecciones con el JavaFX real, y confirma que allí muestra los mismos contenidos de ventana.
+
+      ### Un programa con una ventana
+
+      Una parada de autobús recibe una pantallita que muestra el próximo autobús:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val next = Label("Line 4 to Harbor Square: 7:15")
+              stage.setScene(Scene(next))
+              stage.setTitle("Stop 14")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Los ejemplos de estas lecciones muestran la ventana debajo del código, dibujada tal como la deja el programa, con "The window as text" bajo el dibujo (el paso 2 lo explica). Este es el programa, parte por parte:
+
+      - `class Main : Application()`: `Application` es la clase de JavaFX para un programa con ventanas, y Main hereda de ella (módulo 34). Application tiene un método sin cuerpo, `start`, así que Main tiene que escribir ese método: `override fun start(stage: Stage)`.
+      - `stage`, el parámetro de `start`: un **Stage** es una ventana. JavaFX crea la ventana principal del programa y llama a `start` con ella. Lo que pase después depende de `start`: este mete una etiqueta en la ventana, le da un título y la muestra.
+      - `Label("Line 4 to Harbor Square: 7:15")`: una **etiqueta** es un trozo de texto en una ventana, para que el usuario lo lea pero no lo cambie. Como en todo Kotlin, aquí no hay `new`: el nombre de la clase seguido de paréntesis crea el objeto.
+      - `stage.setScene(Scene(next))`: una ventana muestra una **Scene**, que guarda lo que hay dentro de ella. Esta escena guarda solo la etiqueta. El paso 2 mete más cosas en una escena.
+      - `stage.setTitle("Stop 14")` pone el texto en la barra de título de la ventana.
+      - `stage.show()` muestra la ventana. Hasta entonces está oculta: un `start` que nunca llama a `show()` se ejecuta hasta el final y no aparece ninguna ventana.
+      - `Application.launch(Main::class.java)` en `main` arranca JavaFX. `launch` es un método de Application, así que `main` nombra la clase: `Main::class.java` es la clase en sí, no un objeto de ella: `launch` crea el objeto Main, prepara la ventana principal y llama a `start`. (En Java este `main` es un método `static`; el `fun main` de nivel superior de Kotlin hace el mismo trabajo.)
+      - Cada clase de JavaFX que el programa nombra necesita su import. Application, Scene, Label y Stage están en cuatro paquetes (módulo 41), y todos empiezan por `javafx.`.
+
+      JavaFX crea el objeto Main él mismo, con el constructor que no recibe valores. Las clases de Kotlin son públicas por defecto, y un constructor primario sin parámetros es exactamente eso.
+
+      ### Cuándo termina el programa
+
+      ¿Adónde va el programa después de `start`? Aquí cada parte imprime una línea, para que puedas seguirlo:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val next = Label("Line 4 to Harbor Square: 7:15")
+              stage.setScene(Scene(next))
+              stage.setTitle("Stop 14")
+              stage.show()
+              println("start: the window is ready")
+          }
+      }
+
+      fun main() {
+          println("main: before launch")
+          Application.launch(Main::class.java)
+          println("main: after launch")
+      }
+      ```
+
+      ```output
+      main: before launch
+      start: the window is ready
+      main: after launch
+      ```
+
+      `launch` llama a `start`, y luego espera. En tu propio ordenador, la ventana se queda abierta mientras el usuario lee, pulsa y escribe, y `launch` devuelve solo cuando el usuario cierra la ventana. Entonces `main` continúa después de la llamada y el programa termina. En Kotlin Arena, una ejecución termina después de `start` y de los clics y escrituras que reproduce: Kotlin Arena registra la ventana tal como está y luego la cierra por ti, así que `launch` devuelve y `main` continúa.
+
+      **Tu turno:** la siguiente parada de la línea también recibe una pantalla. Rellena los cuatro huecos: Main es una aplicación JavaFX, el título de la ventana es `Stop 15`, muestra la etiqueta `Line 4 to Harbor Square: 7:19`, y `main` arranca JavaFX. La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "Un programa con ventana hereda de la clase de JavaFX para esos programas, la que se importa de `javafx.application`."
+      - "Los métodos de la ventana son `setTitle` para la barra de título y `show` para que aparezca. `main` arranca JavaFX con `Application.launch(Main::class.java)`."
+    more:
+      - task: |
+          La pantalla de la parada 16 se ejecuta sin ningún error, pero nunca aparece ninguna ventana. Faltan dos líneas, una en `start` y otra en `main`: añádelas. El título de la ventana es `Stop 16`, y muestra la etiqueta `Line 4 to Harbor Square: 7:23`.
+        hints:
+          - "Todavía nada llama a `start`: JavaFX la llama solo después de que `main` arranque JavaFX con `Application.launch(Main::class.java)`."
+          - "Incluso entonces, una ventana sigue oculta hasta que `start` llama a `stage.show()`."
+      - task: |
+          La pantalla de la parada 17 imprime unas líneas por el camino. Un Stage al que nunca se le dio título tiene el título `null`. ¿Qué imprime el programa?
+        hints:
+          - "`main` se ejecuta primero. `launch` llama a `start`, y `start` se ejecuta hasta el final antes de que `launch` devuelva."
+          - "`launch` devuelve solo cuando la ventana se cierra, así que `Closed` llega después de todo lo que imprime `start`."
+
+  - id: gui-basics-scene-layout
+    slug: scene-and-layout
+    title: Scene, layout y componentes
+    text: |
+      La ventana del paso 1 guardaba una sola etiqueta. Una ventana normalmente guarda más: algo de texto, unos botones, un campo donde escribir. JavaFX construye una ventana con piezas dentro de piezas:
+
+      - El **Stage** es la ventana en sí, con su marco y su barra de título.
+      - El Stage muestra una **Scene**: todo lo que hay dentro del marco.
+      - La escena tiene una **raíz**, normalmente un **layout**. Un layout guarda otras piezas y decide dónde van.
+      - El layout guarda los **componentes**: etiquetas, botones, campos de texto. JavaFX los llama **controls**.
+
+      Todo lo que puede estar en una escena es un **nodo** (la clase `Node`), layouts y controles por igual. La raíz de una escena tiene que ser un **Parent**, un nodo que puede contener a otros, y todo layout lo es. JavaFX también cuenta las etiquetas como Parents, así que el paso 1 podría haber hecho de una etiqueta la raíz, pero una etiqueta no puede contener tus otros componentes. Para varios componentes, la raíz es un layout.
+
+      ### FlowPane
+
+      El layout más sencillo es **FlowPane**. Un café imprime un tique por cada pedido, con botones para el tamaño de la taza:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val order = Label("Order 17: oat latte")
+              val small = Button("Small")
+              val medium = Button("Medium")
+              val large = Button("Large")
+
+              val slip = FlowPane()
+              slip.getChildren().add(order)
+              slip.getChildren().add(small)
+              slip.getChildren().add(medium)
+              slip.getChildren().add(large)
+
+              val scene = Scene(slip)
+              stage.setScene(scene)
+              stage.setTitle("Order slip")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `Button("Small")` es un **botón** con el texto Small. El usuario puede pulsarlo, pero por ahora no pasa nada al hacerlo: el módulo 49 consigue que un clic ejecute código.
+      - Un FlowPane pone a sus hijos uno al lado del otro, de izquierda a derecha, y sigue en una fila nueva cuando la ventana se queda estrecha para ellos, igual que las palabras fluyen en un párrafo.
+      - `slip.getChildren()` es la lista de hijos del panel. Es una `List<Node>`, así que `add`, `size`, `get`, `remove` y los demás funcionan igual que en un MutableList. (Su tipo es `ObservableList<Node>`: una lista que avisa a JavaFX cuando cambia, para que la ventana pueda cambiar con ella.)
+      - El orden de la lista es el orden en la ventana. La etiqueta va primero porque se añadió primero.
+
+      Los layouts vienen del paquete `javafx.scene.layout`, y los controles de `javafx.scene.control`.
+
+      ### La ventana como texto
+
+      Debajo de cada ventana dibujada, "The window as text" lista todo lo que hay en la ventana, una línea por pieza, con sangría bajo la pieza que la contiene. Para el tique del pedido:
+
+      ```text
+      Window "Order slip"
+        FlowPane
+          Label "Order 17: oat latte"
+          Button "Small"
+          Button "Medium"
+          Button "Large"
+      ```
+
+      La primera línea es la ventana con su título. Luego vienen los nodos, cada uno con su clase y su texto. Los desafíos de la parte 13 comparan exactamente esto con la ventana de la solución modelo: las clases, su orden, qué contiene qué, y cada texto. Una ventana que se ve igual pero está construida con otros layouts no pasa, así que las tareas siempre dicen qué layouts usar.
+
+      ### Formas más cortas de añadir
+
+      `slip.getChildren().addAll(order, small, medium, large)` añade los cuatro nodos en una sola llamada, en el orden dado. Un FlowPane también puede recibir sus hijos en su constructor: `FlowPane(order, small, medium, large)` hace el mismo tique.
+
+      Como los hijos son una lista, un bucle también puede llenarla. Las leches del café, a partir de una lista:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val milks = listOf("Whole", "Oat", "Soy", "None")
+              val slip = FlowPane()
+              slip.getChildren().add(Label("Milk:"))
+              for (milk in milks) {
+                  slip.getChildren().add(Button(milk))
+              }
+
+              stage.setScene(Scene(slip))
+              stage.setTitle("Order slip")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Cada vuelta del bucle crea un Button nuevo, y eso importa: un nodo puede estar en **un solo sitio** de una ventana a la vez. Añadir un nodo a un segundo panel lo saca del primero, y añadir el mismo nodo al mismo panel dos veces detiene el programa con una IllegalArgumentException. Cuatro botones en una ventana son cuatro objetos Button.
+
+      ### Una ventana a partir de un archivo
+
+      El café guarda sus leches en un archivo, para que el tique cambie cuando cambie el archivo. `Files.readAllLines` (módulo 42) lee las líneas del archivo a una lista:
+
+      ```file milks.txt
+      Whole
+      Oat
+      Soy
+      Almond
+      ```
+
+      ```java window
+      import java.nio.file.Files
+      import java.nio.file.Paths
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val slip = FlowPane()
+              slip.getChildren().add(Label("Milk:"))
+              for (milk in Files.readAllLines(Paths.get("milks.txt"))) {
+                  slip.getChildren().add(Button(milk))
+              }
+
+              stage.setScene(Scene(slip))
+              stage.setTitle("Order slip")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      `readAllLines` puede lanzar una IOException cuando el archivo no se puede leer. En Java, un método así tiene que declarar `throws`, y quien lo llama tiene que capturarla o declarar `throws` también; en Kotlin no hay checked exceptions, así que `start` no necesita `throws` ni `try` aquí. Si el archivo no se puede leer, `start` se detiene con la excepción y el programa termina con un error, como ocurre cuando una excepción no se captura.
+
+      ### El tamaño de la ventana
+
+      `Scene(slip, 360.0, 120.0)` le da a la escena un ancho y un alto, en píxeles. Sin ellos, JavaFX hace la ventana justo bastante grande para lo que contiene. Los desafíos no comprueban tamaños, así que los dejan fuera.
+
+      **Tu turno:** el tique del té del café. Construye esta ventana: su título es `Tea order`, y la raíz de la escena es un FlowPane que contiene, en este orden, la etiqueta `Order 21: green tea` y los botones `Pot`, `Cup` y `To go`. Sin espaciado, padding ni tamaños. La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "Cada nodo va en `slip.getChildren()`, la lista de hijos del panel, en el orden en que debe aparecer. El título pertenece al Stage."
+      - "`slip.getChildren().add(Label(\"Order 21: green tea\"))`, luego un `Button(...)` por cada botón, y `stage.setTitle(\"Tea order\")`."
+    more:
+      - task: |
+          Los siropes del café están en el archivo `syrups.txt`, uno por línea. Construye el tique que los ofrece: el título de la ventana es `Syrups`, y su raíz es un FlowPane que contiene la etiqueta `Add a syrup:` y luego un botón por cada línea del archivo, en el orden del archivo. Para el archivo que se muestra abajo, la ventana debería verse como el dibujo de debajo.
+        hints:
+          - "Lee las líneas con `Files.readAllLines(Paths.get(\"syrups.txt\"))`, que necesita `import java.nio.file.Files` e `import java.nio.file.Paths`. Puede lanzar una IOException, pero Kotlin no tiene checked exceptions, así que `start` no necesita `throws`."
+          - "Añade primero la etiqueta, luego recorre las líneas y añade un `Button(syrup)` por cada una."
+      - task: |
+          El tique del pedido 30 se borra en un FlowPane y luego se construye en otro. Un nodo puede estar en un sitio a la vez. `add(1, cup)` mete `cup` en el índice 1 de la lista. ¿Qué imprime el programa?
+        hints:
+          - "Al principio `draft` guarda la nota y la taza, y `slip` una etiqueta. Añadir `note` a `slip` lo saca de `draft`."
+          - "`add(1, cup)` saca también la taza de `draft` y la mete entre la etiqueta del pedido y la nota, así que la nota pasa al índice 2."
+
+  - id: gui-basics-text-input
+    slug: text-input
+    title: Campos y áreas de texto
+    text: |
+      Las etiquetas y los botones muestran texto que el programa eligió. Para el texto que escribe el usuario, JavaFX tiene **campos de texto** y **áreas de texto**.
+
+      ### TextField
+
+      Un **TextField** es una caja para una línea de texto. La búsqueda en el catálogo de una biblioteca:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val what = Label("Find a book:")
+              val search = TextField()
+              search.setPromptText("Title or author")
+              val go = Button("Search")
+
+              val bar = FlowPane(what, search, go)
+              stage.setScene(Scene(bar))
+              stage.setTitle("City Library")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `TextField()` crea un campo vacío. `TextField("Dune")` empezaría con el texto Dune dentro.
+      - `setPromptText("Title or author")` pone el **texto indicativo** del campo: una pista, en gris mientras el campo está vacío (el aspecto propio de JavaFX también la oculta mientras el campo tiene el foco del teclado). No es el texto del campo: `getText()` nunca la devuelve.
+      - En la ventana como texto, un campo muestra su texto entre comillas (aquí está vacío, `""`) y luego su texto indicativo.
+
+      ### Clics y escrituras en los ejemplos
+
+      Un ejemplo puede tener un bloque `events` después: clics y escrituras que Kotlin Arena hace después de `start`, como si los hubieras hecho tú en la ventana dibujada. El dibujo muestra entonces la ventana después de ellos. Aquí, alguien escribe The Hobbit en el campo de búsqueda:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val what = Label("Find a book:")
+              val search = TextField()
+              search.setPromptText("Title or author")
+              val go = Button("Search")
+
+              val bar = FlowPane(what, search, go)
+              stage.setScene(Scene(bar))
+              stage.setTitle("City Library")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "The Hobbit"
+      ```
+
+      `type TextField 1 "The Hobbit"` significa: escribe The Hobbit en el primer campo de texto de la ventana. Los desafíos usan las mismas líneas para pulsar y escribir en tu ventana, y la tarjeta de la tarea las enseña con palabras: Type "The Hobbit" in text field 1.
+
+      ### TextArea
+
+      Un **TextArea** guarda varias líneas de texto. Un `\n` en su texto empieza una línea nueva, igual que en una String que imprimes. `setWrapText(true)` hace que una línea demasiado larga para el área continúe en la línea siguiente, en vez de salirse por el borde:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val about = Label("A note for the librarian:")
+              val note = TextArea("Page 112 is torn.\nThe cover is fine.")
+              note.setWrapText(true)
+
+              val form = FlowPane(about, note)
+              stage.setScene(Scene(form))
+              stage.setTitle("Return a book")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      En la ventana como texto, los saltos de línea de un texto se escriben `\n`, y `(wraps text)` marca el área que hace saltos de línea.
+
+      ### Leer y cambiar el texto
+
+      Los campos y las áreas de texto comparten estos métodos:
+
+      | método | qué hace |
+      | --- | --- |
+      | `getText()` | devuelve el texto que hay en él ahora |
+      | `setText(text)` | sustituye el texto |
+      | `appendText(text)` | añade al final del texto |
+      | `clear()` | lo vacía |
+      | `getLength()` | devuelve el número de caracteres del texto |
+      | `setEditable(false)` | el usuario puede leer el texto, pero ya no cambiarlo |
+
+      Una ventana para renovar un préstamo, con el programa rellenando lo que ya sabe:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.TextArea
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val card = TextField()
+              card.setText("10442211")
+              card.setEditable(false)
+              println("The card number has ${card.getLength()} digits")
+
+              val history = TextArea("Borrowed on May 2")
+              history.appendText("\nRenewed on May 23")
+              println(history.getText())
+
+              val form = FlowPane(card, history)
+              stage.setScene(Scene(form))
+              stage.setTitle("Renew a loan")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      The card number has 8 digits
+      Borrowed on May 2
+      Renewed on May 23
+      ```
+
+      El número del carné no se puede cambiar en la ventana: la ventana como texto marca ese campo con `(not editable)`.
+
+      ### Cuándo leer lo que escribió el usuario
+
+      `start` se ejecuta antes de que el usuario haga nada. Así que un `getText()` en `start` devuelve el texto que el programa puso en el campo, nunca lo que el usuario escriba después:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.FlowPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val name = TextField()
+              name.setPromptText("Your name")
+              val form = FlowPane(Label("Name:"), name)
+              println("In start, the field holds [${name.getText()}]")
+
+              stage.setScene(Scene(form))
+              stage.setTitle("New member")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "Grace"
+      ```
+
+      ```output
+      In start, the field holds []
+      ```
+
+      La ventana muestra Grace en el campo, pero `start` imprimió un texto vacío: cuando se ejecutó, nadie había escrito todavía. Para usar lo que escribió el usuario, un programa necesita código que corra después de la escritura, por ejemplo cuando el usuario pulsa un botón. De eso va el módulo 49. En este módulo, las ventanas muestran sus campos y tú puedes escribir en ellos.
+
+      ### PasswordField
+
+      Un **PasswordField** es un TextField que muestra un punto en lugar de cada carácter escrito, para contraseñas y códigos PIN. Tiene los mismos métodos, y `getText()` devuelve lo que se escribió de verdad. Está en `javafx.scene.control` con los demás.
+
+      **Tu turno:** la ventana de una biblioteca para renovar un préstamo. Constrúyela: el título es `Renew a loan`, y la raíz es un FlowPane que contiene, en este orden:
+
+      - la etiqueta `Card number`
+      - un campo de texto vacío con el texto indicativo `8 digits`
+      - la etiqueta `Book`
+      - un campo de texto vacío con el texto indicativo `Title`
+      - el botón `Renew`
+
+      Sin espaciado, padding ni tamaños. La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "TextField necesita su import: `import javafx.scene.control.TextField`. Crea cada campo y luego ponle su texto indicativo con `setPromptText(\"8 digits\")`."
+      - "Guarda cada campo en una variable, para poder ponerle el texto indicativo antes de añadirlo: `form.getChildren().addAll(Label(\"Card number\"), card, ...)`."
+    more:
+      - task: |
+          El mostrador de devoluciones prueba los métodos de los campos y las áreas de texto. ¿Qué imprime el programa?
+        hints:
+          - "`appendText` añade al final, así que el campo guarda `Dune Messiah`: 12 caracteres, el espacio también cuenta. `clear()` vacía el texto, pero el texto indicativo se queda."
+          - "El texto del área tiene dos líneas. `setText` lo sustituye por el mismo texto en mayúsculas, y `split(\"\\n\")[1]` es su segunda línea."
+      - task: |
+          El mostrador de renovaciones muestra los datos de un socio a partir del archivo `member.txt`. Su primera línea es el nombre del socio, y su segunda el número de carné. Construye la ventana: el título es `Renewals`, y la raíz es un FlowPane que contiene, en este orden:
+
+          - la etiqueta `Member`
+          - un campo de texto con el nombre, no editable
+          - la etiqueta `Card`
+          - un campo de texto con el número de carné, no editable
+          - la etiqueta `PIN`
+          - un PasswordField vacío con el texto indicativo `4 digits`
+
+          Sin espaciado, padding ni tamaños. Para el archivo que se muestra abajo, la ventana debería verse como el dibujo de debajo.
+        hints:
+          - "`lines[0]` es el nombre y `lines[1]` el número de carné. `TextField(lines[0])` crea un campo que empieza con ese texto."
+          - "Llama a `setEditable(false)` en los dos campos de texto, y a `setPromptText(\"4 digits\")` en el PasswordField. Luego añade los seis nodos en el orden de la tarea."
+
+  - id: gui-basics-border-pane
+    slug: border-pane
+    title: "BorderPane: cinco regiones"
+    text: |
+      Un FlowPane deja que sus hijos fluyan. Muchas ventanas tienen en cambio un marco fijo: un título o una barra de herramientas arriba, una línea de estado abajo, un menú en un lado, y lo principal en el centro. **BorderPane** es ese marco. Tiene cinco regiones: **top**, **right**, **bottom**, **left** y **center**.
+
+      ### Una ficha de receta
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val card = BorderPane()
+              card.setTop(Label("Lentil soup"))
+              card.setLeft(Label("Serves 4"))
+              card.setCenter(TextArea("Fry the onion.\nAdd the lentils and the stock.\nSimmer for 25 minutes."))
+              card.setRight(Label("45 min"))
+              card.setBottom(Button("Print"))
+
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `setTop`, `setRight`, `setBottom`, `setLeft` y `setCenter` ponen cada uno un nodo en una región. Una región admite un nodo como mucho (el paso 6 mete allí un layout lleno de nodos).
+      - Las regiones top y bottom ocupan todo el ancho. Las regiones left y right se sitúan entre ellas, a los lados, y center se queda todo el espacio restante.
+      - En la ventana como texto, cada nodo de un BorderPane empieza con su región: `top: Label "Lentil soup"`. Las regiones se listan siempre en el mismo orden, top, left, center, right, bottom, da igual el orden en que el código las haya fijado.
+
+      `BorderPane(node)` crea un BorderPane con ese nodo en el centro.
+
+      ### Regiones vacías
+
+      Una región que nunca se fija se queda vacía, y una región vacía no ocupa sitio. Una ficha con solo el título y la preparación:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val card = BorderPane()
+              card.setTop(Label("Toast"))
+              card.setCenter(TextArea("Toast the bread.\nButter it while it's hot."))
+
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      La ventana como texto lista solo las regiones que contienen algo.
+
+      ### Sustituir lo que hay en una región
+
+      Fijar una región otra vez sustituye su nodo: el nodo antiguo sale de la ventana. `setCenter(null)` vacía el centro. `getTop()`, `getCenter()` y los demás devuelven el nodo de una región, como un `Node?` (o `null` para una región vacía), y `card.getChildren()` es la lista de los nodos de todas las regiones juntas:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val card = BorderPane()
+              val draft = Label("Pea soup")
+              card.setTop(draft)
+              card.setCenter(TextArea("Boil the peas."))
+              card.setTop(Label("Pea and mint soup"))
+              println("The draft title is in the window: ${draft.getParent() != null}")
+              println("Nodes in the card: ${card.getChildren().size}")
+
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      The draft title is in the window: false
+      Nodes in the card: 2
+      ```
+
+      `getParent()` devuelve el nodo que contiene a un nodo, o `null` para un nodo que no está en ninguno. El título borrador ya no tiene: el segundo `setTop` lo sustituyó, así que la ficha guarda dos nodos, el título nuevo y la preparación.
+
+      ### Fuentes
+
+      El texto de una etiqueta puede ser más grande, o de otro tipo de letras. `setFont` recibe una **Font**, del paquete `javafx.scene.text`: `Font.font("Serif", 22.0)` es la familia Serif, con 22 puntos de alto. (Kotlin ve el `font` de JavaFX como algo que recibe un `Double`, así que el tamaño necesita su `.0`.) Todo ordenador que ejecuta JavaFX tiene sus cuatro familias propias: `System` (la que JavaFX usa salvo que se le diga otra cosa), `Serif`, `SansSerif` y `Monospaced`. Otros nombres de familia, como `Arial`, solo funcionan en ordenadores que tienen esa familia, así que este curso usa solo estas cuatro.
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextArea
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val dish = Label("Lentil soup")
+              dish.setFont(Font.font("Serif", 22.0))
+              val time = Label("45 min")
+              time.setFont(Font.font("Monospaced", 13.0))
+
+              val card = BorderPane()
+              card.setTop(dish)
+              card.setCenter(TextArea("Fry the onion.\nAdd the lentils and the stock."))
+              card.setRight(time)
+
+              stage.setScene(Scene(card))
+              stage.setTitle("Recipe card")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      La ventana como texto muestra una fuente solo cuando no es la normal: `font Serif 22`. Los botones, los campos y las áreas de texto también tienen `setFont`.
+
+      **Tu turno:** una ficha para un risotto de setas. Rellena los tres huecos, de modo que el nombre del plato quede en la región top, la preparación en el centro y las raciones abajo. La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "Cada región tiene su propio método: `setTop`, `setRight`, `setBottom`, `setLeft` y `setCenter`."
+      - "El nombre va en `setTop`, la preparación en `setCenter` y las raciones en `setBottom`."
+    more:
+      - task: |
+          Una ficha de pastel de puerros cambia de idea unas cuantas veces. `card.getChildren()` es la lista de nodos de todas las regiones de un BorderPane, y `getTop()` devuelve un Node?, que el programa convierte a Label con `as` (módulo 36). ¿Qué imprime el programa?
+        hints:
+          - "Al principio hay tres regiones fijadas. Fijar top otra vez sustituye a `dish`, así que la ficha sigue con tres nodos, y `dish` no está en ninguno."
+          - "`setLeft(null)` vacía la región left, y `setCenter(dish)` vuelve a meter a `dish`, ahora en el centro. La región top sigue con la segunda etiqueta."
+      - task: |
+          La app de recetas lee una ficha del archivo `recipe.txt`. Su primera línea es el plato, su segunda cuánto tarda, y cada línea a partir de ahí es un paso de la preparación. Una receta tiene al menos dos pasos. Construye la ventana: el título es `Recipe card`, y la raíz es un BorderPane con:
+
+          - top: una etiqueta con el plato, en la fuente `Font.font("Serif", 20.0)`
+          - right: una etiqueta con el tiempo
+          - center: un TextArea con los pasos, cada uno en su línea (un `\n` entre ellos, ninguno después del último)
+          - bottom: una etiqueta con el número de pasos, como `3 steps`
+
+          La región left se queda vacía. El área de texto no parte sus líneas y sigue editable. Para el archivo que se muestra abajo, la ventana debería verse como el dibujo de debajo.
+        hints:
+          - "`lines[0]` es el plato y `lines[1]` el tiempo. Los pasos son las líneas a partir del índice 2: un bucle sobre `2 until lines.size`."
+          - "Construye el texto del área en una String con un bucle que añada `\\n` antes de cada paso menos el primero. El número de pasos es `lines.size - 2`."
+
+  - id: gui-basics-boxes-grids
+    slug: boxes-and-grids
+    title: HBox, VBox, espaciado y GridPane
+    text: |
+      Un FlowPane reparte a sus hijos como le deje el ancho. A menudo quieres decidirlo tú: estos en una fila, aquellos en una columna, todo en una cuadrícula. Este paso trae los tres layouts para eso, y los ajustes que dan aire a las cosas.
+
+      ### HBox y VBox
+
+      Un **HBox** pone a sus hijos en una fila, de izquierda a derecha, y un **VBox** en una columna, de arriba abajo. Ninguno salta de línea. Un marcador para un partido de fútbol:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val home = Label("Harbor Rovers 2")
+              val away = Label("Mill Town 1")
+              val time = Label("67 minutes played")
+              val board = VBox(home, away, time)
+
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Un HBox se crea igual, `HBox(home, away, time)`, y mostraría las tres etiquetas una al lado de la otra. Ambos tienen `getChildren()`, como lo tiene FlowPane.
+
+      ### Espaciado
+
+      Sin nada más, los hijos se tocan entre ellos. El **espaciado** es el hueco entre dos hijos, en píxeles: `VBox(10.0, home, away, time)` (el espaciado va primero), o `board.setSpacing(10.0)` más tarde. En la ventana como texto se lee `VBox spacing 10`.
+
+      ### Padding
+
+      El **padding** es el hueco dentro de un panel, entre su borde y sus hijos. `setPadding` recibe un objeto **Insets**, de `javafx.geometry`:
+
+      - `Insets(12.0)`: 12 píxeles en los cuatro lados
+      - `Insets(4.0, 12.0, 8.0, 12.0)`: top, right, bottom, left, en ese orden: en sentido horario, empezando por arriba
+
+      La ventana como texto muestra `padding 12` para el mismo padding en todos los lados, y si no los cuatro valores, `padding 4 12 8 12`. Todos los layouts tienen `setPadding`.
+
+      ### Alineación
+
+      Cuando un panel tiene más sitio del que sus hijos necesitan, la **alineación** dice dónde se ponen en él. `setAlignment` recibe una de las constantes de **Pos**, también de `javafx.geometry`. Los nombres dicen el sitio, primero arriba y abajo, luego a lo ancho: `TOP_LEFT` (donde HBox, VBox, FlowPane y GridPane ponen las cosas salvo que se les diga otra), `TOP_CENTER`, `TOP_RIGHT`, `CENTER_LEFT`, `CENTER`, `CENTER_RIGHT`, `BOTTOM_LEFT`, `BOTTOM_CENTER` y `BOTTOM_RIGHT`. (Hay tres más, `BASELINE_LEFT`, `BASELINE_CENTER` y `BASELINE_RIGHT`, que alinean textos por la línea sobre la que se apoyan sus letras.)
+
+      El marcador con los tres ajustes:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val home = Label("Harbor Rovers 2")
+              val away = Label("Mill Town 1")
+              val time = Label("67 minutes played")
+              val board = VBox(10.0, home, away, time)
+              board.setPadding(Insets(12.0))
+              board.setAlignment(Pos.CENTER)
+
+              stage.setScene(Scene(board, 240.0, 140.0))
+              stage.setTitle("Scoreboard")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      La escena aquí es más grande de lo que las etiquetas necesitan, así que se nota la alineación: las etiquetas quedan en el medio.
+
+      ### GridPane
+
+      Un **GridPane** mete a sus hijos en las celdas de una cuadrícula de filas y columnas. `add(node, column, row)` pone un nodo en una celda. **La columna va primero**, luego la fila, igual que x antes de y, y ambas cuentan desde 0. La cuadrícula tiene tantas filas y columnas como necesiten sus celdas. `setHgap` fija el hueco entre columnas, y `setVgap` entre filas.
+
+      El teclado de un teléfono es una cuadrícula de botones, y dos bucles anidados hacen los dígitos del 1 al 9:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.GridPane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val keypad = GridPane()
+              keypad.setHgap(4.0)
+              keypad.setVgap(4.0)
+              keypad.setPadding(Insets(8.0))
+
+              val number = TextField()
+              number.setPromptText("Number")
+              keypad.add(number, 0, 0, 3, 1)
+
+              for (row in 1..3) {
+                  for (column in 0..2) {
+                      val digit = (row - 1) * 3 + column + 1
+                      keypad.add(Button("$digit"), column, row)
+                  }
+              }
+              keypad.add(Button("0"), 1, 4)
+
+              stage.setScene(Scene(keypad))
+              stage.setTitle("Phone")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `keypad.add(number, 0, 0, 3, 1)` mete el campo en la columna 0 de la fila 0, y le deja **ocupar** 3 columnas y 1 fila: es tan ancho como las tres columnas de botones que tiene debajo.
+      - El bucle exterior recorre las filas 1 a 3, y el interior las columnas de cada fila. En la fila 1 los dígitos son 1, 2 y 3, en la 2 son 4, 5 y 6, y así: `(row - 1) * 3 + column + 1`.
+      - La plantilla de cadena `"$digit"` convierte el número en el texto del botón.
+      - El 0 va solo en la fila 4, en la columna del medio. Las celdas a las que no se añade nada se quedan vacías.
+
+      En la ventana como texto, cada nodo de una cuadrícula empieza con su celda, la columna primero, igual que en `add`: `(1, 4) Button "0"`. Las celdas se listan fila por fila, y un nodo que ocupa más de una celda lo dice: `(0, 0) span 3x1 TextField ""` ocupa 3 columnas de ancho y 1 fila de alto. `GridPane.getColumnIndex(node)` y `GridPane.getRowIndex(node)` devuelven la columna y la fila donde se añadió un nodo.
+
+      **Tu turno:** un marcador al final de un partido. Constrúyelo: el título es `Scoreboard`, y la raíz es un VBox con el espaciado 6, el padding 10 arriba y abajo y 20 a izquierda y derecha, y la alineación `CENTER`. Contiene las etiquetas `Harbor Rovers 2`, `Mill Town 1` y `Full time`, en ese orden. Sin tamaño para la escena. La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "El hueco entre los hijos de un VBox es su espaciado, el sitio de sus hijos es su alineación (una constante Pos), y el borde vacío alrededor de ellos es su padding (un Insets). Insets y Pos necesitan `import javafx.geometry.Insets` e `import javafx.geometry.Pos`."
+      - "`board.setSpacing(6.0)` y `board.setAlignment(Pos.CENTER)`. Insets recibe el top, el right, el bottom y el left, en ese orden: `Insets(10.0, 20.0, 10.0, 20.0)`."
+    more:
+      - task: |
+          Un teclado para un portón, con los dígitos en el orden de una calculadora: `7`, `8` y `9` en la fila de arriba, `1`, `2` y `3` en la fila de abajo de los dígitos. Constrúyelo: el título es `Gate`, y la raíz es un GridPane con los huecos 5 entre columnas y filas, y el padding 10 en todos los lados. Contiene:
+
+          - filas 0 a 2: los botones de dígitos, `7 8 9`, luego `4 5 6`, luego `1 2 3`, cada fila de la columna 0 a la columna 2
+          - fila 3: los botones `Clear` en la columna 0, `0` en la columna 1 y `Open` en la columna 2
+
+          Haz los nueve botones de dígitos con dos bucles `for` anidados, uno para las filas y otro para las columnas (la comprobación cuenta las llamadas `Button(` de tu código: una en los bucles y tres para la fila 3). La ventana que debe mostrar está dibujada abajo.
+        hints:
+          - "¿Qué dígito empieza la fila 0, cuál la 1 y cuál la 2? ¿Cuánto cambia el primer dígito de una fila a la siguiente?"
+          - "La fila 2 empieza con 1, la 1 con 4 y la 0 con 7: el primer dígito de una fila es `(2 - row) * 3 + 1`. Súmale la columna para el dígito de cada celda."
+          - "`keypad.add(Button(\"$digit\"), column, row)` recibe primero la columna. Los huecos son `setHgap(5.0)` y `setVgap(5.0)`, y el padding `Insets(10.0)`."
+      - task: |
+          Unas preguntas sobre una cuadrícula, el padding y los ajustes de una caja. `getAlignment()` devuelve un Pos, que se imprime como su nombre. ¿Qué imprime el programa?
+        hints:
+          - "`add(seven, 0, 2)` recibe primero la columna: columna 0, fila 2."
+          - "Insets van en orden top, right, bottom, left: el right es 8.0 y el left 16.0, y son doubles. Un VBox al que no se le dio nada más tiene la alineación TOP_LEFT y el espaciado 0.0."
+
+  - id: gui-basics-nesting
+    slug: nesting-layouts
+    title: Layouts dentro de layouts
+    text: |
+      Cada layout hasta ahora era la raíz de su ventana y contenía controles. Pero un layout también es un nodo, así que puede ser hijo de otro layout. Las ventanas de verdad se construyen así: un BorderPane para el marco, con un HBox de botones abajo, un VBox por un lateral, un GridPane en el centro.
+
+      ### Un marcador, con anidación
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val score = HBox(20.0, Label("Harbor Rovers"), Label("2 : 1"), Label("Mill Town"))
+              score.setPadding(Insets(10.0))
+              score.setAlignment(Pos.CENTER)
+
+              val goals = VBox(4.0, Label("12' Okafor"), Label("40' Lindqvist"), Label("77' Mbeki"))
+              goals.setPadding(Insets(10.0))
+
+              val buttons = HBox(8.0, Button("Previous match"), Button("Next match"))
+              buttons.setPadding(Insets(10.0))
+              buttons.setAlignment(Pos.CENTER_RIGHT)
+
+              val board = BorderPane()
+              board.setTop(score)
+              board.setCenter(goals)
+              board.setBottom(buttons)
+
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Mira la ventana como texto: el HBox está en la región top, y sus tres etiquetas quedan con sangría debajo de él, un nivel más adentro. Cada layout solo se ocupa de sus propios hijos. El BorderPane decide dónde va el HBox, y el HBox decide dónde van sus etiquetas dentro de él.
+
+      ### Construir piezas en métodos auxiliares
+
+      Una ventana así alarga `start`, y las piezas se mezclan. Los métodos ayudan, como ayudaron en todos los programas anteriores: un método puede construir una parte de la ventana y devolverla. Su tipo de retorno es la clase de la parte (`HBox`, `VBox`, `GridPane`), o una más general, como `Parent` o `Node`. El mismo marcador:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.geometry.Insets
+      import javafx.geometry.Pos
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.BorderPane
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val scorers = arrayOf("12' Okafor", "40' Lindqvist", "77' Mbeki")
+              val board = BorderPane()
+              board.setTop(score("Harbor Rovers", 2, 1, "Mill Town"))
+              board.setCenter(goals(scorers))
+              board.setBottom(buttons())
+
+              stage.setScene(Scene(board))
+              stage.setTitle("Scoreboard")
+              stage.show()
+          }
+
+          private fun score(home: String, homeGoals: Int, awayGoals: Int, away: String): HBox {
+              val score = HBox(20.0, Label(home), Label("$homeGoals : $awayGoals"), Label(away))
+              score.setPadding(Insets(10.0))
+              score.setAlignment(Pos.CENTER)
+              return score
+          }
+
+          private fun goals(scorers: Array<String>): VBox {
+              val goals = VBox(4.0)
+              goals.setPadding(Insets(10.0))
+              for (scorer in scorers) {
+                  goals.getChildren().add(Label(scorer))
+              }
+              return goals
+          }
+
+          private fun buttons(): HBox {
+              val buttons = HBox(8.0, Button("Previous match"), Button("Next match"))
+              buttons.setPadding(Insets(10.0))
+              buttons.setAlignment(Pos.CENTER_RIGHT)
+              return buttons
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `start` ahora se lee como un resumen de la ventana: un marcador arriba, los goles en el centro, botones abajo.
+      - Los métodos son métodos normales del objeto Main que JavaFX creó, igual que lo es `start`.
+      - `score` recibe los equipos y los goles como parámetros, así que el mismo método podría construir la línea de cualquier partido.
+      - `goals` recibe un array de goleadores y hace una etiqueta por cada uno, así que sirve para un partido con cualquier número de goles.
+
+      Cada llamada a un método auxiliar crea nodos nuevos. Eso es lo que quieres: como un nodo solo puede estar en un sitio a la vez, un método que devolviera el mismo objeto Label en cada llamada lo movería de sitio en sitio, y la ventana lo mostraría solo una vez.
+
+      ### Un formulario en una cuadrícula
+
+      Un formulario es una cuadrícula: etiquetas en la primera columna, campos en la segunda. Con el formulario en el centro de un BorderPane y los botones en un HBox abajo, es la forma de muchas ventanas. El **Tu turno** de abajo construye una.
+
+      **Tu turno:** el formulario de la biblioteca para un carné nuevo. Constrúyelo con dos métodos auxiliares, `form()` y `buttons()`, que `start` ya usa. El título de la ventana es `New library card`, y su raíz es un BorderPane con:
+
+      - top: la etiqueta `Apply for a library card`, en la fuente `Font.font("Serif", 18.0)`
+      - center: el GridPane que devuelve `form()`, con los huecos 8 entre columnas y filas y el padding 10 en todos los lados. Contiene las etiquetas `Name`, `Email` y `Branch` en la columna 0, filas 0 a 2, y al lado de cada etiqueta, en la columna 1, un TextField vacío.
+      - bottom: el HBox que devuelve `buttons()`, con el espaciado 8, el padding 10 en todos los lados y la alineación `CENTER_RIGHT`. Contiene los botones `Cancel` y `Apply`.
+
+      La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "`add(node, column, row)` recibe primero la columna: cada etiqueta va en la columna 0 y su campo en la columna 1 de la misma fila, una fila por nombre. Un bucle sobre los tres nombres ahorra escribir cada fila."
+      - "En `form()`: `form.add(Label(\"Name\"), 0, 0)` y `form.add(TextField(), 1, 0)`, y lo mismo en las filas 1 y 2 (o un bucle sobre los tres nombres). Luego `setHgap(8.0)`, `setVgap(8.0)` y `setPadding(Insets(10.0))`."
+      - "En `buttons()`: `HBox(8.0, Button(\"Cancel\"), Button(\"Apply\"))` da el espaciado y los botones a la vez. Añade `setPadding(Insets(10.0))` y `setAlignment(Pos.CENTER_RIGHT)`."
+    more:
+      - task: |
+          La parada de autobús del paso 1 recibe un panel con todas sus salidas. Primero los datos. El archivo `departures.txt` tiene una línea por autobús, como `7:15;4;Harbor Square`: la hora, la línea y el destino, con punto y coma entre ellos. En `BusTime.java`, escribe la clase `BusTime`:
+
+          - un constructor `BusTime(clock: String, route: String, towards: String)`, con cada valor guardado en una propiedad
+          - las propiedades `clock`, `route` y `towards`
+          - un método de companion object `fromText(text: String)`, que devuelve un BusTime nuevo a partir de una línea del archivo
+          - `toString()`, que devuelve la salida como `7:15 line 4 to Harbor Square`
+
+          `Main.java` está listo: muestra un VBox con una etiqueta por cada una de tres salidas, hechas con tu clase. La comprobación ejecuta:
+
+          ```java fragment
+          val bus = BusTime.fromText("7:15;4;Harbor Square")
+          println("${bus.route} leaves at ${bus.clock}")
+          println(bus)
+          ```
+
+          y espera:
+
+          ```
+          4 leaves at 7:15
+          7:15 line 4 to Harbor Square
+          ```
+        hints:
+          - "Un constructor primario con tres parámetros `val` guarda los valores en propiedades. `toString` los junta: `\"$clock line $route to $towards\"`."
+          - "En `fromText`, `text.split(\";\")` da una lista con las tres partes, en el orden del archivo: hora, línea, destino. Devuelve `BusTime(parts[0], parts[1], parts[2])`. El método va en el companion object, así que `BusTime.fromText(...)` lo encuentra."
+      - task: |
+          Ahora el panel en sí, con el `BusTime` del desafío anterior listo en `BusTime.java`. Construye la ventana: el título es `Stop 14 departures`, y la raíz es un BorderPane con:
+
+          - top: la etiqueta `Departures from stop 14`
+          - center: un GridPane con los huecos 12 entre columnas y 4 entre filas, y el padding 10 en todos los lados. La fila 0 contiene las etiquetas `Time`, `Line` y `To`, en las columnas 0 a 2. Debajo, una fila por cada salida de `departures.txt`, en el orden del archivo: etiquetas con su hora, su línea y su destino, en las mismas columnas.
+
+          Escribe un método auxiliar `addRow(grid: GridPane, row: Int, first: String, second: String, third: String)` (no devuelve nada) que añade las tres etiquetas de una fila, y úsalo en cada fila, también en la primera. Para el archivo que se muestra abajo, la ventana debería verse como el dibujo de debajo.
+        hints:
+          - "`addRow` pone sus tres textos en las columnas 0, 1 y 2 de la fila dada: `grid.add(Label(first), 0, row)` y así con los demás. La cabecera es `addRow(grid, 0, \"Time\", \"Line\", \"To\")`."
+          - "La salida de la línea `i` del archivo (contando desde 0) va en la fila `i + 1`, debajo de la cabecera. Créala con `BusTime.fromText(lines[i])`, y pasa su hora, línea y destino a `addRow`."

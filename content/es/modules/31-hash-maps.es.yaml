@@ -1,0 +1,724 @@
+id: hash-maps
+summary: "Encontrar un valor por una clave en vez de por un índice. Un mapa con sus claves y valores, la indexación y put, un valor por defecto para las claves ausentes, un valor por clave, containsKey y remove, claves ordenadas, objetos como valores, un mapa dentro de una clase, contar, y recorrer las claves y los valores en el orden que elijas. Sección 8.2 del MOOC."
+steps:
+  - id: hash-maps-keys-and-values
+    slug: keys-and-values
+    title: Claves y valores
+    text: |
+      Una lista guarda sus valores en fila, y encuentras un valor por su índice: `xs[0]`, `xs[1]` y así. Muchas veces, sin embargo, quieres un valor por otra cosa. Los billetes y las etiquetas de equipaje nombran los aeropuertos con códigos de tres letras: `ACC` es Acra, `LIS` es Lisboa. Con los códigos en una lista y las ciudades en otra, encontrar la ciudad de `LIS` lleva una búsqueda lineal (módulo 28): recorrer los códigos hasta que uno coincida, y quedarse con la ciudad del mismo índice.
+
+      Un **mapa hash** está hecho para esto. Guarda **pares**: cada **clave** (aquí, un código) va ligada a un **valor** (aquí, una ciudad), y obtienes un valor dando su clave.
+
+      ```java run
+      fun main() {
+          val airports = mutableMapOf<String, String>()
+          airports["ACC"] = "Accra"
+          airports["LIS"] = "Lisbon"
+          airports["YVR"] = "Vancouver"
+
+          println(airports["LIS"])
+          println(airports["YVR"])
+          println(airports["XYZ"])
+      }
+      ```
+
+      ```output
+      Lisbon
+      Vancouver
+      null
+      ```
+
+      - `mutableMapOf<String, String>()` crea un mapa vacío. Los dos tipos entre los corchetes angulares son primero el tipo de las claves, después el de los valores. (Los mapas de Kotlin vienen del `HashMap` de Java, así que también verás ese nombre allí.)
+      - `airports[key] = value` añade un par al mapa. `airports[key]` da el valor ligado a esa clave. (Java escribe estas dos como `put(key, value)` y `get(key)`, y el mapa de Kotlin también tiene `put` y `get`, con los mismos trabajos.)
+      - Cuando la clave no está en el mapa, la consulta da `null` (módulo 22): este mapa no tiene ningún aeropuerto con el código `XYZ`. Nada peta, pero la respuesta tiene el tipo `String?`, y el programa tiene que estar preparado para ese `null`.
+
+      ¿Por qué "hash"? De cada clave, el mapa calcula un número, el **código hash** de la clave, y lo usa para decidir dónde guardar el par. Para encontrar la clave de nuevo, la consulta calcula el mismo número y mira justo allí, en vez de recorrer los pares uno a uno. Así que encontrar un valor por su clave suele llevar aproximadamente el mismo tiempo corto, tenga el mapa diez pares o un millón. (El módulo 32 cuenta más sobre los códigos hash, y la parte 12 del curso construye un pequeño mapa hash para mostrar cómo funciona por dentro.)
+
+      ### Números como valores
+
+      Las claves y los valores pueden ser de cualquier tipo. Una despensa cuenta sus tarros:
+
+      ```java main
+      val jars = mutableMapOf<String, Int>()
+      jars["marmalade"] = 3
+      jars["plum jam"] = 5
+      jars["pickles"] = 4
+
+      val jam = jars["plum jam"]
+      println("Plum jam: $jam")
+      println("Marmalade and pickles: ${jars["marmalade"]!! + jars["pickles"]!!}")
+      println("Salsa: ${jars["salsa"]}")
+      ```
+
+      ```output
+      Plum jam: 5
+      Marmalade and pickles: 7
+      Salsa: null
+      ```
+
+      Una consulta da un `Int?`: un Int, o `null` cuando falta la clave. Kotlin lo sabe, así que un `Int?` no puede usarse como un `Int` sin tratar primero el `null`. Los `!!` detrás de un valor dicen "esta clave seguro que está en el mapa, dame el Int a secas", y hacen petar el programa cuando se equivocan:
+
+      ```java run crash
+      fun main() {
+          val jars = mutableMapOf<String, Int>()
+          jars["marmalade"] = 3
+          val salsa: Int = jars["salsa"]!!
+          println("Salsa: $salsa")
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NullPointerException
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El mapa no tenía salsa, así que la consulta dio `null`, y `!!` intentó convertirlo en un Int.
+
+      ### Un valor para las claves ausentes: un valor por defecto
+
+      `map[key] ?: fallback` da el valor de la clave, o el fallback cuando la clave no está en el mapa. Para contar, 0 es el fallback natural: que no haya salsa en el mapa significa que no hay tarros de salsa.
+
+      ```java main
+      val jars = mutableMapOf<String, Int>()
+      jars["marmalade"] = 3
+      val marmalade = jars["marmalade"] ?: 0
+      val salsa = jars["salsa"] ?: 0
+      println("$marmalade jars of marmalade, $salsa jars of salsa")
+      ```
+
+      ```output
+      3 jars of marmalade, 0 jars of salsa
+      ```
+
+      - El fallback tiene el tipo de los valores. Para un `MutableMap<String, String>`, es un String, como `"unknown"`. (Un mapa también tiene `getOrDefault(key, fallback)`, que hace el mismo trabajo.)
+      - `?:` solo lee. No añade la clave al mapa: después, el mapa sigue sin salsa.
+
+      **Tu turno:** un mostrador de viajes consulta códigos de aeropuerto. Rellena los huecos. El programa lee un código de aeropuerto. Si el mapa lo tiene, el programa imprime el código y su ciudad, como `NBO is in Nairobi`. Si no, imprime `No airport with the code ` y el código. Para la entrada `NBO`, imprime:
+
+      ```
+      NBO is in Nairobi
+      ```
+    hints:
+      - |-
+        `airports[key] = value` añade un par al mapa, como las tres líneas que van después. `airports[key]` da el valor ligado a una clave.
+      - |-
+        Para un código que no está en el mapa, la consulta da `null`, así que con eso se compara `city`.
+    more:
+      - task: |
+          ¿Qué imprime este programa? Uno de los alimentos no está en la despensa.
+        hints:
+          - |-
+            Una consulta da el valor de una clave que está en el mapa, y `null` para una que no está: no hay ketchup.
+          - |-
+            `?:` usa el fallback solo para una clave ausente. La mermelada de ciruela está en el mapa, así que la última línea suma sus 4 tarros, no 10, a los 2 tarros de mermelada de naranja.
+      - task: |
+          Las apps de chat convierten códigos cortos como `:tada:` en emoji. Escribe la función `expand(emoji: MutableMap<String, String>, message: String)`. El mapa liga códigos cortos con los nombres de sus emoji. La función devuelve el mensaje con cada palabra que sea un código corto del mapa sustituida por el nombre del emoji entre corchetes. Las demás palabras quedan como están. Las palabras de un mensaje van separadas por espacios simples. La comprobación ejecuta:
+
+          ```java fragment
+          val emoji = mutableMapOf<String, String>()
+          emoji[":tada:"] = "party popper"
+          emoji[":rocket:"] = "rocket"
+          emoji[":coffee:"] = "hot beverage"
+          println(expand(emoji, "Launch day :rocket: :tada:"))
+          println(expand(emoji, ":coffee: first, then :eyes: code"))
+          ```
+
+          y espera:
+
+          ```
+          Launch day [rocket] [party popper]
+          [hot beverage] first, then :eyes: code
+          ```
+        hints:
+          - |-
+            Parte el mensaje en palabras con `message.split(" ")` y recórrelas. `emoji[word]` es el nombre del emoji de esa palabra, o `null` cuando la palabra no es un código corto del mapa.
+          - |-
+            Construye el resultado en un String: añade o el nombre entre corchetes o la palabra misma, y después un espacio. Al final, `trim()` quita el último espacio.
+
+  - id: hash-maps-one-value-per-key
+    slug: one-value-per-key
+    title: Un valor por clave
+    text: |
+      Una clave va ligada **como mucho a un valor**. Asignar a una clave que ya está en el mapa no añade un segundo par: el valor nuevo ocupa el sitio del antiguo.
+
+      La recepción de un hotel pequeño guarda el nombre del huésped de cada habitación, con los números de habitación como claves. Las claves también pueden ser números: `guests[204] = "Okafor"`.
+
+      ```java main
+      val guests = mutableMapOf<Int, String>()
+      guests[204] = "Okafor"
+      guests[310] = "Lindqvist"
+      println("${guests[204]}, ${guests.size} rooms taken")
+
+      guests[204] = "Tanaka"
+      println("${guests[204]}, ${guests.size} rooms taken")
+      ```
+
+      ```output
+      Okafor, 2 rooms taken
+      Tanaka, 2 rooms taken
+      ```
+
+      - `size` es el número de claves del mapa, que es también el número de pares.
+      - El segundo `guests[204] = ...` sustituyó a Okafor por Tanaka. El mapa sigue teniendo dos pares, y Okafor ya no está. (El `HashMap` de Java hace lo mismo con su función `put`: `put` sobre una clave que ya está sustituye el valor.)
+      - Los valores no tienen esa regla. Dos habitaciones pueden tener huéspedes con el mismo nombre, porque las habitaciones son claves distintas.
+
+      (Cuando una clave necesita varios valores, como todos los huéspedes de una habitación, el valor puede ser una lista. El módulo 33 hace eso.)
+
+      ### Comprobar y borrar
+
+      | Qué | Cómo |
+      | --- | --- |
+      | `containsKey(key)` | `true` si la clave está en el mapa, si no `false` |
+      | `remove(key)` | quita la clave y su valor; una clave que no está no cambia nada |
+      | `size` | el número de claves |
+      | `isEmpty()` | `true` cuando el mapa no tiene ninguna clave |
+
+      ```java main
+      val guests = mutableMapOf<Int, String>()
+      guests[204] = "Tanaka"
+      guests[310] = "Lindqvist"
+
+      println(guests.containsKey(310))
+      guests.remove(310)
+      println("${guests.containsKey(310)} ${guests[310]}")
+      guests.remove(512)
+      println("${guests.size} ${guests.isEmpty()}")
+      guests.remove(204)
+      println("${guests.size} ${guests.isEmpty()}")
+      ```
+
+      ```output
+      true
+      false null
+      1 false
+      0 true
+      ```
+
+      Como asignar a una clave sustituye, un programa que no puede perder un valor comprueba primero. Aquí un huésped nuevo consigue habitación solo si nadie la ocupa:
+
+      ```java fragment
+      if (guests.containsKey(room)) {
+          println("Room $room is taken")
+      } else {
+          guests[room] = guest
+      }
+      ```
+
+      ### Las claves tienen que coincidir exactamente
+
+      `containsKey`, `remove` y las consultas encuentran una clave solo si es igual a una clave del mapa. El mapa calcula el código hash de la clave, mira solo las claves con ese mismo código hash, y usa `equals` para decidir si una de ellas es igual. (El módulo 32 muestra por qué importan las dos cosas.) Para los Strings, igual significa que todos los caracteres son los mismos: `"lis"` y `"LIS "` son claves distintas de `"LIS"`. Las claves que teclea la gente a menudo vienen con minúsculas o espacios de más, así que nárralas a la forma del mapa primero:
+
+      ```java run
+      import java.util.Scanner
+
+      fun main() {
+          val scanner = Scanner(System.`in`)
+          val airports = mutableMapOf<String, String>()
+          airports["HEL"] = "Helsinki"
+          airports["LIS"] = "Lisbon"
+
+          val typed = scanner.nextLine()
+          println("As typed: ${airports[typed]}")
+          val code = typed.trim().uppercase()
+          println("Tidied: ${airports[code]}")
+      }
+      ```
+
+      ```input
+        lis
+      ```
+
+      ```output
+      As typed: null
+      Tidied: Lisbon
+      ```
+
+      - `trim()` quita los espacios del principio y del final, y `uppercase()` pasa las letras a mayúsculas (módulo 16). Los códigos del mapa van en mayúsculas, así que el código normalizado coincide.
+      - Elige una forma para las claves, como mayúsculas para códigos o minúsculas para palabras y títulos, y normaliza todas las claves a ella: al añadirlas, y al consultarlas.
+
+      **Tu turno:** ¿qué imprime este programa? Una habitación se asigna dos veces, y el nombre de un huésped está dos veces en el mapa.
+    hints:
+      - |-
+        La habitación 101 se asigna dos veces. Una clave tiene como mucho un valor, así que la segunda asignación sustituye a Moreau por Kowalski en vez de añadir un par. Achebe en dos habitaciones no pasa nada: las habitaciones son claves distintas.
+      - |-
+        Quitar la 102 saca ese par del mapa. El mapa no tiene la habitación 104, así que quitarla no cambia nada.
+    more:
+      - task: |
+          Una despensa guarda sus tarros en un `MutableMap<String, Int>`: cada alimento, y cuántos tarros hay de él. Un alimento está en el mapa solo mientras quede al menos un tarro. Escribe la función `useOne(jars: MutableMap<String, Int>, food: String)`. Si la despensa tiene el alimento, la función quita un tarro y devuelve `true`, y cuando ese era el último tarro, saca el alimento del mapa. Si la despensa no tiene tal alimento, la función no cambia nada y devuelve `false`. La comprobación ejecuta:
+
+          ```java fragment
+          val jars = mutableMapOf<String, Int>()
+          jars["marmalade"] = 2
+          jars["olives"] = 1
+          println("${useOne(jars, "marmalade")} ${jars["marmalade"]}")
+          println("${useOne(jars, "olives")} ${jars.containsKey("olives")}")
+          println("${useOne(jars, "olives")} ${jars.size}")
+          ```
+
+          y espera:
+
+          ```
+          true 1
+          true false
+          false 1
+          ```
+        hints:
+          - |-
+            Empieza con `if (!jars.containsKey(food)) { return false; }`. Después de eso, el alimento seguro que está en el mapa, así que `jars[food]!!` es un número, no `null`.
+          - |-
+            Calcula los tarros que quedan, `jars[food]!! - 1`. Cuando es 0, `remove` el alimento; si no, asigna el nuevo recuento, que sustituye al antiguo.
+      - task: |
+          Una emisora de radio recibe peticiones de canciones por mensaje de texto, y la gente teclea los títulos como quiere. El mapa `catalog` tiene todas las canciones que la emisora puede poner, con el título en minúsculas como clave y el artista como valor. Lee peticiones, una por línea, hasta una línea vacía. Normaliza cada título con `trim()` y `lowercase()`, y después imprime o `Playing `, el título normalizado, ` by ` y el artista, o `Not in the catalog: ` y el título normalizado. Para la entrada mostrada, el programa imprime:
+
+          ```
+          Playing night bus by Mira Vale
+          Playing paper lanterns by The Quiet Hours
+          Not in the catalog: blue tuesday
+          ```
+        hints:
+          - |-
+            Lee en un bucle `while (true)` que para con `break` en la línea vacía. Normaliza cada línea con `line.trim().lowercase()` antes de consultarla.
+          - |-
+            `catalog[title]` da el artista, o `null` para un título que la emisora no tiene.
+
+  - id: hash-maps-objects-as-values
+    slug: objects-as-values
+    title: Objetos como valores
+    text: |
+      Los valores de un mapa pueden ser objetos de tu propia clase. Entonces el mapa encuentra un objeto entero por su clave. La audioguía de un museo funciona así: cada pieza tiene un número en un cartelito, y los visitantes teclean el número en la guía para escuchar sobre la pieza. Las claves son los números, y los valores son objetos `GuideStop`.
+
+      ```java run
+      // ==== GuideStop.kt ====
+      class GuideStop(val number: Int, val title: String, val room: Int) {
+          private var listens = 0
+
+          fun listen() {
+              listens++
+          }
+
+          override fun toString(): String {
+              return "$title (room $room), listens: $listens"
+          }
+      }
+      // ==== Main.kt ====
+
+      fun main() {
+          val stops = mutableMapOf<Int, GuideStop>()
+          val harbor = GuideStop(12, "The Harbor at Dawn", 3)
+          val horse = GuideStop(27, "Bronze Horse", 5)
+          stops[harbor.number] = harbor
+          stops[horse.number] = horse
+
+          val stop = stops[27]!!
+          println("${stop.title} is in room ${stop.room}")
+          stop.listen()
+          stops[27]!!.listen()
+          stops[12]!!.listen()
+          println(stops[27])
+          println(stops[12])
+      }
+      ```
+
+      ```output
+      Bronze Horse is in room 5
+      Bronze Horse (room 5), listens: 2
+      The Harbor at Dawn (room 3), listens: 1
+      ```
+
+      - La clave sale del propio objeto: `stops[harbor.number] = harbor`. Eso es habitual: un producto encontrado por su código, un usuario por su nombre de usuario. La clave queda entonces guardada dos veces, en el objeto y en el mapa, y las dos deberían coincidir.
+      - Un mapa guarda referencias a sus objetos, como hace una lista (módulo 22). `stops[27]` da una referencia al objeto del Caballo de Bronce que está en el mapa, no una copia. Así que `stop.listen()` cambia el objeto del mapa, y no hace falta volver a meterlo.
+      - `stops[27]!!.listen()` encuentra el objeto y llama a su función de una vez. Es el mismo objeto otra vez, así que ya tiene 2 escuchas.
+
+      ### Un número sin parada
+
+      Un visitante teclea 72 en vez de 27. El mapa no tiene esa clave, la consulta da `null`, y llamar a una función sobre `null` peta:
+
+      ```java run crash
+      // ==== GuideStop.kt ====
+      class GuideStop(val number: Int) {
+          fun listen() {
+          }
+      }
+      // ==== Main.kt ====
+
+      fun main() {
+          val stops = mutableMapOf<Int, GuideStop>()
+          val horse = GuideStop(27)
+          stops[horse.number] = horse
+          stops[72]!!.listen()
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NullPointerException
+      	at MainKt.main(Main.kt:6)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Cuando una clave puede faltar, guarda en una variable lo que da la consulta, y compruébalo antes de llamar a nada sobre ella:
+
+      ```java fragment
+      val stop = stops[number]
+      if (stop == null) {
+          println("No stop with the number $number")
+      } else {
+          stop.listen()
+          println(stop)
+      }
+      ```
+
+      **Tu turno:** `Airport.kt` ya está: un aeropuerto tiene un código, una ciudad y un país, con propiedades y un toString. En `Main.kt`, escribe la función `byCode(airports: List<Airport>)`. Crea un `MutableMap<String, Airport>` nuevo, mete en él cada aeropuerto de la lista con el código del aeropuerto como clave, y devuelve el mapa. La comprobación ejecuta:
+
+      ```java fragment
+      val list = mutableListOf<Airport>()
+      list.add(Airport("OSL", "Oslo", "Norway"))
+      list.add(Airport("ICN", "Seoul", "South Korea"))
+      list.add(Airport("MEX", "Mexico City", "Mexico"))
+      val airports = byCode(list)
+      println(airports["ICN"])
+      println(airports["MEX"]!!.city)
+      println(airports.size)
+      ```
+
+      y espera:
+
+      ```
+      Seoul, South Korea (ICN)
+      Mexico City
+      3
+      ```
+    hints:
+      - |-
+        La función empieza `fun byCode(airports: List<Airport>): MutableMap<String, Airport> {`, y su primera línea crea el mapa: `val map = mutableMapOf<String, Airport>()`.
+      - |-
+        Recorre la lista con un bucle for, y mete cada aeropuerto en el mapa con `map[airport.code] = airport`. Después del bucle, devuelve el mapa.
+    more:
+      - task: |
+          Una emisora de radio encuentra las canciones que emite por una clave, y una canción acabó con dos claves: su título, y un nombre corto. ¿Qué imprime este programa?
+        hints:
+          - |-
+            `Track(` solo se ejecuta una vez para Night Bus, así que ambas claves llevan al mismo objeto, e igual que la variable `bus`. Las tres llamadas a `addPlay` cambian ese único objeto.
+          - |-
+            La segunda asignación para `nb` liga la clave a un Track nuevo, Neon Bridges, que sustituye al valor antiguo de `nb`. El objeto de Night Bus no cambia, y sigue en el mapa bajo `night bus`.
+      - task: |
+          Un hotel pequeño guarda sus habitaciones en un `MutableMap<Int, Room>`, con los números de habitación como claves. `Room.kt` ya está: una habitación está libre hasta que un huésped hace el check-in, y tiene las funciones `isFree()`, `checkIn(guest: String)` y `checkOut()`. En `Main.kt`, escribe la función `checkInGuest(rooms: MutableMap<Int, Room>, number: Int, guest: String)`. Devuelve:
+
+          - `No room ` y el número, cuando el hotel no tiene ninguna habitación con ese número,
+          - `Room `, el número y ` is taken`, cuando alguien ya está en la habitación,
+          - si no, hace el check-in del huésped en la habitación y devuelve `Welcome, `, el huésped, `! Room ` y el número.
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val rooms = mutableMapOf<Int, Room>()
+          rooms[101] = Room(101)
+          rooms[102] = Room(102)
+          println(checkInGuest(rooms, 102, "Achebe"))
+          println(checkInGuest(rooms, 102, "Moreau"))
+          println(checkInGuest(rooms, 105, "Moreau"))
+          println(rooms[102])
+          ```
+
+          y espera:
+
+          ```
+          Welcome, Achebe! Room 102
+          Room 102 is taken
+          No room 105
+          Room 102: Achebe
+          ```
+        hints:
+          - |-
+            Guarda la habitación en una variable, `val room = rooms[number]`. Cuando es `null`, el hotel no tiene tal habitación: devuelve el mensaje antes de llamar a nada sobre ella.
+          - |-
+            Después comprueba `room.isFree()`. Cuando está libre, `room.checkIn(guest)` cambia el objeto Room que está en el mapa, así que no hay nada que volver a meter.
+
+  - id: hash-maps-map-in-a-class
+    slug: map-in-a-class
+    title: Un mapa hash dentro de una clase
+    text: |
+      Un mapa puede ser una propiedad, como una lista (módulo 24). La clase crea el mapa cuando se construye el objeto, y sus funciones lo usan. El resto del programa llama a las funciones, y no necesita saber que dentro hay un mapa.
+
+      Una emisora de radio anota cuántas veces se emitió cada canción:
+
+      ```java run
+      // ==== PlayLog.kt ====
+      class PlayLog {
+          private val plays = mutableMapOf<String, Int>()
+
+          fun record(title: String) {
+              val before = plays[title] ?: 0
+              plays[title] = before + 1
+          }
+
+          fun timesPlayed(title: String): Int {
+              return plays[title] ?: 0
+          }
+      }
+      // ==== Main.kt ====
+
+      fun main() {
+          val log = PlayLog()
+          log.record("Night Bus")
+          log.record("Paper Lanterns")
+          log.record("Night Bus")
+          println(log.timesPlayed("Night Bus"))
+          println(log.timesPlayed("Paper Lanterns"))
+          println(log.timesPlayed("Slow River"))
+      }
+      ```
+
+      ```output
+      2
+      1
+      0
+      ```
+
+      - El inicializador de la propiedad crea el mapa, una vez por objeto. Sin `= mutableMapOf()`, la propiedad sería `null` (módulo 22), y el primer `record` petaría con una NullPointerException.
+      - `record` es la manera de **contar** con un mapa: leer el recuento hasta ese momento, con 0 para una canción que aún no se ha emitido, y volver a guardar uno más. La asignación sustituye al recuento antiguo, porque una clave tiene un solo valor.
+      - `timesPlayed` da 0 para una canción que nunca se emitió, no `null`, así que quien llama puede usar la respuesta como número de inmediato.
+
+      El recuento también puede escribirse con `containsKey`. Hace lo mismo. (Un mapa también tiene `getOrDefault(key, 0)`, que da el recuento hasta ese momento o 0 en una sola llamada: `plays[title] = plays.getOrDefault(title, 0) + 1`.)
+
+      ```java fragment
+      if (plays.containsKey(title)) {
+          plays[title] = plays[title]!! + 1
+      } else {
+          plays[title] = 1
+      }
+      ```
+
+      ### Normalizar las claves en un solo sitio
+
+      Cuando las claves vienen de personas, la clase puede normalizar todas las claves ella misma. Una función privada mantiene el normalizado en un solo sitio, y cada función que usa una clave la llama, así que un título se normaliza igual se grabe o se consulte:
+
+      ```java fragment
+      fun record(title: String) {
+          val key = tidy(title)
+          plays[key] = (plays[key] ?: 0) + 1
+      }
+
+      fun timesPlayed(title: String): Int {
+          return plays[tidy(title)] ?: 0
+      }
+
+      private fun tidy(title: String): String {
+          return title.trim().lowercase()
+      }
+      ```
+
+      Ahora `record("Night Bus")` y `record(" night bus")` cuentan la misma canción, y `timesPlayed("NIGHT BUS")` la encuentra. Una función que olvidara llamar a `tidy` buscaría otra clave, y no encontraría nada.
+
+      **Tu turno:** la consigna de un aeropuerto guarda las maletas de los viajeros en estanterías numeradas. Cada maleta recibe una etiqueta como `B-417`, y el personal las teclea en cualquier forma: ` b-417` tiene que encontrar la misma maleta. Escribe la clase `BagStorage`, que guarda la estantería de cada maleta en un `MutableMap<String, Int>`, con las etiquetas como claves. Normaliza cada etiqueta con `trim()` y `uppercase()` antes de usarla como clave. Una función privada `tidy` mantiene eso en un solo sitio.
+
+      - El inicializador de la propiedad crea el mapa.
+      - `leave(tag: String, shelf: Int)` deja la maleta en la estantería. Cuando ya hay una maleta guardada con esa etiqueta, el personal la ha movido: la función devuelve la estantería en la que estaba antes. Para una maleta nueva, devuelve -1.
+      - `collect(tag: String)` es para un viajero que vuelve a por su maleta. Devuelve la estantería de la que coger la maleta, y después la maleta ya no está guardada. Para una etiqueta que no está guardada, devuelve -1.
+      - `bagsStored()` devuelve cuántas maletas hay guardadas.
+
+      `Main.kt` es un programa de prueba, e imprime:
+
+      ```
+      -1
+      -1
+      3
+      2
+      1 -1 1
+      ```
+    hints:
+      - |-
+        El inicializador de la propiedad necesita `= mutableMapOf<String, Int>()`, o el mapa queda `null`. Después escribe `private fun tidy(tag: String): String = tag.trim().uppercase()`, y llámala primero en cada función que reciba una etiqueta.
+      - |-
+        `leave` y `collect` empiezan las dos leyendo la estantería que el mapa tiene para la etiqueta, `shelves[key] ?: -1`, que es -1 para una etiqueta que no está guardada. Luego `leave` asigna la estantería nueva, que sustituye a la antigua, y `collect` saca la etiqueta con `remove`. Las dos devuelven la estantería que leyeron primero.
+    more:
+      - task: |
+          Una emisora de radio lleva un registro de emisiones aparte para el programa de la mañana y para el de la tarde, con la clase `PlayLog` de arriba y una función más, `songs()`, que devuelve cuántas canciones distintas tiene el registro. ¿Qué imprime este programa?
+        hints:
+          - |-
+            Cada `PlayLog()` ejecuta el inicializador de la propiedad, que crea un mapa propio. Así que los dos registros tienen dos mapas separados, y una canción grabada en uno no está en el otro.
+          - |-
+            El registro de la mañana recibe Night Bus dos veces, y el de la tarde recibe Night Bus una vez y Slow River una vez. `songs()` es el tamaño del mapa propio del registro: el número de títulos distintos, no de emisiones.
+      - task: |
+          La audioguía de un museo guarda dos mapas con las mismas claves, los números de las paradas: uno para el título de cada parada, y otro para cuántas veces se ha reproducido cada parada. Escribe la clase `AudioGuide`:
+
+          - Los inicializadores de las propiedades crean ambos mapas.
+          - `addStop(number: Int, title: String)` añade una parada.
+          - `play(number: Int)` devuelve el título de la parada y cuenta una reproducción más. Para un número sin parada, devuelve `No stop ` y el número, y no cuenta nada.
+          - `playsOf(number: Int)` devuelve cuántas veces se ha reproducido la parada: 0 para una parada que aún no se ha reproducido, y para un número sin parada.
+
+          El programa de prueba de `Main.kt` imprime:
+
+          ```
+          Bronze Horse
+          Bronze Horse
+          No stop 72
+          2 0 0
+          ```
+        hints:
+          - |-
+            Los inicializadores de las propiedades crean ambos mapas con `= mutableMapOf()`. `addStop` asigna el título en `titles`, con el número de clave.
+          - |-
+            En `play`, comprueba primero `titles.containsKey(number)`, y devuelve el mensaje cuando falta la parada. Si no, cuenta la reproducción como hace `record` más arriba, `plays[number] = (plays[number] ?: 0) + 1`, y devuelve el título. `playsOf` es un `?:` con 0.
+
+  - id: hash-maps-going-through
+    slug: going-through
+    title: Recorrer un mapa hash
+    text: |
+      Hasta ahora, toda consulta empezaba en una clave. Para hacer algo con todos los pares, como imprimirlos o sumar los valores, recorre los pares del mapa. Un bucle for sobre el mapa da cada par como su clave y su valor:
+
+      ```java main
+      val airports = mutableMapOf<String, String>()
+      airports["YVR"] = "Vancouver"
+      airports["HEL"] = "Helsinki"
+      airports["LIS"] = "Lisbon"
+      airports["CPT"] = "Cape Town"
+
+      for ((code, city) in airports) {
+          println("$code: $city")
+      }
+      ```
+
+      ```output
+      YVR: Vancouver
+      HEL: Helsinki
+      LIS: Lisbon
+      CPT: Cape Town
+      ```
+
+      No cuentes con el orden. Con estas cuatro claves String parece el orden en que se añadieron, pero eso es suerte: un mapa hash (la clase de Java para uno es `HashMap`) guarda cada clave donde su código hash la manda, y el bucle recorre los pares en ese orden. Pero ni Kotlin ni Java prometen nada sobre él: otras claves, o más claves, pueden salir en un orden completamente distinto, incluso el contrario. **Nunca escribas un programa que dependa del orden de un mapa hash.** (Imprimir un mapa entero, `println(airports)`, muestra sus pares como `{YVR=Vancouver, HEL=Helsinki, ...}`, en el mismo orden.)
+
+      ### Los valores
+
+      Cuando las claves no importan, `values` da solo los valores. El orden de los valores es otra vez el orden del mapa, pero un total no depende del orden:
+
+      ```java main
+      val jars = mutableMapOf<String, Int>()
+      jars["marmalade"] = 3
+      jars["plum jam"] = 5
+      jars["pickles"] = 1
+
+      var total = 0
+      for (count in jars.values) {
+          total += count
+      }
+      println("Jars in all: $total")
+      ```
+
+      ```output
+      Jars in all: 9
+      ```
+
+      ### En el orden que elijas
+
+      Para imprimir los pares en un orden fijo, copia las claves en una lista y ordena la lista con `sort()` (módulo 28). (Los mapas de Java entregan sus claves con `keySet()`; el mapa de Kotlin tiene la misma función, pero un bucle `for` sobre el mapa no necesita ninguna de las dos.) Después recorre la lista, y saca cada valor del mapa:
+
+      ```java main
+      val airports = mutableMapOf<String, String>()
+      airports["YVR"] = "Vancouver"
+      airports["HEL"] = "Helsinki"
+      airports["LIS"] = "Lisbon"
+      airports["CPT"] = "Cape Town"
+
+      val codes = airports.keys.toMutableList()
+      codes.sort()
+      for (code in codes) {
+          println("$code: ${airports[code]}")
+      }
+      ```
+
+      ```output
+      CPT: Cape Town
+      HEL: Helsinki
+      LIS: Lisbon
+      YVR: Vancouver
+      ```
+
+      - `airports.keys` da todas las claves, y `toMutableList()` las copia en una lista nueva. `airports.keys.sorted()` hace la copia y la ordenación de una vez.
+      - Ordenar la lista cambia solo la lista. El mapa queda como estaba.
+      - Java también tiene mapas que mantienen un orden propio: `TreeMap` guarda sus claves ordenadas, y `LinkedHashMap` guarda el orden en que se añadieron. Este curso usa un mapa normal, y ordena las claves siempre que el orden importa.
+
+      ### Elegir algunos de los pares
+
+      Para elegir pares por sus valores, recorre los pares y comprueba cada valor. Reúne en una lista las claves que quieres, y ordénala antes de imprimir. Aquí la despensa hace una lista de la compra con los alimentos de los que quedan menos de 2 tarros:
+
+      ```java main
+      val jars = mutableMapOf<String, Int>()
+      jars["marmalade"] = 3
+      jars["plum jam"] = 1
+      jars["pickles"] = 1
+      jars["mustard"] = 4
+
+      val toBuy = mutableListOf<String>()
+      for ((food, count) in jars) {
+          if (count < 2) {
+              toBuy.add(food)
+          }
+      }
+      toBuy.sort()
+      println("To buy: $toBuy")
+      ```
+
+      ```output
+      To buy: [pickles, plum jam]
+      ```
+
+      Como con una lista (módulo 14), no añadas ni quites claves mientras un bucle recorre el mismo mapa. Para borrar pares, reúne primero sus claves en una lista, y quítalos después del bucle.
+
+      **Tu turno:** rellena los huecos de `printAirports`, que imprime cada código y ciudad del mapa, uno por línea, en el orden alfabético de los códigos. La comprobación ejecuta:
+
+      ```java fragment
+      val airports = mutableMapOf<String, String>()
+      airports["SYD"] = "Sydney"
+      airports["AKL"] = "Auckland"
+      airports["DXB"] = "Dubai"
+      airports["KEF"] = "Reykjavik"
+      printAirports(airports)
+      ```
+
+      y espera:
+
+      ```
+      AKL Auckland
+      DXB Dubai
+      KEF Reykjavik
+      SYD Sydney
+      ```
+    hints:
+      - |-
+        La lista es una copia de las claves del mapa, que las da `keys`. `sort()` pone después los códigos en orden alfabético.
+      - |-
+        El bucle recorre los códigos ordenados, y cada ciudad sale del mapa: `airports[code]`.
+    more:
+      - task: |
+          La audioguía de un museo guarda cuántas veces se reprodujo cada parada, con los números de parada como claves. ¿Qué imprime este programa? Una parada se asigna dos veces.
+        hints:
+          - |-
+            La segunda asignación para la parada 12 sustituye 40 por 25, así que el mapa tiene tres pares, con los valores 25, 15 y 8. El primer bucle los suma.
+          - |-
+            El segundo bucle cuenta las paradas cuyo valor es al menos 15. El orden en que van los bucles no importa para un total ni para un recuento.
+      - task: |
+          Una emisora de radio guarda cuántas veces se emitió cada canción esta semana, en un `MutableMap<String, Int>` con los títulos como claves. Escribe la función `printReport(plays: MutableMap<String, Int>, atLeast: Int)`. Imprime cada canción que se emitió al menos `atLeast` veces, como el título, `: ` y el número de emisiones, en el orden alfabético de los títulos. Después imprime `Plays in all: ` y las emisiones de todas las canciones sumadas, las no impresas también. La comprobación ejecuta:
+
+          ```java fragment
+          val plays = mutableMapOf<String, Int>()
+          plays["Night Bus"] = 7
+          plays["Slow River"] = 2
+          plays["Paper Lanterns"] = 5
+          plays["Blue Tuesday"] = 9
+          printReport(plays, 5)
+          ```
+
+          y espera:
+
+          ```
+          Blue Tuesday: 9
+          Night Bus: 7
+          Paper Lanterns: 5
+          Plays in all: 23
+          ```
+        hints:
+          - |-
+            Recorre los pares con `for ((title, count) in plays)`. Suma las emisiones de cada canción a un total, y añade los títulos con al menos `atLeast` emisiones a una lista.
+          - |-
+            El orden propio de un mapa no es alfabético, así que ordena la lista con `sort()` antes de imprimirla. Imprime el total después de la lista.

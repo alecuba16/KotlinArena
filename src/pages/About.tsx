@@ -2,88 +2,95 @@ import { Link } from "react-router-dom";
 import { course } from "../content";
 import { MOOC_LICENSE_URL, MOOC_URL, REPO_URL, REPORT_ON_GITHUB, REPORT_URL } from "../lib/site";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
 
-const ext = <span className="visually-hidden"> (opens in a new tab)</span>;
 const A = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <a href={href} target="_blank" rel="noopener noreferrer">
-    {children}
-    {ext}
-  </a>
+  <ExtLink href={href}>{children}</ExtLink>
 );
+const ExtLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
+  const T = useT();
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+      <span className="visually-hidden">{T("app_opens_new_tab_paren")}</span>
+    </a>
+  );
+};
 
 export default function About() {
-  useTitle("About and credits");
+  const T = useT();
+  useTitle(T("about_title"));
   return (
     <div className="narrow about md">
       <div className="page-head">
-        <h1>About and credits</h1>
-        <p className="lead">Kotlin Arena is a free, non-commercial site for learning Kotlin, with real compiling and running in the browser.</p>
+        <h1>{T("about_title")}</h1>
+        <p className="lead">{T("about_lead")}</p>
       </div>
 
-      <h2>The course it follows</h2>
+      <h2>{T("about_h_course")}</h2>
       <p>
-        The modules of Java Programming I and II follow the order and topics of <A href={MOOC_URL}>Java Programming</A>, a free online course (MOOC) by Arto Hellas, Matti Luukkainen and contributors, made by the Agile Education Research group at the University of Helsinki. Its material is licensed under <A href={MOOC_LICENSE_URL}>Creative Commons BY-NC-SA 4.0</A>. The course's <A href={`${MOOC_URL}/credits`}>credits page</A> names everyone who made it, including its contributors and translators. Every lesson page of those modules names the MOOC sections it follows and links to them. The extra modules after them (marked Extra) are Kotlin Arena's own: they cover topics the MOOC doesn't, and they are not part of the MOOC.
+        {T("about_course_1")}<A href={MOOC_URL}>{T("about_mooc_link")}</A>{T("about_course_2")}<A href={MOOC_LICENSE_URL}>{T("about_cc_link")}</A>{T("about_course_3")}<A href={`${MOOC_URL}/credits`}>{T("about_credits_page")}</A>{T("about_course_4")}
       </p>
       <p>
-        Kotlin Arena's explanations and exercises are written for this site; no exercise templates, tests or images are copied from the MOOC. Because the lessons follow the MOOC's structure, the lesson content is shared under the same license, CC BY-NC-SA 4.0. Kotlin Arena is an independent project: it is not affiliated with, sponsored or endorsed by the University of Helsinki or MOOC.fi, and completing modules here doesn't earn MOOC credits.
+        {T("about_own_p")}
       </p>
       <p>
-        <Link to="/projects/">Projects</Link> are Kotlin Arena's own too: larger programs built over several milestones, each starting from your code of the one before, and each checked on the reference JDK when the site is built, like the lessons.
+        <Link to="/projects/">{T("footer_projects")}</Link>{T("about_projects_p")}
       </p>
       <p>
-        The <Link to="/pro/">Pro Track</Link> is three projects for after the course, built on your own computer with a JDK 21, Maven and JUnit 5. Kotlin Arena doesn't grade them and can't see your code or your test results: the tests run on your computer, or with GitHub Actions in your own GitHub repository, where only you (and whoever can see your repository) see them. The checklist on each project's page is your own ticks.
+        {T("about_pro_1")}<Link to="/pro/">{T("footer_pro")}</Link>{T("about_pro_2")}
       </p>
       <p>
-        <Link to="/topics/">Topics A to Z</Link> lists the keywords, classes, methods and ideas from the lessons, each with one line and links to the lesson steps that teach it. It points into the lessons; it isn't complete language documentation.
-      </p>
-
-      <h2>How the in-browser engine works</h2>
-      <p>
-        When you press Check, your program is compiled and run on your device, and your code isn't sent anywhere. The engine is still Java-based: OpenJDK's javac 21, compiled to WebAssembly, running on Ristretto, a Java virtual machine written in Rust with the OpenJDK 21 class library. Swapping it for an engine that compiles Kotlin in the browser is in progress.
-      </p>
-      <p>
-        The expected outputs come from real runs on the reference JDK ({course.jdk}) at build time, so the outputs the lessons show are what the programs really print.
-      </p>
-      <p>
-        The lessons on graphical user interfaces use Kotlin Arena's practice version of JavaFX, written for this site (it isn't OpenJFX's code). It has only the classes and methods those lessons use. The page draws your window approximately, and each click, bit of typing, slider move, use of the mouse, key tap or run of frames runs your program again from the start with everything done before it. A game doesn't run live: in a free run you choose the keys to hold and run some frames, and the page plays the recorded frames back as an animation. A check, <code>npm run fx-check</code>, runs every model solution and example on real OpenJFX 21 too and confirms that they show the same window contents and print the same output. For a game, the window is compared after each event line, each key and frames line included, and at the end; the frames inside one frames line are compared only through what the program prints. On your own computer, the same code runs with real JavaFX once JavaFX is installed, which the MOOC explains.
+        <Link to="/topics/">{T("about_topics_link")}</Link>{T("about_topics_p")}
       </p>
 
-      <h2>How the site is checked</h2>
+      <h2>{T("about_h_engine")}</h2>
       <p>
-        Before an update goes live, the build runs every lesson, drill and project program on the reference JDK and replays them in the browser engine; a suite of test programs and compile errors must give the same results in both; every JavaFX program is also run on real OpenJFX 21; the Pro Track's starter code must fail its tests and its model solutions pass them with real Maven; every link inside the site must lead to a page or file that exists, and links to other sites may go only to a short list of trusted hosts; and browser tests go through the pages, including an accessibility check (axe, WCAG 2.2 AA) of every kind of page on phone widths in both themes. Tests can still miss things: if something is wrong, please report it.
-      </p>
-      <p>Kotlin Arena was built with AI assistance (Claude); every solution, example and drill is compiled and run on a real JDK before the site is published.</p>
-
-      <h2>Privacy</h2>
-      <p>No account, no ads, no analytics. Your progress and code are saved in this browser's storage only. The engine is kept in the browser's cache so it works offline.</p>
-      <p>
-        To continue on another device, <Link to="/settings/">Settings</Link> makes a transfer link, a QR code or a progress file that carries your progress (and your code if you choose) to the other browser, which shows what would change before anything is imported; Kotlin Arena has no server and doesn't keep a copy.
+        {T("about_engine_p")}
       </p>
       <p>
-        <Link to="/record/">Your record</Link> lists the modules and projects finished in this browser, with their dates, and prints or saves as a PDF. It is made from this browser's progress only, and nobody checks it.
+        {T("about_outputs_p", { jdk: course.jdk })}
+      </p>
+      <p>
+        {T("about_fx_p1")} <code>npm run fx-check</code>{T("about_fx_p2")}
       </p>
 
-      <h2>Licenses</h2>
+      <h2>{T("about_h_checked")}</h2>
+      <p>
+        {T("about_checked_p")}
+      </p>
+      <p>{T("about_ai_p")}</p>
+
+      <h2>{T("about_h_privacy")}</h2>
+      <p>{T("about_privacy_p")}</p>
+      <p>
+        {T("about_transfer_1")}<Link to="/settings/">{T("footer_settings")}</Link>{T("about_transfer_2")}
+      </p>
+      <p>
+        <Link to="/record/">{T("about_record_link")}</Link>{T("about_record_p")}
+      </p>
+
+      <h2>{T("about_h_licenses")}</h2>
       <ul>
-        <li>Lesson content (the files in <code>content/</code>): CC BY-NC-SA 4.0.</li>
+        <li>{T('about_lic_lessons')} <code>content/</code>{T('about_lic_lessons2')}</li>
         <li>
-          The site's own code: MIT (<A href={`${REPO_URL}/blob/main/LICENSE`}>LICENSE</A>). It uses React, React Router, CodeMirror, marked, Lucide icons and uqr for QR codes (MIT and ISC licenses) and the Inter and JetBrains Mono fonts (SIL Open Font License); <a href={import.meta.env.BASE_URL + "licenses/npm-packages.txt"}>their license texts</a>.
+          {T("about_lic_code_1")}<ExtLink href={`${REPO_URL}/blob/main/LICENSE`}>LICENSE</ExtLink>{T("about_lic_code_2")}<ExtLink href={import.meta.env.BASE_URL + "licenses/npm-packages.txt"}>{T("about_lic_texts")}</ExtLink>.
         </li>
         <li>
-          The Java engine includes OpenJDK code under GPL 2.0 with the Classpath Exception, and other open-source parts under their own licenses. Details, sources and the written offer: <A href={`${REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md`}>third-party notices</A> and <A href={`${REPO_URL}/blob/main/engine/SOURCES.md`}>engine sources</A>. The license texts are also published with the engine files, for example <a href={import.meta.env.BASE_URL + "engine/licenses/compiler/OpenJDK-LICENSE.txt"}>OpenJDK's license</a> and <a href={import.meta.env.BASE_URL + "engine/licenses/runner/THIRD_PARTY_LICENSES.txt"}>the runner's third-party licenses</a>.
+          {T("about_lic_engine_1")}<ExtLink href={`${REPO_URL}/blob/main/THIRD_PARTY_NOTICES.md`}>{T("about_lic_notices")}</ExtLink> {T("about_lic_and")} <ExtLink href={`${REPO_URL}/blob/main/engine/SOURCES.md`}>{T("about_lic_sources")}</ExtLink>{T("about_lic_engine_2")}<ExtLink href={import.meta.env.BASE_URL + "engine/licenses/compiler/OpenJDK-LICENSE.txt"}>{T("about_lic_openjdk")}</ExtLink> {T("about_lic_and")} <ExtLink href={import.meta.env.BASE_URL + "engine/licenses/runner/THIRD_PARTY_LICENSES.txt"}>{T("about_lic_runner")}</ExtLink>.
         </li>
         <li>
-          The Pro Track's projects are MIT-licensed like the site's code. The libraries they use (JUnit 5 under the Eclipse Public License 2.0, H2 under the MPL 2.0 or EPL 1.0, OpenJFX under GPL 2.0 with the Classpath Exception) are downloaded by Maven from Maven Central on your computer; they aren't part of this site's download.
+          {T("about_lic_pro")}
         </li>
         <li>
-          The unit testing lessons run <A href="https://github.com/junit-team/junit4">JUnit</A> 4.13.2 (Eclipse Public License 1.0, <a href={import.meta.env.BASE_URL + "engine/licenses/libraries/JUnit-4.13.2-LICENSE.txt"}>license</a>; its source code is at the JUnit link) with <A href="https://github.com/hamcrest/JavaHamcrest">Hamcrest</A> Core 1.3 (BSD, <a href={import.meta.env.BASE_URL + "engine/licenses/libraries/Hamcrest-Core-1.3-LICENSE.txt"}>license</a>), unchanged. They're downloaded only when a program uses JUnit.
+          {T("about_lic_junit_1")}<ExtLink href="https://github.com/junit-team/junit4">JUnit</ExtLink>{T("about_lic_junit_2")}<ExtLink href={import.meta.env.BASE_URL + "engine/licenses/libraries/JUnit-4.13.2-LICENSE.txt"}>{T("about_lic_license")}</ExtLink>{T("about_lic_junit_3")}<ExtLink href="https://github.com/hamcrest/JavaHamcrest">Hamcrest</ExtLink>{T("about_lic_junit_4")}<ExtLink href={import.meta.env.BASE_URL + "engine/licenses/libraries/Hamcrest-Core-1.3-LICENSE.txt"}>{T("about_lic_license")}</ExtLink>{T("about_lic_junit_5")}
         </li>
       </ul>
-      <p>Java, JavaFX and OpenJDK are trademarks or registered trademarks of Oracle and/or its affiliates.</p>
+      <p>{T('about_trademarks')}</p>
 
-      <h2>Source and problems</h2>
+      <h2>{T("about_h_source")}</h2>
       <p>
-        The source is on <A href={REPO_URL}>GitHub</A>. Found a mistake? Every challenge has a "Report a problem" link, or <A href={REPORT_URL}>{REPORT_ON_GITHUB ? "open an issue" : "send a report"}</A>. Settings for the theme, text size and the engine download are on the <Link to="/settings/">settings page</Link>.
+        {T("about_source_1")}<ExtLink href={REPO_URL}>GitHub</ExtLink>{T("about_source_2")}<ExtLink href={REPORT_URL}>{REPORT_ON_GITHUB ? T("about_open_issue") : T("about_send_report")}</ExtLink>{T("about_source_3")}<Link to="/settings/">{T("about_settings_page")}</Link>{T("about_source_4")}
       </p>
     </div>
   );

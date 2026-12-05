@@ -1,0 +1,760 @@
+id: strings
+summary: Trabajar con texto. Las herramientas propias de un String como length, uppercase y trim, comparar con == y la comparación sin mayúsculas, los caracteres y el tipo Char, substring e indexOf, dividir texto en una lista, leer datos en formato fijo línea por línea, y un programa que usa listas, arrays y cadenas a la vez. Fin de la parte 3 del MOOC.
+steps:
+  - id: strings-reading-printing
+    slug: strings-again
+    title: Cadenas otra vez
+    text: |
+      Las cadenas te acompañan desde el módulo 2: `readln()` lee una, `+` las une, y `println` las imprime. Las has comparado con `==` (módulo 6, y más sobre eso en un momento) y las has construido en un bucle con `+=` (módulo 11). Este módulo va de qué más puedes hacer con el texto: mirar sus caracteres, cortar trozos y dividir una línea en partes. Así es como un programa entiende una entrada como `Aino,42`.
+
+      ### Las herramientas propias de un String
+
+      Un String tiene funciones propias. Las llamas con un punto detrás de la cadena, igual que llamas a `toInt()` sobre lo que te da `readln()`. Cuántos caracteres tiene la cadena es `length`, un valor que lees sin paréntesis (Java lo hizo un método, `length()`):
+
+      ```java main
+      println("Name of your pet?")
+      val pet = readln()
+      println("$pet has ${pet.length} characters")
+      ```
+
+      ```input
+      Mr Biscuit
+      ```
+
+      ```output
+      Name of your pet?
+      Mr Biscuit has 10 characters
+      ```
+
+      Cuenta cada carácter, espacio incluido. La cadena vacía `""`, que es lo que da `readln()` cuando el usuario pulsa Enter sin escribir nada, tiene longitud 0. `isEmpty()` es `true` para ella, y `false` para cualquier otra cadena.
+
+      ### Las cadenas no se pueden cambiar
+
+      `uppercase()`, `lowercase()` y `trim()` parecen cambiar una cadena, pero no: cada una devuelve una cadena **nueva**. `trim()` quita los espacios del principio y del final, no los del medio. Los corchetes muestran dónde están los espacios:
+
+      ```java main
+      val title = "  Tea Time "
+      println("[${title.uppercase()}]")
+      println("[${title.lowercase()}]")
+      println("[${title.trim()}]")
+      println("[$title]")
+      ```
+
+      ```output
+      [  TEA TIME ]
+      [  tea time ]
+      [Tea Time]
+      [  Tea Time ]
+      ```
+
+      La última línea muestra que `title` sigue como era. Ninguna función de String cambia nunca la cadena sobre la que se llama: las cadenas son **inmutables**. Para conservar un resultado, guárdalo, a menudo en la misma variable: `title = title.trim()`. Una línea como `title.trim()` suelta no hace nada útil, porque la cadena nueva se tira, igual que el valor de una llamada a una función que no se usa (módulo 11).
+
+      Como cada una de estas funciones devuelve una cadena, puedes llamar a otra sobre el resultado de inmediato. `title.trim().uppercase()` recorta primero y luego pone en mayúsculas el texto recortado: `TEA TIME`.
+
+      **Tu turno:** rellena los huecos. El programa lee una palabra y la imprime en mayúsculas, seguida de su longitud entre paréntesis. Para la entrada `kotlin` imprime:
+
+      ```
+      KOTLIN (6)
+      ```
+    hints:
+      - La función que da el texto en mayúsculas es `uppercase`.
+      - El número de caracteres es `length`, sin paréntesis.
+    more:
+      - task: |
+          La gente escribe direcciones de correo de todas las maneras posibles, con mayúsculas y espacios sueltos. Escribe una función `cleanEmail(email: String)` que devuelva la dirección sin los espacios del principio y del final, y en minúsculas. La comprobación ejecuta `println("[${cleanEmail("  Ada@Example.COM ")}]")` y espera:
+
+          ```
+          [ada@example.com]
+          ```
+        hints:
+          - "La función devuelve un String: `fun cleanEmail(email: String): String {`."
+          - "`trim()` y `lowercase()` devuelven cada una una cadena nueva, así que se pueden encadenar: `return email.trim().lowercase()`"
+      - task: |
+          ¿Qué imprime este programa? Vigila qué resultados se conservan.
+        hints:
+          - "`city.uppercase()` en una línea suelta crea una cadena nueva y la tira, así que `city` sigue siendo `Lima`. Por eso `city` tiene que ser un `var`: nada cambia, pero la variable recibe un valor nuevo."
+          - "Después de `city = city.uppercase()` la variable contiene `LIMA`. En la última línea, el número 4 se une al texto `lima`."
+
+  - id: strings-comparing
+    slug: comparing-strings
+    title: Comparar cadenas
+    text: |
+      En el módulo 6 comparaste texto con `equals`. Esa era la forma de Java. El `==` de Kotlin hace lo correcto con las cadenas: compara los caracteres, no los objetos. Por debajo, `==` sobre cadenas llama a `equals`, así que los dos siempre están de acuerdo:
+
+      ```java fragment
+      answer == "yes"         // right: same characters?
+      answer.equals("yes")    // the same thing, spelled out
+      ```
+
+      La trampa de Java era que `==` preguntaba si dos variables se referían a uno y el mismo objeto String en memoria. A veces parecía funcionar, y luego fallaba con entrada real. Kotlin lo arregló: `==` compara valores, para las cadenas y para todos los demás tipos. (La vieja comprobación de identidad sigue existiendo, escrita `===`, pero casi nunca la necesitas.)
+
+      ### Ignorar las mayúsculas
+
+      Tanto `==` como `equals` cuentan las mayúsculas: `"Yes" == "yes"` es `false`. Cuando las mayúsculas no deban importar, la forma idiomática es comparar con ambos lados en el mismo caso: `lowercase()` (o `uppercase()`) convierte los caracteres de un String a minúsculas (o mayúsculas), y la comparación ya no ve diferencia entre ellos. (Java tiene `equalsIgnoreCase` para esto; el `equals` de Kotlin también acepta un segundo argumento `ignoreCase`, pero plegar el caso primero es la forma que usa este curso.)
+
+      ```java main
+      println("Play again? (yes/no)")
+      val answer = readln()
+      if (answer.lowercase() == "yes") {
+          println("New game!")
+      } else {
+          println("Thanks for playing")
+      }
+      ```
+
+      ```input
+      YES
+      ```
+
+      ```output
+      Play again? (yes/no)
+      New game!
+      ```
+
+      Dos herramientas más combinan bien con comparar:
+
+      - Un `!` delante le da la vuelta al resultado: `if (answer != "no")` ejecuta su bloque para toda respuesta salvo `no`.
+      - A veces la gente escribe un espacio antes o después de una palabra sin darse cuenta. `answer.trim().lowercase() == "yes"` recorta primero y luego compara, así que `" Yes "` también cuenta.
+
+      Una función puede devolver el resultado de una comparación como `Boolean`:
+
+      ```java run
+      fun main() {
+          println(isWeekend("Sunday"))
+          println(isWeekend("monday"))
+          println(isWeekend("SATURDAY"))
+      }
+
+      fun isWeekend(day: String): Boolean {
+          return day.lowercase() == "saturday" || day.lowercase() == "sunday"
+      }
+      ```
+
+      ```output
+      true
+      false
+      true
+      ```
+
+      **Tu turno:** la caja de una tienda admite un código de descuento, `SPRING10`, y las mayúsculas no importan: `spring10` y `Spring10` también valen. Pide el código, léelo, e imprime `Code accepted` para el código correcto, y si no `Unknown code`. Para la entrada `spring10` el programa imprime:
+
+      ```
+      Discount code:
+      Code accepted
+      ```
+    hints:
+      - "Un `==` o `equals` a secas diría que no a `spring10`, porque las mayúsculas cuentan. `lowercase()` plega las mayúsculas antes de la comparación."
+      - "`if (code.lowercase() == \"spring10\") { ... } else { ... }`"
+    more:
+      - task: |
+          Escribe una función `isYes(answer: String)` que devuelva `true` cuando la respuesta sea `yes` o `y`, con cualquier combinación de mayúsculas y con o sin espacios alrededor, y `false` para cualquier otra cosa. La comprobación ejecuta `println(isYes(" Yes "))` y espera:
+
+          ```
+          true
+          ```
+        hints:
+          - "Recorta la respuesta primero y conserva el resultado: `val cleaned = answer.trim()`."
+          - "Luego compara dos veces, en un solo caso, y une las dos comparaciones con `||`, como hace `isWeekend`."
+      - task: |
+          Lee palabras, una por línea, hasta que una palabra sea igual que la anterior (las mayúsculas cuentan). Luego imprime `Said twice: ` y esa palabra. Para la entrada `red`, `green`, `blue` y `blue` el programa imprime:
+
+          ```
+          Said twice: blue
+          ```
+        hints:
+          - "`previous` guarda la última palabra. En cada vuelta, lee una palabra nueva y compárala con `previous` antes de sobrescribirla."
+          - "`if (word == previous) { ... break; }`, y después del `if`, `previous = word`. En Kotlin, `==` sobre cadenas compara los caracteres."
+
+  - id: strings-characters
+    slug: characters
+    title: Caracteres
+    text: |
+      Una cadena es una fila de caracteres, y cada carácter tiene un índice, contado desde 0, igual que los elementos de una lista o un array. `word[index]` da el carácter de un índice:
+
+      | Índice | 0 | 1 | 2 | 3 |
+      |---|---|---|---|---|
+      | `"Java"` | J | a | v | a |
+
+      ```java main
+      val word = "Java"
+      val first = word[0]
+      val last = word[word.length - 1]
+      println(first)
+      println(last)
+      ```
+
+      ```output
+      J
+      a
+      ```
+
+      El último índice siempre es `length - 1`, uno menos que la longitud, porque se cuenta desde 0.
+
+      ### El tipo Char
+
+      Indexar una cadena da un `Char`: un tipo que contiene exactamente un carácter. Un Char se escribe entre comillas **simples**, `'a'`, mientras que las comillas dobles hacen un String, `"a"`. (Java llama al tipo `char`, y su propia función para leer un carácter en un índice es `charAt`: `word[0]` aquí es el `word.charAt(0)` de Java.) Los Char se comparan con `==`, como cualquier valor en Kotlin:
+
+      ```java main
+      val word = "banana"
+      var count = 0
+      for (i in 0 until word.length) {
+          val c = word[i]
+          if (c == 'a') {
+              count++
+          }
+      }
+      println("The letter a appears $count times")
+      ```
+
+      ```output
+      The letter a appears 3 times
+      ```
+
+      Este bucle es la forma de recorrer una cadena: el índice va desde 0 mientras sea menor que `length`, y `word[i]` da cada carácter por turnos. Los demás caracteres funcionan igual: `' '` es un espacio y `'!'` un signo de exclamación.
+
+      Un Char y un String son tipos distintos, aunque contengan la misma letra, así que comparar uno con el otro no compila:
+
+      ```java error
+      fun main() {
+          val word = "cat"
+          if (word[0] == "c") {
+              println("Starts with c")
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:9: error: operator '==' cannot be applied to 'Char' and 'String'.
+          if (word[0] == "c") {
+              ^^^^^^^^^^^^^^
+      ```
+
+      Una sorpresa más: un Char se guarda como un número, su código de carácter, y `.code` lee ese número. `'o'.code` es 111 y `'k'.code` es 107. Sumar dos Char no compila en Kotlin, pero sus códigos sí se suman, y una plantilla de cadena los une como texto:
+
+      ```java main
+      val word = "ok"
+      println(word[0].code + word[1].code)
+      println("${word[0]}${word[1]}")
+      ```
+
+      ```output
+      218
+      ok
+      ```
+
+      ### Más allá del final
+
+      Los índices de `"cat"` son 0, 1 y 2. Pedir el índice 3 hace fallar el programa con una `StringIndexOutOfBoundsException`. La causa habitual es un bucle que usa `..` donde debería usar `until`:
+
+      ```java run crash
+      fun main() {
+          val word = "cat"
+          for (i in 0..word.length) {
+              println(word[i])
+          }
+      }
+      ```
+
+      ```output
+      c
+      a
+      t
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.StringIndexOutOfBoundsException: Index 3 out of bounds for length 3
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      El mensaje dice qué índice se pidió y cuánto mide la cadena, y las líneas `at` apuntan a la línea 4, el indexado dentro del bucle, con el frame del punto de entrada del compilador debajo. El bucle debería ser `for (i in 0 until word.length)`.
+
+      **Tu turno:** rellena los huecos para que el programa cuente los signos de interrogación de una línea. Para la entrada `Who? What? Why?` imprime:
+
+      ```
+      Questions: 3
+      ```
+    hints:
+      - El bucle se ejecuta mientras `i` sea menor que el número de caracteres de `text`.
+      - "El carácter del índice `i` es `text[i]`."
+    more:
+      - task: |
+          Escribe una función `countVowels(text: String)` que devuelva cuántas vocales (a, e, i, o y u, minúsculas o mayúsculas) tiene el texto. La comprobación ejecuta `println(countVowels("Education"))` y espera:
+
+          ```
+          5
+          ```
+        hints:
+          - "Pon primero el texto en minúsculas, `val lower = text.lowercase()`, así solo hay cinco vocales que buscar."
+          - "En el bucle, `val c = lower[i]` y luego `if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u')`."
+      - task: |
+          ¿Qué imprime este programa? El bucle va hacia atrás.
+        hints:
+          - El bucle empieza en el último índice, 5, y baja hasta 0, añadiendo un carácter en cada vuelta.
+          - "`drawer` al revés es `reward`. En la última línea, la plantilla de cadena une los dos char como texto en vez de sumar sus códigos."
+
+  - id: strings-parts
+    slug: finding-parts
+    title: Encontrar trozos de una cadena
+    text: |
+      `substring` corta un trozo de una cadena. Como toda función de String, devuelve una cadena nueva y deja la original entera.
+
+      - `substring(start)` da todo desde el índice `start` hasta el final.
+      - `substring(start, end)` da los caracteres desde `start` hasta `end`, **sin incluirlo**.
+
+      | Índice | 0 | 1 | 2 | 3 | 4 | 5 |
+      |---|---|---|---|---|---|---|
+      | `"carpet"` | c | a | r | p | e | t |
+
+      ```java main
+      val word = "carpet"
+      println(word.substring(3))
+      println(word.substring(0, 3))
+      println(word.substring(1, 4))
+      ```
+
+      ```output
+      pet
+      car
+      arp
+      ```
+
+      Como el final no se incluye, `substring(start, end)` siempre mide `end - start` caracteres: `substring(1, 4)` tiene 3. Un índice más allá del final hace fallar el programa con la misma `StringIndexOutOfBoundsException` que el indexado.
+
+      ### Buscar en una cadena
+
+      `indexOf` busca un trozo de texto y devuelve el índice donde empieza por primera vez, o -1 si no está. Junto con `substring`, corta una cadena por un carácter concreto, esté donde esté:
+
+      ```java main
+      val email = "ada@example.com"
+      val at = email.indexOf("@")
+      println(at)
+      println(email.substring(0, at))
+      println(email.substring(at + 1))
+      println(email.indexOf("#"))
+      ```
+
+      ```output
+      3
+      ada
+      example.com
+      -1
+      ```
+
+      Tres funciones más responden preguntas de sí-o-no con un `Boolean`:
+
+      ```java main
+      val file = "holiday-photo.jpg"
+      println(file.contains("photo"))
+      println(file.startsWith("holiday"))
+      println(file.endsWith(".png"))
+      ```
+
+      ```output
+      true
+      true
+      false
+      ```
+
+      Todas cuentan las mayúsculas: `"Photo.JPG".endsWith(".jpg")` es `false`. Cuando las mayúsculas no deban importar, pon primero el texto en minúsculas: `file.lowercase().endsWith(".jpg")`.
+
+      **Tu turno:** rellena los números para que el programa corte `sun` y `flower` de `sunflower`. Imprime:
+
+      ```
+      sun
+      flower
+      ```
+    hints:
+      - "`sun` está en los índices 0, 1 y 2. El índice final es el primero que *no* se incluye."
+      - "`flower` empieza en el índice 3 y llega hasta el final, así que solo necesita el inicio."
+    more:
+      - task: |
+          Lee un nombre de archivo con exactamente un punto, como `report.pdf`, e imprime la parte de antes del punto y la de después. Para la entrada `report.pdf` el programa imprime:
+
+          ```
+          Name: report
+          Type: pdf
+          ```
+        hints:
+          - "`val dot = file.indexOf(\".\")` encuentra dónde está el punto."
+          - "El nombre es `file.substring(0, dot)`, y el tipo empieza una después del punto: `file.substring(dot + 1)`."
+      - task: |
+          Escribe una función `fileKind(fileName: String)` que devuelva `image` para nombres que acaban en `.jpg` o `.png`, `document` para nombres que acaban en `.pdf` o `.txt`, y `other` para lo demás. Las mayúsculas no importan: `Beach.JPG` es una imagen. La comprobación ejecuta `println(fileKind("Beach.JPG"))` y espera:
+
+          ```
+          image
+          ```
+        hints:
+          - "Pon primero el nombre en minúsculas: `val name = fileName.lowercase()`. Así `.JPG` pasa a `.jpg`."
+          - "`if (name.endsWith(\".jpg\") || name.endsWith(\".png\")) { return \"image\"; }`, igual para los documentos, y `return \"other\"` al final."
+
+  - id: strings-split
+    slug: splitting
+    title: Dividir una cadena
+    text: |
+      El texto suele guardar varios valores seguidos: las palabras de una frase, o el día, el mes y el año de una fecha. `split` corta una cadena en cada sitio donde aparece un separador, y devuelve los trozos en una **lista** de Strings, una `List<String>`:
+
+      ```java main
+      val sentence = "cats like warm sunny windows"
+      val words = sentence.split(" ")
+      println(words.size)
+      println(words[0])
+      println(words[words.size - 1])
+      ```
+
+      ```output
+      5
+      cats
+      windows
+      ```
+
+      - El separador no forma parte de ningún trozo: aquí los espacios desaparecen.
+      - `words.size` es el número de trozos, un valor sin paréntesis, como en cualquier lista.
+      - `words[0]` es el primer trozo y `words[words.size - 1]` el último, como en cualquier lista.
+
+      Para manejar todos los trozos, recorre la lista. El bucle for-each funciona sobre ella igual que sobre las listas del módulo 13:
+
+      ```java main
+      val sentence = "a long and winding road leads here"
+      var longWords = 0
+      for (word in sentence.split(" ")) {
+          if (word.length > 4) {
+              longWords++
+          }
+      }
+      println("$longWords words have more than 4 letters")
+      ```
+
+      ```output
+      2 words have more than 4 letters
+      ```
+
+      Cualquier texto puede ser el separador, exactamente como lo escribes. En Java, `split` leía su separador como un patrón y te obligaba a escapar un punto como `"\\."`; el `split` de Kotlin toma el separador como texto plano, así que `split(".")` funciona como parece. Una fecha se divide por sus guiones:
+
+      ```java main
+      val date = "2025-03-14"
+      val parts = date.split("-")
+      println("Day ${parts[2]}, month ${parts[1]}, year ${parts[0]}")
+      ```
+
+      ```output
+      Day 14, month 03, year 2025
+      ```
+
+      Dos cosas que vigilar:
+
+      - Dos separadores seguidos dejan un trozo vacío entre ellos: `"a  b".split(" ")`, con dos espacios, da tres trozos: `a`, la cadena vacía y `b`.
+      - Los trozos son Strings aunque parezcan números: `"87".split(",")` sigue dando texto, y `"87" + 1` uniría, no sumaría. El siguiente paso muestra la conversión.
+
+      **Tu turno:** rellena los huecos para que el programa cuente las palabras de una línea. Para la entrada `I like green tea` imprime:
+
+      ```
+      Words: 4
+      ```
+    hints:
+      - "`split` corta la línea en cada espacio y devuelve los trozos como una lista."
+      - "El size de una lista es `size`, sin paréntesis."
+    more:
+      - task: |
+          Escribe una función `fileName(path: String)` que devuelva la última parte de una ruta: la parte después del último `/`. Una ruta sin ningún `/` ya es un nombre de archivo. La comprobación ejecuta `println(fileName("photos/2025/beach.jpg"))` y espera:
+
+          ```
+          beach.jpg
+          ```
+        hints:
+          - "`val parts = path.split(\"/\")` corta la ruta en cada barra."
+          - "La última parte tiene el índice `parts.size - 1`. Una ruta sin barra se divide en una sola parte, que entonces también es la última."
+      - task: |
+          Lee una frase e imprime su sigla: la primera letra de cada palabra, en mayúsculas. Las palabras van separadas por espacios simples. Para la entrada `portable network graphics` el programa imprime:
+
+          ```
+          PNG
+          ```
+        hints:
+          - "Divide la frase por los espacios y recorre las palabras. Empieza desde `var acronym = \"\"`."
+          - "Añade la primera letra de cada palabra con `acronym += word[0]`, e imprime `acronym.uppercase()` después del bucle."
+
+  - id: strings-fixed-format
+    slug: fixed-format-data
+    title: Datos en formato fijo
+    text: |
+      Los programas suelen leer datos en los que cada línea tiene la misma forma: un nombre y una puntuación, o una ciudad y una temperatura. Los valores van separados por un carácter que no aparece en los propios valores, a menudo una coma o un punto y coma:
+
+      ```
+      Mira,87
+      Otto,92
+      ```
+
+      Cada línea se divide por el separador, y las partes se sacan por su índice. Las partes son Strings, así que un número hay que convertirlo en un `Int` con `toInt()` (o en un `Double` con `toDouble()`) antes de poder calcular con él:
+
+      ```java main
+      val line = "Mira,87"
+      val parts = line.split(",")
+      val name = parts[0]
+      val score = parts[1].toInt()
+      println("$name scored $score")
+      println("With the bonus: ${score + 5}")
+      ```
+
+      ```output
+      Mira scored 87
+      With the bonus: 92
+      ```
+
+      Sin `toInt()`, `parts[1] + 5` uniría los dos como texto y daría `875`.
+
+      Los números decimales separados por punto y coma funcionan igual:
+
+      ```java main
+      val line = "Oulu;-4.5"
+      val parts = line.split(";")
+      val temperature = parts[1].toDouble()
+      if (temperature < 0) {
+          println("${parts[0]} is below freezing")
+      }
+      ```
+
+      ```output
+      Oulu is below freezing
+      ```
+
+      ### Un espacio de más
+
+      Los datos escritos por personas no siempre están limpios. Si una línea lleva un espacio detrás de la coma, la segunda parte empieza con ese espacio, y `toInt()` la rechaza:
+
+      ```java run crash
+      fun main() {
+          val line = readln()
+          val parts = line.split(",")
+          val score = parts[1].toInt()
+          println("${parts[0]}: $score")
+      }
+      ```
+
+      ```input
+      Mira, 87
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.NumberFormatException: For input string: " 87"
+      	at MainKt.main(Main.kt:4)
+      	at MainKt.main(Main.kt)
+      ```
+
+      Las comillas del mensaje muestran al culpable: el texto era `" 87"`, con un espacio delante. `trim()` lo quita, así que `parts[1].trim().toInt()` funciona haya o no haya espacio.
+
+      Una línea sin ninguna coma se divide en una sola parte, y entonces `parts[1]` falla con una `IndexOutOfBoundsException`. Cuando la entrada puede traer líneas así, comprueba `parts.size` antes de usar las partes.
+
+      **Tu turno:** una app de entrenamiento guarda líneas como `running,35`: una actividad y cuántos minutos tomó. Rellena los huecos para que el programa lea una línea así e imprima la actividad y su duración en minutos y en segundos. Para la entrada `running,35` imprime:
+
+      ```
+      running for 35 minutes
+      That's 2100 seconds
+      ```
+    hints:
+      - El separador va entre las comillas de `split`. En `running,35` es la coma.
+      - "El texto se convierte en `Int` con `toInt()`."
+    more:
+      - task: |
+          Escribe una función `toMinutes(time: String)` que convierta una duración escrita como horas y minutos, como `2:45`, en minutos. Puede haber espacios alrededor de los números, como en `1 : 15`. La comprobación ejecuta `println(toMinutes("2:45"))` y espera:
+
+          ```
+          165
+          ```
+        hints:
+          - "Divide por los dos puntos: `val parts = time.split(\":\")`. Entonces `parts[0]` contiene las horas y `parts[1]` los minutos."
+          - "Recorta cada parte antes de convertirla en número, `parts[0].trim().toInt()`, y devuelve `hours * 60 + minutes`."
+      - task: |
+          ¿Qué imprime este programa? Vigila cuándo las partes son texto y cuándo números.
+        hints:
+          - "Dos puntos y coma cortan la línea en tres partes: `Ana`, `3` y `4`."
+          - "`parts[1] + parts[2]` une dos Strings. Solo después de `toInt()` son números que `+` suma."
+
+  - id: strings-processing-lines
+    slug: processing-many-lines
+    title: Procesar muchas líneas
+    text: |
+      Los datos reales vienen en muchas líneas. El bucle `while (true)` del módulo 8, que lee hasta una señal de parada, también sirve aquí. Esta vez la señal es una línea vacía, y cada línea anterior se divide y se usa:
+
+      ```java run
+      fun main() {
+          var total = 0
+          var highest = 0
+          var priciest = ""
+          while (true) {
+              val line = readln()
+              if (line.isEmpty()) {
+                  break
+              }
+              val parts = line.split(",")
+              val price = parts[1].toInt()
+              total += price
+              if (price > highest) {
+                  highest = price
+                  priciest = parts[0]
+              }
+          }
+          println("Total: $total")
+          println("Most expensive: $priciest ($highest)")
+      }
+      ```
+
+      ```input
+      bread,3
+      cheese,7
+      milk,2
+
+      ```
+
+      ```output
+      Total: 12
+      Most expensive: cheese (7)
+      ```
+
+      - `line.isEmpty()` es true para la línea vacía del final de la entrada, donde el usuario pulsó Enter sin escribir nada, y `break` termina el bucle. `line == ""` hace lo mismo en Kotlin, y ambos son fiables, porque `==` compara los caracteres.
+      - El total y el precio más alto se actualizan en cada vuelta. Cada línea se usa una vez y luego se olvida, así que el programa no necesita ninguna lista.
+      - Para saber qué producto era el más caro, su nombre se guarda en una variable propia, actualizada junto con el precio.
+
+      Empezar `highest` en 0 funciona porque los precios nunca son negativos. Para valores que pueden estar bajo cero, como temperaturas, empieza desde un número que ningún valor real pueda superar, o desde el valor de la primera línea.
+
+      ### Otras formas de parar
+
+      La señal de parada puede ser cualquier cosa que los datos nunca contengan. En vez de una línea vacía, a menudo es una palabra como `end`, comprobada con `line == "end"`.
+
+      Cuando las líneas ya están en una lista, no hay nada que leer ni señal que esperar: un bucle for-each recorre las líneas, y su cuerpo es igual que el de arriba.
+
+      ```java fragment
+      for (line in lines) {
+          val parts = line.split(",")
+          val price = parts[1].toInt()
+          // ... the same as in the while loop
+      }
+      ```
+
+      **Tu turno:** lee líneas de la forma `runner,minutes` hasta la línea `end`. Luego imprime cuántos corredores hubo, cuántos terminaron en menos de una hora (menos de 60 minutos), y su tiempo medio como número decimal. Para la entrada `Aino,42`, `Bruno,65`, `Chen,49` y `end` el programa imprime:
+
+      ```
+      Runners: 3
+      Under an hour: 2
+      Average: 52.0
+      ```
+    hints:
+      - "Antes del bucle, tres contadores empiezan en 0: todos los corredores, los de menos de una hora, y la suma de los tiempos. En el bucle, para en `end`; si no, divide la línea y convierte `parts[1]` en número."
+      - "Suma los minutos a la suma y cuenta el corredor; si los minutos son menos de 60, súmalo también al segundo contador."
+      - "Después del bucle, `sum.toDouble() / count` conserva los decimales."
+    more:
+      - task: |
+          Escribe una función `coldest(lines: List<String>)` que reciba líneas de la forma `city,temperature` y devuelva la ciudad más fría con su temperatura entre paréntesis. Las temperaturas son números enteros, y algunas pueden estar bajo cero. La comprobación ejecuta esto y espera la salida de abajo:
+
+          ```java fragment
+          val lines = listOf("Lisbon,14", "Oslo,-3", "Rome,11")
+          println(coldest(lines))
+          ```
+
+          ```
+          Oslo (-3)
+          ```
+        hints:
+          - "Guarda la temperatura más baja hasta ahora, y su ciudad, en dos variables. Empieza la temperatura desde un número que ninguna ciudad superará, como 1000, para que la primera línea siempre la reemplace."
+          - "Por cada línea: divídela, y `if (temperature < lowest) { lowest = temperature; city = parts[0]; }`. Después del bucle, devuelve `\"$city ($lowest)\"`."
+      - task: |
+          Lee un pedido, una línea por artículo de la forma `item,price,count`, hasta la línea `end`. Por cada artículo, imprime su nombre, la cantidad y lo que cuesta esa línea. Al final, imprime el total del pedido entero. Para la entrada `pen,2,3`, `notebook,4,2`, `bag,15,1` y `end` el programa imprime:
+
+          ```
+          pen x3 = 6
+          notebook x2 = 8
+          bag x1 = 15
+          Total: 29
+          ```
+        hints:
+          - "Cada línea tiene tres partes: `parts[0]` es el artículo, `parts[1]` el precio y `parts[2]` la cantidad. Convierte las dos últimas en números."
+          - "Imprime la línea de cada artículo dentro del bucle, suma su coste a `total`, e imprime el total después del bucle."
+
+  - id: strings-part-summary
+    slug: putting-it-together
+    title: Todo junto
+    text: |
+      Listas, arrays y cadenas suelen trabajar juntos. El programa de abajo lee resultados de un quiz como líneas `name,score` hasta una línea vacía, y luego imprime a todos los que puntuaron por encima de la media. La media solo se conoce tras la última línea, así que el programa tiene que recordar cada nombre y cada puntuación hasta entonces: para eso están las dos listas.
+
+      ```java run
+      fun main() {
+          val names = mutableListOf<String>()
+          val scores = mutableListOf<Int>()
+          while (true) {
+              val line = readln()
+              if (line.isEmpty()) {
+                  break
+              }
+              val parts = line.split(",")
+              names.add(parts[0])
+              scores.add(parts[1].trim().toInt())
+          }
+
+          var sum = 0
+          for (score in scores) {
+              sum += score
+          }
+          val average = sum.toDouble() / scores.size
+          println("Average: $average")
+
+          println("Above the average:")
+          for (i in 0 until names.size) {
+              if (scores.get(i) > average) {
+                  println("${names.get(i)} (${scores.get(i)})")
+              }
+          }
+      }
+      ```
+
+      ```input
+      Aino,72
+      Kai, 55
+      Lumi,90
+      Noor,61
+
+      ```
+
+      ```output
+      Average: 69.5
+      Above the average:
+      Aino (72)
+      Lumi (90)
+      ```
+
+      - Cada línea se divide en una lista de dos partes. El nombre va a una lista y la puntuación a la otra, así que el mismo índice apunta a la misma persona en ambas.
+      - `trim()` permite al programa aceptar tanto `Kai, 55` como `Kai,55`.
+      - El último bucle recorre los índices, para poder consultar el nombre y la puntuación de la misma persona.
+
+      ### El final de la parte 3
+
+      Este paso termina el material de la tercera parte del MOOC. La parte 3 iba de manejar más datos de los que caben en unas pocas variables. Empezó buscando bugs, y luego trajo las listas, que crecen a medida que se añaden valores, y los arrays, cuyo tamaño se fija al crearlos. Un bucle recorre cualquiera de los dos elemento a elemento. Este módulo añadió las herramientas para desmontar texto: sus caracteres, sus trozos y `split`. Juntas permiten a un programa leer cualquier cantidad de entrada y entenderla. El MOOC cierra la parte con [una página de resumen](https://java-programming.mooc.fi/part-3/5-increasing-amounts-of-data) en su propio sitio, solo para leer.
+
+      **Tu turno:** lee una línea de números enteros separados por espacios, como `4 8 15 16`, e imprime su suma y el mayor de ellos. Los números también pueden ser negativos. Para la entrada `4 8 15 16` el programa imprime:
+
+      ```
+      Sum: 43
+      Largest: 16
+      ```
+    hints:
+      - "Divide la línea por los espacios y recorre las partes. Cada parte es texto: conviértela en número con `part.toInt()`."
+      - "Todos los números pueden ser negativos, así que empieza `largest` desde el primer número, `parts[0].toInt()`, no desde 0."
+    more:
+      - task: |
+          Escribe una función `countWord(text: String, word: String)` que devuelva cuántas de las palabras de `text` son `word`, sea cual sean las mayúsculas. Las palabras de `text` van separadas por espacios simples. La comprobación ejecuta `println(countWord("The cat saw the other cat", "the"))` y espera:
+
+          ```
+          2
+          ```
+        hints:
+          - "Divide `text` por los espacios, y compara cada parte con `word` en un solo caso, como `part.lowercase() == word.lowercase()`."
+          - "Compara palabras enteras: `contains` también contaría el `the` de dentro de `other`."
+      - task: |
+          Lee líneas de la forma `name,city` hasta una línea vacía. Luego lee una línea más, una ciudad, e imprime los nombres de todos los que son de esa ciudad, en el orden en que se leyeron. Si nadie es de allí, imprime `Nobody from ` y la ciudad. Para la entrada `Aino,Oulu`, `Ben,Turku`, `Carla,Oulu`, una línea vacía y `Oulu` el programa imprime:
+
+          ```
+          Aino
+          Carla
+          ```
+        hints:
+          - "El primer bucle es como los del paso anterior: para en una línea vacía, divide, y añade `parts[0]` a `names` y `parts[1]` a `cities`."
+          - "Luego lee la ciudad a buscar, y recorre los índices: cuando `cities.get(i) == wanted`, imprime `names.get(i)`. Cuenta las coincidencias, para saber al final si no hubo ninguna."

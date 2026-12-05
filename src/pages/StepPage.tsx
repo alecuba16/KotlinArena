@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { challengesOf, moduleById, modulePath, prefetchModule, stepPath, useStep } from "../content";
+import { challengesOf, moduleById, modulePath, prefetchModule, stepPath, useStep, stepTitle, moduleTitleSummary } from "../content";
 import type { ModuleSummary, Step } from "../content/types";
 import { getState, patchChallenge, patchStep, useStore } from "../state/store";
 import { challengeDone } from "../state/derived";
@@ -14,15 +14,17 @@ import ExtraTag from "../components/ExtraTag";
 import NotFound from "./NotFound";
 import { setEngineModule } from "../engine/client";
 import { useTitle } from "../lib/title";
+import { useT } from "../i18n";
 
 export default function StepPage() {
+  const T = useT();
   const { moduleId = "", stepSlug = "" } = useParams();
   // Which engine this lesson runs on (minikotlin or javac) follows the module's routing.
   useEffect(() => setEngineModule(moduleId || null), [moduleId]);
   const summary = moduleById.get(moduleId);
   const stepSummary = summary?.steps.find((s) => s.slug === stepSlug);
   const { step, waited } = useStep(moduleId, stepSlug);
-  useTitle(summary && stepSummary ? `${stepSummary.title} · ${summary.title}` : "Step not found");
+  useTitle(summary && stepSummary ? `${stepSummary.title} · ${summary.title}` : T("step_not_found"));
   if (!summary || !stepSummary || step === null) return <NotFound />;
   if (step === undefined || step === "error" || step === "gone") {
     return (
@@ -32,14 +34,14 @@ export default function StepPage() {
         </h1>
         {step === "gone" ? (
           <p role="alert">
-            Kotlin Arena has been updated since this page was opened. <button type="button" className="linkish" onClick={() => location.reload()}>Reload the page</button> to get this lesson.
+            {T("step_updated_alert")}<button type="button" className="linkish" onClick={() => location.reload()}>{T("step_reload")}</button>{T("step_reload_to_get")}
           </p>
         ) : step === "error" ? (
           <p role="alert">
-            This lesson couldn't be loaded. Check the connection and <button type="button" className="linkish" onClick={() => location.reload()}>reload the page</button>.
+            {T("step_load_error")}<button type="button" className="linkish" onClick={() => location.reload()}>{T("step_reload")}</button>.
           </p>
         ) : (
-          <p className="muted">Loading the lesson…</p>
+          <p className="muted">{T("step_loading")}</p>
         )}
       </div>
     );
@@ -49,6 +51,7 @@ export default function StepPage() {
 }
 
 function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFocus: boolean }) {
+  const T = useT();
   const nav = useNavigate();
   const h1Ref = useRef<HTMLHeadingElement>(null);
   // The loading heading had focus after a navigation and is gone now: give it to this page's heading.
@@ -91,11 +94,11 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
       const shown = curRef.current === k;
       if (open >= 0) {
         if (!shown) return;
-        setBanner({ text: `Challenge ${k + 1} of ${challenges.length} complete`, next: after >= 0 ? after : open });
+        setBanner({ text: T("step_challenge_complete", { n: k + 1, m: challenges.length }), next: after >= 0 ? after : open });
         return;
       }
       if (now?.done) {
-        if (shown) setBanner({ text: "All challenges of this step complete", next: null });
+        if (shown) setBanner({ text: T("step_all_challenges"), next: null });
         return;
       }
       // Clean: no hints and no solution on any of the step's challenges.
@@ -105,9 +108,9 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
       // Finishing the step opens the Deathmatch drills that practice it (unless they were open already).
       const openAlready = getState().settings.unlockAll || getState().placed.includes(m.id);
       const drills = openAlready ? 0 : (m.steps[idx]?.drills ?? 0);
-      if (shown) setBanner({ text: moduleDone ? `Module complete: ${m.title}` : "Step complete", next: null, drills, record: moduleDone });
+      if (shown) setBanner({ text: moduleDone ? T("step_module_complete", { title: moduleTitleSummary(m).title }) : T("step_step_complete"), next: null, drills, record: moduleDone });
     },
-    [step, m, idx, challenges],
+    [step, m, idx, challenges, T],
   );
 
   const prev = idx > 0 ? stepPath(m, m.steps[idx - 1]) : null;
@@ -117,31 +120,31 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
 
   return (
     <div className="step-page" key={step.id}>
-      <nav className="crumbs" aria-label="Breadcrumb">
-        <Link to="/learn/">Learn</Link> <ChevronRight className="icon" aria-hidden="true" /> <Link to={modulePath(m)}>{`Module ${m.number}: ${m.title}`}</Link>
+      <nav className="crumbs" aria-label={T("nav_breadcrumb")}>
+        <Link to="/learn/">{T("step_breadcrumb")}</Link> <ChevronRight className="icon" aria-hidden="true" /> <Link to={modulePath(m)}>{T("step_module_crumb", { n: m.number, title: m.title })}</Link>
         <ExtraTag module={m} />
       </nav>
       <div className="step-grid">
         <article className="step-text">
           <div className="step-count">
-            Step {idx + 1} of {m.steps.length}
+            {T("step_count", { n: idx + 1, m: m.steps.length })}
             {done && (
               <span className="done-chip">
-                <Check className="icon" aria-hidden="true" /> done
+                <Check className="icon" aria-hidden="true" /> {T("step_done")}
               </span>
             )}
           </div>
           <h1 ref={h1Ref} tabIndex={-1}>
-            {step.title}
+            {stepTitle(step)}
           </h1>
           <Markdown text={step.text} top={2} />
-          <nav className="step-dots" aria-label="Steps in this module">
+          <nav className="step-dots" aria-label={T("step_module_nav")}>
             {m.steps.map((st, i) => (
               <Link
                 key={st.id}
                 to={stepPath(m, st)}
                 className={"dot" + (i === idx ? " dot-cur" : "") + (doneList[i] === "true" ? " dot-done" : "")}
-                aria-label={`Step ${i + 1}: ${st.title}${doneList[i] === "true" ? " (done)" : ""}`}
+                aria-label={T("step_aria", { n: i + 1, title: st.title }) + (doneList[i] === "true" ? T("step_done_paren") : "")}
                 aria-current={i === idx ? "page" : undefined}
                 title={st.title}
               />
@@ -149,8 +152,8 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
           </nav>
           <MoocCredit module={m} compact />
         </article>
-        <section className="step-work" aria-label="Exercise">
-          <nav className="challenges" aria-label="Challenges in this step">
+        <section className="step-work" aria-label={T("step_exercise")}>
+          <nav className="challenges" aria-label={T("step_challenges_nav")}>
             {challenges.map((_, i) => {
               const ok = challengeDone(progress, i);
               return (
@@ -162,8 +165,8 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
                       {i + 1}
                     </span>
                   )}
-                  Challenge {i + 1}
-                  {ok && <span className="visually-hidden"> (done)</span>}
+                  {T("step_challenge", { n: i + 1 })}
+                  {ok && <span className="visually-hidden">{T("step_done_paren")}</span>}
                 </button>
               );
             })}
@@ -176,7 +179,7 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
               progress={progress?.challenges[cur]}
               onChange={(patch) => patchChallenge(step.id, cur, patch)}
               onPass={(info) => onPass(cur, info)}
-              report={{ kind: "Lesson step", title: `${m.title}: ${step.title} (challenge ${cur + 1})`, id: `${step.id}#${cur + 1}`, path: stepPath(m, step) }}
+              report={{ kind: "Lesson step", title: `${moduleTitleSummary(m).title}: ${stepTitle(step)} (challenge ${cur + 1})`, id: `${step.id}#${cur + 1}`, path: stepPath(m, step) }}
             />
           ) : (
             <Workbench
@@ -185,7 +188,7 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
               progress={progress?.challenges[cur]}
               onChange={(patch) => patchChallenge(step.id, cur, patch)}
               onPass={(info) => onPass(cur, info)}
-              report={{ kind: "Lesson step", title: `${m.title}: ${step.title} (challenge ${cur + 1})`, id: `${step.id}#${cur + 1}`, path: stepPath(m, step) }}
+              report={{ kind: "Lesson step", title: `${moduleTitleSummary(m).title}: ${stepTitle(step)} (challenge ${cur + 1})`, id: `${step.id}#${cur + 1}`, path: stepPath(m, step) }}
             />
           )}
           {banner && (
@@ -196,20 +199,20 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
                   <>
                     {" · "}
                     <Link to="/deathmatch/">
-                      {banner.drills} new {banner.drills === 1 ? "drill" : "drills"} in Deathmatch
+                      {T(banner.drills === 1 ? "step_new_drill" : "step_new_drills", { n: banner.drills })}
                     </Link>
                   </>
                 ) : null}
                 {banner.record ? (
                   <>
                     {" · "}
-                    <Link to="/record/">See your record</Link>
+                    <Link to="/record/">{T("step_see_record")}</Link>
                   </>
                 ) : null}
               </span>
               {banner.next != null ? (
                 <button type="button" className="btn btn-primary" onClick={() => goChallenge(banner.next!)} autoFocus>
-                  Next challenge <ArrowRight className="icon" aria-hidden="true" />
+                  {T("step_next_challenge")} <ArrowRight className="icon" aria-hidden="true" />
                 </button>
               ) : next ? (
                 <button
@@ -221,11 +224,11 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
                   }}
                   autoFocus
                 >
-                  Next step <ArrowRight className="icon" aria-hidden="true" />
+                  {T("step_next_step")} <ArrowRight className="icon" aria-hidden="true" />
                 </button>
               ) : (
                 <Link className="btn btn-primary" to="/learn/" autoFocus>
-                  Back to the course
+                  {T("step_back_to_course")}
                 </Link>
               )}
             </div>
@@ -233,14 +236,14 @@ function StepView({ m, step, takeFocus }: { m: ModuleSummary; step: Step; takeFo
           <div className="step-nav">
             {prev ? (
               <Link className="btn btn-ghost" to={prev}>
-                <ArrowLeft className="icon" aria-hidden="true" /> Previous step
+                <ArrowLeft className="icon" aria-hidden="true" /> {T("step_previous_step")}
               </Link>
             ) : (
               <span />
             )}
             {next && (
               <Link className="btn btn-ghost" to={next}>
-                {done ? "Next step" : "Skip to the next step"} <ArrowRight className="icon" aria-hidden="true" />
+                {done ? T("step_next_step") : T("step_skip")} <ArrowRight className="icon" aria-hidden="true" />
               </Link>
             )}
           </div>

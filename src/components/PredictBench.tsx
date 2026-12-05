@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useT } from "../i18n";
 import { Check, CircleCheck, CircleX, X } from "lucide-react";
 import type { Exercise } from "../content/types";
 import { gradePredict, type PredictResult } from "../grader/grade";
@@ -15,10 +16,10 @@ type Props = {
   report: Omit<ReportInfo, "code" | "result">;
 };
 
-function announce(r: PredictResult): string {
-  if (r.pass) return "All lines are right.";
+function announce(r: PredictResult, T: (k: string, v?: Record<string, string | number>) => string): string {
+  if (r.pass) return T("pb_all_right");
   const wrong = r.lines.filter((l) => !l.pass).length;
-  return `${wrong} of ${r.lines.length} lines ${wrong === 1 ? "is" : "are"} not what the program prints.`;
+  return T(wrong === 1 ? "pb_wrong_1" : "pb_wrong_n", { n: wrong, m: r.lines.length });
 }
 
 /**
@@ -26,6 +27,7 @@ function announce(r: PredictResult): string {
  * Checked instantly against the program's real output (recorded with a JDK when the site was built).
  */
 export default function PredictBench({ ex, progress, onChange, onPass, report }: Props) {
+  const T = useT();
   const lines = ex.lines ?? [];
   const [answers, setAnswers] = useState<string[]>(progress?.blanks ?? lines.map(() => ""));
   const [result, setResult] = useState<PredictResult | null>(null);
@@ -45,7 +47,7 @@ export default function PredictBench({ ex, progress, onChange, onPass, report }:
     setChecks((n) => n + 1);
     setLive("");
     window.clearTimeout(liveTimer.current);
-    liveTimer.current = window.setTimeout(() => setLive(announce(r)), 150);
+    liveTimer.current = window.setTimeout(() => setLive(announce(r, T)), 150);
     onChange({ attempts: attempts + 1 });
     if (r.pass) onPass({ hintsUsed, sawSolution: !!progress?.sawSolution });
   };
@@ -69,13 +71,13 @@ export default function PredictBench({ ex, progress, onChange, onPass, report }:
       >
         <fieldset>
           <legend>
-            What it prints, line by line ({lines.length} {lines.length === 1 ? "line" : "lines"})
+            {T("pb_legend", { n: lines.length, line_lines: T(lines.length === 1 ? "pb_line_1" : "pb_lines_n") })}
           </legend>
           {lines.map((_, i) => {
             const wrong = result && !result.lines[i]?.pass;
             return (
               <div key={i} className="predict-line">
-                <label htmlFor={`line-${i + 1}`}>Line {i + 1}</label>
+                <label htmlFor={`line-${i + 1}`}>{T("pb_line", { n: i + 1 })}</label>
                 <input
                   id={`line-${i + 1}`}
                   className={"answer-input" + (wrong ? " blank-wrong" : "")}
@@ -96,7 +98,7 @@ export default function PredictBench({ ex, progress, onChange, onPass, report }:
                 {result && (
                   <span className={result.lines[i]?.pass ? "ic-good" : "ic-bad"}>
                     {result.lines[i]?.pass ? <Check className="icon" aria-hidden="true" /> : <X className="icon" aria-hidden="true" />}
-                    <span className="visually-hidden">{result.lines[i]?.pass ? "right" : "not what it prints"}</span>
+                    <span className="visually-hidden">{result.lines[i]?.pass ? T("pb_right") : T("pb_not_what")}</span>
                   </span>
                 )}
               </div>
@@ -105,7 +107,7 @@ export default function PredictBench({ ex, progress, onChange, onPass, report }:
         </fieldset>
         <div className="actions">
           <button type="submit" className="btn btn-primary" id="check">
-            Check
+            {T("common_check")}
           </button>
         </div>
       </form>
@@ -117,13 +119,13 @@ export default function PredictBench({ ex, progress, onChange, onPass, report }:
           {result.pass ? (
             <div className="banner banner-pass">
               <span>
-                <CircleCheck className="icon" aria-hidden="true" /> Every line is right
+                <CircleCheck className="icon" aria-hidden="true" /> {T("pb_every_line")}
               </span>
             </div>
           ) : (
             <div className="banner banner-fail">
               <span>
-                <CircleX className="icon" aria-hidden="true" /> {announce(result)}
+                <CircleX className="icon" aria-hidden="true" /> {announce(result, T)}
               </span>
             </div>
           )}
@@ -138,13 +140,13 @@ export default function PredictBench({ ex, progress, onChange, onPass, report }:
         onShowSolution={() => onChange({ sawSolution: true })}
         solution={
           <>
-            <div className="lbl">What it prints</div>
+            <div className="lbl">{T("pb_what_it_prints")}</div>
             <pre className="console" tabIndex={0}>
               {lines.join("\n")}
             </pre>
           </>
         }
-        report={() => ({ ...report, code: answers.map((a, i) => `// line ${i + 1}: ${a}`).join("\n"), result: result ? announce(result) : undefined })}
+        report={() => ({ ...report, code: answers.map((a, i) => `// line ${i + 1}: ${a}`).join("\n"), result: result ? announce(result, T) : undefined })}
       />
     </div>
   );

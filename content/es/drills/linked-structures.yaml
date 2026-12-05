@@ -1,0 +1,105 @@
+topic: linked-structures
+drills:
+  - type: predict
+    after: nodes-and-links
+    why: "`a.next = c` sustituye el enlace del rojo al azul por un enlace del rojo al verde. El azul sigue apuntando al verde, pero ya nada apunta al azul, así que el recorrido desde `a` nunca llega a él: `red green`."
+
+  - type: predict
+    after: a-linked-list
+    why: "Cada nodo nuevo se pone delante de la cabeza anterior, como hace `addFirst`, así que la cadena es 40, 30, 20, 10. `head.value` es 40, y a dos enlaces está el 20. (Tras el primer `head!!`, el compilador ya sabe que `head` no es null, así que otro `!!` sobre la misma variable sobraría.)"
+
+  - type: predict
+    after: array-deque
+    why: "El 3 sale de la cima y el 30 entra en su lugar, así que la pila queda 30, 2, 1 desde la cima. La última línea saca el 30 y luego el 2, ambos Int, así que el `+` los suma: 32."
+
+  - type: predict
+    after: array-deque
+    why: "`addFirst` añade delante y `addLast` detrás, así que la deque es `[z, a, b, c]`. `removeFirst` saca la `z` del frente y `removeLast` saca la `c` del final, lo que deja `[a, b]`: `zc[a, b]`."
+
+  - type: predict
+    after: binary-search-trees
+    why: "El 8 es la raíz. El 3 va a su izquierda y el 10 a su derecha. El 6 es menor que 8 y mayor que 3, así que es el hijo derecho del 3. El 1 es el hijo izquierdo del 3, y el 7 va a la izquierda en el 8, a la derecha en el 3 y a la derecha en el 6. Así que `root.left.right` es 6, y su hijo derecho es 7."
+
+  - type: predict
+    after: treemap-and-treeset
+    why: "Las claves en orden son 5, 12 y 20. La mayor clave de como mucho 15 es 12, la menor de al menos 15 es 20, y la primera clave es la menor: `12 20 5`. (El mapa es un `java.util.TreeMap`, la clase detrás de `sortedMapOf`, porque `floorKey` y `ceilingKey` no están en la interfaz `SortedMap` de Kotlin.)"
+
+  - type: fill
+    after: a-linked-list
+    prompt: "Rellena el hueco, una palabra, para que `addFirst` ponga el valor nuevo delante de los demás y el programa imprima `1 2 3`."
+    why: "El `next` del nodo nuevo es el que antes era el primero, `head`, y la función devuelve el nodo nuevo como nueva cabeza. En una lista vacía `head` es `null`, que es justo lo que necesita el único nodo."
+
+  - type: fill
+    after: binary-search-trees
+    prompt: "Rellena el hueco, una expresión, para que `walk` visite el árbol en orden e imprima sus valores del menor al mayor."
+    why: "Un recorrido inorden visita el subárbol izquierdo, luego el nodo, luego el subárbol derecho: `walk(node.right)`. En un árbol de búsqueda eso es primero el menor: `1 3 6 8 10`."
+
+  - type: bug
+    after: nodes-and-links
+    prompt: El bucle debería visitar todas las cuentas, la última también, para que el programa imprima `3 beads`. ¿Qué línea está mal?
+    why: "`current.next != null` se detiene en la última cuenta, antes de contarla, así que el bucle cuenta 2. Comprobar `current != null` ejecuta una ronda más, la de la última cuenta, y para después de ella. También funciona con una cadena vacía, donde el `current!!` petaría."
+
+  - type: bug
+    after: array-deque
+    prompt: Una app de ajedrez guarda los movimientos en una pila, para poder deshacer el último. El programa debería imprimir `Take back Nf3`, y `removeFirst` es cómo deshace un movimiento. ¿Qué línea está mal?
+    why: "`removeFirst` saca del frente de la deque. `addLast` añade al final, así que el primer movimiento queda al frente y `removeFirst` devuelve `e4`. `addFirst` añade al frente, así que el último movimiento queda arriba."
+
+  - type: bug
+    after: binary-search-trees
+    prompt: "`contains` debería encontrar el 7 en el árbol y no encontrar el 4, para que el programa imprima `true false`. `add` sigue la regla del árbol de búsqueda (los menores a la izquierda). ¿Qué línea está mal?"
+    why: "Los valores menores están en el subárbol izquierdo, así que la búsqueda va a la izquierda cuando el valor es menor que el del nodo. Con `>` se equivoca de lado en cada nodo, y se cae del árbol antes de llegar al 7."
+
+  - type: compiles
+    after: nodes-and-links
+    why: "Sí. Una clase puede tener una propiedad de su propio tipo: guarda una referencia a otra Stone, o `null`, no una Stone dentro de una Stone. Imprime 2."
+
+  - type: compiles
+    after: array-deque
+    why: "No. El tipo de la deque es `ArrayDeque<Int>`, e `Int` no admite null, así que `addFirst` solo acepta un Int: el compilador rechaza el `null` antes de que el programa se ejecute. Un ArrayDeque no guarda nulos, y los tipos de Kotlin lo dicen de entrada. `counts.addFirst(0)` sí funciona."
+
+  - type: choice
+    after: a-linked-list
+    prompt: "Una lista enlazada solo guarda `head`, una referencia a su primer nodo: sin `tail` y sin variable de tamaño. ¿Cuál de estas operaciones da siempre los mismos pocos pasos, sea cual sea la longitud de la lista?"
+    choices:
+      - "Añadir un valor al principio"
+      - "Añadir un valor al final"
+      - "Saber cuántos valores tiene"
+      - "Leer el último valor"
+    why: "Añadir al principio crea un nodo y mueve `head`. Las otras tres tienen que seguir `next` desde la cabeza nodo a nodo: para encontrar el último, o para contarlos."
+
+  - type: choice
+    after: treemap-and-treeset
+    prompt: ¿Qué imprime esto?
+    choices:
+      - "`38 45`"
+      - "`42 42`"
+      - "`38 42`"
+      - "`42 45`"
+    why: "`floor(41)` es el mayor valor de como mucho 41, que es 38. `higher(42)` es el menor valor estrictamente mayor que 42, que es 45 (`ceiling(42)` habría sido el propio 42)."
+
+  - type: boss
+    after: a-linked-list
+    prompt: |
+      Una empresa de autobuses a veces recorre una ruta al revés. En `BusRoute.kt`, escribe la función `reverse()`, que da la vuelta a la ruta: la última parada pasa a ser la primera, y así sucesivamente. No crees nodos nuevos ni uses ninguna colección: da la vuelta al `next` de cada nodo, para que apunte al nodo que tenía delante. Después `head` y `tail` tienen que estar bien, para que `addLast` siga funcionando. La comprobación ejecuta:
+
+      ```java fragment
+      val route = BusRoute()
+      route.addLast("Harbor")
+      route.addLast("Market")
+      route.addLast("Museum")
+      route.addLast("Station")
+      route.reverse()
+      println(route)
+      route.addLast("Depot")
+      println(route)
+      ```
+
+      y espera:
+
+      ```
+      Station -> Museum -> Market -> Harbor
+      Station -> Museum -> Market -> Harbor -> Depot
+      ```
+    hints:
+      - "Recorre la ruta con dos variables, `previous` (empezando en `null`) y `current` (empezando en `head`). Antes de cambiar `current.next`, guarda el nodo siguiente en una tercera variable, o pierdes el resto de la ruta."
+      - "En cada ronda: `following = current.next; current.next = previous; previous = current; current = following`. La cabeza vieja pasa a ser el final, y al terminar `previous` es la nueva cabeza."

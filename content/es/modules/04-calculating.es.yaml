@@ -1,0 +1,347 @@
+id: calculating
+summary: Aritmética con + - * /, el orden de las operaciones, unir números y texto sin sorpresas, la división entera y la conversión a Double, y seguir el rastro del valor de cada variable.
+steps:
+  - id: calculating-arithmetic
+    slug: arithmetic
+    title: Aritmética y precedencia
+    text: |
+      Kotlin calcula con los operadores de siempre: `+` suma, `-` resta, `*` multiplica y `/` divide. Un cálculo puede usar números, variables o ambos, y su resultado se puede guardar en una variable:
+
+      ```java main
+      val minutes = 3 * 60
+      val total = minutes + 45
+      println(total)
+      ```
+
+      ```output
+      225
+      ```
+
+      ### Qué parte va primero
+
+      Como en matemáticas, `*` y `/` se hacen antes que `+` y `-`. Los paréntesis cambian el orden: lo que esté dentro se calcula primero.
+
+      ```java main
+      println(2 + 3 * 4)
+      println((2 + 3) * 4)
+      ```
+
+      ```output
+      14
+      20
+      ```
+
+      Un trozo de código que tiene un valor, como `2 + 3 * 4` o `minutes + 45`, se llama **expresión**. Una sentencia como `val total = minutes + 45` calcula la expresión y hace algo con su valor, aquí guardarlo.
+
+      **Tu turno:** añade los paréntesis en los dos huecos, para que el programa imprima `20`.
+    hints:
+      - Sin paréntesis, primero se calcula `3 * 4` y el resultado es 14.
+      - "La suma tiene que ocurrir primero: `(2 + 3) * 4`."
+    more:
+      - task: |
+          Lee un número de horas e imprime cuántos minutos son. Para la entrada `3` el programa imprime:
+
+          ```
+          How many hours?
+          That is 180 minutes.
+          ```
+        hints:
+          - Lee el número con `readln().toInt()`.
+          - "Una hora tiene 60 minutos: `val minutes = hours * 60`"
+      - task: |
+          Lee un número de semanas e imprime cuántos segundos duran: 7 días por semana, 24 horas al día, 60 minutos por hora y 60 segundos por minuto. Para la entrada `1` el programa imprime:
+
+          ```
+          Weeks: 1
+          Seconds: 604800
+          ```
+        hints:
+          - "Multiplica todo junto: `weeks * 7 * 24 * 60 * 60`."
+          - Imprime las dos líneas con sus etiquetas.
+
+  - id: calculating-with-input
+    slug: calculating-with-input
+    title: Calcular con la entrada
+    text: |
+      Los números leídos del usuario funcionan como cualquier otro número en cuanto se convierten (`readln().toInt()`, que en Java se escribe `Integer.valueOf`). Un patrón habitual: leer, calcular y luego imprimir el resultado.
+
+      ```java main
+      val price = readln().toInt()
+      val count = readln().toInt()
+      val total = price * count
+      println("Total: " + total)
+      ```
+
+      ```input
+      12
+      4
+      ```
+
+      ```output
+      Total: 48
+      ```
+
+      Guardar el resultado en su propia variable (`total` aquí) le da un nombre, y eso hace el programa más fácil de leer que una sola línea larga. Además te permite usar el resultado más de una vez.
+
+      **Tu turno:** lee dos números enteros e imprime su suma. Para las entradas `3` y `8` el programa imprime:
+
+      ```
+      First number:
+      Second number:
+      Sum: 11
+      ```
+    hints:
+      - Lee los dos números con `readln().toInt()`.
+      - "Calcula la suma en su propia variable y luego imprime `\"Sum: \" + sum`."
+    more:
+      - task: |
+          Lee dos números enteros e imprime su diferencia (el primero menos el segundo) y su producto. Para las entradas `9` y `4` el programa imprime:
+
+          ```
+          Difference: 5
+          Product: 36
+          ```
+        hints:
+          - "La diferencia es `a - b` y el producto `a * b`."
+          - "Dentro de una línea impresa, pon el cálculo entre paréntesis: `\"Difference: \" + (a - b)`. El siguiente paso explica por qué."
+      - task: |
+          Lee tres números enteros e imprime su suma con una etiqueta. Para las entradas `2`, `5` y `10` el programa imprime:
+
+          ```
+          The sum of the numbers is 17
+          ```
+        hints:
+          - Tres lecturas, tres variables.
+          - "`val sum = first + second + third`"
+
+  - id: calculating-formulas
+    slug: printing-formulas
+    title: Números y texto juntos
+    text: |
+      `+` tiene dos trabajos: suma números y une texto. Kotlin decide cuál hace cada `+`, resolviendo **de izquierda a derecha**. En cuanto uno de los lados es un String, el `+` une, y el resultado vuelve a ser un String.
+
+      ```java main
+      val a = 3
+      val b = 4
+      println("Total: " + a + b)
+      println("Total: " + (a + b))
+      println("${a + b} is the total")
+      ```
+
+      ```output
+      Total: 34
+      Total: 7
+      7 is the total
+      ```
+
+      - En la primera línea, `"Total: " + a` es texto, `Total: 3`, y añadir `b` al texto lo une: `Total: 34`.
+      - En la segunda línea los paréntesis convierten `a + b` en un cálculo primero.
+      - En la tercera línea el cálculo va dentro de `${...}`, que es la otra forma de decirlo: lo de dentro se ejecuta antes de unir el texto que lo rodea. (Un número delante de un String, como en `a + b + " is"`, es un error en Kotlin: solo un String puede empezar la unión.)
+
+      ### Los números tienen límites
+
+      Un `Int` guarda valores hasta 2147483647. Un cálculo que se pase del límite no se detiene con un error: da la vuelta al extremo negativo del rango y sigue contando desde ahí, lo que se llama **desbordamiento**. Uno más allá del límite es el `Int` más negativo:
+
+      ```java main
+      var big = 2147483647
+      big = big + 1
+      println(big)
+      ```
+
+      ```output
+      -2147483648
+      ```
+
+      Los números de este curso se quedan muy lejos de ese límite, pero conviene saber que existe.
+
+      **Tu turno:** este programa debería imprimir `Total: 12` para las entradas `5` y `7`, pero imprime `Total: 57`. Arréglalo.
+    hints:
+      - "Yendo de izquierda a derecha, `\"Total: \" + a` ya es texto, así que `+ b` une en lugar de sumar."
+      - Pon paréntesis alrededor del cálculo, para que se haga primero.
+    more:
+      - task: |
+          Lee dos números enteros e imprime el cálculo completo. Para las entradas `3` y `4` el programa imprime:
+
+          ```
+          3 + 4 = 7
+          ```
+        hints:
+          - "La línea es una plantilla: los dos números y la suma van cada uno en su sitio del texto."
+          - "El cálculo va entre llaves: `${a + b}`."
+      - task: |
+          La misma idea con la multiplicación. Para las entradas `6` y `7` el programa imprime:
+
+          ```
+          6 * 7 = 42
+          ```
+        hints:
+          - "El operador en el texto es el carácter `*` en su sitio: `\"$a * $b\"`."
+          - "El producto va entre llaves: `${a * b}`."
+
+  - id: calculating-division
+    slug: division
+    title: División y conversión
+    text: |
+      Dividir dos valores `Int` da un `Int`: la parte tras el punto decimal simplemente se descarta, sin redondear. (Los nombres de Java aquí son `int` y `double`, en minúscula.)
+
+      ```java main
+      println(7 / 2)
+      println(9 / 10)
+      println(7.0 / 2)
+      ```
+
+      ```output
+      3
+      0
+      3.5
+      ```
+
+      En cuanto uno de los dos números es un `Double`, como `7.0`, la división da un `Double`. Con variables, convierte un `Int` en un `Double` con la función de conversión `.toDouble()`:
+
+      ```java main
+      val sum = 7
+      val count = 2
+      val average = sum.toDouble() / count
+      println(average)
+      ```
+
+      ```output
+      3.5
+      ```
+
+      Dónde va la conversión importa. `sum.toDouble() / count` convierte primero `sum` en `7.0` y luego divide, dando `3.5`. `(sum / count).toDouble()` divide primero los dos valores `Int`, dando `3`, y luego lo convierte en `3.0`. Convertir un valor en otro tipo así se llama **cast**; Java lo escribe como `(double) sum`.
+
+      **Tu turno:** rellena el hueco para que el programa imprima la media exacta, `2.5`.
+    hints:
+      - "Sin la conversión, `5 / 2` divide dos valores `Int` y da `2`."
+      - "Escribe `.toDouble()` en el hueco, para que `sum` se convierta en un `Double` antes de la división."
+    more:
+      - task: |
+          Lee dos números enteros e imprime su media como número decimal. Para las entradas `3` y `4` el programa imprime:
+
+          ```
+          The average is 3.5
+          ```
+        hints:
+          - La media es la suma dividida entre cuántos números hay.
+          - "Convierte antes de dividir: `(a + b).toDouble() / 2`. Los paréntesis hacen que la suma ocurra primero."
+      - task: |
+          Lee tres números enteros e imprime su media. Para las entradas `1`, `2` y `3` el programa imprime:
+
+          ```
+          The average is 2.0
+          ```
+
+          Una prueba oculta da una media que no sale exacta: se imprime con todos los dígitos que tiene un `Double`.
+        hints:
+          - Lee tres números, súmalos y divide entre 3.
+          - "`(a + b + c).toDouble() / 3` conserva la parte decimal."
+
+  - id: calculating-calculator
+    slug: calculator
+    title: Una pequeña calculadora
+    text: |
+      Hora de juntar los operadores. Un programa calculadora lee dos números e imprime una línea por operación:
+
+      ```java main
+      val a = readln().toInt()
+      val b = readln().toInt()
+      println("$a + $b = ${a + b}")
+      println("$a / $b = ${a.toDouble() / b}")
+      ```
+
+      ```input
+      7
+      2
+      ```
+
+      ```output
+      7 + 2 = 9
+      7 / 2 = 3.5
+      ```
+
+      Dos detalles lo hacen funcionar:
+
+      - Cada cálculo va dentro de `${...}`, así ocurre antes de la unión.
+      - La división convierte a `Double`, así que `7 / 2` muestra `3.5` y no `3`.
+
+      **Tu turno:** lee dos números enteros e imprime su suma y su diferencia. Para las entradas `8` y `3` el programa imprime:
+
+      ```
+      8 + 3 = 11
+      8 - 3 = 5
+      ```
+    hints:
+      - "Sigue el ejemplo: `\"$a + $b = ${a + b}\"`."
+      - La segunda línea es igual pero con `-`.
+    more:
+      - task: |
+          Ahora las cuatro operaciones, con la división como número decimal. Para las entradas `9` y `2` el programa imprime:
+
+          ```
+          9 + 2 = 11
+          9 - 2 = 7
+          9 * 2 = 18
+          9 / 2 = 4.5
+          ```
+        hints:
+          - Cuatro líneas, una por operación, cada una con su cálculo en `${...}`.
+          - "Para la división, convierte primero: `${a.toDouble() / b}`."
+      - task: |
+          Añade una línea más: el primer número como porcentaje del segundo, en forma de número decimal. Para las entradas `5` y `20` el programa imprime:
+
+          ```
+          5 + 20 = 25
+          5 - 20 = -15
+          5 * 20 = 100
+          5 / 20 = 0.25
+          5 is 25.0% of 20
+          ```
+        hints:
+          - "Un porcentaje es 100 veces el cociente: `100.0 * a / b`."
+          - "Empezar con `100.0` convierte todo el cálculo en un `Double`, así que la parte decimal se conserva."
+
+  - id: calculating-tracing
+    slug: tracing-values
+    title: Seguir el rastro de los valores
+    text: |
+      `=` copia un valor en una variable, una vez. Después de `a = b`, la variable `a` guarda el mismo número que `b`, pero las dos no quedan enlazadas: cambiar `b` más tarde no cambia `a`.
+
+      ```java main
+      var b = 5
+      var a = b
+      b = 8
+      println(a)
+      println(b)
+      ```
+
+      ```output
+      5
+      8
+      ```
+
+      Cuando un programa se lía, síguelo a mano: recórrelo línea a línea y apunta qué guarda cada variable después de cada línea.
+
+      | Tras la línea | a | b |
+      |---|---|---|
+      | `var b = 5` | | 5 |
+      | `var a = b` | 5 | 5 |
+      | `b = 8` | 5 | 8 |
+
+      Seguir el rastro es la forma que tienen quienes programan de comprobar su propio razonamiento, y es una habilidad que merece la pena practicar en papel, sin ejecutar nada.
+
+      **Tu turno:** ¿qué imprime este programa? Síguelo y escribe cada línea.
+    hints:
+      - "`first = second` copia el valor de `second`, que es 3, en `first`."
+      - "`second` en sí no cambia."
+    more:
+      - task: |
+          ¿Y este? Fíjate en el cambio de `b` después de la copia.
+        hints:
+          - "`b` empieza siendo `4 * 2`, que es 8. Luego `a` recibe una copia del 8."
+          - "`b = b + 1` cambia solo `b`: se convierte en 9, mientras `a` se queda en 8."
+      - task: |
+          Esta vez tres valores. Sigue el rastro con cuidado: el orden de las líneas importa.
+        hints:
+          - "Tras las tres primeras líneas: x es 2, y es 5 y z es 10."
+          - "Luego `x = z - y` hace que x sea 5, y `y = y + x` usa esa x nueva: 5 + 5."

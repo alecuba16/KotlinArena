@@ -1,0 +1,718 @@
+id: sorting-searching
+summary: Dos problemas clásicos y los algoritmos que los resuelven. Encontrar el valor más pequeño y su índice, intercambiar dos elementos, la ordenación por selección, el `sort` que Kotlin trae de fábrica, la búsqueda lineal y la binaria, y contar cuánto trabajo hace cada una. Sección 7.2 del MOOC.
+steps:
+  - id: sorting-searching-smallest
+    slug: smallest-value
+    title: Algoritmos y el valor más pequeño
+    text: |
+      Un **algoritmo** es una forma precisa, paso a paso, de resolver un problema: lo bastante precisa para que un ordenador la siga sin adivinar nada, y correcta para toda entrada del tipo adecuado, no solo para el ejemplo que probaste primero. Ya has escrito muchos algoritmos: sumar los números de una lista, encontrar el mayor valor de un array (módulo 15), contar las palabras de una línea.
+
+      Este módulo va de dos problemas que aparecen en casi cualquier tipo de programa. La **ordenación** pone valores en orden: una lista de contactos por nombre, los precios del más barato hacia arriba. La **búsqueda** encuentra dónde está un valor. Ambos tienen varios algoritmos, y algunos hacen mucho menos trabajo que otros, así que el módulo también cuenta cuánto trabajo hace cada uno.
+
+      Empieza con un algoritmo pequeño en el que se apoya la ordenación.
+
+      ### El valor más pequeño, y dónde está
+
+      Aquí van los tiempos de vuelta de una corredora, en segundos. ¿Qué vuelta fue la más rápida?
+
+      ```java run
+      fun fastestLap(laps: IntArray): Int {
+          var fastest = 0
+          for (i in 1 until laps.size) {
+              if (laps[i] < laps[fastest]) {
+                  fastest = i
+              }
+          }
+          return fastest
+      }
+
+      fun main() {
+          val laps = intArrayOf(74, 71, 69, 73, 70)
+          val best = fastestLap(laps)
+          println("Fastest lap: ${laps[best]} seconds, lap ${best + 1}")
+      }
+      ```
+
+      ```output
+      Fastest lap: 69 seconds, lap 3
+      ```
+
+      - `fastest` es el índice del valor más pequeño encontrado hasta ahora. Empieza en 0, el primer elemento, y el bucle compara cada elemento posterior con `laps[fastest]`.
+      - El módulo 15 guardaba el valor y su índice en dos variables. Basta una: el índice da también el valor, como `laps[fastest]`.
+      - La función devuelve el índice, no el valor. Con el índice, quien llama puede obtener el valor (`laps[best]`), pero con solo el valor no sabría dónde estaba.
+      - Con `<`, una vuelta posterior que solo iguala no quita el sitio a la anterior, así que en caso de empate gana la primera.
+
+      ### Desde un índice dado
+
+      A veces solo cuenta una parte del array. Digamos que las tres primeras vueltas fueron calentamiento: ¿qué vuelta fue la más rápida desde el índice 3? La función recibe el índice de partida, y tanto el mejor hasta ahora como el arranque del bucle están ahí:
+
+      ```java run
+      fun fastestFrom(laps: IntArray, start: Int): Int {
+          var fastest = start
+          for (i in start + 1 until laps.size) {
+              if (laps[i] < laps[fastest]) {
+                  fastest = i
+              }
+          }
+          return fastest
+      }
+
+      fun main() {
+          val laps = intArrayOf(74, 71, 69, 73, 70)
+          println(fastestFrom(laps, 0))
+          println(fastestFrom(laps, 3))
+          println(fastestFrom(laps, 4))
+      }
+      ```
+
+      ```output
+      2
+      4
+      4
+      ```
+
+      - Desde el índice 3, las vueltas son 73 y 70. La menor está en el índice 4, y eso es lo que devuelve la función: el índice sigue contando desde el principio del array, no desde `start`.
+      - Desde el índice 4, el último, queda una sola vuelta, así que es la más rápida. El bucle no llega a ejecutarse.
+      - `fastestFrom(laps, 0)` hace el mismo trabajo que `fastestLap(laps)`.
+
+      Guarda esta función: en el paso 3, un algoritmo de ordenación la llama una vez por cada índice del array.
+
+      **Tu turno:** un invernadero registra su temperatura más baja cada noche. Rellena los huecos de `coldestFrom(temps: IntArray, start: Int)`, que devuelve el índice de la temperatura más baja desde el índice `start`. La comprobación ejecuta:
+
+      ```java fragment
+      val temps = intArrayOf(3, -2, 5, -4, 1)
+      println(coldestFrom(temps, 0))
+      println(coldestFrom(temps, 4))
+      ```
+
+      y espera:
+
+      ```
+      3
+      4
+      ```
+    hints:
+      - "Funciona como el `fastestFrom` de arriba. La más fría hasta ahora empieza en el índice donde arranca la búsqueda, no en 0."
+      - "El bucle arranca justo después de `start`, en `start + 1`, y cada temperatura se compara con la más fría hasta entonces, `temps[coldest]`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Dos de los precios son iguales, y la última línea imprime un precio, no un índice.
+        hints:
+          - "Desde el índice 0, el precio más bajo es 3. Está en el índice 1 y otra vez en el índice 3, y con `<` el segundo 3 no sustituye al primero."
+          - "Desde el índice 2, los precios son 9, 3 y 5, y el 3 está en el índice 3 del array entero. Desde el índice 4, queda un solo precio, y la última línea imprime el precio de ese índice."
+      - task: |
+          Un club de juegos de mesa guarda en un array la puntuación ganadora de cada noche de juego. Escribe la función `highestFrom(scores: IntArray, start: Int)`. Devuelve el índice de la puntuación más alta desde el índice `start`. Cuando dos puntuaciones empatan, devuelve el índice de la primera. La comprobación ejecuta:
+
+          ```java fragment
+          val scores = intArrayOf(42, 57, 38, 57, 49)
+          println(highestFrom(scores, 0))
+          println(highestFrom(scores, 2))
+          ```
+
+          y espera:
+
+          ```
+          1
+          3
+          ```
+        hints:
+          - "La función empieza `fun highestFrom(scores: IntArray, start: Int): Int {`. Guarda el índice de la puntuación más alta hasta ahora, partiendo de `start`."
+          - "Compara con `>`, no `>=`: así una puntuación posterior que solo empata no quita el sitio a la primera."
+
+  - id: sorting-searching-swap
+    slug: swapping
+    title: Intercambiar, y ordenar a mano
+    text: |
+      Ordenar mueve valores dentro de un array, y su movimiento básico es el **intercambio**: dos elementos se cambian de sitio. Requiere un poco de cuidado. Esto intenta intercambiar las dos primeras alturas de la forma obvia:
+
+      ```java main
+      val heights = intArrayOf(152, 140, 171)
+      heights[0] = heights[1]
+      heights[1] = heights[0]
+      println(heights.contentToString())
+      ```
+
+      ```output
+      [140, 140, 171]
+      ```
+
+      La primera línea copia 140 encima de 152, así que el 152 se pierde antes de que la segunda línea pueda usarlo. `heights[1] = heights[0]` copia entonces el 140 de vuelta a donde ya estaba. Es como intercambiar las bebidas de dos vasos llenos: necesitas un tercero, vacío, que sostenga una mientras viertes la otra. (`heights.contentToString()` imprime el array para las comprobaciones de aquí; en Java se escribe `Arrays.toString`.)
+
+      En código, el tercer vaso es una variable:
+
+      ```java main
+      val heights = intArrayOf(152, 140, 171)
+      val temp = heights[0]
+      heights[0] = heights[1]
+      heights[1] = temp
+      println(heights.contentToString())
+      ```
+
+      ```output
+      [140, 152, 171]
+      ```
+
+      `temp` guarda una copia del 152 mientras el 140 se mueve al índice 0, y luego el 152 va al índice 1. (`contentToString` da los valores de un array entre corchetes, como en el módulo 15.)
+
+      Como función, un intercambio recibe el array y los dos índices. Una función que recibe un array puede cambiar el array de quien la llamó (módulo 15), así que el intercambio se ve en `main`:
+
+      ```java run
+      fun switchPlaces(values: IntArray, a: Int, b: Int) {
+          val temp = values[a]
+          values[a] = values[b]
+          values[b] = temp
+      }
+
+      fun main() {
+          val heights = intArrayOf(152, 140, 171, 131)
+          switchPlaces(heights, 0, 3)
+          println(heights.contentToString())
+      }
+      ```
+
+      ```output
+      [131, 140, 171, 152]
+      ```
+
+      ### Ordenar una fila de personas a mano
+
+      Imagina una clase formándose para una foto, la más baja primero. Una forma simple: encuentra a la persona más baja, y que se cambie de sitio con quien esté la primera. Luego encuentra la más baja de los que quedan, y cámbiala con quien esté la segunda. Sigue hasta llegar al final de la fila. Esta es la **ordenación por selección**: cada ronda *selecciona* el menor de los valores que aún no están en su sitio.
+
+      Aquí va con cinco alturas, en centímetros. Cada ronda encuentra el valor más pequeño desde el índice de la ronda, y lo intercambia hacia ese índice:
+
+      | Ronda | Menor desde el índice | Intercambio | El array tras la ronda |
+      | --- | --- | --- | --- |
+      | inicio | | | `[152, 140, 171, 131, 160]` |
+      | índice 0 | 131, en el índice 3 | 0 y 3 | `[131, 140, 171, 152, 160]` |
+      | índice 1 | 140, en el índice 1 | 1 y 1 | `[131, 140, 171, 152, 160]` |
+      | índice 2 | 152, en el índice 3 | 2 y 3 | `[131, 140, 152, 171, 160]` |
+      | índice 3 | 160, en el índice 4 | 3 y 4 | `[131, 140, 152, 160, 171]` |
+
+      - Tras cada ronda, un valor más está en su sitio definitivo, y la parte delantera del array está ordenada.
+      - En la ronda del índice 1, el 140 ya está donde debe. Intercambiar un elemento consigo mismo no cambia nada, así que esta ronda no necesita ningún caso especial.
+      - Cinco valores llevan cuatro rondas. Cuando todos los demás están en su sitio, el último, 171, no tiene otro sitio al que ir.
+
+      Cada ronda son dos cosas que ya conoces: la búsqueda del valor más pequeño desde un índice del paso 1, y un intercambio. El programa de esta tarea escribe las rondas a mano. Su `positionOfLowest(values, start)` es el `fastestFrom` del paso 1 con nombres que valen para cualquier número: devuelve el índice del valor más pequeño desde `start`.
+
+      **Tu turno:** ¿qué imprime este programa? Haz las rondas en papel, como hace la tabla.
+    hints:
+      - "La primera ronda encuentra el menor de todos, 144 en el índice 4, e intercambia los índices 0 y 4. El 158 que iba primero se va al final."
+      - "Cada ronda posterior mira solo desde su propio índice. Desde el índice 1, el menor es 149. Desde el índice 2, es el 158 que se fue al final en la primera ronda."
+    more:
+      - task: |
+          El orden de carrera de un equipo de relevos es una lista de nombres. Escribe la función `tradePlaces(order: MutableList<String>, a: Int, b: Int)`, que intercambia a los corredores de los índices `a` y `b`. Una lista no tiene `[ ]`: lee un elemento con `get`, y pon uno nuevo en su sitio con `set(index, value)` (módulo 14). La comprobación ejecuta:
+
+          ```java fragment
+          val order = mutableListOf("Ada", "Bo", "Cy", "Dee")
+          tradePlaces(order, 1, 2)
+          println(order)
+          ```
+
+          y espera:
+
+          ```
+          [Ada, Cy, Bo, Dee]
+          ```
+        hints:
+          - "Son los mismos tres movimientos que `switchPlaces`. El tercer vaso es un String: `val temp = order[a]`."
+          - "`order[a] = order[b]` pone al corredor `b` en el índice `a`, y `order[b] = temp` pone al corredor que guardaste en `temp` en el índice `b`. Son las mismas dos lecturas y escrituras que `get` y `set`."
+      - task: |
+          Los puntos de control de una ruta de senderismo están en un array, en el orden de la ida. Escribe la función `reverseInPlace(checkpoints: Array<String>)`, que le da la vuelta al mismo array para la vuelta: el último punto pasa a ser el primero, y así sucesivamente. No crees un array nuevo. Intercambia elementos: el primero con el último, el segundo con el penúltimo, y así hasta la mitad. La comprobación ejecuta:
+
+          ```java fragment
+          val checkpoints = arrayOf("Parking", "Lake", "Bridge", "Summit")
+          reverseInPlace(checkpoints)
+          println(checkpoints.contentToString())
+          ```
+
+          y espera:
+
+          ```
+          [Summit, Bridge, Lake, Parking]
+          ```
+        hints:
+          - "El elemento del índice `i` se cambia de sitio con el de `checkpoints.size - 1 - i`. Intercámbialos con una variable `temp`, que aquí es un String."
+          - "Detente en la mitad: `for (i in 0 until checkpoints.size / 2)`. Un bucle sobre el array entero intercambiaría cada pareja dos veces, y devolvería todo a su sitio. Con un número impar de elementos, el del medio se queda donde está."
+
+  - id: sorting-searching-selection-sort
+    slug: selection-sort
+    title: La ordenación por selección en código
+    text: |
+      El paso 2 escribió las rondas de la ordenación por selección a mano, una línea por ronda. Un bucle hace lo mismo para un array de cualquier longitud: el índice de la ronda sube desde 0, y cada ronda encuentra el valor más pequeño desde ese índice, y lo intercambia hacia él.
+
+      ```java run
+      fun selectionSort(values: IntArray) {
+          for (i in 0 until values.size - 1) {
+              val lowest = positionOfLowest(values, i)
+              switchPlaces(values, i, lowest)
+          }
+      }
+
+      fun positionOfLowest(values: IntArray, start: Int): Int {
+          var lowest = start
+          for (i in start + 1 until values.size) {
+              if (values[i] < values[lowest]) {
+                  lowest = i
+              }
+          }
+          return lowest
+      }
+
+      fun switchPlaces(values: IntArray, a: Int, b: Int) {
+          val temp = values[a]
+          values[a] = values[b]
+          values[b] = temp
+      }
+
+      fun main() {
+          val heights = intArrayOf(152, 140, 171, 131, 160)
+          selectionSort(heights)
+          println(heights.contentToString())
+      }
+      ```
+
+      ```output
+      [131, 140, 152, 160, 171]
+      ```
+
+      - La variable del bucle `i` es el índice que llena la ronda. Todo lo anterior ya está ordenado, y guarda los valores más pequeños del array.
+      - El bucle se detiene antes de `values.size - 1`, así que cinco valores llevan cuatro rondas: el último valor queda en su sitio en cuanto lo están los demás.
+      - `selectionSort` no devuelve nada. Ordena el array que recibe, ahí mismo, y `main` ve el cambio porque ambos se refieren al mismo array.
+      - Funciones cortas con un cometido cada una mantienen el algoritmo fácil de leer: `selectionSort` se lee casi como la descripción del paso 2.
+
+      ### Todo en una función
+
+      La ordenación por selección suele escribirse como una sola función, con la búsqueda del valor más pequeño como un bucle dentro del bucle de las rondas. El bucle interior necesita una variable propia, normalmente `j`:
+
+      ```java fragment
+      fun selectionSort(values: IntArray) {
+          for (i in 0 until values.size - 1) {
+              var lowest = i
+              for (j in i + 1 until values.size) {
+                  if (values[j] < values[lowest]) {
+                      lowest = j
+                  }
+              }
+              val temp = values[i]
+              values[i] = values[lowest]
+              values[lowest] = temp
+          }
+      }
+      ```
+
+      Hace el mismo trabajo, línea a línea: el bucle interior es `positionOfLowest` con `i` como `start`, y las tres últimas líneas son el intercambio.
+
+      ### Cuánto trabajo es
+
+      Cuenta las comparaciones `values[j] < values[lowest]`. Con 5 valores, la primera ronda compara cada uno de los otros 4 valores con el menor hasta entonces, la ronda siguiente hace 3 comparaciones, luego 2, luego 1: 10 en total. Con `n` valores, son `(n - 1) + (n - 2) + ... + 1` comparaciones, que suman `n * (n - 1) / 2`:
+
+      | Valores | Comparaciones |
+      | --- | --- |
+      | 5 | 10 |
+      | 1.000 | 499.500 |
+      | 2.000 | 1.999.000 |
+      | 1.000.000 | 499.999.500.000 |
+
+      El doble de valores cuesta unas cuatro veces más comparaciones. Y el orden inicial no ayuda: hasta un array ya ordenado recibe todas las comparaciones. La ordenación por selección va bien para unos pocos miles de valores, pero es lenta para millones. Hay algoritmos de ordenación mucho más rápidos, y Kotlin los trae listos para ti (paso siguiente).
+
+      **Tu turno:** un almacén pesa sus paquetes, en kilogramos. Rellena los huecos de `sortWeights`, para que ordene el array del paquete más ligero al más pesado con la ordenación por selección. `positionOfLowest` y `switchPlaces` son las funciones de arriba. La comprobación ejecuta:
+
+      ```java fragment
+      val weights = intArrayOf(12, 4, 9, 1, 7)
+      sortWeights(weights)
+      println(weights.contentToString())
+      ```
+
+      y espera:
+
+      ```
+      [1, 4, 7, 9, 12]
+      ```
+    hints:
+      - "Hay una ronda para todos los índices menos el último, y cada ronda busca el paquete más ligero desde su propio índice."
+      - "`positionOfLowest(weights, i)` da el índice del paquete más ligero desde el índice `i`, y el intercambio lleva ese paquete al índice `i`: `switchPlaces(weights, i, lightest)`."
+    more:
+      - task: |
+          Aquí está la versión en una función, con una impresión al final de cada ronda. ¿Qué imprime?
+        hints:
+          - "La primera ronda encuentra el valor más pequeño, 1, en el índice 1, y lo intercambia con el 5 del índice 0. El bucle interior de la ronda siguiente arranca en el índice 2, y así sucesivamente."
+          - "El array puede quedar ordenado antes de la última ronda, pero el bucle no lo comprueba. Siempre hay `numbers.size - 1` rondas, y cada una imprime."
+      - task: |
+          El club de juegos de mesa del paso 1 quiere sus puntuaciones de la más alta a la más baja. Escribe la función `sortHighFirst(scores: IntArray)`, que ordena el array que recibe de la puntuación más alta a la más baja con la ordenación por selección: cada ronda encuentra la puntuación más alta desde el índice de la ronda, y la intercambia hacia él. Escríbela como una función o con funciones auxiliares, como prefieras (el `highestFrom` del paso 1 encaja de perlas). La comprobación ejecuta:
+
+          ```java fragment
+          val scores = intArrayOf(42, 57, 38, 57, 49)
+          sortHighFirst(scores)
+          println(scores.contentToString())
+          ```
+
+          y espera:
+
+          ```
+          [57, 57, 49, 42, 38]
+          ```
+        hints:
+          - "Es la ordenación por selección de este paso con un cambio: cada ronda busca la puntuación *más alta* desde el índice `i`, así que la comparación es `scores[j] > scores[highest]`."
+          - "Tras el bucle interior, intercambia las puntuaciones de `i` y `highest`, con una variable `temp`. El bucle exterior va `for (i in 0 until scores.size - 1)`."
+
+  - id: sorting-searching-ready-made
+    slug: ready-made-sorting
+    title: Las funciones de ordenación de Kotlin
+    text: |
+      Escribir la ordenación por selección muestra lo que cuesta ordenar, pero en programas reales rara vez escribes la tuya. Kotlin trae funciones de ordenación listas, y usan algoritmos mucho más rápidos que la ordenación por selección en arrays y listas grandes.
+
+      `array.sort()` ordena un array, y `list.sort()` una lista mutable, ambos del valor más pequeño al más grande. No hace falta ningún import: forman parte de la librería estándar del lenguaje. (Java ordena a través de sus clases utilitarias, `Arrays.sort` para arrays y `Collections.sort` para listas; en Kotlin el array o la lista se ordena a sí mismo.)
+
+      ```java run
+      fun main() {
+          val prices = intArrayOf(250, 120, 310, 90)
+          prices.sort()
+          println(prices.contentToString())
+
+          val cities = mutableListOf("Oslo", "Lima", "Cairo")
+          cities.sort()
+          println(cities)
+      }
+      ```
+
+      ```output
+      [90, 120, 250, 310]
+      [Cairo, Lima, Oslo]
+      ```
+
+      - Los números van del más pequeño al más grande, y los String en orden alfabético (con algunas sorpresas, abajo).
+      - Ninguna de las dos llamadas devuelve nada útil. Ordenan el array o la lista mismo, ahí mismo, como hacía `selectionSort`. El orden antiguo se pierde, así que si el programa aún lo necesita, debería guardar antes una copia de los valores en otro sitio.
+      - `sort()` funciona con arrays de números y de String, como `IntArray`, `DoubleArray` y `Array<String>`, y con listas mutables de ellos, como `MutableList<Int>` y `MutableList<String>`.
+
+      ### El orden de los String
+
+      Los String se comparan carácter a carácter, por el código de cada carácter. En esos códigos, los dígitos van antes que las mayúsculas, y las mayúsculas antes que las minúsculas. Así que el orden "alfabético" guarda algunas sorpresas:
+
+      ```java main
+      val words = mutableListOf("banana", "Cherry", "apple", "Apple")
+      words.sort()
+      println(words)
+
+      val labels = mutableListOf("9", "10", "100", "25")
+      labels.sort()
+      println(labels)
+      ```
+
+      ```output
+      [Apple, Cherry, apple, banana]
+      [10, 100, 25, 9]
+      ```
+
+      - Toda palabra que empieza por mayúscula va antes que toda palabra que empieza por minúscula, así que `Cherry` va antes que `apple`.
+      - Las etiquetas son String, no números. `"10"` va antes que `"9"` porque su primer carácter, `1`, va antes que `9`, igual que `"ba"` va antes que `"c"`. Cuando un String es el principio de otro, el más corto va primero, así que `"10"` va antes que `"100"`.
+      - Los números guardados como `Int` se ordenan por su valor. Para ordenar números, guárdalos como números.
+
+      ### Tus propias clases
+
+      Una lista de objetos de tu propia clase, como un `MutableList<Album>`, aún no se puede ordenar así. Kotlin no sabe si los álbumes van por título, por año o por otra cosa, así que `albums.sort()` sobre tal lista no compila. La parte 10 del curso muestra cómo una clase le dice a Kotlin su orden, con `Comparable` y `sortedWith(compareBy(...))`.
+
+      **Tu turno:** un museo cuenta sus visitantes cada día. Rellena los huecos de `printRange`, que ordena el array de recuentos diarios, lo imprime, y luego imprime el día con menos y con más visitantes. Tras ordenar, ¿en qué parte del array están esos dos? La comprobación ejecuta:
+
+      ```java fragment
+      val visitors = intArrayOf(230, 41, 118, 96, 187)
+      printRange(visitors)
+      ```
+
+      y espera:
+
+      ```
+      [41, 96, 118, 187, 230]
+      Fewest: 41, most: 230
+      ```
+    hints:
+      - "`visitors.sort()` ordena el array ahí mismo, del recuento más pequeño al más grande."
+      - "Tras ordenar, el día con menos visitantes está en el primer índice, 0, y el de más en el último, `visitors.size - 1`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Ordena los mismos tres números dos veces, una vez como Int y otra como String, y luego una lista de palabras.
+        hints:
+          - "Los Int se ordenan por su valor. Los String se ordenan carácter a carácter, desde el primero, y el carácter `1` va antes que `9`. `\"10\"` es el principio de `\"100\"`, así que va antes."
+          - "Las mayúsculas van antes que las minúsculas, así que las palabras que empiezan por mayúscula van primero, en orden alfabético entre ellas, y luego las demás."
+      - task: |
+          Una pizzería apunta cuántos minutos tardó cada reparto. Lee los tiempos, uno por línea, hasta una línea vacía, en una `MutableList<Int>`. Ordena la lista con `sort()` e imprímela. Luego imprime la mediana: el tiempo central de la lista ordenada, con tantos tiempos por debajo como por encima. La entrada siempre tiene un número impar de tiempos, así que la mediana está en el índice `size / 2`. Para la entrada mostrada, el programa imprime:
+
+          ```
+          [19, 22, 28, 34, 41]
+          Median: 28 minutes
+          ```
+        hints:
+          - "Lee en un bucle `while (true)` que se detiene con `break` en la línea vacía, y añade cada tiempo con `times.add(line.toInt())`."
+          - "Tras el bucle, `times.sort()` ordena la lista ahí mismo. Con 5 tiempos, `times.size / 2` es 2, el índice del central: `times[times.size / 2]`."
+
+  - id: sorting-searching-linear-search
+    slug: linear-search
+    title: Búsqueda lineal
+    text: |
+      El segundo problema de este módulo es la búsqueda: ¿en qué parte del array está un valor dado, si es que está? El algoritmo más simple mira los elementos de uno en uno, del primero al último, y se detiene en la primera coincidencia. Se llama **búsqueda lineal**, porque recorre los elementos en línea. Ya lo has escrito antes (módulo 15). Aquí va como función que devuelve el índice del valor, o -1 cuando el valor no está. El -1 nunca es un índice, así quien llama distingue las dos respuestas.
+
+      Una rifa guarda en un array los números de los billetes vendidos:
+
+      ```java run
+      fun positionOf(tickets: IntArray, wanted: Int): Int {
+          for (i in tickets.indices) {
+              if (tickets[i] == wanted) {
+                  return i
+              }
+          }
+          return -1
+      }
+
+      fun main() {
+          val tickets = intArrayOf(512, 87, 340, 19, 777, 203)
+          println(positionOf(tickets, 340))
+          println(positionOf(tickets, 5))
+      }
+      ```
+
+      ```output
+      2
+      -1
+      ```
+
+      - `return i` termina la función en la primera coincidencia, bucle incluido. No hace falta mirar más.
+      - `return -1` va *después* del bucle. Solo cuando se ha mirado cada elemento y ninguno coincidió queda claro que el valor no está.
+      - El array no necesita ningún orden. La búsqueda lineal funciona con cualquier array o lista.
+
+      ### Cuánto trabajo es
+
+      Cuenta los valores que mira la búsqueda. Cada mirada es una comparación, `tickets[i] == wanted`. Encontrar el 340 en el índice 2 llevó 3 miradas, en los índices 0, 1 y 2. Un valor en el índice `i` lleva `i + 1` miradas. Un valor que no está obliga a mirar cada elemento, porque la búsqueda no puede detenerse antes.
+
+      | Tamaño del array | Valores mirados, como mucho |
+      | --- | --- |
+      | 6 | 6 |
+      | 1.000 | 1.000 |
+      | 1.000.000 | 1.000.000 |
+
+      El trabajo crece al ritmo del array: el doble de valores, el doble de miradas en el peor caso. Un valor que sí está se encuentra, por término medio, más o menos a mitad de camino. Eso va bien para la mayoría de los programas, pero uno que busque entre un millón de valores una y otra vez tiene mucho por delante. El paso siguiente muestra cómo unos datos ordenados hacen la búsqueda mucho más rápida.
+
+      Las funciones de lista `indexOf` y `contains` (módulo 14) hacen la búsqueda lineal por ti: recorren la lista desde el principio y comparan cada elemento con el valor.
+
+      ### Buscar en una lista de objetos
+
+      A menudo los valores son objetos, y la búsqueda compara una de sus propiedades. Aquí una fonoteca encuentra un álbum por su título:
+
+      ```java run
+      // ==== Album.kt ====
+      class Album(val title: String, private val year: Int) {
+          override fun toString(): String {
+              return "$title ($year)"
+          }
+      }
+
+      fun indexOfTitle(albums: List<Album>, title: String): Int {
+          for (i in albums.indices) {
+              if (albums[i].title == title) {
+                  return i
+              }
+          }
+          return -1
+      }
+
+      // ==== Main.kt ====
+      fun main() {
+          val albums = mutableListOf<Album>()
+          albums.add(Album("Kind of Blue", 1959))
+          albums.add(Album("Abbey Road", 1969))
+          albums.add(Album("Rumours", 1977))
+
+          val index = indexOfTitle(albums, "Abbey Road")
+          println("$index: ${albums[index]}")
+          println(indexOfTitle(albums, "Thriller"))
+      }
+      ```
+
+      ```output
+      1: Abbey Road (1969)
+      -1
+      ```
+
+      - El bucle recorre los índices, para tener un índice que devolver. `albums[i]` es el álbum del índice `i`.
+      - En Kotlin, `==` con String compara sus contenidos, así que es la forma correcta de comprobar el mismo texto (módulo 16).
+      - `albums.indexOf` no puede hacer esta búsqueda: necesitaría un objeto Album igual al de la lista, y lo único que tiene el programa es un título.
+
+      **Tu turno:** en un puerto pequeño, cada amarre guarda un barco, y el array `berths` guarda los números de matrícula de los barcos, uno por amarre. Escribe la función `berthOf(berths: IntArray, boat: Int)`, que devuelve el índice del amarre donde está el barco, o -1 si no está en el puerto. La comprobación ejecuta:
+
+      ```java fragment
+      val berths = intArrayOf(305, 118, 442, 97)
+      println(berthOf(berths, 442))
+      println(berthOf(berths, 500))
+      ```
+
+      y espera:
+
+      ```
+      2
+      -1
+      ```
+    hints:
+      - "Es el `positionOf` de arriba con nombres nuevos: recorre los amarradores en orden, y devuelve en cuanto encuentres el barco."
+      - "Recorre los índices, `for (i in berths.indices)`, y compara `berths[i]` con `boat`. El -1 va después del bucle, una vez comprobado cada amarre."
+    more:
+      - task: |
+          Esta búsqueda esconde un error común. ¿Qué imprime el programa?
+        hints:
+          - "En la primera vuelta del bucle, `i` es 0. El `if` compara el primer código con el buscado, y sus dos ramas terminan la función con `return`."
+          - "Así que la función solo mira `codes[0]`. Devuelve 0 cuando el primer código coincide, y -1 para todo lo demás, aunque el código esté en el array."
+      - task: |
+          `Departure.kt` ya está listo: una salida de autobús tiene una línea, como `"14"`, y una hora, como `"08:05"`, legibles como `line` y `time`. Las salidas están en una lista, en orden de hora. En `Main.kt`, escribe la función `firstOnLine(departures: MutableList<Departure>, line: String)`, que devuelve el índice de la primera salida de esa línea, o -1 si no sale ningún autobús de ella. La comprobación ejecuta:
+
+          ```java fragment
+          val departures = mutableListOf<Departure>()
+          departures.add(Departure("14", "08:05"))
+          departures.add(Departure("3", "08:12"))
+          departures.add(Departure("22", "08:20"))
+          departures.add(Departure("3", "08:31"))
+          println(firstOnLine(departures, "3"))
+          println(firstOnLine(departures, "7"))
+          ```
+
+          y espera:
+
+          ```
+          1
+          -1
+          ```
+        hints:
+          - "Recorre los índices, `for (i in departures.indices)`, para tener un índice que devolver. `departures[i].line` es la línea de la salida del índice `i`."
+          - "Las líneas son String, y en Kotlin `==` compara sus contenidos. Devuelve `i` en la primera coincidencia, y -1 después del bucle."
+
+  - id: sorting-searching-binary-search
+    slug: binary-search
+    title: Búsqueda binaria
+    text: |
+      Piensa en un juego de adivinanzas: alguien elige un número del 1 al 100, y tras cada intento te dice "mayor" o "menor". Probar 1, 2, 3 y así sucesivamente es una búsqueda lineal, y podría llevar 100 intentos. Un primer intento más listo es 50: pase lo que pase, la mitad de los números queda descartada. Luego prueba el centro de la mitad que queda, y así. Cada intento parte por la mitad lo que queda, y 7 intentos siempre bastan.
+
+      La **búsqueda binaria** juega a este juego con un array ordenado. Mira el elemento central del rango donde aún puede estar el valor:
+
+      - Si es el valor buscado, la búsqueda termina.
+      - Si es menor que el buscado, el buscado solo puede estar a su derecha, porque el array está ordenado. El rango pasa a ser la mitad derecha.
+      - Si es mayor, el rango pasa a ser la mitad izquierda.
+
+      Repite esto hasta encontrar el valor, o hasta que el rango quede vacío, lo que significa que el valor no está.
+
+      ### En código
+
+      Dos variables, `low` y `high`, son el primer y el último índice del rango. Al principio, el rango es el array entero. Aquí una carrera guarda los dorsales de quienes terminaron, ordenados:
+
+      ```java run
+      fun findInSorted(sorted: IntArray, wanted: Int): Int {
+          var low = 0
+          var high = sorted.size - 1
+          while (low <= high) {
+              val middle = (low + high) / 2
+              if (sorted[middle] == wanted) {
+                  return middle
+              }
+              if (sorted[middle] < wanted) {
+                  low = middle + 1
+              } else {
+                  high = middle - 1
+              }
+          }
+          return -1
+      }
+
+      fun main() {
+          val finishers = intArrayOf(3, 8, 12, 15, 21, 27, 30, 34, 41)
+          println(findInSorted(finishers, 27))
+          println(findInSorted(finishers, 13))
+      }
+      ```
+
+      ```output
+      5
+      -1
+      ```
+
+      La búsqueda del 27, ronda a ronda:
+
+      | `low` | `high` | `middle` | `sorted[middle]` | Entonces |
+      | --- | --- | --- | --- | --- |
+      | 0 | 8 | 4 | 21 | menor que 27: `low = 5` |
+      | 5 | 8 | 6 | 30 | mayor que 27: `high = 5` |
+      | 5 | 5 | 5 | 27 | encontrado: return 5 |
+
+      Y la del 13, que no está:
+
+      | `low` | `high` | `middle` | `sorted[middle]` | Entonces |
+      | --- | --- | --- | --- | --- |
+      | 0 | 8 | 4 | 21 | mayor que 13: `high = 3` |
+      | 0 | 3 | 1 | 8 | menor que 13: `low = 2` |
+      | 2 | 3 | 2 | 12 | menor que 13: `low = 3` |
+      | 3 | 3 | 3 | 15 | mayor que 13: `high = 2` |
+
+      Ahora `low` es 3 y `high` es 2: el rango está vacío, el bucle termina, y la función devuelve -1.
+
+      - `(low + high) / 2` es división entera, así que el centro es siempre un índice completo. Cuando el rango tiene un número par de elementos, es el izquierdo de los dos centrales.
+      - El elemento central ya está comprobado, así que el rango nuevo lo excluye: `middle + 1` y `middle - 1`. Con `low = middle`, el rango podría dejar de encoger, y el bucle no terminaría nunca.
+      - El bucle va `while (low <= high)`: cuando `low` iguala a `high`, al rango aún le queda un elemento por mirar.
+
+      ### Necesita datos ordenados
+
+      La búsqueda binaria tira la mitad del rango en cada mirada, confiando en que todo lo que está a la izquierda del centro es menor y todo lo que está a la derecha es mayor. En un array sin ordenar eso no se cumple, y la búsqueda puede perderse un valor que sí está. Así que ordena los datos primero (con `sort()`), o mantenlos ordenados a medida que se añaden valores. Ordenar también cuesta tiempo, así que la búsqueda binaria compensa sobre todo cuando se buscan los mismos datos muchas veces.
+
+      Kotlin también trae la búsqueda binaria lista, en `binarySearch` sobre arrays y listas ordenados. En este módulo escribes la tuya, para ver cómo funciona.
+
+      ### Cuánto trabajo es
+
+      Cada mirada a un valor central parte el rango por la mitad, así que el rango se agota rápido:
+
+      | Valores | Valores mirados, búsqueda lineal | Valores mirados, búsqueda binaria |
+      | --- | --- | --- |
+      | 100 | 100 | 7 |
+      | 1.000 | 1.000 | 10 |
+      | 1.000.000 | 1.000.000 | 20 |
+      | 1.000.000.000 | 1.000.000.000 | 30 |
+
+      Un array ordenado de un millón de valores necesita como mucho 20 miradas, porque 2 elevado a 20 es 1.048.576, más de un millón: partir el rango por la mitad 20 veces siempre lo reduce a nada. Cada mirada compara el valor central con el buscado hasta dos veces (`==`, luego `<`), así que son como mucho 40 comparaciones, donde la búsqueda lineal puede necesitar un millón. El doble de valores cuesta una sola mirada más.
+
+      **Tu turno:** un cartero tiene un array ordenado con los números de las casas que reciben correo hoy. Rellena los huecos de `findHouse`, una búsqueda binaria que devuelve el índice de un número de casa, o -1 si esa casa no recibe correo. La comprobación ejecuta:
+
+      ```java fragment
+      val houses = intArrayOf(2, 4, 8, 10, 14, 16, 20, 22, 26)
+      println(findHouse(houses, 20))
+      println(findHouse(houses, 12))
+      ```
+
+      y espera:
+
+      ```
+      6
+      -1
+      ```
+    hints:
+      - "El centro del rango de `low` a `high` es su suma dividida entre dos: `(low + high) / 2`."
+      - "Cuando el número central es menor que el buscado, el buscado solo puede estar a la derecha del centro, así que el rango empieza después: `middle + 1`. Si no, termina antes: `middle - 1`."
+    more:
+      - task: |
+          Esta búsqueda binaria imprime cada valor que mira. ¿Qué imprime el programa?
+        hints:
+          - "El primer centro es `(0 + 6) / 2`, el índice 3, que guarda el 12. Para el 23, la búsqueda sigue a la derecha: `low` pasa a 4, y el centro siguiente es `(4 + 6) / 2`, el índice 5."
+          - "La función imprime sus líneas antes de que `main` imprima el índice que devuelve. Para el 3, el rango se encoge hacia el principio del array y queda vacío tras tres miradas, así que `main` imprime -1."
+      - task: |
+          ¿Cuántos valores mira la búsqueda binaria? Escribe la función `looksNeeded(sorted: IntArray, wanted: Int)`. Hace la búsqueda binaria de este paso, con el centro en `(low + high) / 2`, pero en vez de un índice devuelve cuántos valores centrales miró, encontrara o no el valor buscado.
+
+          La comprobación crea un array ordenado con los 1.000 números pares del 0 al 1998, y busca el 998, el 1998 y el 7. Una búsqueda lineal miraría 500, 1.000 y 1.000 valores para ellos. (El 998 cae justo en el centro del array.) La comprobación ejecuta:
+
+          ```java fragment
+          val evens = IntArray(1000) { i -> i * 2 }
+          println(looksNeeded(evens, 998))
+          println(looksNeeded(evens, 1998))
+          println(looksNeeded(evens, 7))
+          ```
+
+          y espera:
+
+          ```
+          1
+          10
+          10
+          ```
+        hints:
+          - "Parte de la búsqueda binaria de este paso y añade un contador, `var looks = 0`. Cada vuelta del bucle mira un valor central, así que suma uno a `looks`."
+          - "Devuelve `looks` donde la búsqueda devolvería `middle`, y también después del bucle, donde devolvería -1."

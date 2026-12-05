@@ -1,0 +1,1580 @@
+id: drawing-and-images
+summary: Dibujo e imágenes con JavaFX. Un Canvas y su GraphicsContext con colores, rectángulos, óvalos y líneas, dibujar con el ratón, imágenes como rejillas de píxeles (Image, PixelReader, WritableImage, PixelWriter e ImageView), hacer imágenes más pequeñas, teselarlas, filtros de color, y el sonido, que esta página no puede reproducir. Sección 14.2 del MOOC.
+steps:
+  - id: drawing-and-images-canvas
+    slug: canvas
+    title: Dibujar en un canvas
+    text: |
+      El módulo 51 dibujó gráficos, y JavaFX decidió dónde iba cada línea y cada barra. Este módulo dibuja por su cuenta. Un **canvas** es una zona vacía de una ventana sobre la que dibuja un programa: rectángulos, óvalos y líneas, donde quiera y en los colores que elija. Luego vienen las **imágenes**: cuadros de archivos, leídos y cambiados píxel a píxel. El sonido llega al final.
+
+      ### Los dibujos y las imágenes en Kotlin Arena
+
+      Igual que con las ventanas de la parte 13 (lo explicó el módulo 48) y los gráficos del módulo 51, el JavaFX de Kotlin Arena es una versión de práctica escrita para esta web, y la página dibuja la ventana a partir de lo que tu programa le dijo a JavaFX. Un canvas aquí guarda una lista de lo que el programa dibujó en él, en orden y con los colores, y la página dibuja esa lista, aproximadamente: el JavaFX real suaviza los bordes de las formas a su manera. Debajo de cada dibujo, "The window as text" lista cada llamada, y esa lista es lo que comparan los desafíos. La comprobación que ejecuta cada solución modelo en el JavaFX real (módulo 48) también vuelve a dibujar en el JavaFX real las llamadas registradas de cada canvas y compara el resultado con el canvas real, píxel a píxel, y compara cada píxel de cada imagen. Lo que no comprueba es cómo dibuja esta página la lista.
+
+      Las imágenes son distintas: se leen y escriben **píxel a píxel, con exactitud**, y los desafíos comparan cada píxel. Las imágenes que leen los programas de este módulo son cuadros pequeños que Kotlin Arena fabrica para sus lecciones. El sonido no puede reproducirse en esta página en absoluto: el paso 7 muestra código de sonido para leerlo, y el ejercicio del MOOC con sonido necesita tu propio ordenador.
+
+      ### Un canvas y su lápiz
+
+      Un club de remo (inventado para esta lección) quiere su bandera en una pantalla:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val canvas = Canvas(150.0, 100.0)
+              val pen = canvas.getGraphicsContext2D()
+              pen.setFill(Color.NAVY)
+              pen.fillRect(0.0, 0.0, 150.0, 100.0)
+              pen.setFill(Color.WHITE)
+              pen.fillRect(0.0, 40.0, 150.0, 20.0)
+              pen.setFill(Color.GOLD)
+              pen.fillOval(55.0, 30.0, 40.0, 40.0)
+
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Rowing club")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `Canvas(150.0, 100.0)` es un canvas de 150 píxeles de ancho y 100 de alto. Es un nodo, como una etiqueta, así que va en un layout. `Pane` (de `javafx.scene.layout`) es el layout más simple: muestra sus hijos y no los coloca, y un canvas no necesita más.
+      - `canvas.getGraphicsContext2D()` devuelve el **GraphicsContext** del canvas: el objeto que dibuja en él, así que el código lo llama `pen`. Cada canvas tiene uno, y el método devuelve siempre el mismo objeto.
+      - `setFill(Color.NAVY)` elige el color del dibujo que sigue. El lápiz lo conserva hasta el próximo `setFill`.
+      - `fillRect(x, y, width, height)` rellena un rectángulo cuya esquina superior izquierda está en (x, y).
+      - `fillOval(x, y, width, height)` rellena el óvalo que justo cabe dentro de ese mismo rectángulo. Un ancho igual al alto da un círculo: aquí uno de 40 píxeles de diámetro.
+
+      ### Dónde están los píxeles
+
+      Cada punto del canvas tiene una **x** y una **y**, contadas en píxeles desde la **esquina superior izquierda**, que es (0, 0). La x crece hacia la derecha, como en clase de mates, pero la y crece **hacia abajo**: (0, 40) está 40 píxeles por debajo de la esquina. Así que la franja blanca empieza a 40 píxeles de arriba y mide 20 de alto, y la última fila de píxeles de la bandera está en la y 99.
+
+      Un óvalo se da por su rectángulo, no por su centro. Un círculo con centro en (75, 50) y radio 20 cabe en el cuadrado que va desde (55, 30), 40 de ancho y 40 de alto: `fillOval(75 - 20, 50 - 20, 40, 40)`. Ese es el círculo dorado, en medio de la bandera.
+
+      **El orden importa.** Cada llamada dibuja encima de lo que ya hay, como pintura. El rectángulo azul marino va primero y cubre todo el canvas, la franja va encima, y el círculo encima de la franja. Con el rectángulo azul marino dibujado al final, la bandera sería toda azul marino.
+
+      ### La ventana como texto
+
+      Para un canvas, "The window as text" lista cada llamada de dibujo, en orden, con sus números y el color que usó:
+
+      ```text
+      Window "Rowing club"
+        Pane
+          Canvas 150 x 100
+            fillRect 0 0 150 100, fill #000080
+            fillRect 0 40 150 20, fill #ffffff
+            fillOval 55 30 40 40, fill #ffd700
+      ```
+
+      Los colores se escriben como `#` y seis dígitos hexadecimales: dos para el rojo, dos para el verde y dos para el azul, de `00` (nada) a `ff` (todo). `#000080` es azul marino: sin rojo, sin verde, la mitad del azul. Los desafíos comparan estas líneas exactamente, así que un dibujo que parece igual pero se hace con otras llamadas no pasa: una tarea siempre dice qué formas dibujar, dónde, en qué colores y en qué orden.
+
+      ### Colores
+
+      La clase `Color` (de `javafx.scene.paint`) da colores de cuatro maneras:
+
+      - Por nombre: `Color.RED`, `Color.NAVY`, `Color.GOLD`, `Color.DARKGREEN`. JavaFX tiene 147 de los nombres de color que usan las páginas web, más `Color.TRANSPARENT`.
+      - Por sus cantidades de rojo, verde y azul, cada una de 0 a 255: `Color.rgb(255, 128, 0)` es naranja (todo el rojo, la mitad del verde, sin azul). Las pantallas mezclan luz, así que `Color.rgb(255, 255, 0)` es amarillo, `Color.rgb(0, 0, 0)` negro y `Color.rgb(255, 255, 255)` blanco.
+      - Por el código que usan las páginas web: `Color.web("#e63946")`.
+      - Con `Color(red, green, blue, opacity)`, cada cantidad un double de 0.0 a 1.0: `Color(1.0, 0.5, 0.0, 1.0)` también es naranja. Una cantidad fuera de ese rango lanza una IllegalArgumentException.
+
+      Imprimir un color muestra su código con la **opacidad** al final: `println(Color.rgb(255, 128, 0))` imprime `0xff8000ff`, donde el último `ff` significa totalmente opaco.
+
+      ### Líneas y contornos
+
+      Junto al color de relleno, el lápiz tiene un color de **trazo** para líneas y contornos, y un ancho de línea. Una casita con una ventana:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val canvas = Canvas(160.0, 140.0)
+              val pen = canvas.getGraphicsContext2D()
+              pen.setFill(Color.BURLYWOOD)
+              pen.fillRect(30.0, 60.0, 100.0, 70.0)
+              pen.setFill(Color.FIREBRICK)
+              val roofX = doubleArrayOf(20.0, 80.0, 140.0)
+              val roofY = doubleArrayOf(60.0, 15.0, 60.0)
+              pen.fillPolygon(roofX, roofY, 3)
+              pen.setFill(Color.SADDLEBROWN)
+              pen.fillRect(90.0, 90.0, 20.0, 40.0)
+
+              pen.setStroke(Color.BLACK)
+              pen.setLineWidth(2.0)
+              pen.strokeRect(45.0, 75.0, 24.0, 24.0)
+              pen.strokeLine(57.0, 75.0, 57.0, 99.0)
+              pen.strokeLine(45.0, 87.0, 69.0, 87.0)
+
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Cottage")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `setStroke(Color.BLACK)` y `setLineWidth(2.0)` establecen el color y el ancho (en píxeles) de lo que dibujan los métodos de trazo. Un lápiz recién creado traza en negro, de 1 píxel de ancho, y rellena también en negro.
+      - `strokeRect(x, y, width, height)` dibuja solo el contorno de un rectángulo, y `strokeOval` el contorno de un óvalo.
+      - `strokeLine(x1, y1, x2, y2)` dibuja una línea de (x1, y1) a (x2, y2). Las dos líneas de aquí hacen la cruz de la ventana.
+      - `fillPolygon(xs, ys, count)` rellena una forma con esquinas: los primeros `count` valores del array `xs` son las x de las esquinas, y los de `ys` sus y, en el mismo orden. El tejado es un triángulo con esquinas (20, 60), (80, 15) y (140, 60). `strokePolygon` dibuja su contorno.
+
+      En la ventana como texto, una llamada de trazo muestra su color y su ancho (`strokeLine 57 75 57 99, stroke #000000, width 2`), y el polígono sus esquinas.
+
+      ### Formas en un bucle
+
+      Los números pueden calcularse, así que un bucle puede dibujar una fila de formas. Un mapa del tiempo muestra una escala de seis cuadrados, del amarillo para templado al rojo para calor:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val canvas = Canvas(180.0, 30.0)
+              val pen = canvas.getGraphicsContext2D()
+              for (i in 0 until 6) {
+                  pen.setFill(Color.rgb(255, 220 - i * 40, 0))
+                  pen.fillRect(i * 30.0, 0.0, 30.0, 30.0)
+              }
+
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Heat scale")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      El cuadrado `i` empieza en la x `i * 30`, justo donde termina el anterior, y cada cuadrado lleva 40 menos de verde que el anterior, lo que convierte el amarillo en rojo paso a paso.
+
+      **Tu turno:** la bandera de un club de senderismo, 120 píxeles de ancho y 80 de alto. Rellena los huecos para que dibuje, en este orden: un fondo verde oscuro (`Color.DARKGREEN`) sobre todo el canvas, una franja blanca de 20 píxeles de ancho desde la x 30 hasta abajo del todo, y un círculo negro de 30 píxeles de diámetro con centro en (90, 40). La ventana que debe mostrar está dibujada abajo.
+    hints:
+      - "El GraphicsContext del canvas sale de `canvas.getGraphicsContext2D()`, y un rectángulo relleno es `fillRect(x, y, width, height)`."
+      - "`fillOval` recibe la esquina superior izquierda del cuadrado alrededor del círculo. El círculo mide 30 de diámetro, así que su radio es 15: la esquina está en (90 - 15, 40 - 15)."
+    more:
+      - task: |
+          Una señal de tráfico: prohibido el paso. Dibújala en el canvas de 120 x 160 píxeles que crea el código inicial, con estas llamadas en este orden:
+
+          1. un poste gris (`Color.GRAY`): un rectángulo relleno de 10 de ancho y 110 de alto, desde (55, 50)
+          2. la señal: un círculo relleno rojo (`Color.RED`) de 100 píxeles de diámetro, en el cuadrado desde (10, 0)
+          3. una barra blanca (`Color.WHITE`) rellena de 70 de ancho y 20 de alto, desde (25, 40)
+          4. el borde de la señal: el contorno del mismo círculo, en rojo oscuro (`Color.DARKRED`) y de 3 píxeles de ancho
+
+          El poste empieza en medio de la señal, así que el círculo le tapa la parte de arriba. Conserva el título de la ventana y el Pane. La ventana que debe mostrar está dibujada abajo.
+        hints:
+          - "Antes de cada forma rellena, `pen.setFill(...)` elige su color. El círculo es `fillOval(10.0, 0.0, 100.0, 100.0)`."
+          - "El borde usa el color y el ancho del trazo: `pen.setStroke(Color.DARKRED)`, `pen.setLineWidth(3.0)`, y luego `pen.strokeOval(10.0, 0.0, 100.0, 100.0)`."
+      - task: |
+          Una tienda de pintura imprime tarjetas de muestras de color. El archivo `colors.txt` guarda un código de color web en cada línea, como `#e63946`. Muéstralos en un canvas de 300 píxeles de ancho y 60 de alto: para el color de la línea `i` del archivo (contando desde 0), un cuadrado relleno de 40 x 40 con su esquina superior izquierda en la x `10 + 50 * i` y la y 10, del color `Color.web(code)`. Debajo del canvas, en un VBox sin separación, una etiqueta dice cuántos colores hay: `Colors: 3`. El título de la ventana es `Color card`.
+
+          Para el archivo de abajo, la ventana debería quedar como el dibujo de debajo.
+        hints:
+          - "Lee las líneas con `File(\"colors.txt\").readLines()`. Un bucle con índice `i` sobre las líneas da a cada cuadrado su sitio, `10 + 50 * i`."
+          - "En el bucle: `pen.setFill(Color.web(codes[i]))` y luego `pen.fillRect(10.0 + 50 * i, 10.0, 40.0, 40.0)`. Después, crea la etiqueta y pon ambos en el VBox: `VBox(canvas, count)`."
+
+  - id: drawing-and-images-mouse
+    slug: mouse
+    title: Dibujar con el ratón
+    text: |
+      Un canvas puede reaccionar al ratón, igual que un botón reacciona a clics. Eso lo convierte en algo donde dibujar.
+
+      ### Eventos del ratón
+
+      Un nodo tiene cuatro métodos para el ratón, cada uno con un manejador de evento, normalmente una lambda como en el módulo 49:
+
+      | método | su manejador se ejecuta cuando |
+      | --- | --- |
+      | `setOnMousePressed` | un botón del ratón se pulsa sobre el nodo |
+      | `setOnMouseDragged` | el ratón se mueve con su botón pulsado |
+      | `setOnMouseReleased` | el botón se suelta |
+      | `setOnMouseClicked` | el botón se pulsó y se soltó sobre el nodo: un clic |
+
+      El manejador recibe un **MouseEvent** (de `javafx.scene.input`), y `event.getX()` y `event.getY()` dicen dónde estaba el ratón, en las coordenadas propias del canvas: (0, 0) es la esquina superior izquierda del canvas, esté donde esté el canvas en la ventana. Ambos son doubles. Una alfombrilla de pruebas que imprime cada evento:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.layout.Pane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val canvas = Canvas(200.0, 120.0)
+              canvas.setOnMousePressed { event -> println("pressed at (${event.getX()}, ${event.getY()})") }
+              canvas.setOnMouseDragged { event -> println("dragged to (${event.getX()}, ${event.getY()})") }
+              canvas.setOnMouseReleased { event -> println("released at (${event.getX()}, ${event.getY()})") }
+              canvas.setOnMouseClicked { event -> println("clicked at (${event.getX()}, ${event.getY()})") }
+
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Test pad")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Canvas 1 at 40 30
+      press Canvas 1 at 100 60
+      drag Canvas 1 to 120 70
+      drag Canvas 1 to 140 80
+      release Canvas 1 at 140 80
+      ```
+
+      ```output
+      pressed at (40.0, 30.0)
+      released at (40.0, 30.0)
+      clicked at (40.0, 30.0)
+      pressed at (100.0, 60.0)
+      dragged to (120.0, 70.0)
+      dragged to (140.0, 80.0)
+      released at (140.0, 80.0)
+      clicked at (140.0, 80.0)
+      ```
+
+      Las líneas de evento funcionan como los clics y la escritura de la parte 13, con un punto añadido. `click Canvas 1 at 40 30` hace clic en el primer canvas de la ventana en (40, 30). `press`, `drag ... to` y `release` mueven el ratón un paso cada vez: aquí se pulsa en (100, 60), se mueve con el botón pulsado hasta (120, 70) y luego (140, 80), y ahí se suelta.
+
+      - Un clic son tres eventos, en este orden: pressed, released, clicked.
+      - Un arrastre ejecuta el manejador dragged una vez por cada punto al que se mueve el ratón. En una pantalla real eso es cada pocos píxeles, así que un manejador de arrastres se ejecuta a menudo.
+      - Después del arrastre, JavaFX sigue contando un **clic**: el botón se pulsó y soltó sobre el mismo nodo. Un programa que dibuja en clics y en arrastres debe tenerlo presente.
+
+      ### Dibujar donde está el ratón
+
+      El editor de niveles de un juego planta una flor en una pradera con cada clic: un círculo dorado de 16 píxeles de diámetro con su centro en el ratón, y un pequeño centro marrón dentro. `start` dibuja primero la hierba:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val canvas = Canvas(200.0, 120.0)
+              val pen = canvas.getGraphicsContext2D()
+              pen.setFill(Color.YELLOWGREEN)
+              pen.fillRect(0.0, 0.0, 200.0, 120.0)
+              canvas.setOnMouseClicked { event ->
+                  val x = event.getX()
+                  val y = event.getY()
+                  pen.setFill(Color.GOLD)
+                  pen.fillOval(x - 8, y - 8, 16.0, 16.0)
+                  pen.setFill(Color.SADDLEBROWN)
+                  pen.fillOval(x - 3, y - 3, 6.0, 6.0)
+              }
+
+              stage.setScene(Scene(Pane(canvas)))
+              stage.setTitle("Meadow")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Canvas 1 at 40 30
+      click Canvas 1 at 100 80
+      click Canvas 1 at 160 45
+      ```
+
+      El manejador dibuja con el mismo `pen` que usó `start`: un canvas conserva todo lo dibujado en él, así que cada flor se añade a la hierba y a las flores anteriores. Para centrar un círculo de 16 de diámetro en el ratón, su cuadrado empieza 8 píxeles a la izquierda del ratón y 8 por encima. En la ventana como texto, la llamada de la hierba va primero, luego dos llamadas por cada clic, en el orden de los clics.
+
+      ### Líneas que siguen al ratón
+
+      Para dibujar una línea mientras el ratón se mueve, el programa une cada punto con el anterior con una línea corta. Así que tiene que recordar el último punto, de un evento al siguiente. Dos manejadores necesitan el mismo valor que cambia, y una propiedad de la clase dice a dónde pertenece (módulo 49). Una libreta de garabatos, con botones para el color y uno para limpiarla:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.canvas.Canvas
+      import javafx.scene.canvas.GraphicsContext
+      import javafx.scene.control.Button
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+          private var lastX = 0.0
+          private var lastY = 0.0
+
+          override fun start(stage: Stage) {
+              val canvas = Canvas(240.0, 140.0)
+              val pen = canvas.getGraphicsContext2D()
+              pen.setLineWidth(3.0)
+              canvas.setOnMousePressed { event ->
+                  lastX = event.getX()
+                  lastY = event.getY()
+              }
+              canvas.setOnMouseDragged { event ->
+                  pen.strokeLine(lastX, lastY, event.getX(), event.getY())
+                  lastX = event.getX()
+                  lastY = event.getY()
+              }
+
+              val black = Button("Black")
+              black.setOnAction { event -> pen.setStroke(Color.BLACK) }
+              val red = Button("Red")
+              red.setOnAction { event -> pen.setStroke(Color.RED) }
+              val clear = Button("Clear")
+              clear.setOnAction { event -> pen.clearRect(0.0, 0.0, canvas.getWidth(), canvas.getHeight()) }
+
+              stage.setScene(Scene(VBox(HBox(5.0, black, red, clear), canvas)))
+              stage.setTitle("Doodle pad")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      press Canvas 1 at 20 100
+      drag Canvas 1 to 60 40
+      drag Canvas 1 to 100 100
+      release Canvas 1 at 100 100
+      click Button "Red"
+      press Canvas 1 at 140 70
+      drag Canvas 1 to 180 40
+      drag Canvas 1 to 220 70
+      release Canvas 1 at 220 70
+      ```
+
+      - Pulsar solo recuerda dónde empieza la línea. Cada arrastre dibuja desde el punto recordado hasta el nuevo, y luego recuerda el nuevo, así que las líneas cortas se van uniendo.
+      - Los botones de color solo llaman a `pen.setStroke(...)`. El GraphicsContext conserva su color de trazo, así que toda línea dibujada tras pulsar Red es roja, hasta que otro botón lo cambie.
+      - `clearRect(x, y, width, height)` limpia un rectángulo: el canvas ahí queda vacío otra vez, como al principio (la ventana se ve a través). Con el tamaño propio del canvas, lo limpia todo. En la ventana como texto, un canvas limpiado sigue listando lo que se dibujó antes, seguido de la línea `clearRect`: la lista es toda la historia del canvas, en orden.
+
+      ### Dibujar tú mismo
+
+      Las ventanas dibujadas en una lección muestran los eventos listados con ellas, y no pueden pulsarse. Cuando ejecutas el código de un desafío con "Run with my input", o un programa en el Playground, puedes usar su ventana: en un canvas que tenga manejadores de ratón, dibuja con el ratón o con el dedo. La página recoge el movimiento entero (la pulsación, un arrastre cada pocos píxeles y la suelta) y ejecuta tu programa una vez con todo, así que el dibujo se actualiza al levantar el dedo. Un toque sin moverse es un clic. Con el teclado, las flechas mueven un punto, Enter hace clic ahí, y Space pulsa ahí y, después de que las flechas hayan movido el punto, lo suelta.
+
+      **Tu turno:** un guarda de parque marca en un mapa dónde han hecho nido los pájaros. El código inicial crea un canvas de 200 x 150 píxeles con la etiqueta `Nests: 0` debajo. Haz que cada clic en el canvas marque un nido: un círculo relleno naranja (`Color.ORANGE`) de 12 píxeles de diámetro, con su centro donde se hizo clic. La etiqueta entonces dice cuántos nidos hay marcados: `Nests: 2` tras dos clics. La ventana tras los dos clics listados abajo está dibujada debajo de ellos.
+    hints:
+      - "`canvas.setOnMouseClicked { event -> ... }` se ejecuta en cada clic. El cuadrado del círculo empieza 6 píxeles a la izquierda y arriba del ratón: `pen.fillOval(event.getX() - 6, event.getY() - 6, 12.0, 12.0)`."
+      - "El recuento tiene que sobrevivir de un clic al siguiente, así que guárdalo en una propiedad, `private var marked = 0`, y súmale uno en el manejador antes de poner el texto de la etiqueta."
+    more:
+      - task: |
+          Una app de reparto pide una firma. Bajo la etiqueta `Sign below`, en un VBox sin separación, un canvas de 240 x 100 píxeles la recoge: pulsar el ratón empieza una línea, y cada arrastre dibuja una línea del punto anterior al nuevo, en azul oscuro (`Color.DARKBLUE`) y de 2 píxeles de ancho. Soltar no dibuja nada. No se dibuja nada más. La ventana tras los eventos de abajo está dibujada debajo de ellos.
+        hints:
+          - "Guarda el último punto en dos propiedades, `private var lastX = 0.0` y `private var lastY = 0.0`. El manejador de pressed solo guarda el punto."
+          - "El manejador de dragged dibuja `pen.strokeLine(lastX, lastY, event.getX(), event.getY())` y luego guarda el punto nuevo. Pon el color de trazo y el ancho una vez, en `start`."
+      - task: |
+          Un planificador de habitaciones dibuja los muebles como rectángulos. Arrastra en el canvas desde una esquina de un mueble hasta la esquina opuesta: donde se pulsa el ratón es una esquina, y donde se suelta es la otra. Al soltar, dibuja el rectángulo entre ellas: primero relleno en azul acero claro (`Color.LIGHTSTEELBLUE`), luego su contorno con los mismos números y el trazo propio del lápiz (negro, 1 píxel de ancho). Su esquina superior izquierda está en la x menor y la y menor de los dos puntos, y su ancho y alto son las distancias entre ellos, así que un arrastre hacia arriba o hacia la izquierda también funciona. Cuando el ancho o el alto es 0 (un clic, por ejemplo), no dibujes nada. No se dibuja nada mientras el ratón se mueve. La ventana tras los eventos de abajo está dibujada debajo de ellos.
+        hints:
+          - "El manejador de pressed guarda la primera esquina en dos propiedades. El manejador de released tiene la otra esquina en `event.getX()` y `event.getY()`."
+          - "`min(startX, event.getX())` es el borde izquierdo, y `abs(event.getX() - startX)` el ancho; igual para la y. Luego `fillRect` y `strokeRect` con esos cuatro números, dentro de un `if` que compruebe que ambos pasan de 0."
+
+  - id: drawing-and-images-pixels
+    slug: pixels
+    title: Las imágenes como rejillas de píxeles
+    text: |
+      Un cuadro en una pantalla es una rejilla de cuadraditos diminutos, los **píxeles**, cada uno de un color. El módulo 47 guardaba el brillo de un cuadro en un array de dos dimensiones. JavaFX lee archivos de imagen reales en esas rejillas de colores, permite a un programa leer y cambiar cada píxel, y muestra el resultado en una ventana.
+
+      ### Una imagen desde un archivo
+
+      Los cuadros de este módulo son archivos PNG pequeños que Kotlin Arena dibuja para sus lecciones con un programa propio, para que sean iguales en todas partes. Un bloque como el de abajo muestra el archivo que recibe en su carpeta el ejemplo de una lección, con su nombre y su tamaño. Este es `landscape.png`:
+
+      ```asset landscape.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.layout.Pane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val picture = Image("file:landscape.png")
+              println("${picture.getWidth()} x ${picture.getHeight()}")
+
+              stage.setScene(Scene(Pane(ImageView(picture))))
+              stage.setTitle("Landscape")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      32.0 x 24.0
+      ```
+
+      - `Image("file:landscape.png")` lee el archivo `landscape.png` de la carpeta del programa. El `file:` del principio dice que es un archivo. (Sin él, JavaFX busca la imagen entre los archivos que vienen empaquetados con las clases del programa, sus recursos, en vez de en su carpeta. En Kotlin Arena eso lanza una IllegalArgumentException, así que escribe siempre `file:` aquí.)
+      - `getWidth()` y `getHeight()` devuelven el tamaño en píxeles. Son doubles, como lo son los tamaños en todo JavaFX: escribe `picture.getWidth().toInt()` para un Int con el que recorrer.
+      - Un **ImageView** es un nodo que muestra una Image. La Image guarda los píxeles, y la vista los muestra en la ventana. Las clases están en `javafx.scene.image`.
+
+      La página dibuja una imagen pequeña varias veces más grande con sus píxeles cuadrados y nítidos, y dice debajo cuántas veces más grande. En la ventana como texto, esta vista de imagen es la línea `ImageView 32 x 24, pixels 6315e812`: su tamaño, y luego una suma de control, un número calculado a partir del color de cada píxel. Cambia un solo píxel y cambia el número, así que los desafíos con imágenes comparan tu cuadro con la solución modelo **píxel a píxel**.
+
+      ### Leer píxeles
+
+      `tiny.png` mide 6 píxeles de ancho y 4 de alto, y Kotlin Arena hizo cada uno de sus píxeles de un color conocido:
+
+      ```asset tiny.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val tiny = Image("file:tiny.png")
+              val reader = tiny.getPixelReader()
+              val corner = reader.getColor(0, 0)
+              println(corner)
+              println("${corner.getRed()} ${corner.getGreen()} ${corner.getBlue()}")
+
+              val steel = reader.getColor(3, 3)
+              println(steel)
+              val red = Math.round(steel.getRed() * 255).toInt()
+              val green = Math.round(steel.getGreen() * 255).toInt()
+              val blue = Math.round(steel.getBlue() * 255).toInt()
+              println("$red $green $blue")
+
+              stage.setScene(Scene(Pane(ImageView(tiny))))
+              stage.setTitle("Tiny")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      0xff0000ff
+      1.0 0.0 0.0
+      0x336699ff
+      51 102 153
+      ```
+
+      - `getPixelReader()` devuelve el **PixelReader** de la imagen, y `getColor(x, y)` el color de un píxel. La x es la columna, contada desde 0 a la izquierda, y la y la fila, desde 0 arriba, igual que en un canvas. Fíjate en el orden: primero la x, al contrario que `grid[row][column]` en el módulo 47. Un píxel fuera de la imagen, como la x 6 aquí, lanza una IndexOutOfBoundsException.
+      - El píxel de arriba a la izquierda es rojo puro: `0xff0000ff`.
+      - `getRed()`, `getGreen()` y `getBlue()` devuelven las cantidades como doubles de 0.0 a 1.0, no de 0 a 255. Multiplicadas por 255 y redondeadas, son los números enteros de siempre: el píxel de (3, 3) es 51, 102, 153, un azul acero.
+
+      ### Cuando el archivo no se puede leer
+
+      Un archivo que falta no lanza una excepción. JavaFX da en su lugar una **imagen de error**: `isError()` devuelve `true`, su tamaño es 0 x 0, y `getException()` devuelve la excepción que dice qué fue mal (para un archivo que falta, una FileNotFoundException). Así que un programa comprueba antes de usar el cuadro:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.layout.Pane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val picture = Image("file:holiday.png")
+              println("${picture.isError()} ${picture.getWidth()}")
+              if (picture.isError()) {
+                  stage.setScene(Scene(Label("The picture couldn't be read.")))
+              } else {
+                  stage.setScene(Scene(Pane(ImageView(picture))))
+              }
+              stage.setTitle("Holiday")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      true 0.0
+      ```
+
+      Una imagen de error no tiene píxeles que leer: su `getPixelReader()` devuelve `null`.
+
+      ### Escribir píxeles
+
+      Una **WritableImage** es una imagen cuyos píxeles establece un programa. `WritableImage(width, height)` crea una en la que cada píxel es al principio totalmente transparente, y su `getPixelWriter()` devuelve un **PixelWriter**, cuyo `setColor(x, y, color)` establece un píxel. Una WritableImage también es una Image (la clase extiende Image), así que un ImageView la muestra.
+
+      Una copia del paisaje con un marco carmesí de un píxel alrededor: los bucles recorren todos los píxeles, fila a fila como en el módulo 47, y cada píxel del borde recibe el color del marco, mientras que los demás reciben el del original:
+
+      ```asset landscape.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.HBox
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val original = Image("file:landscape.png")
+              val reader = original.getPixelReader()
+              val width = original.getWidth().toInt()
+              val height = original.getHeight().toInt()
+
+              val framed = WritableImage(width, height)
+              val writer = framed.getPixelWriter()
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
+                          writer.setColor(x, y, Color.CRIMSON)
+                      } else {
+                          writer.setColor(x, y, reader.getColor(x, y))
+                      }
+                  }
+              }
+
+              stage.setScene(Scene(HBox(10.0, ImageView(original), ImageView(framed))))
+              stage.setTitle("Frame")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      El original no cambia: una Image leída de un archivo no puede escribirse. El cuadro con marco es una imagen nueva con píxeles propios.
+
+      Una WritableImage no necesita ningún archivo. Aquí el color de cada píxel se calcula a partir de dónde está, lo que da una mezcla suave de colores:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val blend = WritableImage(16, 16)
+              val writer = blend.getPixelWriter()
+              for (y in 0 until 16) {
+                  for (x in 0 until 16) {
+                      writer.setColor(x, y, Color.rgb(x * 16, 100, y * 16))
+                  }
+              }
+
+              stage.setScene(Scene(Pane(ImageView(blend))))
+              stage.setTitle("Blend")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      El rojo crece de izquierda a derecha (de 0 a 240) y el azul de arriba abajo.
+
+      ### Clic sobre una imagen
+
+      Una vista de imagen recibe el ratón igual que un canvas. Sobre una vista de imagen, `getX()` y `getY()` están en los píxeles propios de la imagen, por grande que la dibuje la página, así que `event.getX().toInt()` es la columna del píxel pulsado. Un programa que dice el color del píxel que pulsas:
+
+      ```asset tiny.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.layout.Pane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val tiny = Image("file:tiny.png")
+              val reader = tiny.getPixelReader()
+              val view = ImageView(tiny)
+              view.setOnMouseClicked { event ->
+                  val x = event.getX().toInt()
+                  val y = event.getY().toInt()
+                  println("($x, $y) is ${reader.getColor(x, y)}")
+              }
+
+              stage.setScene(Scene(Pane(view)))
+              stage.setTitle("Tiny")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click ImageView 1 at 3 3
+      click ImageView 1 at 0 1
+      ```
+
+      ```output
+      (3, 3) is 0x336699ff
+      (0, 1) is 0xffff00ff
+      ```
+
+      **Tu turno:** un cuentagotas. El programa lee `pic.png` y lo muestra en una vista de imagen, con una etiqueta debajo que empieza como `Click a pixel`. Un clic en un píxel pone en la etiqueta la posición del píxel y su rojo, verde y azul como números enteros de 0 a 255: `(3, 3): 51 102 153`. Rellena los huecos. El cuadro del desafío es `tiny.png`, entregado al programa como `pic.png`:
+
+      ```asset tiny.png
+      ```
+    hints:
+      - "Los píxeles de una imagen se leen a través de su PixelReader, desde `getPixelReader()`, y el `getColor(x, y)` del lector da el Color de un píxel."
+      - "El `getRed()` de un Color está entre 0.0 y 1.0, así que multiplicado por 255 (y redondeado) es un número entero de 0 a 255. El azul funciona igual."
+    more:
+      - task: |
+          Un editor de pixel art guarda sus cuadros como texto. En el archivo `art.txt`, cada línea es una fila de píxeles y cada carácter un píxel: `#` es negro (`Color.BLACK`), `o` es naranja (`Color.ORANGE`) y `.` es blanco (`Color.WHITE`). Todas las líneas son tan largas como la primera.
+
+          Crea una WritableImage tan ancha como una línea y tan alta como líneas tenga el archivo, dale a cada píxel el color de su carácter, y muestra la imagen en un ImageView, dentro de un Pane. El título de la ventana es `Pixel art`. Para este archivo:
+
+          ```text
+          .......
+          ..##...
+          .#oo#.#
+          #oooo##
+          .#oo#.#
+          ..##...
+          ```
+
+          la ventana debería quedar como el dibujo de abajo.
+        hints:
+          - "El ancho es `rows[0].length` y el alto `rows.size`. Crea `WritableImage(width, height)` y saca su PixelWriter."
+          - "Recorre la y (las filas) y, dentro, la x. El carácter es `rows[y][x]`; elige el color con `if` y `else if`, y ponlo con `writer.setColor(x, y, ...)`. Al final, el Pane contiene `ImageView(art)`."
+      - task: |
+          Un marco de fotos digital muestra el cuadro `pic.png`. Cuando la imagen puede leerse, la raíz de la escena es un VBox sin separación, con un ImageView de ella y, debajo, una etiqueta con su tamaño: `32 x 24 pixels` (números enteros). Cuando no puede leerse (falta el archivo), la raíz de la escena es solo la etiqueta `No picture: pic.png is missing`, sin ImageView. El título de la ventana es `Photo frame`.
+
+          La primera prueba da al programa `landscape.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo. Otra prueba no le da ningún archivo.
+        hints:
+          - "`picture.isError()` es `true` cuando el archivo no pudo leerse. Entonces la raíz de la escena es solo `Label(\"No picture: pic.png is missing\")`."
+          - "Si no, convierte el tamaño a números enteros, `picture.getWidth().toInt()`, para que la etiqueta diga `32 x 24 pixels` y no `32.0 x 24.0 pixels`."
+
+  - id: drawing-and-images-scaling-down
+    slug: scaling-down
+    title: Hacer una imagen más pequeña
+    text: |
+      Una galería de fotos muestra copias pequeñas de sus fotos, **miniaturas**, para que quepan muchas en una pantalla. Este paso las fabrica, píxel a píxel.
+
+      ### Cada segundo píxel
+
+      La manera más simple de hacer una imagen de la mitad de ancho y la mitad de alto: conservar cada segundo píxel de cada segunda fila, y tirar el resto. El píxel (x, y) de la imagen pequeña es el píxel (2x, 2y) de la grande:
+
+      | x en la imagen pequeña | 0 | 1 | 2 | 3 |
+      | --- | --- | --- | --- | --- |
+      | x en la imagen grande | 0 | 2 | 4 | 6 |
+
+      Lo mismo va para la y. Así que los bucles recorren los píxeles de la imagen **pequeña**, y cada uno lee su color de la grande:
+
+      ```asset landscape.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val original = Image("file:landscape.png")
+              val reader = original.getPixelReader()
+              val width = original.getWidth().toInt() / 2
+              val height = original.getHeight().toInt() / 2
+
+              val half = WritableImage(width, height)
+              val writer = half.getPixelWriter()
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      writer.setColor(x, y, reader.getColor(2 * x, 2 * y))
+                  }
+              }
+
+              stage.setScene(Scene(HBox(10.0, ImageView(original), ImageView(half))))
+              stage.setTitle("Half size")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      - `original.getWidth().toInt() / 2`: la conversión va primero, así que esto es 32 / 2, que es 16. La miniatura mide 16 x 12.
+      - Cada píxel de la miniatura se establece exactamente una vez. Recorrer en su lugar los píxeles de la imagen grande necesitaría una comprobación para los que se conservan.
+      - La página dibuja la imagen pequeña más veces más grande que la grande, así que en la página pueden parecer del mismo tamaño. La ventana como texto da sus tamaños reales.
+
+      Tirar píxeles pierde detalle: una línea fina de un píxel de ancho puede desaparecer de la miniatura. Los editores de foto suelen calcular cada píxel pequeño a partir de los colores de todos los píxeles que sustituye (su media, por ejemplo), lo que queda más suave. Conservar cada segundo píxel es la manera más simple, y la que usan estas lecciones.
+
+      ### Una función que hace la miniatura
+
+      Hacer una miniatura es un trabajo propio, así que encaja en una función, en una clase sin nada de ventanas: la imagen entra, y una imagen nueva sale. Una WritableImage es una Image, así que a la función puede dársele cualquiera de las dos:
+
+      ```java fragment
+      fun half(source: Image): WritableImage {
+          val reader = source.getPixelReader()
+          val width = source.getWidth().toInt() / 2
+          val height = source.getHeight().toInt() / 2
+          val small = WritableImage(width, height)
+          val writer = small.getPixelWriter()
+          for (y in 0 until height) {
+              for (x in 0 until width) {
+                  writer.setColor(x, y, reader.getColor(2 * x, 2 * y))
+              }
+          }
+          return small
+      }
+      ```
+
+      Una WritableImage puede crearse sin ninguna ventana, así que un programa normal puede probar la función con una imagen diminuta cuyos colores conoce, y comprobar lo que sale. Aquí una imagen de 4 x 2 recibe tonos de rojo en su primera fila y tonos de verde en la segunda:
+
+      ```java run
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.paint.Color
+
+      fun main() {
+          val strip = WritableImage(4, 2)
+          val writer = strip.getPixelWriter()
+          for (x in 0 until 4) {
+              writer.setColor(x, 0, Color.rgb(x * 50, 0, 0))
+              writer.setColor(x, 1, Color.rgb(0, x * 50, 0))
+          }
+
+          val small = Thumbnail.half(strip)
+          println("${small.getWidth()} x ${small.getHeight()}")
+          println(small.getPixelReader().getColor(0, 0))
+          println(small.getPixelReader().getColor(1, 0))
+      }
+      // ==== Thumbnail.kt ====
+      import javafx.scene.image.Image
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+
+      class Thumbnail {
+
+          companion object {
+              fun half(source: Image): WritableImage {
+                  val reader = source.getPixelReader()
+                  val width = source.getWidth().toInt() / 2
+                  val height = source.getHeight().toInt() / 2
+                  val small = WritableImage(width, height)
+                  val writer = small.getPixelWriter()
+                  for (y in 0 until height) {
+                      for (x in 0 until width) {
+                          writer.setColor(x, y, reader.getColor(2 * x, 2 * y))
+                      }
+                  }
+                  return small
+              }
+          }
+      }
+      ```
+
+      ```output
+      2.0 x 1.0
+      0x000000ff
+      0x640000ff
+      ```
+
+      La miniatura conservó solo la primera fila, y de ella los píxeles en la x 0 y la x 2: rojo 0 y rojo 100 (`64` en hexadecimal). Los desafíos con funciones los comprueban así, sin ventana.
+
+      ### Más pequeña por cualquier número entero
+
+      Cada tercer píxel hace una miniatura de un tercio, y cada cuarto de un cuarto. Con un **factor** `f`, la imagen pequeña mide `width / f` por `height / f`, y su píxel (x, y) es el (x * f, y * f) de la grande. La división es entera: el paisaje de 32 x 24 con un factor de 3 da 10 x 8. Sus 32 columnas hacen 10 grupos de 3 sobrando 2, y las columnas sobrantes 30 y 31 simplemente se tiran. El atardecer de `photo.png`, 64 x 48, a un medio, un cuarto y un octavo de su tamaño:
+
+      ```asset photo.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val photo = Image("file:photo.png")
+              val row = HBox(10.0)
+              var factor = 2
+              while (factor <= 8) {
+                  row.getChildren().add(ImageView(shrink(photo, factor)))
+                  factor *= 2
+              }
+
+              stage.setScene(Scene(row))
+              stage.setTitle("Thumbnails")
+              stage.show()
+          }
+
+          private fun shrink(source: Image, factor: Int): WritableImage {
+              val reader = source.getPixelReader()
+              val width = source.getWidth().toInt() / factor
+              val height = source.getHeight().toInt() / factor
+              val small = WritableImage(width, height)
+              val writer = small.getPixelWriter()
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      writer.setColor(x, y, reader.getColor(x * factor, y * factor))
+                  }
+              }
+              return small
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      La ventana como texto lista las tres vistas de imagen, 32 x 24, 16 x 12 y 8 x 6. La página dibuja cada una más grande, así que compara sus píxeles: cuánto más pequeña la copia, más cuadriculado el atardecer.
+
+      ### Dentro de una imagen más grande
+
+      Una copia pequeña también puede ir **dentro** de otra imagen. Una tienda de marcos pone un cuadro sobre una cartulina: una tarjeta blanca tan grande como el original, con la copia de tamaño medio en el centro. La tarjeta es una WritableImage pintada de blanco, píxel a píxel. Luego la copia se escribe en ella desplazada: el píxel (x, y) de la imagen pequeña va a (x + left, y + top), donde `left` es un cuarto del ancho y `top` un cuarto del alto, lo que la centra:
+
+      ```asset landscape.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.Pane
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val original = Image("file:landscape.png")
+              val reader = original.getPixelReader()
+              val width = original.getWidth().toInt()
+              val height = original.getHeight().toInt()
+
+              val card = WritableImage(width, height)
+              val writer = card.getPixelWriter()
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      writer.setColor(x, y, Color.WHITE)
+                  }
+              }
+              val left = width / 4
+              val top = height / 4
+              for (y in 0 until height / 2) {
+                  for (x in 0 until width / 2) {
+                      writer.setColor(x + left, y + top, reader.getColor(2 * x, 2 * y))
+                  }
+              }
+
+              stage.setScene(Scene(Pane(ImageView(card))))
+              stage.setTitle("On a mat")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Escribir un píxel por segunda vez sustituye su color, igual que dibujar sobre un canvas: los píxeles blancos del centro quedan sobrescritos por el cuadro.
+
+      Una manera más de empezar: `WritableImage(reader, width, height)` crea una WritableImage que ya es una copia de la imagen que lee el lector (de su esquina superior izquierda, `width` x `height` píxeles). Un programa que cambia parte de un cuadro empieza con esa copia, y sobrescribe la parte que cambia.
+
+      **Tu turno:** miniaturas de un cuarto del tamaño. Lee `pic.png` y haz una copia que conserve cada cuarto píxel en cada dirección: mide `width / 4` por `height / 4`, y su píxel (x, y) es el (4x, 4y) del original. Muestra el original y la miniatura lado a lado en un HBox con separación 10, el original primero. El título de la ventana es `Thumbnail`. La primera prueba da al programa el atardecer `photo.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+    hints:
+      - "La miniatura es `WritableImage(width, height)` con `width = original.getWidth().toInt() / 4`, e igual para el alto."
+      - "Recorre los píxeles de la miniatura, la y fuera y la x dentro, y copia `reader.getColor(4 * x, 4 * y)` con `writer.setColor(x, y, ...)`. Luego añade `ImageView(thumbnail)` al HBox después del original."
+    more:
+      - task: |
+          En `Thumbnails.kt`, escribe el método de companion object `fun shrink(source: Image, factor: Int): WritableImage`: devuelve una imagen nueva `factor` veces más pequeña, `width / factor` por `height / factor` (división entera), cuyo píxel (x, y) es el píxel (x * factor, y * factor) de la fuente. El factor es al menos 1, y nunca más que el ancho o el alto de la fuente.
+
+          `Main.kt` tiene dos funciones para probarlo: `sample(width, height)` crea una imagen cuyo píxel (x, y) tiene rojo `x * 30` y verde `y * 60`, y `describe(image)` imprime el tamaño de una imagen y luego los colores de sus píxeles, una fila en cada línea. No las cambies. La comprobación llama:
+
+          ```java fragment
+          describe(Thumbnails.shrink(sample(7, 4), 3))
+          ```
+
+          y espera:
+
+          ```
+          2 x 1
+          0x000000ff 0x5a0000ff
+          ```
+        hints:
+          - "El tamaño nuevo es `source.getWidth().toInt() / factor` por `source.getHeight().toInt() / factor`. Crea una WritableImage de ese tamaño y saca su PixelWriter."
+          - "Para cada píxel (x, y) de la imagen nueva, `writer.setColor(x, y, reader.getColor(x * factor, y * factor))`, y al final `return` la imagen nueva."
+      - task: |
+          Cuadro dentro del cuadro: una copia de `pic.png` con una copia de un tercio de su tamaño en su esquina superior derecha, a 1 píxel de los bordes superior y derecho. Empieza con una copia completa, `WritableImage(reader, width, height)`. Luego escribe la copia de un tercio (cada tercer píxel, como hace `Thumbnails.shrink` en el desafío anterior con un factor de 3) encima: mide `width / 3` píxeles de ancho y `height / 3` de alto (división entera), y su píxel (x, y), que es el (3x, 3y) del original, va a (x + width - width / 3 - 1, y + 1). Los píxeles de alrededor siguen siendo los del propio cuadro. Muestra solo el resultado, en un ImageView dentro de un Pane. El título de la ventana es `Picture in picture`. La primera prueba da al programa `landscape.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+        hints:
+          - "`WritableImage(reader, width, height)` es una copia del cuadro entero desde la que empezar, con `reader = original.getPixelReader()` y el tamaño como Ints."
+          - "Recorre la copia de un tercio, `y < height / 3` y `x < width / 3`, y escribe `reader.getColor(3 * x, 3 * y)` en `(x + width - width / 3 - 1, y + 1)`. Muestra `ImageView(result)`."
+
+  - id: drawing-and-images-tiling
+    slug: tiling
+    title: Teselar una imagen
+    text: |
+      El papel de regalo, el papel pintado y los suelos embaldosados repiten un cuadro pequeño una y otra vez. Cada copia es un **azulejo**, y ponerlos lado a lado es **teselar**.
+
+      ### Repetir con el resto
+
+      Una imagen de 4 azulejos de ancho y 3 de alto es 4 veces más ancha que el azulejo y 3 veces más alta. ¿Qué píxel del azulejo muestra el píxel (x, y) de la imagen grande? Con un azulejo de `w` píxeles de ancho, la x de 0 a w - 1 está en el primer azulejo, en el mismo sitio de él; la x de w a 2w - 1 está en el segundo, que empieza otra vez desde 0; y así. Eso es el resto de una división (módulo 6): el sitio en el azulejo es `x % w`. Para un azulejo de 8 píxeles de ancho:
+
+      | x en la imagen grande | 0 | 1 | ... | 7 | 8 | 9 | ... | 15 | 16 |
+      | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+      | `x % 8`, en el azulejo | 0 | 1 | ... | 7 | 0 | 1 | ... | 7 | 0 |
+
+      Hacia abajo, es `y % h` para un azulejo de `h` píxeles de alto. Papel de regalo con el corazón de 8 x 8 de `icon.png`, cuyas esquinas son transparentes:
+
+      ```asset icon.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.Pane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val heart = Image("file:icon.png")
+              val reader = heart.getPixelReader()
+              val w = heart.getWidth().toInt()
+              val h = heart.getHeight().toInt()
+
+              val paper = WritableImage(4 * w, 3 * h)
+              val writer = paper.getPixelWriter()
+              for (y in 0 until 3 * h) {
+                  for (x in 0 until 4 * w) {
+                      writer.setColor(x, y, reader.getColor(x % w, y % h))
+                  }
+              }
+
+              stage.setScene(Scene(Pane(ImageView(paper))))
+              stage.setTitle("Wrapping paper")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Las esquinas transparentes del corazón siguen transparentes en las copias: `getColor` las lee como un color cuya opacidad es 0, y `setColor` escribe eso.
+
+      ### Azulejo a azulejo
+
+      La misma imagen puede hacerse al revés: recorre los azulejos, y copia la imagen pequeña entera en cada uno, desplazada, igual que el paso 4 puso un cuadro sobre una cartulina. El azulejo de la columna `tx` y la fila `ty` empieza en (tx * w, ty * h):
+
+      ```java fragment
+      for (ty in 0 until 3) {
+          for (tx in 0 until 4) {
+              for (y in 0 until h) {
+                  for (x in 0 until w) {
+                      writer.setColor(tx * w + x, ty * h + y, reader.getColor(x, y))
+                  }
+              }
+          }
+      }
+      ```
+
+      Ambas maneras dan exactamente los mismos píxeles. La del `%` necesita solo dos bucles en vez de cuatro. La de azulejo a azulejo siempre sabe en qué azulejo está escribiendo, `tx` y `ty`. La parte que sigue lo calcula también en la versión de dos bucles, con una división.
+
+      ### Azulejos espejo
+
+      Azulejos todos iguales hacen un plano sencillo. Espeja un azulejo de cada dos, y cada borde se encuentra con su propia imagen reflejada, lo que da la simetría de un suelo embaldosado o de un patchwork. En qué azulejo está un píxel es una división entera: en horizontal, `x / w` es 0 en el primer azulejo, 1 en el segundo, y así. En los azulejos de número impar, el píxel se lee del otro lado del azulejo: la columna `w - 1 - x % w` en vez de `x % w`, así que la columna 0 del azulejo muestra su última columna, y su última columna la columna 0. Lo mismo hacia abajo, con filas, pone azulejos boca abajo. El paisaje, 2 x 2, espejado en ambas direcciones:
+
+      ```asset landscape.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.Pane
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val tile = Image("file:landscape.png")
+              val reader = tile.getPixelReader()
+              val w = tile.getWidth().toInt()
+              val h = tile.getHeight().toInt()
+
+              val pattern = WritableImage(2 * w, 2 * h)
+              val writer = pattern.getPixelWriter()
+              for (y in 0 until 2 * h) {
+                  for (x in 0 until 2 * w) {
+                      var fromX = x % w
+                      if (x / w % 2 == 1) {
+                          fromX = w - 1 - fromX
+                      }
+                      var fromY = y % h
+                      if (y / h % 2 == 1) {
+                          fromY = h - 1 - fromY
+                      }
+                      writer.setColor(x, y, reader.getColor(fromX, fromY))
+                  }
+              }
+
+              stage.setScene(Scene(Pane(ImageView(pattern))))
+              stage.setTitle("Mirrored")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      `x / w % 2` se calcula de izquierda a derecha, `(x / w) % 2`: el número del azulejo, luego si es impar. El azulejo de arriba a la derecha es el paisaje espejado de izquierda a derecha, el de abajo a la izquierda está boca abajo, como un reflejo en el lago, y el de abajo a la derecha es ambas cosas.
+
+      **Tu turno:** tesela `pic.png` 2 veces en horizontal y 2 en vertical: el píxel (x, y) del resultado es el píxel (x % width, y % height) del cuadro. Rellena los huecos. La primera prueba da al programa el corazón de `icon.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+    hints:
+      - "El resultado es dos veces más ancho que el cuadro, así que la x llega hasta `2 * width`. El sitio en el azulejo es el resto, `x % width`."
+      - "Hacia abajo, el azulejo mide `height` píxeles de alto, así que es `y % height`. La vista de imagen muestra la imagen nueva, `tiles`."
+    more:
+      - task: |
+          En `Tiles.kt`, escribe el método de companion object `fun tile(source: Image, across: Int, down: Int): WritableImage`: devuelve una imagen nueva con la fuente repetida `across` veces lado a lado y `down` veces una bajo otra. Ambos son al menos 1.
+
+          `Main.kt` tiene las funciones del desafío del paso 4 para probarlo: `sample(width, height)` crea una imagen cuyo píxel (x, y) tiene rojo `x * 30` y verde `y * 60`, y `describe(image)` imprime el tamaño y los colores. La comprobación llama:
+
+          ```java fragment
+          describe(Tiles.tile(sample(3, 2), 2, 1))
+          ```
+
+          y espera:
+
+          ```
+          6 x 2
+          0x000000ff 0x1e0000ff 0x3c0000ff 0x000000ff 0x1e0000ff 0x3c0000ff
+          0x003c00ff 0x1e3c00ff 0x3c3c00ff 0x003c00ff 0x1e3c00ff 0x3c3c00ff
+          ```
+        hints:
+          - "El resultado mide `across * w` de ancho y `down * h` de alto, donde `w` y `h` son el tamaño de la fuente como Ints."
+          - "Para cada píxel (x, y) del resultado, el color es el de la fuente `reader.getColor(x % w, y % h)`. Devuelve la imagen nueva al final."
+      - task: |
+          Un borde para una página: `pic.png` repetido 4 veces en horizontal, en una fila, con cada segundo azulejo (el segundo y el cuarto) espejado de izquierda a derecha. Así que el resultado es 4 veces más ancho que el cuadro y igual de alto. En un azulejo espejo, el píxel (x, y) del azulejo muestra el píxel (width - 1 - x, y) del cuadro; los demás azulejos muestran el cuadro tal cual. Muestra el resultado en un ImageView dentro de un Pane. El título de la ventana es `Border`. La primera prueba da al programa `landscape.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+        hints:
+          - "El resultado es `WritableImage(4 * width, height)`. Para el píxel (x, y), la columna en el azulejo es `x % width`, y el número del azulejo es `x / width`: 0, 1, 2 o 3."
+          - "Cuando el número del azulejo es impar (`x / width % 2 == 1`), lee en su lugar la columna `width - 1 - x % width`. La fila es `y` en todos los azulejos."
+
+  - id: drawing-and-images-color-filters
+    slug: color-filters
+    title: Filtros de color
+    text: |
+      Los filtros de una app de fotos cambian los colores de un cuadro: blanco y negro, un tono cálido de foto antigua, un negativo. Cada uno es una regla que toma el color de un píxel y da un color nuevo, y el programa la aplica a cada píxel, con los mismos dos bucles que una copia.
+
+      ### El negativo
+
+      En el **negativo** de una foto, la luz se vuelve oscura y cada color su contrario: cada uno de rojo, verde y azul se convierte en 255 menos él mismo. El negro (0, 0, 0) se vuelve blanco (255, 255, 255), y el rojo (255, 0, 0) se vuelve cian (0, 255, 255). Color tiene un método para eso: `invert()` devuelve el color cuyas cantidades son 1.0 menos las suyas propias. Es la misma regla con cantidades de 0.0 a 1.0, y da los mismos píxeles. El atardecer y su negativo:
+
+      ```asset photo.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val photo = Image("file:photo.png")
+              val reader = photo.getPixelReader()
+              val width = photo.getWidth().toInt()
+              val height = photo.getHeight().toInt()
+
+              val negative = WritableImage(width, height)
+              val writer = negative.getPixelWriter()
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      writer.setColor(x, y, reader.getColor(x, y).invert())
+                  }
+              }
+
+              stage.setScene(Scene(HBox(10.0, ImageView(photo), ImageView(negative))))
+              stage.setTitle("Negative")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      El cielo naranja se vuelve azul, y las colinas oscuras, claras.
+
+      ### Dos clases de gris
+
+      Un píxel es gris cuando su rojo, su verde y su azul son iguales: (0, 0, 0) es negro, (128, 128, 128) un gris medio, y (255, 255, 255) blanco. Para convertir un color en un gris, el programa elige un número para los tres, y hay dos maneras habituales:
+
+      - La **media** de los tres: `(red + green + blue) / 3`.
+      - La manera de hacerlo de `grayscale()` de JavaFX: el 21% del rojo, el 71% del verde y el 7% del azul. Las personas ven el verde mucho más claro que el azul, así que un verde puro debería volverse un gris claro y un azul puro uno oscuro.
+
+      No se ponen de acuerdo, y el verde puro lo enseña mejor:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val green = Color.rgb(0, 255, 0)
+              val red = Math.round(green.getRed() * 255).toInt()
+              val greenAmount = Math.round(green.getGreen() * 255).toInt()
+              val blue = Math.round(green.getBlue() * 255).toInt()
+              val average = (red + greenAmount + blue) / 3
+              println("average: ${Color.rgb(average, average, average)}")
+              println("grayscale(): ${green.grayscale()}")
+
+              stage.setScene(Scene(Label("Two kinds of gray")))
+              stage.setTitle("Gray")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```output
+      average: 0x555555ff
+      grayscale(): 0xb5b5b5ff
+      ```
+
+      La media lo deja en 85 (`55` en hexadecimal), un gris oscuro, mientras que `grayscale()` lo deja en 181 (`b5`), uno claro. Ninguno está mal, pero un cuadro sale distinto, así que los desafíos dicen siempre cuál usar. Aquí están los cuadrados de colores de `blocks.png`, por la media y luego por `grayscale()`:
+
+      ```asset blocks.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.HBox
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val blocks = Image("file:blocks.png")
+              val reader = blocks.getPixelReader()
+              val width = blocks.getWidth().toInt()
+              val height = blocks.getHeight().toInt()
+
+              val byAverage = WritableImage(width, height)
+              val byGrayscale = WritableImage(width, height)
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      val color = reader.getColor(x, y)
+                      byAverage.getPixelWriter().setColor(x, y, average(color))
+                      byGrayscale.getPixelWriter().setColor(x, y, color.grayscale())
+                  }
+              }
+
+              stage.setScene(Scene(HBox(10.0, ImageView(byAverage), ImageView(byGrayscale))))
+              stage.setTitle("Grays")
+              stage.show()
+          }
+
+          private fun average(color: Color): Color {
+              val red = Math.round(color.getRed() * 255).toInt()
+              val green = Math.round(color.getGreen() * 255).toInt()
+              val blue = Math.round(color.getBlue() * 255).toInt()
+              val gray = (red + green + blue) / 3
+              return Color.rgb(gray, gray, gray)
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Una regla para un color encaja bien en una función propia, como `average` aquí: los bucles son iguales para cada filtro, y solo cambia la función. La regla trabaja con números enteros de 0 a 255, y la división `/ 3` es entera. Mira la fila de arriba: por la media, el cuadrado verde (64) sale más oscuro que el azul (106), mientras que por `grayscale()` el verde (136) queda mucho más claro que el azul (63), como los ven tus ojos.
+
+      ### Blanco y negro
+
+      Un **umbral** convierte cada píxel en blanco o negro: un píxel cuya media llegue a cierto límite se vuelve blanco, y los demás negros. Con un límite de 128, el paisaje se vuelve una plantilla:
+
+      ```asset landscape.png
+      ```
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.image.Image
+      import javafx.scene.image.ImageView
+      import javafx.scene.image.PixelReader
+      import javafx.scene.image.PixelWriter
+      import javafx.scene.image.WritableImage
+      import javafx.scene.layout.HBox
+      import javafx.scene.paint.Color
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val landscape = Image("file:landscape.png")
+              val reader = landscape.getPixelReader()
+              val width = landscape.getWidth().toInt()
+              val height = landscape.getHeight().toInt()
+
+              val stencil = WritableImage(width, height)
+              val writer = stencil.getPixelWriter()
+              for (y in 0 until height) {
+                  for (x in 0 until width) {
+                      val color = reader.getColor(x, y)
+                      val red = Math.round(color.getRed() * 255).toInt()
+                      val green = Math.round(color.getGreen() * 255).toInt()
+                      val blue = Math.round(color.getBlue() * 255).toInt()
+                      if ((red + green + blue) / 3 >= 128) {
+                          writer.setColor(x, y, Color.WHITE)
+                      } else {
+                          writer.setColor(x, y, Color.BLACK)
+                      }
+                  }
+              }
+
+              stage.setScene(Scene(HBox(10.0, ImageView(landscape), ImageView(stencil))))
+              stage.setTitle("Stencil")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      Un límite más bajo hace más blanco el cuadro, y uno más alto lo hace más negro.
+
+      ### Tintes
+
+      Un **tinte** muestra los grises de un cuadro en un solo color. Toma la cantidad de gris `g` de cada píxel y úsala en algunas cantidades del color y no en otras: `Color.rgb(g, 0, 0)` muestra el cuadro en tonos de rojo, del negro donde es oscuro al rojo brillante donde es claro. Un marrón de foto antigua es `Color.rgb(g, g * 3 / 4, g / 2)`: todo el rojo, tres cuartos del verde y la mitad del azul. Un gris de 200 se convierte en (200, 150, 100).
+
+      **Tu turno:** un filtro de blanco y negro. Muestra `pic.png` y una copia en gris de él lado a lado en un HBox con separación 10, el original primero. En la copia en gris, el rojo, el verde y el azul de cada píxel son los tres la **media** de las tres cantidades del píxel original: toma cada cantidad como un número entero de 0 a 255 (por 255, redondeado con `Math.round`), súmalas y divide entre 3 con división entera. El título de la ventana es `Gray`. La primera prueba da al programa el atardecer `photo.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+    hints:
+      - "Crea una WritableImage del mismo tamaño, y en los dos bucles lee el Color de cada píxel con `reader.getColor(x, y)`."
+      - "`val red = Math.round(color.getRed() * 255).toInt()`, igual para verde y azul, luego `val average = (red + green + blue) / 3` y `writer.setColor(x, y, Color.rgb(average, average, average))`."
+    more:
+      - task: |
+          En `Filters.kt`, escribe dos filtros, cada uno devolviendo una imagen nueva del tamaño de la fuente:
+
+          - el método de companion object `fun negative(source: Image): WritableImage`: el rojo, el verde y el azul de cada píxel se convierten en 255 menos ellos mismos (o usa `invert()`, que da los mismos píxeles)
+          - el método de companion object `fun threshold(source: Image, limit: Int): WritableImage`: un píxel se vuelve blanco (`Color.WHITE`) cuando la media de su rojo, verde y azul, como números enteros de 0 a 255 y con división entera, llega a `limit`, y negro (`Color.BLACK`) si no
+
+          `Main.kt` tiene `sample(width, height)` y `describe(image)` de los desafíos anteriores. La comprobación llama:
+
+          ```java fragment
+          describe(Filters.negative(sample(3, 1)))
+          describe(Filters.threshold(sample(4, 2), 30))
+          ```
+
+          y espera:
+
+          ```
+          3 x 1
+          0xffffffff 0xe1ffffff 0xc3ffffff
+          4 x 2
+          0x000000ff 0x000000ff 0x000000ff 0xffffffff
+          0x000000ff 0xffffffff 0xffffffff 0xffffffff
+          ```
+        hints:
+          - "Ambas funciones tienen la misma forma que `shrink` y `tile`: una WritableImage nueva del tamaño de la fuente, dos bucles, y un `return` al final. Solo cambia el color escrito por cada píxel."
+          - "El negativo escribe `reader.getColor(x, y).invert()`. El umbral calcula `(red + green + blue) / 3` con números enteros y escribe `Color.WHITE` cuando es `>= limit`, si no `Color.BLACK`."
+      - task: |
+          Una app de fotos previsualiza su nuevo filtro cálido: la mitad izquierda del cuadro queda tal cual, y la mitad derecha se filtra, para poder compararlas. El resultado mide exactamente lo mismo que `pic.png`. Con `width` el ancho del cuadro, un píxel está en la mitad derecha cuando `x >= width / 2` (división entera). Un píxel de la mitad izquierda es el píxel del cuadro sin cambiar. Para un píxel de la mitad derecha, `g` es la cantidad de gris del `grayscale()` de JavaFX aplicado al píxel del cuadro, como número entero de 0 a 255 (el rojo del color gris, por 255, redondeado con `Math.round`), y el píxel se convierte en `Color.rgb(g, g * 3 / 4, g / 2)` (división entera).
+
+          Muestra el resultado en un ImageView dentro de un Pane. El título de la ventana es `Filter preview`. La primera prueba da al programa `landscape.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+        hints:
+          - "Crea una WritableImage del tamaño del cuadro y recorre cada píxel con dos bucles. Lee el píxel (x, y) del cuadro y decide con `if (x >= width / 2)` en qué mitad está."
+          - "En la mitad izquierda, escribe el color que leíste. En la derecha, `color.grayscale()` es un Color gris, `Math.round(color.grayscale().getRed() * 255).toInt()` es `g`, y el píxel es `Color.rgb(g, g * 3 / 4, g / 2)`."
+
+  - id: drawing-and-images-sound
+    slug: sound
+    title: El sonido, y el final de la sección 14.2
+    text: |
+      El último tipo de contenido multimedia de este módulo es el sonido: un clic cuando se pulsa un botón, un timbre cuando llega un mensaje, un aplauso cuando se gana un juego.
+
+      ### El sonido en JavaFX
+
+      JavaFX reproduce sonidos cortos con la clase **AudioClip**, del paquete `javafx.scene.media`. En tu propio ordenador, una ventana con un botón que reproduce un timbre queda así:
+
+      ```java fragment
+      import java.nio.file.Paths
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.VBox
+      import javafx.scene.media.AudioClip
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val chime = AudioClip(Paths.get("chime.wav").toUri().toString())
+              val ring = Button("Ring the chime")
+              ring.setOnAction { event -> chime.play() }
+
+              stage.setScene(Scene(VBox(ring)))
+              stage.setTitle("Door chime")
+              stage.show()
+          }
+      }
+      ```
+
+      - `AudioClip(...)` recibe la dirección del archivo de sonido. `Paths.get("chime.wav").toUri().toString()` convierte el nombre del archivo en su dirección completa, que empieza por `file:`, como `file:///home/ada/chime/chime.wav`.
+      - El clip lee el sonido entero al crearse, así que `play()` empieza enseguida. Llamar a `play()` otra vez mientras sigue sonando arranca el sonido una vez más, sobre el primero.
+      - `stop()` lo detiene, `setVolume(0.5)` lo reproduce a medio volumen (de 0.0 para silencio a 1.0, el valor por defecto), y `setCycleCount(3)` hace que cada `play()` lo reproduzca tres veces seguidas.
+      - Para sonidos largos, como música, JavaFX tiene `Media` y `MediaPlayer`, que reproducen un archivo poco a poco en vez de leerlo entero primero.
+      - Las clases de sonido son una parte de JavaFX por sí mismas, `javafx.media`, que un proyecto necesita junto al `javafx.controls` de las ventanas.
+
+      ### El sonido en Kotlin Arena
+
+      Esta página no puede reproducir sonido. El JavaFX de práctica de Kotlin Arena no tiene `javafx.scene.media`, y el motor de Kotlin que ejecuta tus programas dentro de la página no puede reproducir sonido. Así que aquí, el compilador de Kotlin se detiene en el import:
+
+      ```java error
+      import javafx.scene.media.AudioClip
+
+      fun main() {
+          val chime = AudioClip("file:chime.wav")
+          chime.play()
+      }
+      ```
+
+      ```javac
+      Main.kt:1:21: error: unresolved reference 'media'.
+      import javafx.scene.media.AudioClip
+                          ^^^^^
+      Main.kt:4:17: error: unresolved reference 'AudioClip'.
+          val chime = AudioClip("file:chime.wav")
+                      ^^^^^^^^^
+      ```
+
+      Este paso es para leer. El ejercicio del MOOC con sonido, un botón que reproduce un archivo de sonido, necesita tu propio ordenador con JavaFX instalado (el módulo 48 enlaza a las instrucciones del MOOC para eso).
+
+      ### Decidir qué reproducir
+
+      Lo que un programa **decide** sobre el sonido sí puede escribirse y comprobarse aquí: qué sonido reproducir, y cuándo. Como en el módulo 50, esa decisión va en una clase normal, y los manejadores de la ventana solo la ejecutan. El timbre de un concurso reproduce `right.wav` para una respuesta correcta y `wrong.wav` para una incorrecta, salvo que la tercera respuesta incorrecta seguida reproduce `out.wav` y vuelve a empezar la cuenta. Aquí el manejador imprime el nombre del clip donde tu ordenador lo reproduciría:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val buzzer = Buzzer()
+              val last = Label("No answers yet")
+              val right = Button("Right")
+              val wrong = Button("Wrong")
+              right.setOnAction { event ->
+                  val clip = buzzer.clipFor(true)
+                  println("play $clip")
+                  last.setText("Last sound: $clip")
+              }
+              wrong.setOnAction { event ->
+                  val clip = buzzer.clipFor(false)
+                  println("play $clip")
+                  last.setText("Last sound: $clip")
+              }
+
+              stage.setScene(Scene(VBox(10.0, HBox(5.0, right, wrong), last)))
+              stage.setTitle("Quiz buzzer")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== Buzzer.kt ====
+      class Buzzer {
+          private var wrongInARow = 0
+
+          fun clipFor(correct: Boolean): String {
+              if (correct) {
+                  wrongInARow = 0
+                  return "right.wav"
+              }
+              wrongInARow++
+              if (wrongInARow == 3) {
+                  wrongInARow = 0
+                  return "out.wav"
+              }
+              return "wrong.wav"
+          }
+      }
+      ```
+
+      ```events
+      click Button "Wrong"
+      click Button "Wrong"
+      click Button "Right"
+      click Button "Wrong"
+      ```
+
+      ```output
+      play wrong.wav
+      play wrong.wav
+      play right.wav
+      play wrong.wav
+      ```
+
+      En tu propio ordenador, el manejador crearía un AudioClip para cada uno de los tres archivos en `start`, los guardaría en un mapa del nombre del archivo a su clip, y llamaría a `clips[clip].play()` donde este imprime. Buzzer queda igual, y cada caso suyo puede probarse llamando a `clipFor`, sin ningún sonido.
+
+      ### La parte 14 hasta aquí
+
+      La sección 14.1 (módulo 51) y la sección 14.2 (este módulo) iban de mostrar más que texto:
+
+      - **Gráficos** (módulo 51): filas de datos leídas de archivos hacia números, listas y mapas; gráficos de líneas con `NumberAxis`, `XYChart.Series` y `XYChart.Data`; varias series desde un mapa, y series desde una fórmula; un `Slider` cuyo listener redibuja un gráfico; gráficos de barras con un `CategoryAxis`; y gráficos honestos con sus números.
+      - **Dibujo** (pasos 1 y 2): un `Canvas` y su `GraphicsContext`, con colores de relleno y de trazo y un ancho de línea; rectángulos, óvalos dados por el rectángulo que los rodea, líneas y polígonos, donde lo dibujado después tapa lo de antes; colores por nombre, por `Color.rgb` y por `Color.web`; y el ratón, con sus eventos pressed, dragged, released y clicked y el punto en `getX()` y `getY()`.
+      - **Imágenes** (pasos 3 a 6): una `Image` leída de un archivo (o una imagen de error cuando no se puede), su `PixelReader`, una `WritableImage` escrita a través de su `PixelWriter`, y un `ImageView` que la muestra; copias más pequeñas que conservan cada segundo (o cada f-ésimo) píxel; copias colocadas dentro de imágenes más grandes; azulejos con `%`, azulejos espejo; y filtros: el negativo, dos clases de gris, un umbral y tintes.
+      - **Sonido** (este paso): `AudioClip`, para tu propio ordenador.
+
+      La sección 14.3 construye un programa más grande con ventana: un juego al estilo Asteroids, con formas que se mueven y el teclado para gobernar, en el próximo módulo.
+
+      **Tu turno:** el timbre del concurso de arriba recibe siete respuestas. ¿Qué imprime este programa?
+    hints:
+      - "Una respuesta correcta pone el recuento de respuestas incorrectas seguidas a 0. Así que tras el primer `true`, la cuenta empieza de nuevo."
+      - "Cuenta las respuestas incorrectas después del `true`: la tercera seguida reproduce `out.wav` y pone la cuenta a 0, así que la cuarta vuelve a ser una respuesta incorrecta de las normales."
+    more:
+      - task: |
+          ¿De qué color es un cuadro? Cuenta los píxeles de `pic.png` en tres grupos por su brillo, la media de su rojo, verde y azul como números enteros de 0 a 255 (redondeados con `Math.round`, y divididos entre 3 con división entera): `dark` por debajo de 85, `middle` de 85 a 169, y `light` desde 170.
+
+          Muestra los recuentos en un gráfico de barras (módulo 51), que es la raíz de la escena: el eje x un `CategoryAxis` y el eje y un `NumberAxis`, ambos sin etiquetas y de rango automático; el título del gráfico `Brightness of pic.png` y sin leyenda; y una serie llamada `Pixels` con los tres puntos de datos `("dark", count)`, `("middle", count)` y `("light", count)`, en ese orden. El título de la ventana es `Brightness`. La primera prueba da al programa el atardecer `photo.png` como `pic.png`, y la ventana debería quedar como el dibujo de abajo.
+        hints:
+          - "Tres contadores Int, luego los dos bucles sobre los píxeles: para cada uno, el brillo `(red + green + blue) / 3` de las cantidades enteras, e `if`, `else if` y `else` para elegir el contador."
+          - "Luego una `XYChart.Series<String, Number>` llamada `Pixels` con `XYChart.Data<String, Number>(\"dark\", dark)` y los otros dos, añadida a `chart.getData()`. El gráfico también necesita `setTitle(...)` y `setLegendVisible(false)`."
+      - task: |
+          Un editor de pixel art diminuto. Crea una WritableImage de 8 x 8 píxeles, toda blanca (`Color.WHITE`) al principio, y muéstrala en un ImageView. Un clic en un píxel de la vista de imagen vuelve negro un píxel blanco (`Color.BLACK`), y vuelve blanco un píxel negro. Bajo la imagen, una etiqueta cuenta los píxeles negros: `Black pixels: 0` al principio, y `Black pixels: 3` tras volverse negros tres píxeles. La raíz de la escena es un VBox sin separación, con la vista de imagen y luego la etiqueta, y el título de la ventana es `Pixel editor`. La ventana tras los clics de abajo está dibujada debajo de ellos.
+        hints:
+          - "Una WritableImage nueva es transparente, así que pinta primero los 64 píxeles de blanco, con dos bucles. En el `setOnMouseClicked` de la vista de imagen, `event.getX().toInt()` y `event.getY().toInt()` son la columna y la fila del píxel."
+          - "`picture.getPixelReader().getColor(x, y) == Color.WHITE` dice si el píxel es blanco. Guarda el recuento en una propiedad, suma o resta uno, y pon el texto de la etiqueta."

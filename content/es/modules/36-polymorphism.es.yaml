@@ -1,0 +1,733 @@
+id: polymorphism
+summary: Un objeto visto a través de cada uno de sus tipos, desde su propia clase hasta Any y toda interfaz que tenga. Lo que permite el tipo de una variable, las comprobaciones is y los casts, la ClassCastException de un cast equivocado, un programa construido sobre un tipo general que funciona con todo tipo de objeto, la elección entre una superclase y una interfaz, y el final de la parte 9. Secciones 9.3 y 9.4 del MOOC.
+steps:
+  - id: polymorphism-many-types
+    slug: many-types
+    title: "Jerarquías: un objeto, muchos tipos"
+    text: |
+      Los módulos 34 y 35 dieron a las clases dos formas de relacionarse: una clase construye sobre una superclase, y puede implementar cualquier número de interfaces. Juntas, las clases y las interfaces de un programa forman una **jerarquía**, un árbol genealógico de tipos. Este módulo mira lo que eso significa para un objeto, y para programas que manejan muchos tipos de objeto a la vez. La idea tiene nombre, **polimorfismo**, del griego "muchas formas": un objeto puede usarse como varios tipos, y una variable puede referirse a objetos de muchas clases.
+
+      ### Los vehículos de un peaje
+
+      Un peaje cobra a todo vehículo que pasa. Un `Vehicle` corriente, como una moto, paga 3. Un `Car` paga 6. Un `Taxi` es un coche, y paga 2 menos que los demás coches. Un `Truck` paga 5 por cada eje. Los taxis y los camiones trabajan para empresas, que reciben una factura cada mes, así que ambos implementan una interfaz, `Commercial`, con una sola función: `company()`. Aquí está la jerarquía, con cada clase bajo aquella sobre la que construye:
+
+      ```
+      Any
+        Vehicle
+          Car
+            Taxi     : Commercial
+          Truck      : Commercial
+      ```
+
+      Vehicle no nombra ninguna superclase, así que su superclase es Any, como la de toda clase (módulo 34). Aquí está el programa, con un taxi en cinco variables:
+
+      ```java run
+      fun main() {
+          val taxi = Taxi("TX-12", "Metro Cabs")
+          val car: Car = taxi
+          val vehicle: Vehicle = taxi
+          val customer: Commercial = taxi
+          val thing: Any = taxi
+
+          println("${taxi.toll()} ${car.toll()} ${vehicle.toll()}")
+          println(customer.company())
+          println(thing)
+          println(thing === customer)
+      }
+      // ==== Vehicle.kt ====
+      open class Vehicle(val plate: String) {
+          open fun toll(): Int {
+              return 3
+          }
+
+          override fun toString(): String {
+              return "$plate pays ${toll()}"
+          }
+      }
+      // ==== Car.kt ====
+      open class Car(plate: String) : Vehicle(plate) {
+          override fun toll(): Int {
+              return 6
+          }
+      }
+      // ==== Taxi.kt ====
+      class Taxi(plate: String, private val company: String) : Car(plate), Commercial {
+          override fun toll(): Int {
+              return super.toll() - 2
+          }
+
+          override fun company(): String {
+              return company
+          }
+      }
+      // ==== Truck.kt ====
+      class Truck(plate: String, private val company: String, private val axles: Int) : Vehicle(plate), Commercial {
+          override fun toll(): Int {
+              return 5 * axles
+          }
+
+          override fun company(): String {
+              return company
+          }
+      }
+      // ==== Commercial.kt ====
+      interface Commercial {
+          fun company(): String
+      }
+      ```
+
+      ```output
+      4 4 4
+      Metro Cabs
+      TX-12 pays 4
+      true
+      ```
+
+      - Hay una sola llamada a un constructor, así que hay un solo objeto, un Taxi. Cinco variables se refieren a él, y cada una tiene un tipo distinto.
+      - Cada asignación compila porque un Taxi *es* cada una de esas cosas: un Car, porque Taxi construye sobre Car; un Vehicle, porque Car construye sobre Vehicle; un Commercial, porque Taxi lo implementa; y un Any, como todo objeto.
+      - Poner el objeto en otra variable no lo cambia ni lo copia. `thing === customer` es `true`: ambos se refieren al mismo Taxi. (El `===` de Kotlin es el `==` de Java para objetos: el mismísimo objeto.)
+      - El peaje es 4 a través de toda variable. La clase del objeto decide qué versión de una función se ejecuta (módulo 34), y este objeto es un Taxi, sea cual sea el tipo de la variable.
+
+      ### Todos los tipos de un objeto
+
+      El taxi tiene cinco tipos. En general, los tipos de un objeto son:
+
+      - su propia clase,
+      - toda clase por encima de ella, hasta llegar a Any,
+      - toda interfaz que implementen su clase, o cualquier clase por encima de ella,
+      - y toda interfaz por encima de esas, hasta arriba, porque una interfaz puede construir sobre otra, como Set está bajo Collection (módulo 35).
+
+      Una variable de cualquiera de esos tipos puede referirse al objeto. Las dos últimas reglas significan que las interfaces se heredan, igual que las funciones: una clase que construye sobre Taxi es Commercial también, sin nombrarlo otra vez, y un ArrayList, que implementa List, es una Collection también.
+
+      Lo que cambia de una variable a otra es lo que puedes llamar a través de ella, porque eso lo decide el tipo de la variable (módulos 34 y 35):
+
+      | A través de una variable de tipo | puedes llamar |
+      | --- | --- |
+      | `Taxi` | `toll()`, `plate` y `company()` |
+      | `Car` o `Vehicle` | `toll()` y `plate` |
+      | `Commercial` | `company()` |
+      | `Any` | solo las funciones de Any, como `toString()` y `equals(...)` |
+
+      Las funciones de Any se pueden llamar a través de todas, porque todo objeto las tiene.
+
+      ### Hacia arriba en el árbol, nunca en horizontal
+
+      Una variable puede referirse a objetos de su propio tipo y de todo tipo que esté debajo de él en el árbol. Otras asignaciones no compilan:
+
+      ```java error
+      fun main() {
+          val car: Car = Truck("TR-88", "Nordic Freight", 3)
+          val customer: Commercial = Car("CR-55")
+      }
+      // ==== Vehicle.kt ====
+      open class Vehicle(val plate: String)
+      // ==== Car.kt ====
+      open class Car(plate: String) : Vehicle(plate)
+      // ==== Truck.kt ====
+      class Truck(plate: String, private val company: String, private val axles: Int) : Vehicle(plate), Commercial {
+          override fun company(): String {
+              return company
+          }
+      }
+      // ==== Commercial.kt ====
+      interface Commercial {
+          fun company(): String
+      }
+      ```
+
+      ```javac
+      Main.kt:2:18: error: initializer type mismatch: expected 'Car', actual 'Truck'.
+          val car: Car = Truck("TR-88", "Nordic Freight", 3)
+                       ^
+      Main.kt:3:30: error: initializer type mismatch: expected 'Commercial', actual 'Car'.
+          val customer: Commercial = Car("CR-55")
+                                   ^
+      ```
+
+      - Un Truck es un Vehicle, y un Car también. Pero un Truck no es un Car: las clases que están lado a lado en el árbol solo comparten lo que hay encima de ellas.
+      - Un Car corriente no es Commercial, aunque Taxi, una clase debajo de él, sí lo sea. Los tipos se transmiten hacia abajo del árbol, nunca hacia arriba: un Car no recibe lo que añaden sus subclases.
+
+      ### Las clases propias de Kotlin
+
+      Las clases propias de Kotlin están construidas igual. Un ArrayList es una MutableList y una Collection (módulo 35), y un Any. Aquí la interfaz compartida que aparece en el código es Iterable, que toda lista y todo conjunto tienen:
+
+      ```java main
+      val plates = mutableListOf("TX-12", "TR-88")
+      val list: MutableList<String> = plates
+      val readOnly: Iterable<String> = plates
+      val thing: Any = plates
+
+      list.add("CR-55")
+      println(readOnly.count())
+      println(thing)
+      println(thing === readOnly)
+      ```
+
+      ```output
+      3
+      [TX-12, TR-88, CR-55]
+      true
+      ```
+
+      Cuatro variables, una lista: `list.add` añade a la misma lista que `readOnly.count()` cuenta, e imprimirla a través de `thing` ejecuta el `toString` propio de ArrayList. `readOnly` no puede `add`, porque Iterable no tiene `add`, solo un bucle for y `count()`. Un ArrayList tiene algunos tipos más, como la clase abstracta AbstractList y la Collection del módulo 35. La documentación de Kotlin lista las superclases y las interfaces de cada una de sus clases.
+
+      **Tu turno:** al final del día, el peaje suma los peajes de todo vehículo que pasó, y lista las empresas a facturar. Rellena el tipo de cada lista. `passed` guarda los tres vehículos, y su bucle llama a `toll()` sobre cada uno. `customers` guarda el taxi y el camión, y su bucle llama a `company()`. El tipo de cada lista debe ser uno que todo objeto de ella tenga, y que tenga la función que su bucle llama. El programa imprime:
+
+      ```
+      Tolls today: 25
+      Bill to Metro Cabs
+      Bill to Nordic Freight
+      ```
+    hints:
+      - "Sube por el árbol desde cada objeto de la lista hasta llegar a un tipo que todos compartan. El taxi, el coche y el camión se encuentran en Vehicle, y Vehicle tiene `toll()`."
+      - "El taxi y el camión también comparten Vehicle, pero Vehicle no tiene `company()`. El tipo que comparten que la tiene es la interfaz que ambos implementan."
+    more:
+      - task: |
+          El camión del peaje, visto a través de varias variables. ¿Qué imprime este programa?
+        hints:
+          - "`vehicle`, `customer` y `thing` se refieren todos al único Truck que creó la primera llamada al constructor. Imprimir `thing` ejecuta el `toString` del propio objeto, que es el de Vehicle, y llama al `toll()` del camión."
+          - "`::class.simpleName` nombra la clase del objeto, no el tipo de la variable. `twin` es un segundo objeto, creado por otra llamada al constructor, así que `===` es `false`, aunque sus valores sean los mismos."
+      - task: |
+          Algunos camiones llevan combustible, y pagan 10 más que otros camiones con el mismo número de ejes. En `TankerTruck.kt`, escribe la clase `TankerTruck`, que construye sobre Truck, con:
+
+          - un constructor `TankerTruck(plate: String, company: String, axles: Int)`
+          - `toll()` sobrescrito para devolver el peaje de Truck más 10: consigue el peaje de Truck con `super.toll()`
+
+          No escribas `: Commercial` ni `company()`: un TankerTruck recibe ambas cosas de Truck. La comprobación ejecuta:
+
+          ```java fragment
+          val tanker = TankerTruck("TK-4", "Coastal Fuels", 3)
+          val vehicle: Vehicle = tanker
+          val customer: Commercial = tanker
+          val truck: Truck = tanker
+          println(vehicle)
+          println("${customer.company()} ${truck.toll()}")
+          ```
+
+          y espera:
+
+          ```
+          TK-4 pays 25
+          Coastal Fuels 25
+          ```
+        hints:
+          - "Empieza con `class TankerTruck(plate: String, company: String, axles: Int) : Truck(plate, company, axles) {`: la cabecera entrega los tres valores al constructor de Truck."
+          - "Sobrescribe `toll()`, y devuelve `super.toll() + 10`. Todo lo demás, `company()` y ser Commercial incluido, viene de Truck."
+
+  - id: polymorphism-instanceof
+    slug: instanceof-and-casts
+    title: Comprobaciones is y casts
+    text: |
+      En un juego, un `MutableList<Enemy>` guarda goblins, trolls y murciélagos, y un bucle sobre ella puede llamar a todo lo que todo Enemy tiene. Pero algunos enemigos tienen más. Un troll puede regenerarse, y un murciélago vuela a cierta altura, que el arma del héroe puede alcanzar o no. A través de una variable Enemy, esas funciones no se pueden llamar: el tipo de la variable decide qué puedes llamar, y no todo Enemy es un troll o un murciélago. Este paso muestra cómo un programa le pregunta a un objeto qué es, y luego consigue una variable del tipo más específico.
+
+      Aquí está la jerarquía del juego. Enemy es abstracta, porque todo enemigo es algún tipo concreto de enemigo (módulo 34), y `Flying` es una interfaz con una función, `altitude()`:
+
+      ```
+      Any
+        Enemy        (abstract)
+          Goblin
+          Troll
+          Bat        : Flying
+      ```
+
+      ### La comprobación is
+
+      `is` pregunta si un objeto tiene un tipo. Java lo escribe `instanceof`:
+
+      ```java run
+      fun main() {
+          val squeak: Enemy = Bat("Squeak", 3)
+          println(squeak is Bat)
+          println(squeak is Flying)
+          println(squeak is Troll)
+
+          val nobody: Enemy? = null
+          println(nobody is Enemy)
+      }
+      // ==== Enemy.kt ====
+      abstract class Enemy(val name: String, health: Int) {
+          var health = health
+              private set
+
+          fun heal(amount: Int) {
+              this.health += amount
+          }
+
+          override fun toString(): String {
+              return "$name ($health)"
+          }
+      }
+      // ==== Troll.kt ====
+      class Troll(name: String, health: Int) : Enemy(name, health) {
+          fun regenerate() {
+              heal(5)
+          }
+      }
+      // ==== Bat.kt ====
+      class Bat(name: String, private val altitude: Int) : Enemy(name, 8), Flying {
+          override fun altitude(): Int {
+              return altitude
+          }
+      }
+      // ==== Flying.kt ====
+      interface Flying {
+          fun altitude(): Int
+      }
+      ```
+
+      ```output
+      true
+      true
+      false
+      false
+      ```
+
+      - `value is Type` es `true` cuando el objeto al que se refiere `value` tiene ese tipo. Es cualquiera de sus tipos del paso 1, no solo su propia clase: un Bat es un Bat, un Enemy, un Flying y un Any. El compilador ya ve algunas de esas respuestas desde el tipo de la variable: declarado como Enemy, `squeak` es siempre un Enemy y siempre un Any, así que este curso comprueba los tipos que el compilador no puede saber de antemano.
+      - Mira el objeto, no la variable. `squeak` es una variable Enemy, y `squeak is Flying` sigue siendo `true`.
+      - Es `false` para `null`, que no es ningún objeto. Así que la comprobación `is` nunca peta.
+      - El `equals` del módulo 23 lo usaba igual, para comprobar que el objeto comparado es de la clase correcta.
+      - Al revés se escribe `!is`: `squeak !is Troll` para "no es un troll".
+
+      ### Casts
+
+      Cuando `is` dice que sí, un **cast** consigue una variable de ese tipo. En Kotlin la palabra es `as`. Aquí los enemigos voladores informan de su altura, y el troll se regenera:
+
+      ```java run
+      fun main() {
+          val enemies = mutableListOf<Enemy>()
+          enemies.add(Troll("Grak", 30))
+          enemies.add(Bat("Squeak", 3))
+          enemies.add(Goblin("Snip", 20))
+          enemies.add(Bat("Flit", 12))
+
+          for (enemy in enemies) {
+              if (enemy is Flying) {
+                  val flyer = enemy as Flying
+                  println("${enemy.name} flies at ${flyer.altitude()} meters")
+              } else {
+                  println("${enemy.name} is on the ground")
+              }
+          }
+
+          val first = enemies[0]
+          if (first is Troll) {
+              first.regenerate()
+          }
+          println(first)
+      }
+      // ==== Enemy.kt ====
+      abstract class Enemy(val name: String, health: Int) {
+          var health = health
+              private set
+
+          fun heal(amount: Int) {
+              this.health += amount
+          }
+
+          override fun toString(): String {
+              return "$name ($health)"
+          }
+      }
+      // ==== Goblin.kt ====
+      class Goblin(name: String, health: Int) : Enemy(name, health)
+      // ==== Troll.kt ====
+      class Troll(name: String, health: Int) : Enemy(name, health) {
+          fun regenerate() {
+              heal(5)
+          }
+      }
+      // ==== Bat.kt ====
+      class Bat(name: String, private val altitude: Int) : Enemy(name, 8), Flying {
+          override fun altitude(): Int {
+              return altitude
+          }
+      }
+      // ==== Flying.kt ====
+      interface Flying {
+          fun altitude(): Int
+      }
+      ```
+
+      ```output
+      Grak is on the ground
+      Squeak flies at 3 meters
+      Snip is on the ground
+      Flit flies at 12 meters
+      Grak (35)
+      ```
+
+      - `enemy as Flying` es un cast. No crea un objeto, ni cambia uno. Da una referencia al mismo objeto, con el tipo Flying, así que el compilador deja pasar `flyer.altitude()`.
+      - `enemy` y `flyer` se refieren al mismo murciélago. A través de `enemy` el bucle llama al `name` de Enemy. A través de `flyer` llama al `altitude()` que Flying lista, y se ejecuta la versión propia del murciélago.
+      - El `if` hace el cast seguro: solo se ejecuta para objetos que son Flying.
+      - Un cast a una clase funciona igual, y aquí el smart cast de antes ya lo hace: dentro de `if (first is Troll)`, `first` tiene el tipo Troll, así que `first.regenerate()` compila. `first` sigue refiriéndose al mismo objeto, el de la lista, así que después de `regenerate()`, imprimir `first` muestra 35.
+      - Aquí Kotlin va un paso más allá que Java. Dentro de `if (enemy is Flying)`, el compilador ya conoce la respuesta, así que el cast es opcional: `enemy.altitude()` compilaría en la línea siguiente a la comprobación. Este curso todavía escribe el cast mientras lo enseña, pero el código Kotlin real suele omitirlo. Eso se llama smart cast.
+
+      ### Un cast equivocado peta
+
+      El compilador acepta un cast siempre que *podría* funcionar. Si funciona solo se sabe cuando el programa se ejecuta:
+
+      ```java run crash
+      fun main() {
+          val snip: Enemy = Goblin("Snip", 20)
+          val troll = snip as Troll
+          troll.regenerate()
+      }
+      // ==== Enemy.kt ====
+      abstract class Enemy(private val name: String, private var health: Int) {
+          fun heal(amount: Int) {
+              this.health += amount
+          }
+      }
+      // ==== Goblin.kt ====
+      class Goblin(name: String, health: Int) : Enemy(name, health)
+      // ==== Troll.kt ====
+      class Troll(name: String, health: Int) : Enemy(name, health) {
+          fun regenerate() {
+              heal(5)
+          }
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.lang.ClassCastException: class Goblin cannot be cast to class Troll (Goblin and Troll are in unnamed module of loader 'app')
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      - `snip` es una variable Enemy, y un Enemy podría ser un troll, así que el compilador deja pasar `snip as Troll`. Cuando la línea se ejecuta, el programa ve que el objeto es un goblin, y se detiene con una **ClassCastException**.
+      - Un cast nunca convierte un objeto en otra clase. Un goblin sigue siendo un goblin. El cast solo funciona cuando el objeto ya tiene el tipo.
+      - Así que comprueba con `is` antes de un cast, salvo que el código pueda estar seguro del tipo de alguna otra forma. Los casts inteligentes del compilador hacen exactamente eso por ti dentro de un `if`.
+      - Un cast que nunca podría funcionar ni compila. `snip as String` es un error, porque ningún Enemy puede ser un String: el compilador dice `inferred type is Enemy but String was expected`.
+
+      ### is, ¿o una función propia?
+
+      `is` encaja cuando solo algunos objetos tienen lo que el código necesita: la altura de los enemigos voladores, o el `regenerate()` de un troll. Cuando cada tipo tiene su propia respuesta a la misma pregunta, es la herramienta equivocada. Digamos que cada enemigo vale unos puntos al ser derrotado. Esto funciona:
+
+      ```java fragment
+      fun points(enemy: Enemy): Int {
+          if (enemy is Goblin) {
+              return 10
+          } else if (enemy is Troll) {
+              return 50
+          } else if (enemy is Bat) {
+              return 5
+          }
+          return 0
+      }
+      ```
+
+      Pero cada tipo nuevo de enemigo necesita otro `else if`, aquí y en toda función escrita así, y uno olvidado da en silencio 0 puntos. En su lugar, dale a Enemy una función abstracta `points()`, y deja que cada clase escriba la suya (módulo 34). Entonces el código pregunta `enemy.points()`, y el compilador obliga a cada tipo nuevo de enemigo a decir cuánto vale. El paso siguiente construye un programa entero así.
+
+      **Tu turno:** la lanza del héroe alcanza a los enemigos en el suelo, y a los voladores hasta cierta altura. En `Main.kt`, escribe la función `inReach(enemies: MutableList<Enemy>, reach: Int)`. Devuelve una lista nueva con los nombres de los enemigos a los que la lanza puede golpear, en el orden de la lista: todo enemigo que no vuela, y todo volador cuya altura sea como mucho `reach`. Pregunta si un enemigo vuela con `is Flying`, no si es un Bat, para que también cuenten los voladores que se añadan al juego más adelante. La comprobación ejecuta:
+
+      ```java fragment
+      val enemies = mutableListOf<Enemy>()
+      enemies.add(Bat("Squeak", 3))
+      enemies.add(Goblin("Snip", 20))
+      enemies.add(Bat("Flit", 12))
+      enemies.add(Goblin("Nab", 15))
+      println(inReach(enemies, 5))
+      ```
+
+      y espera:
+
+      ```
+      [Squeak, Snip, Nab]
+      ```
+    hints:
+      - "Recorre los enemigos con un bucle for. Un enemigo para el que `enemy is Flying` es `false` está en el suelo: añade su `name` a la lista."
+      - "Para uno que vuela, primero el cast: `val flyer = enemy as Flying`. Luego añade su nombre solo cuando `flyer.altitude() <= reach`. Devuelve la lista después del bucle."
+    more:
+      - task: |
+          Casts entre una clase, una interfaz y Any. ¿Qué imprime este programa?
+        hints:
+          - "Ningún cast crea un objeto nuevo. `a`, `b` y `c` se refieren todos al único murciélago, cada uno con un tipo distinto, y el murciélago sigue siendo un Bat preguntes por la variable que preguntes."
+          - "`thing` y `troll` se refieren al mismo troll que `grak`, así que regenerar a través de `troll` cura al objeto al que se refiere `grak`. Un troll no vuela."
+      - task: |
+          Al final de cada ronda, todo troll se regenera. Pero `endRound` en `Main.kt` peta con una ClassCastException en cuanto la lista guarda algo que no sea un troll. Arréglalo, para que los trolls se regeneren y los demás enemigos queden como están. `Main` es una prueba de manejo, e imprime:
+
+          ```
+          [Grak (35), Snip (20), Mossback (55)]
+          ```
+        hints:
+          - "El cast peta con Snip: un goblin no es un troll, y un cast no puede convertirlo. Haz cast solo a un enemigo del que `is` diga que es un Troll."
+          - "Pon las dos líneas dentro de `if (enemy is Troll) { ... }`. El compilador ya sabe entonces que `enemy` es un Troll, así que `enemy.regenerate()` funciona sin cast. Los demás enemigos se saltan el cuerpo de la comprobación, y quedan como están."
+
+  - id: polymorphism-program
+    slug: one-list-many-kinds
+    title: Un programa construido sobre polimorfismo
+    text: |
+      Los pasos 1 y 2 miraron los tipos que tiene un objeto, lo que deja llamar una variable de cada tipo, y cómo comprobar un tipo con `is` y hacer cast a él con `as`. Este paso construye un programa pequeño alrededor de la idea que hace que el polimorfismo valga la pena: código que funciona con un tipo general, y objetos que cada uno hace lo suyo.
+
+      ### Una nómina
+
+      Una empresa paga a su plantilla cada mes, pero no a todos igual. Un empleado con sueldo fijo cobra una doceava parte de un sueldo anual. Un empleado por horas cobra una tarifa por hora multiplicada por las horas registradas. `Employee` es una clase abstracta que conoce el nombre y deja el sueldo a cada tipo de empleado, y `Payroll` los guarda a todos en una lista:
+
+      ```java run
+      fun main() {
+          val payroll = Payroll()
+          payroll.add(SalariedEmployee("Rosa", 54000))
+
+          val sam = HourlyEmployee("Sam", 22)
+          sam.logHours(80)
+          sam.logHours(35)
+          payroll.add(sam)
+
+          payroll.add(SalariedEmployee("Omar", 61200))
+          payroll.printSlips()
+      }
+      // ==== Employee.kt ====
+      abstract class Employee(val name: String) {
+
+          abstract fun monthlyPay(): Int
+
+          override fun toString(): String {
+              return "$name: ${monthlyPay()}"
+          }
+      }
+      // ==== SalariedEmployee.kt ====
+      class SalariedEmployee(name: String, private val yearlySalary: Int) : Employee(name) {
+          override fun monthlyPay(): Int {
+              return yearlySalary / 12
+          }
+      }
+      // ==== HourlyEmployee.kt ====
+      class HourlyEmployee(name: String, private val hourlyRate: Int) : Employee(name) {
+          private var hours = 0
+
+          fun logHours(hours: Int) {
+              this.hours += hours
+          }
+
+          override fun monthlyPay(): Int {
+              return hourlyRate * hours
+          }
+      }
+      // ==== Payroll.kt ====
+      class Payroll {
+          private val employees = mutableListOf<Employee>()
+
+          fun add(employee: Employee) {
+              employees.add(employee)
+          }
+
+          fun total(): Int {
+              var total = 0
+              for (employee in employees) {
+                  total += employee.monthlyPay()
+              }
+              return total
+          }
+
+          fun printSlips() {
+              for (employee in employees) {
+                  println(employee)
+              }
+              println("Total: ${total()}")
+          }
+      }
+      ```
+
+      ```output
+      Rosa: 4500
+      Sam: 2530
+      Omar: 5100
+      Total: 12130
+      ```
+
+      - Payroll solo conoce Employee. `add` recibe un Employee, la lista es una `MutableList<Employee>`, y `total` llama a `monthlyPay()` sobre cada uno. Nunca pregunta qué tipo de empleado tiene.
+      - Cada tipo trae su propio `monthlyPay()`. El `toString` de Employee llama a `monthlyPay()`, y se ejecuta la versión del propio objeto, así que cada recibo muestra el sueldo correcto.
+      - `sam` es una variable HourlyEmployee, porque `main` necesita `logHours`, que solo tienen los empleados por horas. Entregado a `add`, el mismo objeto es solo un Employee para la nómina. Cada parte del programa usa el tipo que tiene lo que necesita, y nada más.
+      - `monthlyPay()` es abstracta, porque no hay sueldo para "un empleado" en general. El compilador no compila una clase que construya sobre Employee sin una, salvo que esa clase sea abstracta también. Una clase más abajo, como una que construya sobre SalariedEmployee, puede usar la versión que hereda.
+
+      ### Un tipo nuevo de empleado
+
+      La empresa contrata becarios, que cobran 900 fijos al mes. Eso es una clase nueva:
+
+      ```java fragment
+      class Intern(name: String) : Employee(name) {
+          override fun monthlyPay(): Int {
+              return 900
+          }
+      }
+      ```
+
+      Y ese es todo el cambio. Payroll no se toca: con `payroll.add(Intern("Kai"))` en `main`, los recibos ganan una línea `Kai: 900`, y el total crece en 900. Payroll se escribió antes de que existieran los becarios, y funciona con ellos, como funcionará con toda clase que construya sobre Employee.
+
+      ### Sin polimorfismo
+
+      Compara con una Payroll que calcula ella misma los sueldos con comprobaciones `is`:
+
+      ```java fragment
+      fun total(): Int {
+          var total = 0
+          for (employee in employees) {
+              if (employee is SalariedEmployee) {
+                  val salaried = employee as SalariedEmployee
+                  total += salaried.yearlySalary / 12
+              } else if (employee is HourlyEmployee) {
+                  val hourly = employee as HourlyEmployee
+                  total += hourly.hourlyRate * hourly.hours
+              }
+          }
+          return total
+      }
+      ```
+
+      - Las reglas de sueldo se han salido de las clases a las que pertenecen, hacia Payroll.
+      - Los becarios necesitan otro `else if`, aquí y en toda función que calcule sueldos. Olvida uno, y los becarios cobran en silencio 0.
+      - Con un `monthlyPay()` en cada clase, cada regla vive junto a sus propios datos, y un tipo nuevo de empleado es una clase nueva.
+
+      ### Una lista de un tipo interfaz
+
+      El tipo general igual puede ser una interfaz. Un servicio de notificaciones envía correos, mensajes de texto y alertas de app. No tienen nada en común salvo ser enviados, así que comparten una interfaz, y ninguna superclase aparte de Any:
+
+      ```java fragment
+      interface Notification {
+          fun deliver(): String
+      }
+      ```
+
+      Una `MutableList<Notification>` puede guardarlos todos, y un bucle puede llamar a `deliver()` sobre cada uno, que devuelve el mensaje tal y como lo envía ese tipo. La última tarea de este paso construye eso.
+
+      **Tu turno:** la empresa también tiene comerciales. Un comercial cobra 1800 al mes, más el 5 por ciento de las ventas del mes, redondeado hacia abajo como hace la división entera. `Employee.kt`, `SalariedEmployee.kt` y `Payroll.kt` son los de la lección. En `SalesEmployee.kt`, escribe la clase `SalesEmployee`, que construye sobre Employee, con:
+
+      - un constructor `SalesEmployee(name: String)`; un comercial nuevo aún no ha vendido nada
+      - `recordSale(amount: Int)`, que añade una venta a las ventas del mes
+      - `monthlyPay()`, sobrescrito para devolver 1800 más el 5 por ciento de las ventas
+
+      No cambies Payroll: ya funciona con todo tipo de empleado. La comprobación ejecuta:
+
+      ```java fragment
+      val payroll = Payroll()
+      val lin = SalesEmployee("Lin")
+      lin.recordSale(12000)
+      lin.recordSale(4500)
+      payroll.add(SalariedEmployee("Rosa", 54000))
+      payroll.add(lin)
+      payroll.printSlips()
+      ```
+
+      y espera:
+
+      ```
+      Rosa: 4500
+      Lin: 2625
+      Total: 7125
+      ```
+    hints:
+      - "Empieza como HourlyEmployee: `class SalesEmployee(name: String) : Employee(name) {`, un `var sales = 0` private, y `recordSale` suma el importe a las ventas."
+      - "Sobrescribe `monthlyPay()`, y devuelve `1800 + sales * 5 / 100`. Multiplica antes de dividir: `sales / 100 * 5` perdería la parte bajo 100."
+    more:
+      - task: |
+          Una jefa es una empleada con sueldo fijo y 400 al mes encima del sueldo. Sam registra sus horas después de entrar en la lista. ¿Qué imprime este programa?
+        hints:
+          - "La lista guarda una referencia al objeto al que se refiere `sam`, no una copia, así que las 50 horas registradas después también cuentan en la lista."
+          - "Ines es una Manager: su `monthlyPay()` ejecuta la versión de SalariedEmployee con `super.monthlyPay()`, una doceava parte de 60000, y suma 400. Rosa cobra una doceava parte de 48000."
+      - task: |
+          Un servicio de notificaciones envía tres tipos de mensaje. `Notification.kt` es la interfaz de la lección, con una función, `deliver(): String`, que devuelve el mensaje tal y como se envía. `Email.kt` y `PushAlert.kt` ya están. Escribe:
+
+          - En `Sms.kt`, la clase `Sms`, que implementa Notification. Su constructor es `Sms(phone: String, text: String)`, y `deliver()` devuelve `SMS to `, el número de teléfono, `: ` y el texto. Un mensaje de texto tiene poco espacio, así que un texto de más de 20 caracteres se corta a sus primeros 20 caracteres, seguidos de `...`.
+          - En `Main.kt`, la función `sendAll(outbox: MutableList<Notification>)`, que imprime lo que entrega cada notificación, una por línea, y luego cuántas se enviaron, como `4 sent`.
+
+          `sendAll` no debe importarle qué tipo es cada notificación. La comprobación ejecuta:
+
+          ```java fragment
+          val outbox = mutableListOf<Notification>()
+          outbox.add(Email("ada@example.com", "Your invoice"))
+          outbox.add(Sms("555-0142", "Your code is 4417"))
+          outbox.add(PushAlert("Weather", "Rain at 3 pm"))
+          outbox.add(Sms("555-0199", "Table for 4 is ready at the front desk"))
+          sendAll(outbox)
+          ```
+
+          y espera:
+
+          ```
+          Email to ada@example.com: Your invoice
+          SMS to 555-0142: Your code is 4417
+          [Weather] Rain at 3 pm
+          SMS to 555-0199: Table for 4 is ready...
+          4 sent
+          ```
+        hints:
+          - "Sms empieza `class Sms(phone: String, text: String) : Notification {`, guarda el teléfono y el texto en propiedades private, y escribe `deliver()` con `override`. Cuando `text.length > 20`, usa `text.substring(0, 20) + \"...\"` en lugar del texto."
+          - "`sendAll` recorre la bandeja con un bucle for sobre `Notification`, imprime `notification.deliver()` por cada una, y después del bucle imprime `\"${outbox.size} sent\"`. El `deliver()` de cada objeto hace el resto."
+
+  - id: polymorphism-end-of-part-9
+    slug: end-of-part-9
+    title: Elegir un diseño, y el final de la parte 9
+    text: |
+      Este último paso de la parte 9 junta las piezas: primero cómo elegir entre ellas cuando diseñas clases propias, y después una mirada atrás a toda la parte.
+
+      ### ¿Una superclase, abstracta, o una interfaz?
+
+      El módulo 34 preguntó "¿es un, o tiene un?", y el módulo 35 comparó las interfaces con las clases abstractas. Con las jerarquías enteras a la vista, las elecciones quedan así, con los ejemplos de este módulo:
+
+      | Cuando | Usa | Ejemplo |
+      | --- | --- | --- |
+      | Todo X es un Y, y debe recibir el código y los datos de Y | `class X : Y` | Un Taxi es un Car, y recibe su matrícula y su regla de peaje |
+      | Código compartido, pero sin objetos del tipo general | una clase abstracta | Employee guarda el nombre y el `toString`, y deja `monthlyPay()` a cada tipo |
+      | Clases que comparten una capacidad, pero sin código, o sin otra relación entre ellas | una interfaz | Taxis y camiones son Commercial, y los coches corrientes no |
+      | Una clase necesita varios papeles | una superclase, y cualquier número de interfaces | `class Bat(name, altitude) : Enemy(name, 8), Flying` |
+
+      Para los tipos de variables, parámetros y listas, elige el tipo más general que tenga todo lo que el código necesita. Payroll acepta cualquier Employee, la factura de una empresa necesita solo Commercial, y la lanza del paso 2 solo necesita saber si un enemigo es Flying. El código escrito así funciona con más clases, incluidas las que aún no existen, como los becarios del paso 3.
+
+      ### El final de la parte 9
+
+      Este paso cierra el material de la novena parte del MOOC. El módulo 34 partió de la clase Any, que toda clase tiene encima, y construyó clases sobre otras clases: la llamada a la superclase en la cabecera, sobrescribir con `override` y `super.method()`, `protected`, "es un o tiene un", y las clases abstractas. El módulo 35 trajo las interfaces, listas de funciones que una clase promete con dos puntos y `override`, usadas como tipos de variables, parámetros, valores de retorno y listas, y las List, Map, Set y Collection propias de Kotlin. Este módulo lo juntó todo. Un objeto tiene todo tipo de su jerarquía, `is` pregunta cuál, y un cast con `as` da una referencia del tipo más específico. Un programa construido sobre un tipo general funciona con todo tipo de objeto, incluso con tipos añadidos más adelante. La parte 10 viene después, empezando por las lambdas y las funciones de colecciones. La parte 9 se cierra con [la página de resumen del MOOC](https://java-programming.mooc.fi/part-9/4-summary) en su propio sitio.
+
+      **Tu turno:** el juego recibe globos aerostáticos que cruzan el cielo. Un globo vuela, pero no es un enemigo: no tiene salud, y nadie lo combate. Así que `Balloon` implementa Flying y no construye sobre ninguna clase salvo Any. `Flying.kt`, `Enemy.kt` y `Bat.kt` son los del paso 2. Escribe:
+
+      - en `Balloon.kt`, la clase `Balloon`, con un constructor `Balloon(color: String, altitude: Int)`, la función `altitude()` de Flying, y un `toString` que devuelve el color y la palabra `balloon`, como `red balloon`
+      - en `Main.kt`, la función `lowest(flyers: MutableList<Flying>)`, que devuelve el volador con menor altura, el primero de ellos si varios empatan, o `null` para una lista vacía
+
+      La comprobación ejecuta lo siguiente. Un murciélago se imprime como todo Enemy, con su nombre y su salud:
+
+      ```java fragment
+      val sky = mutableListOf<Flying>()
+      sky.add(Bat("Squeak", 9))
+      sky.add(Balloon("red", 40))
+      sky.add(Balloon("green", 6))
+      sky.add(Bat("Flit", 12))
+      println(sky)
+      println(lowest(sky))
+      ```
+
+      y espera:
+
+      ```
+      [Squeak (8), red balloon, green balloon, Flit (8)]
+      green balloon
+      ```
+    hints:
+      - '`class Balloon(private val color: String, private val altitude: Int) : Flying`, `altitude()` con `override`, y `toString` devolviendo `"$color balloon"`.'
+      - "En `lowest`, guarda el volador más bajo hasta el momento en una variable `Flying?` que empieza en `null`. Reemplázala cuando siga siendo `null`, o cuando la `altitude()` de un volador sea menor, con `<` para que el primero de los que empatan se quede."
+    more:
+      - task: |
+          El peaje del paso 1, con el TankerTruck del paso 1, que paga 10 más que un Truck. ¿Qué imprime este programa?
+        hints:
+          - "Un TankerTruck es un Truck, así que `is Truck` lo cuenta, y es Commercial a través de Truck. La moto no es ninguna de las dos cosas."
+          - "Coastal Fuels tiene el camión cisterna, con 2 ejes, 10 + 10, y un camión de 1 eje. Imprimir un elemento ejecuta el `toString` de Vehicle con el `toll()` del propio objeto, incluso a través de una variable Any."
+      - task: |
+          Para cerrar la parte 9: los registros del peaje, que juntan una jerarquía de clases, una interfaz, `is`, y un mapa hash de la parte 8. `Vehicle.kt`, `Truck.kt` y `Commercial.kt` son los del paso 1. Escribe:
+
+          - En `Van.kt`, la clase `Van`. Una furgoneta de reparto es un Vehicle, y trabaja para una empresa. Su constructor es `Van(plate: String, company: String)`, paga un peaje de 7, y es Commercial.
+          - En `TollBooth.kt`:
+            - el constructor,
+            - `pass(vehicle: Vehicle)`, que registra un vehículo pasando por el peaje,
+            - `total()`, que devuelve todos los peajes pagados hasta el momento, sumados,
+            - `billFor(company: String)`, que devuelve los peajes de los vehículos de esa empresa sumados, o 0 para una empresa sin ninguno,
+            - `companies()`, que devuelve una lista nueva de las empresas que tienen factura, cada una una vez, en orden alfabético.
+
+          Un `MutableMap<String, Int>` de empresa a su factura es una buena forma de guardar las facturas. `Main.kt` es una prueba de manejo, e imprime:
+
+          ```
+          49
+          21
+          0
+          [Birch Haulage, Nordic Freight, Swift Parcels]
+          ```
+        hints:
+          - "Van es el Truck del paso 1 sin los ejes: `class Van(plate: String, company: String) : Vehicle(plate), Commercial`, con `toll()` y `company()` sobrescritos."
+          - "En TollBooth, guarda el total en un `Int` y las facturas en un `MutableMap<String, Int>`, ambos creados al hacer el objeto. `pass` suma el `toll()` del vehículo al total y, cuando `vehicle is Commercial`, hace el cast, y suma el peaje a la factura de su empresa con `getOrElse`. `companies()` devuelve `bills.keys.sorted()`."

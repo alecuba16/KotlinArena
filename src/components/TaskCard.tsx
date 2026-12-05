@@ -8,6 +8,7 @@ import InputText from "./InputText";
 import { GivenFileView } from "./AssetImage";
 import { FileName } from "./Results";
 import { WindowFigure } from "./WindowView";
+import { useT } from "../i18n";
 
 /** Whether the example (what the check runs and the expected output) is folded on wide screens: "open" or "folded". */
 const EXAMPLE_KEY = "kotlin-arena-task-example";
@@ -24,7 +25,9 @@ function readFolded(): boolean {
  * What the challenge asks for, set apart from the lesson so it's obvious: the task, then the exact
  * output the program must print, with the input it gets, and the files it must write.
  */
-export default function TaskCard({ ex, task, index, total, label = "Challenge" }: { ex: Exercise; task: string; index: number; total: number; label?: string }) {
+export default function TaskCard({ ex, task, index, total, label }: { ex: Exercise; task: string; index: number; total: number; label?: string }) {
+  const T = useT();
+  label ??= T("task_label_default");
   // Touch screens pick answers from each field's options instead of typing them.
   const [coarse, setCoarse] = useState(() => window.matchMedia("(pointer: coarse)").matches);
   useEffect(() => {
@@ -46,6 +49,16 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
   const hiddenCount = others.filter((t) => t.hidden).length;
   // What they use instead: "other input", "other command-line arguments", "other things the user does"...
   const what = otherTestsUse(shown, others);
+  const whatT = what
+    .split(" or ")
+    .map((part) =>
+      part === "input" ? T("task_use_input")
+      : part === "files" ? T("task_use_files")
+      : part === "calls" ? T("task_use_calls")
+      : part === "command-line arguments" ? T("task_use_args")
+      : part === "things the user does" ? T("task_use_events")
+      : part)
+    .join(T("task_use_or"));
   // The expected output (and the check's code) get boxes of their own below, so copies in the task text are dropped.
   const text = shown?.expect ? withoutBlock(task, shown.expect, shown.call) : task;
   // On wide screens the example starts folded, so the editor below gets the room (issue #27). The
@@ -60,57 +73,57 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
     }
   };
   const onlyOutput = shown && !shown.call && !shown.stdin && !shown.args?.length && !shown.events && !shown.files && shown.outline == null && !shown.writes;
-  const example = onlyOutput ? "the expected output" : "the example and the expected output";
+  const example = onlyOutput ? T("task_expected_output") : T("task_example_and_output");
   return (
     <section className="task-card" aria-labelledby="task-h">
       <div className="task-head">
         <h2 id="task-h" className="task-title" tabIndex={-1}>
-          <Target className="icon" aria-hidden="true" /> Your task
+          <Target className="icon" aria-hidden="true" /> {T("task_your_task")}
         </h2>
         {total > 1 && (
           <span className="task-count">
-            {label} {index + 1} of {total}
+            {T("task_count", { label, n: index + 1, m: total })}
           </span>
         )}
       </div>
       <Markdown text={text} className="task-body" />
       {junitTests.length > 0 && (
         <div className="task-expect">
-          <div className="lbl">{junitTests.some((t) => t.outcome === "fail") ? "The check runs your tests on" : "The check runs the given tests on"}</div>
+          <div className="lbl">{junitTests.some((t) => t.outcome === "fail") ? T("task_check_runs_yours") : T("task_check_runs_given")}</div>
           <ul className="task-versions">
             {junitTests
               .filter((t) => !t.hidden)
               .map((t, i) => (
                 <li key={i}>
-                  {t.name}: <strong>{t.outcome === "fail" ? "at least one test must fail" : "every test must pass"}</strong>
+                  {t.name}: <strong>{t.outcome === "fail" ? T("task_at_least_one_fails") : T("task_every_test_passes")}</strong>
                 </li>
               ))}
           </ul>
           {hiddenBuggy > 0 && (
             <p className="task-note">
-              {hiddenBuggy} more hidden {hiddenBuggy === 1 ? "version has a bug" : "versions have bugs"} your tests should catch.
+              {T(hiddenBuggy === 1 ? "task_hidden_buggy_1" : "task_hidden_buggy_n", { n: hiddenBuggy })}
             </p>
           )}
           {hiddenPassing > 0 && (
             <p className="task-note">
-              {hiddenPassing === 1 ? "A hidden set of tests also checks" : `${hiddenPassing} hidden sets of tests also check`} your code, and every test in {hiddenPassing === 1 ? "it" : "them"} must pass.
+              {T(hiddenPassing === 1 ? "task_hidden_passing_1" : "task_hidden_passing_n", { n: hiddenPassing })}
             </p>
           )}
         </div>
       )}
       {ex.kind === "fill" && (
-        <p className="task-note">{coarse ? "Tap a field in the code below, then pick your answer from its options." : "Type your answers into the highlighted blanks in the code below."}</p>
+        <p className="task-note">{coarse ? T("task_tap_field") : T("task_type_blanks")}</p>
       )}
-      {ex.kind === "predict" && <p className="task-note">Read the program below and type each line it prints. The answers are what the program really prints for it.</p>}
+      {ex.kind === "predict" && <p className="task-note">{T("task_predict_note")}</p>}
       {shown && (
         <div className="task-expect" data-folded={folded || undefined}>
           <button type="button" className="linkish task-fold" aria-expanded={!folded} aria-controls="task-io" onClick={toggle}>
-            <ChevronDown className="icon" aria-hidden="true" /> {folded ? "Show" : "Hide"} {example}
+            <ChevronDown className="icon" aria-hidden="true" /> {folded ? T("task_show") : T("task_hide")} {example}
           </button>
           <div id="task-io" className={"task-io" + (shown.stdin || shown.call || shown.files || shown.events || shown.args ? " two" : "")}>
             {shown.call ? (
               <div>
-                <div className="lbl">The check runs</div>
+                <div className="lbl">{T("task_check_runs")}</div>
                 <pre className="console tiny" tabIndex={0}>
                   {shown.call.replace(/\n$/, "")}
                 </pre>
@@ -118,7 +131,7 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
             ) : null}
             {shown.stdin ? (
               <div>
-                <div className="lbl">Input</div>
+                <div className="lbl">{T("task_input")}</div>
                 <pre className="console tiny" tabIndex={0}>
                   <InputText text={shown.stdin} />
                 </pre>
@@ -126,7 +139,7 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
             ) : null}
             {shown.args?.length ? (
               <div>
-                <div className="lbl">Command-line arguments</div>
+                <div className="lbl">{T("task_args")}</div>
                 <pre className="console tiny" tabIndex={0}>
                   {shown.args.map((a) => (/[\s"]/.test(a) || a === "" ? JSON.stringify(a) : a)).join(" ")}
                 </pre>
@@ -134,36 +147,36 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
             ) : null}
             {shown.events ? (
               <div>
-                <div className="lbl">What the user does</div>
+                <div className="lbl">{T("task_what_user_does")}</div>
                 <p className="task-events">{describeEvents(shown.events)}</p>
               </div>
             ) : null}
             {Object.entries(shown.files ?? {}).map(([name, value]) => (
               <div key={name}>
                 <div className="lbl">
-                  {typeof value === "string" ? "The file" : "The image"} <FileName name={name} />
+                  {typeof value === "string" ? T("task_the_file") : T("task_the_image")} <FileName name={name} />
                 </div>
                 <GivenFileView value={value} />
               </div>
             ))}
             <div>
-              <div className="lbl">Expected output</div>
+              <div className="lbl">{T("task_expected")}</div>
               <pre className="console task-output" tabIndex={0}>
-                {shown.expect || <em className="muted">(nothing)</em>}
+                {shown.expect || <em className="muted">{T("task_nothing")}</em>}
               </pre>
               {shown.outline != null && (
                 <div>
-                  <div className="lbl">The window should look like</div>
+                  <div className="lbl">{T("task_window_look")}</div>
                   <WindowFigure window={shown.window ?? null} outline={shown.outline} />
                 </div>
               )}
               {Object.entries(shown.writes ?? {}).map(([name, text]) => (
                 <div key={name}>
                   <div className="lbl">
-                    The file <FileName name={name} /> after the run
+                    {T("task_the_file")} <FileName name={name} /> {T("task_file_after_run")}
                   </div>
                   <pre className="console tiny" tabIndex={0}>
-                    {text.replace(/\n$/, "") || <em className="muted">(empty)</em>}
+                    {text.replace(/\n$/, "") || <em className="muted">{T("task_empty")}</em>}
                   </pre>
                 </div>
               ))}
@@ -172,8 +185,10 @@ export default function TaskCard({ ex, task, index, total, label = "Challenge" }
           {moreTests > 0 && (
             <p className="task-note">
               {hiddenCount === moreTests
-                ? `${moreTests} more hidden ${moreTests === 1 ? "test uses" : "tests use"} other ${what}, so the answer can't be typed in directly.`
-                : `${moreTests} more ${moreTests === 1 ? "test uses" : "tests use"} other ${what}${hiddenCount ? ", some of them hidden so the answer can't be typed in directly" : ""}.`}
+                ? T("task_more_hidden", { n: moreTests, test_tests: T(moreTests === 1 ? "task_one" : "task_many"), what: whatT })
+                : hiddenCount
+                  ? T("task_more_some_hidden", { n: moreTests, test_tests: T(moreTests === 1 ? "task_one" : "task_many"), what: whatT })
+                  : T("task_more_visible", { n: moreTests, test_tests: T(moreTests === 1 ? "task_one" : "task_many"), what: whatT })}
             </p>
           )}
         </div>

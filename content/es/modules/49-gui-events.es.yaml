@@ -1,0 +1,992 @@
+id: gui-events
+summary: Ventanas que reaccionan. Manejadores de eventos para botones con setOnAction y una lambda, leer campos de texto y cambiar etiquetas dentro de un manejador, qué puede hacer una lambda con las variables que la rodean y dónde pertenece un valor que cambia, listeners que reaccionan a cada cambio del texto de un campo, activar y desactivar botones, lógica en una clase normal a la que llaman los manejadores, y parámetros de launch. Secciones 13.3 y 13.4 del MOOC.
+steps:
+  - id: gui-events-button-actions
+    slug: button-actions
+    title: Botones que hacen algo
+    text: |
+      Las ventanas del módulo 48 se veían bien, pero sus botones no hacían nada al pulsarlos. Este módulo consigue que las ventanas reaccionen: un clic ejecuta código que escribes tú, y escribir también puede hacerlo. Como en el módulo 48, cada clic o escritura en esta página ejecuta tu programa otra vez desde el principio, con todo lo que hiciste antes, y el código es código JavaFX corriente.
+
+      ### Un manejador de eventos
+
+      Cuando el usuario pulsa un botón, JavaFX crea un **evento**: un objeto que describe lo que ha pasado. Le entrega el evento al **manejador de eventos** del botón, si el botón tiene uno. Un manejador se le da a un botón con `setOnAction`. El puente levadizo de un pueblo recibe un panel de control:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val status = Label("The bridge is down.")
+              val raise = Button("Raise the bridge")
+              raise.setOnAction { status.setText("The bridge is up.") }
+
+              stage.setScene(Scene(VBox(status, raise)))
+              stage.setTitle("Drawbridge")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Raise the bridge"
+      ```
+
+      La ventana se dibuja tal como queda después de los clics que la acompañan: aquí, un clic en el botón.
+
+      - `setOnAction` recibe un `EventHandler<ActionEvent>`. **EventHandler** es una interfaz de JavaFX con un método, `handle`, y un clic en un botón es un **ActionEvent**, así que aquí el método es `fun handle(event: ActionEvent?)`. Una interfaz con un método se puede implementar con una lambda (módulo 37), así que el manejador aquí es `{ status.setText("The bridge is up.") }`: el cuerpo de la lambda es lo que hace `handle`.
+      - Una lambda puede nombrar el evento, `{ event -> ... }`, cuando lo necesita. Este manejador no, así que omite el parámetro: Kotlin deduce que la lambda es un EventHandler.
+      - Escribir una lambda no necesita import para EventHandler ni para ActionEvent: Kotlin deduce el tipo de la lambda a partir de `setOnAction`.
+      - `start` se ejecuta una vez y construye la ventana. La línea con `setOnAction` no cambia la etiqueta: solo le da al botón su manejador, y el código del manejador se ejecuta más tarde, cada vez que se pulsa el botón.
+      - La lambda usa `status`, una variable de `start`. El paso 2 mira qué variables puede usar una lambda.
+
+      ### Un manejador se ejecuta en cada clic
+
+      La recepción de un hotel recibe una campana. Su manejador imprime, y `start` también:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val bell = Button("Ring the bell")
+              bell.setOnAction { println("Ding!") }
+
+              stage.setScene(Scene(VBox(bell)))
+              stage.setTitle("Front desk")
+              stage.show()
+              println("start is done")
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Ring the bell"
+      click Button "Ring the bell"
+      ```
+
+      ```output
+      start is done
+      Ding!
+      Ding!
+      ```
+
+      `start is done` sale primero: `start` prepara la ventana y devuelve. Solo entonces puede el usuario pulsar, y cada clic ejecuta el manejador una vez más.
+
+      ### Leer un campo de texto en un manejador
+
+      Un manejador puede usar las demás partes de la ventana: leer un campo de texto, cambiar una etiqueta. Un conversor para un temporizador de cocina convierte segundos en minutos:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val seconds = TextField()
+              seconds.setPromptText("Seconds")
+              val convert = Button("Convert")
+              val result = Label("")
+              convert.setOnAction {
+                  val total = seconds.getText().toInt()
+                  result.setText("${total / 60} min ${total % 60} s")
+              }
+
+              stage.setScene(Scene(VBox(8.0, seconds, convert, result)))
+              stage.setTitle("Timer")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "135"
+      click Button "Convert"
+      ```
+
+      - Un manejador con varias sentencias lleva su cuerpo entre llaves, igual que una lambda en el módulo 37.
+      - `seconds.getText()` se ejecuta cuando se pulsa el botón, así que lee lo que el usuario haya escrito hasta entonces. Escribe otro número y pulsa otra vez, y el manejador lee el nuevo.
+      - Con el campo vacío, `"".toInt()` lanza una NumberFormatException. Una excepción en un manejador no termina el programa: JavaFX la imprime (`Exception in thread "JavaFX Application Thread"` y la pila de llamadas), y la ventana se queda abierta para el próximo clic. Las comprobaciones de este módulo siempre escriben un número antes de pulsar.
+
+      ### Pulsar desde el código
+
+      Un programa puede pulsar sus propios botones: `button.fire()` ejecuta el manejador del botón, igual que un clic. Algunos programas de este módulo lo usan, para que veas lo que hacen sus manejadores sin pulsar nada.
+
+      **Tu turno:** una sala de estudio tiene una pantalla junto a su puerta. Rellena los tres huecos, de modo que `Book` cambie la etiqueta a `Room 4 is booked` y `Leave` la devuelva a `Room 4 is free`. La tarjeta de la tarea muestra la ventana después de un clic en Book.
+    hints:
+      - "Un botón recibe su manejador con `setOnAction`, y el manejador es una lambda entre llaves: `setOnAction { ... }`."
+      - "El manejador de Leave cambia el texto de la etiqueta, igual que el de Book: `sign.setText(...)`."
+    more:
+      - task: |
+          Un club vota a mano alzada, y su secretaria prueba una ventana para contar los votos. El programa pulsa sus propios botones con `fire()`. ¿Qué imprime?
+        hints:
+          - "`setOnAction` solo le da al botón su manejador: la etiqueta cambia cuando el botón se dispara, no antes. Cada manejador añade al final del texto de la etiqueta."
+          - "Un botón tiene un manejador para su acción. El segundo `setOnAction` sobre `no` sustituye al primero, así que desde entonces `no` pone el texto `Votes: none`, y `yes` sigue añadiendo ` Y` después."
+      - task: |
+          En una fiesta infantil se reparten caramelos. La ventana ya está construida: un campo de texto para el número de caramelos (el texto indicativo `Candies`), otro para el número de niños (`Children`), los botones `Share` y `Clear`, y una etiqueta vacía. Da a los botones sus manejadores:
+
+          - **Share** lee ambos números y pone en la etiqueta cuántos caramelos le tocan a cada niño y cuántos sobran, como `Each child gets 7, and 3 are left over` para 45 caramelos y 6 niños.
+          - **Clear** vacía ambos campos de texto y la etiqueta. `clear()` vacía un campo de texto.
+
+          Las comprobaciones siempre escriben números enteros, y al menos 1 niño, antes de pulsar Share. La tarjeta de la tarea muestra la ventana después de escribir 45 y 6 y pulsar Share.
+        hints:
+          - "En el manejador de Share, lee ambos campos con `getText()` y conviértelos en números con `.toInt()`. La división entera `/` da la parte de cada niño, y `%` lo que sobra."
+          - "El manejador de Clear tiene tres sentencias entre sus llaves: `candies.clear()`, `children.clear()` y `result.setText(\"\")`."
+
+  - id: gui-events-effectively-final
+    slug: effectively-final
+    title: Manejadores que recuerdan
+    text: |
+      Un pomodoro son 25 minutos de trabajo concentrado y luego un descanso corto. Una ventana cuenta los pomodoros terminados hoy: una etiqueta con la cuenta y un botón para sumar uno. El primer intento guarda la cuenta en una variable de `start`:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val done = Label("Pomodoros today: 0")
+              val finish = Button("Finished one")
+              var count = 0
+              finish.setOnAction {
+                  count++
+                  done.setText("Pomodoros today: $count")
+              }
+
+              stage.setScene(Scene(VBox(done, finish)))
+              stage.setTitle("Pomodoros")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Finished one"
+      click Button "Finished one"
+      ```
+
+      la variable local simplemente funciona: una lambda de Kotlin puede cambiar una variable local de su función, porque captura la variable en sí, no una copia de su valor. (La etiqueta, después de los clics, dice `Pomodoros today: 2`.) El compilador de Java rechazó este programa sin más, con `local variables referenced from a lambda expression must be final or effectively final`, dos veces: una donde la lambda cambia `count`, y otra donde lo lee. (La regla de Java sobre las variables **effectively final** es la misma idea que el `val` y el `var` de Kotlin para una única asignación; solo que su compilador la aplica a toda variable local, y Kotlin no: deja entrar a la lambda. El módulo 37 mostró la misma diferencia dentro de `forEach`.)
+
+      Un `var` local también sirve, pero la elección del sitio sigue importando, y por un motivo que va más allá de la regla del lenguaje: un manejador pertenece al objeto cuyo `start` se está ejecutando, y la ventana vive lo mismo que el programa. Una variable local de `start` ya es parte de ese objeto mientras `start` se ejecuta, así que la variable capturada vive lo mismo que la lambda. Cuando varios manejadores comparten la cuenta, o la ventana crece, guardar la cuenta en una propiedad de la clase dice dónde pertenece, y los dos patrones siguientes muestran esa forma. También son las formas que Java necesitaba, porque sus lambdas no podían tocar un `var` local en absoluto.
+
+      ### Una variable de instancia
+
+      Una variable de instancia pertenece al objeto Main, que JavaFX creó antes de llamar a `start` y que vive lo mismo que el programa. La regla sobre las variables capturadas es solo para variables locales y parámetros, así que una lambda puede cambiar una variable de instancia:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+          private var pomodoros = 0
+
+          override fun start(stage: Stage) {
+              val done = Label("Pomodoros today: 0")
+              val finish = Button("Finished one")
+              val reset = Button("Reset")
+              finish.setOnAction {
+                  pomodoros++
+                  done.setText("Pomodoros today: $pomodoros")
+              }
+              reset.setOnAction {
+                  pomodoros = 0
+                  done.setText("Pomodoros today: 0")
+              }
+
+              stage.setScene(Scene(VBox(done, HBox(finish, reset))))
+              stage.setTitle("Pomodoros")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Finished one"
+      click Button "Finished one"
+      click Button "Finished one"
+      ```
+
+      Las lambdas están escritas dentro de `start`, así que pertenecen al objeto cuyo `start` se ejecuta: el objeto Main. `pomodoros` es la misma propiedad en cada clic, y conserva su valor entre unos clics y otros. (Una propiedad de la clase también se puede nombrar entera: `this.pomodoros`.)
+
+      ### Un objeto que cuenta
+
+      Un objeto puede guardar la cuenta en su lugar. `PomodoroLog` es una clase pequeña aparte, y `start` crea una:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val log = PomodoroLog()
+              val done = Label("Pomodoros today: 0")
+              val finish = Button("Finished one")
+              val reset = Button("Reset")
+              finish.setOnAction {
+                  log.finishOne()
+                  done.setText("Pomodoros today: ${log.count()}")
+              }
+              reset.setOnAction {
+                  log.reset()
+                  done.setText("Pomodoros today: ${log.count()}")
+              }
+
+              stage.setScene(Scene(VBox(done, HBox(finish, reset))))
+              stage.setTitle("Pomodoros")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== PomodoroLog.java ====
+      class PomodoroLog {
+          private var count = 0
+
+          fun finishOne() {
+              count++
+          }
+
+          fun reset() {
+              count = 0
+          }
+
+          fun count(): Int {
+              return count
+          }
+      }
+      ```
+
+      ```events
+      click Button "Finished one"
+      click Button "Finished one"
+      click Button "Reset"
+      click Button "Finished one"
+      ```
+
+      `log` es una variable local, pero de las que nunca cambian: se refiere al mismo objeto PomodoroLog todo el tiempo. Lo que cambia es la propiedad del objeto, igual que el texto de la etiqueta. El paso 4 construye sobre esto: una clase aparte que hace el trabajo, y manejadores que solo la llaman.
+
+      ### La propia ventana
+
+      Cuando una etiqueta no muestra nada más que el número, el manejador puede leer el número de vuelta de la etiqueta:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.HBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val visitors = Label("0")
+              val plus = Button("+1")
+              plus.setOnAction {
+                  val now = visitors.getText().toInt()
+                  visitors.setText("${now + 1}")
+              }
+
+              stage.setScene(Scene(HBox(10.0, plus, visitors)))
+              stage.setTitle("Door counter")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "+1"
+      click Button "+1"
+      click Button "+1"
+      click Button "+1"
+      ```
+
+      Para una ventana pequeña como esta, vale. Cuando la etiqueta dice más que el número, o varios manejadores comparten la cuenta, una variable de instancia o un objeto se ve más claro.
+
+      ### Un valor leído demasiado pronto
+
+      Una lambda captura la variable en sí, así que siempre ve su último valor. Pero un valor leído una vez y guardado en una variable se queda donde lo pusieron: leerlo otra vez no vuelve a preguntar al campo. El servicio de despertadores de un hotel:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val room = TextField()
+              room.setPromptText("Room number")
+              val book = Button("Wake me at 7")
+              val booked = Label("")
+              val number = room.getText()
+              book.setOnAction { booked.setText("Wake-up call at 7 for room $number") }
+
+              stage.setScene(Scene(VBox(booked, room, book)))
+              stage.setTitle("Wake-up calls")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "214"
+      click Button "Wake me at 7"
+      ```
+
+      Falta el número de habitación. `number` recibió su valor una vez, cuando se ejecutó `start`, y el campo estaba vacío entonces. Para usar lo que escribió el usuario, lee el campo dentro del manejador: `booked.setText("Wake-up call at 7 for room ${room.getText()}")`.
+
+      **Tu turno:** el contador de agua compila y se ejecuta tal cual: la cuenta en un `var` local funciona. Pero la cuenta pertenece a la ventana, que vive lo mismo que el programa, y dos manejadores la comparten: guarda la cuenta en una propiedad `private` de Main, de modo que `Drink one` sume un vaso y `New day` vuelva a empezar desde 0. No cambies la ventana ni los textos. La tarjeta de la tarea muestra la ventana después de dos clics en Drink one.
+    hints:
+      - "La cuenta pertenece al objeto Main, que vive lo mismo que el programa, y ambos manejadores la usan: una propiedad de la clase es su sitio natural."
+      - "Declara la cuenta en la clase, encima de `start`: `private var count = 0`. Luego quita la línea `var count = 0` de `start`. En las lambdas, `count` es la propiedad: `count++` y `count = 0`."
+    more:
+      - task: |
+          Un albarán de entrega recoge el nombre de quien firma un paquete. Fíjate en qué valor usa cada parte del manejador, y cuándo cambia la etiqueta. ¿Qué imprime el programa?
+        hints:
+          - "`early` recibió su valor una vez, antes incluso de fijar el manejador: `Ada`. `name.getText()` dentro del manejador lee el campo cada vez que el manejador se ejecuta."
+          - "La etiqueta cambia solo cuando se ejecuta el manejador. Cambiar el campo después de un `fire()` no cambia la etiqueta hasta el próximo `fire()`."
+      - task: |
+          La pantalla del manillar de una bici muestra la marcha. La ventana ya está construida: la etiqueta `Gear 1`, y debajo los botones `Down` y `Up`. Da a los botones sus manejadores. **Up** sube una marcha y **Down** baja una, y la etiqueta muestra la marcha, como `Gear 4`. La bici tiene marchas de la 1 a la 7: Up no hace nada en la marcha 7, y Down no hace nada en la 1 (deja ambos botones activados). La tarjeta de la tarea muestra la ventana después de tres clics en Up.
+        hints:
+          - "La marcha cambia en cada clic, así que guárdala en una propiedad que empiece en 1: `private var current = 1`."
+          - "En el manejador de Up, suma uno solo mientras la marcha esté por debajo de 7: `if (current < 7) { current++ }`, y luego pon la etiqueta a `\"Gear $current\"`. Down es lo mismo al revés."
+
+  - id: gui-events-listeners
+    slug: reacting-to-typing
+    title: Reaccionar a la escritura
+    text: |
+      El manejador de un botón se ejecuta cuando se pulsa el botón. A menudo una ventana debería reaccionar mientras el usuario escribe: mostrar cuántos caracteres quedan, decir si un nombre está libre, activar un botón en cuanto se rellena un campo. Para eso, un programa escucha el propio texto.
+
+      ### El texto como propiedad
+
+      Un campo de texto guarda su texto en una **propiedad**: un objeto que contiene un valor y avisa a otros cuando el valor cambia. `field.textProperty()` la devuelve. Su método `addListener` recibe un **ChangeListener**, una interfaz con un método, `changed`, que tiene tres parámetros: la propiedad que cambió, el valor antiguo y el valor nuevo. Una lambda para él nombra sus tres parámetros, igual que las lambdas de dos parámetros del módulo 37:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val word = TextField()
+              word.textProperty().addListener { observable, oldValue, newValue ->
+                  println("\"$oldValue\" to \"$newValue\"")
+              }
+
+              stage.setScene(Scene(VBox(word)))
+              stage.setTitle("Listening")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "cat"
+      set TextField 1 "dog"
+      ```
+
+      ```output
+      "" to "c"
+      "c" to "ca"
+      "ca" to "cat"
+      "cat" to "dog"
+      ```
+
+      - Escribir cambia el texto un carácter cada vez, así que escribir `cat` llama al listener tres veces.
+      - El último evento sustituye el texto entero de golpe, igual que pegar `dog` sobre `cat`: es un solo cambio, y una sola llamada.
+      - El listener oye cada cambio del texto, lo haga quien lo haga: la escritura del usuario, y el propio `setText`, `appendText` y `clear` del programa.
+      - Solo oye cambios de verdad. Un `setText` con el texto que ya está ahí no cambia nada, y no se llama al listener.
+      - El primer parámetro, aquí llamado `observable`, es la propiedad en sí. Los listeners de este módulo no lo necesitan, pero la lambda tiene que llevarlo, porque `changed` tiene tres parámetros.
+
+      ### Un cartel que cuenta sus caracteres
+
+      Un cartelero imprime carteles de tienda de hasta 20 caracteres. La ventana muestra cuántos quedan mientras el cliente escribe:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val text = TextField()
+              text.setPromptText("Text of the sign")
+              val left = Label("20 characters left")
+              text.textProperty().addListener { observable, oldValue, newValue ->
+                  left.setText("${20 - newValue.length} characters left")
+              }
+
+              stage.setScene(Scene(VBox(text, left)))
+              stage.setTitle("Sign maker")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      type TextField 1 "FRESH BREAD"
+      ```
+
+      La etiqueta se pone a partir de `newValue`, el texto después del cambio. `text.getText()` daría el mismo texto dentro del listener, porque el cambio ya ha ocurrido cuando se ejecuta el listener.
+
+      ### Activar y desactivar un botón
+
+      `setDisable(true)` desactiva un botón: se dibuja pálido, y pulsarlo no hace nada. `setDisable(false)` lo vuelve a activar. El botón `Order` del cartelero debería funcionar solo cuando hay texto, y uno que quepa. El botón empieza desactivado, y el listener lo enciende y apaga según cambia el texto:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.control.TextField
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val text = TextField()
+              text.setPromptText("Text of the sign")
+              val left = Label("20 characters left")
+              val order = Button("Order")
+              order.setDisable(true)
+              text.textProperty().addListener { observable, oldValue, newValue ->
+                  left.setText("${20 - newValue.length} characters left")
+                  order.setDisable(newValue.isEmpty() || newValue.length > 20)
+              }
+              order.setOnAction { println("Ordered a sign: ${text.getText()}") }
+
+              stage.setScene(Scene(VBox(text, left, order)))
+              stage.setTitle("Sign maker")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      ```
+
+      ```events
+      click Button "Order"
+      type TextField 1 "OPEN LATE ON FRIDAYS!"
+      click Button "Order"
+      set TextField 1 "OPEN LATE FRIDAYS"
+      click Button "Order"
+      set TextField 1 ""
+      ```
+
+      ```output
+      Ordered a sign: OPEN LATE FRIDAYS
+      ```
+
+      El primer clic llega antes de cualquier escritura, con el botón desactivado, así que no pasa nada. Los 21 caracteres del primer texto son uno de más, así que el segundo clic tampoco hace nada. Tras el texto más corto, el botón está activado, y el tercer clic pide el cartel. El último evento vacía el texto, así que el botón vuelve a desactivarse: en "The window as text" queda marcado `(disabled)`.
+
+      `setDisable` funciona en cualquier parte de una ventana: en un campo de texto desactivado no se puede escribir, y desactivar un panel (un VBox, por ejemplo) desactiva todo lo que contiene.
+
+      **Tu turno:** una impresora de credenciales muestra una vista previa mientras se escribe el nombre. Rellena los tres huecos, de modo que la etiqueta muestre `Badge: ` y el nombre en mayúsculas después de cada cambio del texto. La tarjeta de la tarea muestra la ventana después de escribir `Ada Lovelace`.
+    hints:
+      - "El texto de un campo de texto es una propiedad, la que devuelve `textProperty()`, y a una propiedad se le añade un listener con `addListener`."
+      - "El último hueco es el texto después del cambio: el tercer parámetro del listener, `newValue`."
+    more:
+      - task: |
+          El cobro de una tienda tiene un campo para un código de descuento, con un listener que imprime la longitud del texto antes y después de cada cambio. `appendText` añade un texto entero en un solo cambio, y `clear()` vacía el campo. ¿Qué imprime el programa?
+        hints:
+          - "El listener se ejecuta solo cuando el texto cambia de verdad: `setText(\"SPRING25\")` cuando el texto ya es `SPRING25` no cambia nada, ni tampoco vaciar un campo ya vacío."
+          - "`appendText(\"25\")` es un único cambio de 6 caracteres a 8, a diferencia de escribir, que añade un carácter cada vez."
+      - task: |
+          La página de invitaciones de una web pide la dirección de correo de un amigo. La ventana ya está construida: un campo de texto con el texto indicativo `Email address`, la etiqueta `Not an email address yet`, y el botón `Send invite` desactivado. Haz que funcione:
+
+          - Después de cada cambio del texto, si contiene `@`, la etiqueta dice `Ready to send` y el botón está activado; si no, la etiqueta dice `Not an email address yet` y el botón está desactivado.
+          - **Send invite** pone la etiqueta a `Invite sent to ` y la dirección, como `Invite sent to sam@example.com`.
+
+          La tarjeta de la tarea muestra la ventana después de escribir `sam@example.com` y pulsar Send invite.
+        hints:
+          - "Añade un listener a `email.textProperty()`. En él, `newValue.contains(\"@\")` dice en cuál de los dos casos estás; cada caso cambia el texto de la etiqueta y llama a `send.setDisable(...)`."
+          - "El manejador del botón es una línea: `send.setOnAction { status.setText(\"Invite sent to ${email.getText()}\") }`."
+
+  - id: gui-events-logic
+    slug: logic-in-a-class
+    title: Lógica en una clase aparte
+    text: |
+      Los manejadores hasta aquí hacían cosas pequeñas. En un programa más grande, un manejador que lo calcula todo él solo se alarga, y la única forma de probar lo que calcula es recorrer la ventana a clics. Una forma mejor, común en programas de todos los tamaños: una clase normal hace el trabajo y no sabe nada de ventanas, y los manejadores solo leen la ventana, llaman a la clase y muestran lo que responde.
+
+      ### Una mezcladora de colores
+
+      La ventana de una tienda de pintura mezcla los tres colores primarios. La mezcla está en `ColorMixer`, una clase sin un solo import de JavaFX:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Button
+      import javafx.scene.control.Label
+      import javafx.scene.layout.HBox
+      import javafx.scene.layout.VBox
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val mixer = ColorMixer()
+              val mix = Label("Mix: nothing yet")
+              val red = Button("Red")
+              val yellow = Button("Yellow")
+              val blue = Button("Blue")
+              val clear = Button("Clear")
+              red.setOnAction {
+                  mixer.add("red")
+                  mix.setText("Mix: ${mixer.result()}")
+              }
+              yellow.setOnAction {
+                  mixer.add("yellow")
+                  mix.setText("Mix: ${mixer.result()}")
+              }
+              blue.setOnAction {
+                  mixer.add("blue")
+                  mix.setText("Mix: ${mixer.result()}")
+              }
+              clear.setOnAction {
+                  mixer.clear()
+                  mix.setText("Mix: ${mixer.result()}")
+              }
+
+              stage.setScene(Scene(VBox(10.0, HBox(5.0, red, yellow, blue), clear, mix)))
+              stage.setTitle("Color mixer")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java)
+      }
+      // ==== ColorMixer.java ====
+      class ColorMixer {
+          private var red = false
+          private var yellow = false
+          private var blue = false
+
+          fun add(color: String) {
+              if (color == "red") {
+                  red = true
+              } else if (color == "yellow") {
+                  yellow = true
+              } else if (color == "blue") {
+                  blue = true
+              }
+          }
+
+          fun clear() {
+              red = false
+              yellow = false
+              blue = false
+          }
+
+          fun result(): String {
+              if (red && yellow && blue) {
+                  return "brown"
+              }
+              if (red && yellow) {
+                  return "orange"
+              }
+              if (yellow && blue) {
+                  return "green"
+              }
+              if (red && blue) {
+                  return "purple"
+              }
+              if (red) {
+                  return "red"
+              }
+              if (yellow) {
+                  return "yellow"
+              }
+              if (blue) {
+                  return "blue"
+              }
+              return "nothing yet"
+          }
+      }
+      ```
+
+      ```events
+      click Button "Red"
+      click Button "Yellow"
+      ```
+
+      - `start` crea un ColorMixer, y todos los manejadores lo usan. `mixer` nunca cambia, así que las lambdas pueden usarlo (paso 2); lo que cambian son las variables del propio objeto mixer.
+      - Cada manejador hace las mismas dos cosas: le dice al mixer lo que pasó, y muestra en la etiqueta la respuesta del mixer. Ninguno sabe cómo se mezclan los colores.
+      - ColorMixer no sabe nada de botones ni de etiquetas. Recibe el nombre de un color y responde con un nombre.
+
+      ### Lógica que se puede comprobar sin ventana
+
+      Como ColorMixer no necesita ventana, un programa puede usarlo sin ella:
+
+      ```java run
+      fun main() {
+          val mixer = ColorMixer()
+          println(mixer.result())
+          mixer.add("blue")
+          mixer.add("yellow")
+          println(mixer.result())
+          mixer.add("red")
+          println(mixer.result())
+      }
+      // ==== ColorMixer.java ====
+      class ColorMixer {
+          private var red = false
+          private var yellow = false
+          private var blue = false
+
+          fun add(color: String) {
+              if (color == "red") {
+                  red = true
+              } else if (color == "yellow") {
+                  yellow = true
+              } else if (color == "blue") {
+                  blue = true
+              }
+          }
+
+          fun clear() {
+              red = false
+              yellow = false
+              blue = false
+          }
+
+          fun result(): String {
+              if (red && yellow && blue) {
+                  return "brown"
+              }
+              if (red && yellow) {
+                  return "orange"
+              }
+              if (yellow && blue) {
+                  return "green"
+              }
+              if (red && blue) {
+                  return "purple"
+              }
+              if (red) {
+                  return "red"
+              }
+              if (yellow) {
+                  return "yellow"
+              }
+              if (blue) {
+                  return "blue"
+              }
+              return "nothing yet"
+          }
+      }
+      ```
+
+      ```output
+      nothing yet
+      green
+      brown
+      ```
+
+      Eso es lo que hace que la forma valga la pena. Cada caso de la mezcla se puede probar llamando a métodos, como hacen las comprobaciones del próximo desafío, o con pruebas de JUnit (módulo 26), sin un solo clic. A la ventana luego le bastan unos clics para mostrar que sus manejadores llaman a los métodos correctos. Y el mismo ColorMixer podría servir a una interfaz de texto (módulo 25) o a otra ventana distinta, sin cambios.
+
+      ### Un manejador para varios botones
+
+      Los tres botones de color hacen lo mismo con un color distinto. Un manejador es un objeto, así que se puede guardar en una variable y dárselo a los tres. El evento dice qué botón se pulsó: `event.getSource()` lo devuelve. Su tipo es Any?, así que el manejador lo convierte a Button con `as` (módulo 36):
+
+      ```java fragment
+      val addColor = EventHandler<ActionEvent> { event ->
+          val clicked = event.getSource() as Button
+          mixer.add(clicked.getText().lowercase())
+          mix.setText("Mix: ${mixer.result()}")
+      }
+      red.setOnAction(addColor)
+      yellow.setOnAction(addColor)
+      blue.setOnAction(addColor)
+      ```
+
+      Nombrar el tipo del manejador, `EventHandler<ActionEvent>`, necesita dos imports más: `javafx.event.ActionEvent` y `javafx.event.EventHandler`. Los textos de los botones, `Red`, `Yellow` y `Blue`, se convierten en los nombres del mixer con `lowercase()`.
+
+      **Tu turno:** una página de registro comprueba si un nombre de usuario está libre, contra los nombres ya ocupados. Escribe la clase `UsernameChecker`, sin nada de JavaFX, con:
+
+      - un constructor sin parámetros: al principio, ningún nombre está ocupado
+      - `addTaken(name: String)`, que marca un nombre como ocupado
+      - `isFree(name: String)`, que devuelve `true` cuando el nombre tiene al menos 3 caracteres y no está ocupado
+      - `message(name: String)`, que devuelve `At least 3 characters` para un nombre de menos de 3 caracteres, el nombre y ` is taken` para uno ocupado (`ada is taken`), y el nombre y ` is free` en los demás casos (`ada_l is free`)
+
+      Las mayúsculas no importan al comparar nombres: después de `addTaken("Ada")`, `ADA` y `ada` también están ocupados. El mensaje muestra el nombre tal como se dio. La comprobación ejecuta:
+
+      ```java fragment
+      val checker = UsernameChecker()
+      checker.addTaken("admin")
+      checker.addTaken("Ada")
+      println(checker.message("ad"))
+      println(checker.message("ADA"))
+      println(checker.message("ada_l"))
+      println("${checker.isFree("Admin")} ${checker.isFree("linus")}")
+      ```
+
+      y espera:
+
+      ```
+      At least 3 characters
+      ADA is taken
+      ada_l is free
+      false true
+      ```
+    hints:
+      - "Guarda los nombres ocupados en un `mutableListOf<String>()`, creado en la propiedad. Guarda cada nombre en minúsculas (`name.lowercase()`), y compara también en minúsculas: `taken.contains(name.lowercase())`."
+      - "`message` comprueba primero la longitud, luego si el nombre está ocupado: `return \"$name is taken\"`. `isFree` es `true` cuando pasan ambas comprobaciones."
+    more:
+      - task: |
+          Ahora la ventana de registro, con el `UsernameChecker` del desafío anterior listo en su propio archivo. La ventana ya está construida: un campo de texto con el texto indicativo `Username`, la etiqueta `At least 3 characters`, y el botón `Sign up` desactivado. Los nombres `admin`, `ada` y `linus` están ocupados. Haz que funcione, con el checker haciendo las comprobaciones:
+
+          - Después de cada cambio del texto, la etiqueta muestra el mensaje del checker para el texto, y el botón está activado solo cuando el checker dice que el nombre está libre.
+          - **Sign up** marca como ocupado el nombre del campo, pone la etiqueta a `Signed up: ` y el nombre (`Signed up: grace`), y desactiva el botón.
+
+          La tarjeta de la tarea muestra la ventana después de escribir `grace` y pulsar Sign up.
+        hints:
+          - "El listener pregunta al checker dos veces: una con `message` para el texto de la etiqueta, y otra con `isFree`, negado, para saber si el botón está desactivado."
+          - "El listener son dos líneas: `status.setText(checker.message(newValue))` y `signUp.setDisable(!checker.isFree(newValue))`. En el manejador de Sign up, lee el nombre con `username.getText()`, luego llama a `checker.addTaken(name)`, cambia la etiqueta y desactiva el botón."
+      - task: |
+          Un temporizador pomodoro sigue un plan fijo de pasos: `Work 1`, `Short break`, `Work 2`, `Short break`, `Work 3`, `Short break`, `Work 4`, `Long break`, y luego otra vez desde `Work 1`. Escribe las dos partes:
+
+          - En `PomodoroCycle.java`, la clase `PomodoroCycle`, sin nada de JavaFX: un constructor que empieza en `Work 1`, `current()`, que devuelve el nombre del paso actual, `next()`, que pasa al paso siguiente, y `restart()`, que vuelve a `Work 1`.
+          - En `Main.java`, la ventana ya está construida: la etiqueta `Now: Work 1`, y debajo los botones `Next` y `Start over`. Crea un PomodoroCycle en `start`. **Next** avanza el ciclo a su paso siguiente y **Start over** lo reinicia; después de cualquiera de los dos, la etiqueta muestra `Now: ` y el paso actual, como `Now: Short break`.
+
+          La tarjeta de la tarea muestra la ventana después de siete clics en Next.
+        hints:
+          - "PomodoroCycle puede guardar el número del paso, de 0 a 7: los pasos pares 0, 2, 4 y 6 son `Work 1` a `Work 4` (`\"Work ${step / 2 + 1}\"`), el paso 7 es el descanso largo, y los otros impares son descansos cortos. `next()` suma uno, y del 7 vuelve al 0."
+          - "En `start`, crea el ciclo con `val cycle = PomodoroCycle()`. Cada manejador llama al método del ciclo y luego cambia la etiqueta: `now.setText(\"Now: ${cycle.current()}\")`."
+
+  - id: gui-events-launch-parameters
+    slug: launch-parameters
+    title: Parámetros de launch
+    text: |
+      A un programa arrancado desde una terminal se le pueden dar **argumentos de línea de comandos**: palabras después del nombre del programa, como en `java Main --name=Noor --candles=30`. Llegan en el parámetro de `main`, `args`, que todo `main` tiene desde el módulo 1. Aquí `args` guardaría dos Strings, `--name=Noor` y `--candles=30`. Los programas los usan para ajustes que cambian de una ejecución a otra: un nombre, un tamaño, un archivo que abrir.
+
+      ### De main a start
+
+      Un programa JavaFX pasa sus argumentos a la aplicación: `Application.launch(Main::class.java, *args)`. Después de la clase, `launch` recibe cualquier número de Strings (su parámetro es un vararg): un array de ellos, como aquí, entregado con `*`, Strings escritos uno tras otro, como en `Application.launch(Main::class.java, "--name=Noor", "--candles=30")`, o ninguno, como en `Application.launch(Main::class.java)`.
+
+      En `start`, `getParameters()`, un método que Main hereda de Application, los devuelve como un objeto `Parameters` con tres métodos:
+
+      | Método | Devuelve |
+      | --- | --- |
+      | `getRaw()` | todos los argumentos, en orden, como una `List<String>` |
+      | `getNamed()` | los argumentos escritos `--key=value`, como un `Map<String, String>` de cada clave a su valor |
+      | `getUnnamed()` | los demás argumentos, en orden, como una `List<String>` |
+
+      Un argumento es nombrado cuando empieza con dos guiones, luego una clave que empieza por letra (o `_`), luego `=`: `--name=Noor` es la clave `name` con el valor `Noor`. `-name=Noor` (un guion), `--quiet` (sin `=`) y `--3d=yes` (la clave empieza por un dígito) no son nombrados. Una clave dada dos veces se queda con su último valor.
+
+      Una fiesta tiene un cartel que muestra de quién es el cumpleaños. Para probarlo sin terminal, este `main` le da a `launch` los argumentos él mismo:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val named = getParameters().getNamed()
+              val banner = Label("Happy birthday, ${named["name"]}!")
+              banner.setFont(Font.font("Serif", 28.0))
+              val cake = Label("Candles: ${named["candles"]}")
+              println(getParameters().getRaw())
+              println(getParameters().getUnnamed())
+
+              stage.setScene(Scene(VBox(banner, cake)))
+              stage.setTitle("Party")
+              stage.show()
+          }
+      }
+
+      fun main() {
+          Application.launch(Main::class.java, "--name=Noor", "--candles=30", "balloons")
+      }
+      ```
+
+      ```output
+      [--name=Noor, --candles=30, balloons]
+      [balloons]
+      ```
+
+      `getNamed()` es un Map, así que `named["name"]` encuentra el valor por su clave (módulo 31). Los valores son Strings, incluso `30`: para calcular con un número, conviértelo, igual que con la entrada, `named["candles"]!!.toInt()`. (El `get` de Kotlin devuelve `String?`, porque puede faltar una clave, así que el `!!` dice que el valor está.)
+
+      ### Un valor por defecto para un argumento que falta
+
+      El `get` del Map devuelve `null` para una clave que no está. Arrancado sin argumentos, el cartel diría `Happy birthday, null!`. `getOrElse` (módulo 31) da en su lugar un valor tuyo. Esta versión pasa los propios argumentos de `main`, como hace un programa de verdad, y en esta página se ejecuta sin ninguno:
+
+      ```java window
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
+
+      class Main : Application() {
+
+          override fun start(stage: Stage) {
+              val named = getParameters().getNamed()
+              val banner = Label("Happy birthday, ${named.getOrElse("name") { "friend" }}!")
+              banner.setFont(Font.font("Serif", 28.0))
+              val cake = Label("Candles: ${named.getOrElse("candles") { "plenty" }}")
+
+              stage.setScene(Scene(VBox(banner, cake)))
+              stage.setTitle("Party")
+              stage.show()
+          }
+      }
+
+      fun main(args: Array<String>) {
+          Application.launch(Main::class.java, *args)
+      }
+      ```
+
+      ### La aplicación en una clase aparte
+
+      La clase con `main` no tiene por qué ser la aplicación. `Main` puede quedarse en una clase normal cuyo `main` arranca otra clase, una que herede de Application. Aquí `main` además da solo uno de los dos argumentos:
+
+      ```java window
+      import javafx.application.Application
+
+      fun main() {
+          Application.launch(PartyBanner::class.java, "--name=Kai")
+      }
+      // ==== PartyBanner.java ====
+      import javafx.application.Application
+      import javafx.scene.Scene
+      import javafx.scene.control.Label
+      import javafx.scene.layout.VBox
+      import javafx.scene.text.Font
+      import javafx.stage.Stage
+
+      class PartyBanner : Application() {
+
+          override fun start(stage: Stage) {
+              val named = getParameters().getNamed()
+              val banner = Label("Happy birthday, ${named.getOrElse("name") { "friend" }}!")
+              banner.setFont(Font.font("Serif", 28.0))
+              val cake = Label("Candles: ${named.getOrElse("candles") { "plenty" }}")
+
+              stage.setScene(Scene(VBox(banner, cake)))
+              stage.setTitle("Party")
+              stage.show()
+          }
+      }
+      ```
+
+      - `launch` es un método de Application, así que `main` lo llama con el nombre de la clase, `Application.launch(...)`, igual que el `max(...)` de la clase Math está en Java.
+      - JavaFX crea el objeto PartyBanner él mismo, así que PartyBanner necesita un constructor sin parámetros, como decía el módulo 48 de Main.
+
+      ### Los argumentos aquí y en tu ordenador
+
+      - En tu propio ordenador, los argumentos van después del nombre del programa en el comando que lo arranca, o en los ajustes de tu editor para ejecutarlo.
+      - En Kotlin Arena, las comprobaciones de un desafío dan los argumentos, y la tarjeta de la tarea los muestra bajo "Command-line arguments". "Run with my input" arranca tu programa sin argumentos, así que muestra lo que hace tu programa cuando faltan.
+
+      **Tu turno:** una pantalla en una puerta de embarque de un aeropuerto muestra un vuelo y su puerta, dados como parámetros de launch como `--flight=AY123 --gate=12`. Cuando todavía no hay puerta, la pantalla dice `Gate: not yet known`. Rellena los tres huecos. La tarjeta de la tarea muestra la ventana para los argumentos `--flight=AY123 --gate=12`.
+    hints:
+      - "Los argumentos `--key=value` salen de `getParameters().getNamed()`, un Map. Para una clave que puede faltar, un Map tiene `getOrElse(key) { fallback }`."
+      - "`main` pasa sus propios argumentos a la aplicación: `Application.launch(Main::class.java, *args)` — el `*` entrega el array al parámetro vararg un String cada vez."
+    more:
+      - task: |
+          El programa de una imprenta arranca con unos argumentos, algunos no exactamente como la imprenta quería. ¿Qué imprime?
+        hints:
+          - "Un argumento es nombrado cuando empieza con dos guiones, luego una clave que empieza por letra (o `_`), luego `=`. `-color=red` lleva un guion, y `--draft` no lleva `=`."
+          - "`copies` se da dos veces, y gana el último valor, así que el Map tiene una clave. `getRaw()` guarda todos los argumentos."
+      - task: |
+          El porcentaje de propina de una calculadora es un parámetro de launch, `--percent=20`, y 15 cuando no se da. La ventana ya está construida: la etiqueta `Tip percent: 15`, un campo de texto con el texto indicativo `Bill in euros`, el botón `Tip`, y una etiqueta vacía. Haz que funcione:
+
+          - Lee el porcentaje en `start`, y muéstralo en la primera etiqueta, como `Tip percent: 20`.
+          - **Tip** lee la cuenta, un número entero de euros, y pone en la última etiqueta la propina, `bill * percent / 100.0`, como `Tip: 9.0 euros` para una cuenta de 45 al 20 por ciento.
+          - `main` pasa sus argumentos a la aplicación.
+
+          La tarjeta de la tarea muestra la ventana para los argumentos `--percent=20`, después de escribir 45 y pulsar Tip.
+        hints:
+          - "Lee el porcentaje de los parámetros nombrados al principio de `start`, con `getOrElse(\"percent\") { \"15\" }` y `.toInt()`, y arma el texto de la primera etiqueta con él."
+          - "El porcentaje es `getParameters().getNamed().getOrElse(\"percent\") { \"15\" }.toInt()`. El manejador puede usar `percent`: es una variable local, pero nunca cambia (paso 2). Lee la cuenta con `bill.getText().toInt()`, y no olvides `Application.launch(Main::class.java, *args)` en `main`."

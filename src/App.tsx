@@ -20,6 +20,7 @@ import { dailyPage, deathmatchPage, placementPage, playgroundPage, proProjectPag
 export { loadPlayground, loadPractice, loadProProject, loadProjectPage, loadStepPage, loadTopics } from "./pages/editorPages";
 import { patchSettings } from "./state/store";
 import { useAppearance, useResolvedTheme } from "./lib/appearance";
+import { useT } from "./i18n";
 import { MOOC_LICENSE_URL, MOOC_URL, REPO_URL, REPORT_URL } from "./lib/site";
 
 /** On navigation: scroll to the top and move keyboard and screen-reader focus to the new page. */
@@ -42,85 +43,86 @@ function RouteChange() {
 }
 
 function ThemeToggle() {
+  const T = useT();
   const theme = useResolvedTheme();
   const next = theme === "dark" ? "light" : "dark";
   return (
-    <button type="button" className="theme-toggle" onClick={() => patchSettings({ theme: next })} aria-label={`Switch to the ${next} theme`} title={`Switch to the ${next} theme`}>
+    <button type="button" className="theme-toggle" onClick={() => patchSettings({ theme: next })} aria-label={next === "light" ? T("app_switch_to_light") : T("app_switch_to_dark")} title={next === "light" ? T("app_switch_to_light") : T("app_switch_to_dark")}>
       {theme === "dark" ? <Sun className="icon" aria-hidden="true" /> : <Moon className="icon" aria-hidden="true" />}
     </button>
   );
 }
 
-const ext = <span className="visually-hidden"> (opens in a new tab)</span>;
-
 function Footer() {
+  const T = useT();
+  const ext = <span className="visually-hidden">{T("app_opens_new_tab")}</span>;
   return (
     <footer className="footer">
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
-            <Link to="/" className="brand" aria-label="Kotlin Arena home">
+            <Link to="/" className="brand" aria-label={T("app_arena_home")}>
               <BrandMark />
               <span className="brand-name">
-                Kotlin <b>Arena</b>
+                Kotlin <b>{T("app_brand_arena")}</b>
               </span>
             </Link>
-            <p>Learn Kotlin with the real in-browser engine, on your own device. Free and non-commercial.</p>
+            <p>{T("footer_learn")}</p>
           </div>
           <div className="footer-col">
-            <h2>Learn</h2>
+            <h2>{T("footer_col_learn")}</h2>
             <ul>
               <li>
-                <Link to="/learn/">All modules</Link>
+                <Link to="/learn/">{T("footer_all_modules")}</Link>
               </li>
               <li>
-                <Link to="/learn/printing/">Start with module 1</Link>
+                <Link to="/learn/printing/">{T("footer_start_module_1")}</Link>
               </li>
               <li>
-                <Link to="/projects/">Projects</Link>
+                <Link to="/projects/">{T("footer_projects")}</Link>
               </li>
               <li>
-                <Link to="/pro/">Pro Track</Link>
+                <Link to="/pro/">{T("footer_pro")}</Link>
               </li>
               <li>
-                <Link to="/topics/">Topics A to Z</Link>
+                <Link to="/topics/">{T("footer_topics")}</Link>
               </li>
               <li>
-                <Link to="/playground/">Playground</Link>
+                <Link to="/playground/">{T("footer_playground")}</Link>
               </li>
             </ul>
           </div>
           <div className="footer-col">
-            <h2>Practice</h2>
+            <h2>{T("footer_col_practice")}</h2>
             <ul>
               <li>
-                <Link to="/deathmatch/">Deathmatch</Link>
+                <Link to="/deathmatch/">{T("footer_deathmatch")}</Link>
               </li>
               <li>
-                <Link to="/daily/">Daily challenge</Link>
+                <Link to="/daily/">{T("footer_daily")}</Link>
               </li>
               <li>
-                <Link to="/placement/">Placement quiz</Link>
+                <Link to="/placement/">{T("footer_placement")}</Link>
               </li>
             </ul>
           </div>
           <div className="footer-col">
-            <h2>Site</h2>
+            <h2>{T("footer_col_site")}</h2>
             <ul>
               <li>
-                <Link to="/settings/">Settings</Link>
+                <Link to="/settings/">{T("footer_settings")}</Link>
               </li>
               <li>
-                <Link to="/about/">About and credits</Link>
+                <Link to="/about/">{T("footer_about")}</Link>
               </li>
               <li>
                 <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
-                  Source on GitHub{ext}
+                  {T("footer_source")}{ext}
                 </a>
               </li>
               <li>
                 <a href={REPORT_URL} target="_blank" rel="noopener noreferrer">
-                  Report a problem{ext}
+                  {T("footer_report")}{ext}
                 </a>
               </li>
             </ul>
@@ -129,34 +131,36 @@ function Footer() {
         <ArenaFamily />
         <div className="footer-bottom">
           <p>
-            The course's lessons follow the order and topics of{" "}
+            {T("footer_license_1")}{" "}
             <a href={MOOC_URL} target="_blank" rel="noopener noreferrer">
               Java Programming{ext}
-            </a>{" "}
-            by the University of Helsinki, licensed under{" "}
+            </a>
+            {T("footer_license_2")}{" "}
             <a href={MOOC_LICENSE_URL} target="_blank" rel="noopener noreferrer license">
               CC BY-NC-SA 4.0{ext}
             </a>
-            ; the extra modules after the course are Kotlin Arena's own. Kotlin Arena's lessons are shared under the same license; the site's code is MIT licensed. Kotlin Arena is not affiliated with or endorsed by the University of Helsinki or MOOC.fi. Java is a registered trademark of Oracle and/or its affiliates.
+            {T("footer_license_3")}
           </p>
-          <p>Your progress stays in this browser. No account, no ads, no tracking.</p>
+          <p>{T("footer_privacy")}</p>
         </div>
       </div>
     </footer>
   );
 }
 
-const NAV: [string, string][] = [
-  ["/learn/", "Learn"],
-  ["/deathmatch/", "Deathmatch"],
-  ["/daily/", "Daily"],
-  ["/playground/", "Playground"],
-  ["/settings/", "Settings"],
-  ["/about/", "About"],
-];
+const NAV: string[] = ["/learn/", "/deathmatch/", "/daily/", "/playground/", "/settings/", "/about/"];
+const NAV_KEY: Record<string, string> = {
+  "/learn/": "app_nav_learn",
+  "/deathmatch/": "app_nav_deathmatch",
+  "/daily/": "app_nav_daily",
+  "/playground/": "app_nav_playground",
+  "/settings/": "app_nav_settings",
+  "/about/": "app_nav_about",
+};
 
 /** The header: the navigation on wide screens, a menu button on phones and tablets. */
 function Header() {
+  const T = useT();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   const menuRef = useRef<HTMLButtonElement>(null);
@@ -195,21 +199,21 @@ function Header() {
         if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false);
       }}
     >
-      <Link to="/" className="brand" aria-label="Kotlin Arena home">
+      <Link to="/" className="brand" aria-label={T("app_arena_home")}>
         <BrandMark />
         <span className="brand-name">
-          Kotlin <b>Arena</b>
+          Kotlin <b>{T("app_brand_arena")}</b>
         </span>
       </Link>
-      <nav id="main-nav" ref={navRef} className={open ? "nav nav-open" : "nav"} aria-label="Main">
-        {NAV.map(([to, label]) => (
+      <nav id="main-nav" ref={navRef} className={open ? "nav nav-open" : "nav"} aria-label={T("app_nav_main")}>
+        {NAV.map((to) => (
           <NavLink key={to} to={to}>
-            {label}
+            {T(NAV_KEY[to])}
           </NavLink>
         ))}
         <ArenaMenuLinks />
         <div className="nav-theme">
-          <span>Theme</span>
+          <span>{T("app_theme")}</span>
           <ThemeToggle />
         </div>
       </nav>
@@ -219,9 +223,9 @@ function Header() {
         <ArenaSwitcher onOpen={() => setOpen(false)} />
         <ThemeToggle />
         <Link to="/learn/" className="btn btn-primary btn-sm topbar-cta">
-          Start learning
+          {T("app_start_learning")}
         </Link>
-        <button ref={menuRef} type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="main-nav" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
+        <button ref={menuRef} type="button" className="icon-btn menu-btn" aria-expanded={open} aria-controls="main-nav" aria-label={open ? T("app_close_menu") : T("app_open_menu")} onClick={() => setOpen((o) => !o)}>
           {open ? <X className="icon" aria-hidden="true" /> : <Menu className="icon" aria-hidden="true" />}
         </button>
       </div>
@@ -238,14 +242,21 @@ function Main({ children }: { children: ReactNode }) {
   );
 }
 
+function SkipLink() {
+  const T = useT();
+  return (
+    <a className="skip-link" href="#main">
+      {T("app_skip_to_content")}
+    </a>
+  );
+}
+
 export default function App() {
   useAppearance();
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
       <RouteChange />
-      <a className="skip-link" href="#main">
-        Skip to content
-      </a>
+      <SkipLink />
       <Header />
       <Main>
         <Routes>

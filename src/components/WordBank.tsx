@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { outputBankTokens } from "./tokens";
+import { useT } from "../i18n";
 
 type Props = {
   /** A predict-the-output answer, tokenized into tappable pieces. */
@@ -20,6 +21,7 @@ type Props = {
  * Taps build the answer without a keyboard; used by predict reps.
  */
 export default function WordBank({ output, bankKey, onToken, onUndo, disabled, label }: Props) {
+  const T = useT();
   const tokens = useMemo(() => outputBankTokens(output, bankKey), [output, bankKey]);
   const last = useRef<HTMLButtonElement | null>(null);
   const [flash, setFlash] = useState(false);
@@ -37,10 +39,10 @@ export default function WordBank({ output, bankKey, onToken, onUndo, disabled, l
   };
 
   return (
-    <div className={"wordbank" + (flash ? " wordbank-flash" : "")} role="group" aria-label={label ?? "Answer tokens"}>
+    <div className={"wordbank" + (flash ? " wordbank-flash" : "")} role="group" aria-label={label ?? T("wb_answer_tokens")}>
       {label != null && <span className="wordbank-label">{label}</span>}
       {tokens.map((t) => (
-        <button key={t} type="button" className="wordtoken" disabled={disabled} aria-label={`Use ${t === "\n" ? "a line break" : t}`} onClick={() => tap(t)}>
+        <button key={t} type="button" className="wordtoken" disabled={disabled} aria-label={T("wb_use", { t: t === "\n" ? T("wb_a_line_break") : t })} onClick={() => tap(t)}>
           {t === "\n" ? "⏎ line" : t}
         </button>
       ))}
@@ -48,13 +50,13 @@ export default function WordBank({ output, bankKey, onToken, onUndo, disabled, l
         type="button"
         className="wordtoken wordtoken-undo"
         disabled={disabled}
-        aria-label="Undo the last token"
+        aria-label={T("wb_undo_aria")}
         ref={last}
         onClick={() => {
           if (!disabled) onUndo();
         }}
       >
-        ⌫ Undo
+        ⌫ {T("wb_undo")}
       </button>
     </div>
   );

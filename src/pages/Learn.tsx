@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { Check, Lock } from "lucide-react";
 import { Link } from "react-router-dom";
-import { COURSE_NAMES, moduleById, modulePath, modules, plan, planByCourse, projects } from "../content";
+import { moduleById, modulePath, modules, plan, planByCourse, projects, stepTitle, moduleTitleSummary, planTitle } from "../content";
 import { useStore } from "../state/store";
 import { moduleProgress, nextStep } from "../state/derived";
 import { prefetchStep, stepPath } from "../content";
@@ -11,6 +11,7 @@ import ExtraTag from "../components/ExtraTag";
 import { moduleFinished } from "../lib/record";
 import type { PlannedModule } from "../content/types";
 import type { State } from "../state/store";
+import { useT, tt } from "../i18n";
 
 /** Every module of a part is written and finished (the end of the part then links to the record). */
 const partDone = (s: State, part: PlannedModule[]) =>
@@ -19,14 +20,11 @@ const partDone = (s: State, part: PlannedModule[]) =>
     return !!m && moduleFinished(s, m).done;
   });
 
-const COURSE_NOTES: Record<string, string> = {
-  I: "Parts 1 to 7 of the MOOC: the basics of programming, up to classes, objects and larger programs.",
-  II: "Parts 8 to 14 of the MOOC: hash maps, inheritance, interfaces, streams, exceptions, generics, and graphical programs.",
-  extra: "Newer Java features and topics the MOOC doesn't cover. Optional, for after the course.",
-};
+const courseNote = (T: (k: string) => string, c: string) => T("learn_note_" + c);
 
 export default function Learn() {
-  useTitle("All modules");
+  const T = useT();
+  useTitle(T("learn_title"));
   const s = useStore((x) => x);
   const next = nextStep(s);
   const courses = planByCourse();
@@ -37,16 +35,16 @@ export default function Learn() {
   return (
     <div className="learn">
       <div className="page-head">
-        <h1>The course</h1>
-        <p className="muted">Kotlin Arena follows the order and topics of the University of Helsinki's Java Programming MOOC, parts 1 to 14, with its own lessons and exercises.{allLive ? "" : " The site is being built in batches: modules that aren't written yet are listed so you can see what's coming."}</p>
+        <h1>{T("learn_h1")}</h1>
+        <p className="muted">{T("learn_lead")}{allLive ? "" : T("learn_batches")}</p>
         {next && (
           <p className="actions">
             <Link className="btn btn-primary" to={stepPath(next.module, next.step)}>
-              {started ? "Continue" : "Start"}: {next.step.title}
+              {T(started ? "learn_continue" : "learn_start", { title: stepTitle(next.step) })}
             </Link>
             {!started && (
               <Link className="btn" to="/placement/">
-                Already know some Java? Placement quiz
+                {T("learn_know_java")}
               </Link>
             )}
           </p>
@@ -54,40 +52,40 @@ export default function Learn() {
       </div>
       <section className="card learn-projects" aria-labelledby="projects-h">
         <h2 id="projects-h" className="h3">
-          Projects
+          {T("footer_projects")}
         </h2>
         <p>
           {projects.length
-            ? `${projects.length === 1 ? "One larger program" : `${projects.length} larger programs`} to build over several milestones, each after the modules it needs.`
-            : "Larger programs to build over several milestones, each after the modules it needs, are on their way."}{" "}
-          <Link to="/projects/">See the projects</Link>
+            ? T(projects.length === 1 ? "learn_one_program" : "learn_n_programs", { n: projects.length })
+            : T("learn_programs_way")}{" "}
+          <Link to="/projects/">{T("home_see_projects")}</Link>
         </p>
       </section>
       <section className="card learn-projects" aria-labelledby="pro-h">
         <h2 id="pro-h" className="h3">
-          Pro Track
+          {T("footer_pro")}
         </h2>
         <p>
-          Projects for your own computer, for after the course: a JDK 21, Maven and JUnit 5 tests, and your own GitHub repository if you like. <Link to="/pro/">See the Pro Track</Link>
+          {T("learn_pro_p")} <Link to="/pro/">{T("home_see_pro")}</Link>
         </p>
       </section>
       <section className="card learn-projects" aria-labelledby="topics-h">
         <h2 id="topics-h" className="h3">
-          Topics A to Z
+          {T("about_topics_link")}
         </h2>
         <p>
-          Looking for one thing, such as <code>switch</code>, <code>HashMap</code> or recursion? Each topic has one line and links to the steps that teach it. <Link to="/topics/">See the topics</Link>
+          {T("learn_topics_1")} <code>switch</code>, <code>HashMap</code>{T("learn_topics_2")} <Link to="/topics/">{T("learn_see_topics")}</Link>
         </p>
       </section>
       {courses.map((c) => (
         <section key={c.course} className="phase" aria-labelledby={`course-${c.course}`}>
           <h2 id={`course-${c.course}`} className="course-title">
-            {COURSE_NAMES[c.course]}
+            {tt("course_" + c.course)}
           </h2>
-          <p className="muted small">{COURSE_NOTES[c.course]}</p>
+          <p className="muted small">{courseNote(T, c.course)}</p>
           {c.parts.map((p) => (
             <div key={String(p.part)} className="part">
-              {p.part != null && <h3 className="phase-title">Part {p.part}</h3>}
+              {p.part != null && <h3 className="phase-title">{T("record_part", { n: p.part })}</h3>}
               <ol className="modules">
                 {p.modules.map((pm) => {
                   const m = moduleById.get(pm.id);
@@ -98,12 +96,12 @@ export default function Learn() {
                           {pm.number}
                         </span>
                         <span className="module-title">
-                          <span className="visually-hidden">Module {pm.number}: </span>
-                          {pm.title}
+                          <span className="visually-hidden">{T("record_module_colon", { n: pm.number, title: "" })}</span>
+                          {planTitle(pm)}
                           <ExtraTag module={pm} />
                         </span>
                         <span className="module-count">
-                          <Lock className="icon" aria-hidden="true" /> not written yet
+                          <Lock className="icon" aria-hidden="true" /> {T("learn_not_written")}
                         </span>
                       </li>
                     );
@@ -116,16 +114,16 @@ export default function Learn() {
                           {complete ? <Check className="icon" /> : pm.number}
                         </span>
                         <span className="module-title">
-                          <span className="visually-hidden">Module {pm.number}: </span>
-                          {m.title}
+                          <span className="visually-hidden">{T("record_module_colon", { n: pm.number, title: "" })}</span>
+                          {moduleTitleSummary(m).title}
                           <ExtraTag module={pm} />
                         </span>
                         <span className="module-count">
                           <span aria-hidden="true">
-                            {pr.done}/{pr.total} steps{s.placed.includes(m.id) && !complete ? " · skipped" : ""}
+                            {T("learn_steps", { n: pr.done, m: pr.total })}{s.placed.includes(m.id) && !complete ? T("learn_skipped") : ""}
                           </span>
                           <span className="visually-hidden">
-                            , {pr.done} of {pr.total} steps done{s.placed.includes(m.id) && !complete ? ", skipped after the placement quiz" : ""}
+                            {T("learn_steps_done_aria", { n: pr.done, m: pr.total })}{s.placed.includes(m.id) && !complete ? T("learn_skipped_aria") : ""}
                           </span>
                         </span>
                         <span className="bar module-bar" aria-hidden="true">
@@ -140,7 +138,7 @@ export default function Learn() {
                 <p className="record-link">
                   <Check className="icon" aria-hidden="true" />
                   <span>
-                    {p.part != null ? `Part ${p.part} finished.` : "Every extra module finished."} <Link to="/record/">See your record</Link>
+                    {p.part != null ? T("learn_part_finished", { n: p.part }) : T("learn_extra_finished")} <Link to="/record/">{T("step_see_record")}</Link>
                   </span>
                 </p>
               )}

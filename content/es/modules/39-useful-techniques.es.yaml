@@ -1,0 +1,1061 @@
+id: useful-techniques
+summary: Las herramientas que rematan la parte 10. El bucle for otra vez, para contar hacia atrás, dar saltos y trabajar con índices; StringBuilder, para construir un texto trozo a trozo; las expresiones regulares, que comprueban la forma de una cadena con matches, alternancia, grupos, cuantificadores y clases de caracteres; los enums, tipos con un conjunto fijo de valores, con propiedades, un constructor y funciones propias; y los iteradores, que pueden quitar elementos mientras recorren una colección. Al final, una mirada atrás a toda la parte 10. Secciones 10.3 y 10.4 del MOOC.
+steps:
+  - id: useful-techniques-for-loop
+    slug: for-loop-again
+    title: El bucle for, otra vez
+    text: |
+      Desde el módulo 14 has recorrido listas sobre todo con bucles for sobre los valores, y el módulo 37 añadió las cadenas de funciones de colecciones. Ambos te entregan los valores de uno en uno, que a menudo es todo lo que un bucle necesita. El bucle `for` sobre un rango del módulo 9 sigue siendo la herramienta cuando el bucle necesita números propios: contar hacia atrás, saltar de más de uno en uno, o saber *dónde* está cada valor. La sección 10.3 del MOOC lo nombra primero entre sus objetivos de aprendizaje, así que este módulo empieza con él, como repaso.
+
+      ### Rangos, en cualquier dirección, con cualquier salto
+
+      `for (seconds in 5 downTo 1)`: la variable del bucle toma cada valor del rango por turno, y la condición está integrada en el rango. Nada dice que el salto tenga que ser uno. Los últimos segundos de una ronda de trivial cuentan hacia atrás:
+
+      ```java main
+      for (seconds in 5 downTo 1) {
+          println("$seconds...")
+      }
+      println("Time's up!")
+      ```
+
+      ```output
+      5...
+      4...
+      3...
+      2...
+      1...
+      Time's up!
+      ```
+
+      Al contar hacia atrás, el rango también se da la vuelta: `downTo 1` incluye el 1. Escrito como `in 1..5`, el bucle contaría hacia arriba, de 1 a 5, que no es lo que quiere una cuenta atrás. Un rango cuyo inicio va después de su final, como `for (seconds in 5..1)`, no ejecuta ninguna ronda, sin ningún mensaje de error.
+
+      Para saltar de más de uno, escribe `step` detrás del rango. Entre 2024 y 2040, cada cuatro años hay un año bisiesto:
+
+      ```java main
+      for (year in 2024..2040 step 4) {
+          println("$year is a leap year")
+      }
+      ```
+
+      ```output
+      2024 is a leap year
+      2028 is a leap year
+      2032 is a leap year
+      2036 is a leap year
+      2040 is a leap year
+      ```
+
+      `step` cuenta el tamaño del salto, así que `step 4` va 2024, 2028, 2032. El salto siempre cuenta como tamaño hacia arriba: `10 downTo 0 step 4` va 10, 6, 2, bajando de 4 en 4 cada ronda.
+
+      ### Bucles sobre índices
+
+      Un bucle sobre los valores te da cada valor, pero no su posición. Cuando la posición importa, recorre los índices, de 0 hasta `size - 1` para una lista (`indices` los da en una palabra). Necesitas los índices:
+
+      - para comparar un valor con el de antes o el de después
+      - para recorrer dos listas a la vez, con el mismo índice en ambas
+      - para recorrer una lista hacia atrás, o tomar solo un valor de cada dos
+
+      Un jardín escolar mide su girasol cada lunes. El crecimiento de una semana es una altura menos la altura de la semana anterior:
+
+      ```java main
+      val heights = mutableListOf(12, 19, 31, 30, 45)
+      for (i in 1 until heights.size) {
+          val growth = heights[i] - heights[i - 1]
+          println("Week $i: $growth cm")
+      }
+      ```
+
+      ```output
+      Week 1: 7 cm
+      Week 2: 12 cm
+      Week 3: -1 cm
+      Week 4: 15 cm
+      ```
+
+      - El bucle empieza en el índice 1, porque la primera altura no tiene semana anterior. Empezando en 0, la primera ronda pediría `heights[-1]`, y el programa se detendría con una IndexOutOfBoundsException.
+      - `1 until heights.size` hace que la última ronda sea el último índice, 4: `until` deja su final fuera.
+      - `i` es también el número de la semana, que un bucle sobre los valores no conocería.
+
+      La forma del módulo 14 de quitar valores de una lista, un bucle que va hacia atrás con `for (i in list.indices.reversed())` o `for (i in list.size - 1 downTo 0)`, también es un bucle de índices. El paso 7 muestra otra forma de quitar, el iterador.
+
+      | El bucle necesita | Usa |
+      | --- | --- |
+      | cada valor, del primero al último | un bucle for sobre los valores (o una cadena) |
+      | números que cuentan hacia atrás, o suben con saltos | un rango con `downTo` o `step` |
+      | posiciones: vecinos, dos listas a la vez, ir hacia atrás | `for` sobre los índices, `until` o `indices` |
+
+      **Tu turno:** escribe la función `biggestGrowth(heights: List<Int>)` con un bucle `for` sobre los índices. Devuelve el mayor crecimiento del girasol de una semana a la siguiente: el mayor `heights[i] - heights[i - 1]`. Si el girasol nunca creció, o la lista tiene menos de dos alturas, la función devuelve 0. La comprobación ejecuta:
+
+      ```java fragment
+      val heights = mutableListOf(12, 19, 31, 30, 45)
+      println(biggestGrowth(heights))
+      ```
+
+      y espera:
+
+      ```
+      15
+      ```
+    hints:
+      - "Guarda el mayor crecimiento hasta ese momento en una variable que empieza en 0. Así una semana en que la planta se encogió nunca lo reemplaza, y una lista con una altura, o ninguna, da 0."
+      - "Recorre con `for (i in 1 until heights.size)`, calcula `heights[i] - heights[i - 1]`, y quédatelo cuando sea mayor que el mayor hasta ese momento."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "El primer bucle imprime 10, 6 y 2. El valor siguiente, -2, no está en el rango, así que el bucle para ahí."
+          - "El segundo bucle empieza en el último índice, 4, y baja de 2 en 2: índice 4, luego 2. (El 0 no llega, porque `downTo 1` para ahí.) Cada ronda imprime una altura menos la inmediatamente anterior."
+      - task: |
+          El club de jardinería riega sus girasoles cada pocos días. El programa lee dos números, cada uno en su línea: el día del mes del primer riego, y cada cuántos días se riega. Con un bucle `for` sobre un rango con saltos, imprime cada día de riego en un mes de 30 días, y después cuántos riegos hubo. Para la entrada `3` y `7` el programa imprime:
+
+          ```
+          Water on day 3
+          Water on day 10
+          Water on day 17
+          Water on day 24
+          Waterings: 4
+          ```
+        hints:
+          - "La variable del bucle es el día. Empieza en el día del primer riego, sigue mientras es como mucho 30, y crece en `every` cada ronda."
+          - "`for (day in first..30 step every)`, con un contador que sube en cada ronda y se imprime después del bucle."
+
+  - id: useful-techniques-stringbuilder
+    slug: stringbuilder
+    title: "StringBuilder: construir un texto trozo a trozo"
+    text: |
+      Los programas construyen a menudo un texto a partir de muchas piezas: un recibo a partir de sus líneas, o una lista de nombres con comas entre ellos. La estantería del módulo 24 construía su `toString` con `text = text + "\n" + book` en un bucle. Aquí está la misma idea, más pequeña. Un pueblo de la playa alquila seis casetas de baño, B1 a B6, que están en fila, y su página de reservas las dibuja como una fila de cajas:
+
+      ```java main
+      var row = ""
+      for (hut in 1..6) {
+          row += "|B$hut"
+      }
+      row += "|"
+      println(row)
+      ```
+
+      ```output
+      |B1|B2|B3|B4|B5|B6|
+      ```
+
+      ### Por qué += en un bucle es lento
+
+      Un String nunca cambia una vez creado. `row += "|B$hut"` no añade al String antiguo: crea uno nuevo, copia en él cada carácter del antiguo, luego la pieza nueva, y el String antiguo se tira. La pieza de cada caseta mide 3 caracteres, así que la primera ronda copia 3 caracteres, la segunda 6, la tercera 9, y así. Cada ronda copia todo lo construido hasta entonces, una vez más.
+
+      Para seis casetas, eso no es nada. Para 1.000 piezas de 3 caracteres cada una, las rondas copian 3 + 6 + 9 + ... + 3.000 caracteres: 1.501.500 en total, para hacer un texto de 3.000 caracteres. El doble de piezas son unas cuatro veces más copias, así que un bucle que construye un texto largo así se vuelve más y más lento a medida que el texto crece.
+
+      ### StringBuilder
+
+      El **StringBuilder** de Kotlin es un texto que puede cambiar. Guarda sus caracteres con sitio de sobra, y `append` escribe una pieza nueva al final, sin copiar lo que ya está. (Cuando se acaba el sitio, crea uno mayor, otra vez con sitio de sobra.)
+
+      ```java main
+      val row = StringBuilder()
+      for (hut in 1..6) {
+          row.append("|B")
+          row.append(hut)
+      }
+      row.append("|")
+      val text = row.toString()
+      println(text)
+      ```
+
+      ```output
+      |B1|B2|B3|B4|B5|B6|
+      ```
+
+      - `StringBuilder()` crea uno vacío, y `StringBuilder("Total")` uno que empieza con un texto.
+      - `StringBuilder(5)` no contiene un 5: un número entre los paréntesis solo fija con cuánto sitio empieza, y el texto queda vacío. Usa `StringBuilder().append(5)`.
+      - `append` añade cualquier cosa al final: un String, un Int, un Double, un Char o un Boolean.
+      - `toString()` devuelve el texto terminado como String. Imprimir un StringBuilder lo llama por ti. Una función que devuelve un `String` lo necesita: `return row.toString()`.
+      - StringBuilder vive en la propia librería de texto de Kotlin, como String, así que no necesita import.
+
+      `append` devuelve el propio StringBuilder, así que las llamadas se pueden encadenar: `row.append("|B").append(hut)` hace los dos append del bucle en una sentencia.
+
+      ### Un recibo
+
+      Aquí tienes un recibo, construido línea a línea. El bucle de índices del paso 1 recorre las dos listas a la vez, y `\n` es un salto de línea, como en el módulo 24:
+
+      ```java run
+      fun main() {
+          val items = mutableListOf("Hammer", "Nails", "Tape")
+          val prices = mutableListOf(12, 4, 3)
+          println(receipt(items, prices))
+      }
+
+      fun receipt(items: List<String>, prices: List<Int>): String {
+          val text = StringBuilder()
+          var total = 0
+          for (i in items.indices) {
+              text.append(items[i]).append(": ").append(prices[i]).append(" dollars\n")
+              total += prices[i]
+          }
+          text.append("Total: ").append(total).append(" dollars")
+          return text.toString()
+      }
+      ```
+
+      ```output
+      Hammer: 12 dollars
+      Nails: 4 dollars
+      Tape: 3 dollars
+      Total: 19 dollars
+      ```
+
+      ### insert, reverse y length
+
+      - `insert(index, text)` pone un texto en una posición, y mueve todo lo que va detrás a la derecha. `insert(0, ...)` añade al principio.
+      - `reverse()` da la vuelta a los caracteres.
+      - `length` y `get(index)` funcionan como en un String.
+
+      ```java main
+      val code = StringBuilder("4821")
+      code.insert(0, "#")
+      code.insert(3, "-")
+      println(code)
+      code.reverse()
+      println("$code has ${code.length} characters")
+      ```
+
+      ```output
+      #48-21
+      12-84# has 6 characters
+      ```
+
+      Después del primer insert, el texto es `#4821`, y `insert(3, "-")` pone el guion delante del índice 3, el 2.
+
+      ### Comparar el texto
+
+      Un StringBuilder no tiene un `equals` propio: el `==` sobre dos builders solo pregunta si son el mismo objeto (módulos 23 y 34), y el compilador se niega a comparar un StringBuilder con un String con `==` directamente. Para comparar el texto, conviértelo primero en String:
+
+      ```java main
+      val word = "level"
+      val backwards = StringBuilder(word).reverse()
+      println(backwards.toString() == word)
+      println(backwards == StringBuilder(word).reverse())
+      ```
+
+      ```output
+      true
+      false
+      ```
+
+      "level" se lee igual al revés, pero los builders de la segunda línea son dos objetos, así que ahí `==` dice `false`.
+
+      El `+` y las plantillas de String siguen siendo la forma más clara de unir unas pocas piezas en una expresión, como en `return "$name ($age)"`. StringBuilder es para un texto que crece en un bucle.
+
+      **Tu turno:** escribe la función `guestList(names: List<String>)`, que devuelve el texto `Guests: ` seguido de los nombres con una coma y un espacio entre ellos. Para una lista vacía devuelve `Guests: none`. Construye el texto con un StringBuilder y `append`. La comprobación ejecuta:
+
+      ```java fragment
+      val names = mutableListOf("Ada", "Ben", "Cy")
+      println(guestList(names))
+      ```
+
+      y espera:
+
+      ```
+      Guests: Ada, Ben, Cy
+      ```
+    hints:
+      - "Trata primero la lista vacía, con `isEmpty()`. Si no, empieza con `StringBuilder(\"Guests: \")` y añade los nombres en un bucle."
+      - "La coma va *entre* los nombres: añade `\", \"` antes de cada nombre excepto el primero, que un bucle de índices sabe por `i > 0`. Devuelve `list.toString()` al final."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "`append(\"s\")` da `cats`, y devuelve el mismo StringBuilder, así que `insert(0, \"3 \")` añade a su principio: `3 cats`, que mide 6 caracteres, el espacio incluido."
+          - "`reverse()` da la vuelta al texto entero, el espacio también. `same = text` no hace copia: ambas variables se refieren al único StringBuilder, así que el `!` aparece al imprimir `text`."
+      - task: |
+          Los números grandes se leen mejor con una coma entre cada tres dígitos, contados desde la derecha: 1,234,567. Escribe la función `withCommas(number: Int)`, que devuelve el número escrito así, para cualquier número desde 0 en adelante. Pon los dígitos en un StringBuilder, e inserta las comas con un bucle `for` que va hacia atrás desde el final, de tres dígitos en tres. La comprobación ejecuta:
+
+          ```java fragment
+          println(withCommas(1234567))
+          println(withCommas(950))
+          println(withCommas(20000))
+          ```
+
+          y espera:
+
+          ```
+          1,234,567
+          950
+          20,000
+          ```
+        hints:
+          - "`StringBuilder().append(number)` contiene los dígitos (`StringBuilder(number)` solo fijaría su sitio inicial y quedaría vacío). La primera coma va delante de los últimos tres dígitos, en el índice `length - 3`, y cada coma siguiente tres puestos más a la izquierda."
+          - "Recorre con `for (i in digits.length - 3 downTo 1 step 3)` y `digits.insert(i, \",\")`. Yendo desde la derecha, las comas ya añadidas quedan todas a la derecha de `i`, así que no mueven los dígitos que aún faltan. `downTo 1` evita que una coma caiga delante del primer dígito."
+
+  - id: useful-techniques-regex
+    slug: regular-expressions
+    title: "Expresiones regulares: matches, | y grupos"
+    text: |
+      ¿Es `KTX-0415` un código de reserva con la forma correcta? ¿Es `9021O` un código postal, o un error tipográfico con la letra O? Comprobar la forma de una cadena con `get` y bucles cuesta muchas líneas. Una **expresión regular**, o **regex** a secas, describe una forma en un String corto, y el `matches` de String comprueba si una cadena tiene esa forma. En Kotlin la regex va en un valor `Regex`, que `matches` recibe.
+
+      ### matches
+
+      ```java main
+      println("yes".matches(Regex("yes")))
+      println("Yes".matches(Regex("yes")))
+      println("yes!".matches(Regex("yes")))
+      ```
+
+      ```output
+      true
+      false
+      false
+      ```
+
+      - Las letras y los dígitos de una regex representan lo que son, así que la regex `yes` describe exactamente el texto yes.
+      - Mayúsculas y minúsculas se diferencian, igual que con `==`.
+      - La cadena **entera** debe encajar con la regex: a `yes!` le sobra un `!`.
+
+      Hasta aquí, eso es lo que hace `==`. El resto de este paso y del siguiente es lo que `==` no puede hacer.
+
+      ### Alternancia: |
+
+      Un `|` significa "o". La regex `yes|y|ok` describe tres textos, y una cadena encaja si es cualquiera de ellos:
+
+      ```java main
+      val answers = listOf("yes", "y", "ok", "okay", "no")
+      for (answer in answers) {
+          println("$answer: ${answer.matches(Regex("yes|y|ok"))}")
+      }
+      ```
+
+      ```output
+      yes: true
+      y: true
+      ok: true
+      okay: false
+      no: false
+      ```
+
+      `okay` empieza por `ok`, pero la cadena entera tiene que encajar con uno de los tres.
+
+      ### Grupos: ( )
+
+      Un `|` parte la regex entera en dos. Un ferry vende cuatro tipos de billete: `adult single`, `adult return`, `child single` y `child return`. La regex `adult|child single|return` significaría tres opciones: `adult`, `child single` o `return`. Los paréntesis hacen un **grupo**, y un `|` dentro de un grupo solo elige ahí:
+
+      ```java main
+      val ticket = Regex("(adult|child) (single|return)")
+      println("child return".matches(ticket))
+      println("adult single".matches(ticket))
+      println("adult".matches(ticket))
+      println("senior single".matches(ticket))
+      ```
+
+      ```output
+      true
+      true
+      false
+      false
+      ```
+
+      La regex describe cuatro textos: una de las palabras del primer grupo, un espacio, y una de las palabras del segundo grupo. Un grupo también puede ser parte de una palabra: `gr(a|e)y` encaja con gray y con grey.
+
+      ```java main
+      val grey = Regex("gr(a|e)y")
+      println("${"grey".matches(grey)} ${"gray".matches(grey)} ${"groy".matches(grey)}")
+      ```
+
+      ```output
+      true true false
+      ```
+
+      ### Caracteres con significado propio
+
+      `|`, `(` y `)` no se comparan como lo que son: forman parte del propio lenguaje de la regex. Igual que unos cuantos más, `. * + ? [ { ^ $ \`, y también `]` y `}` cuando cierran un `[` o un `{`. El paso 4 da a casi todos su significado. (`^` y `$` marcan el principio y el final del texto, que `matches` comprueba de todas formas.) Letras, dígitos, espacios, guiones y dos puntos son caracteres normales. Para comparar un carácter especial consigo mismo, ponle una barra invertida delante. Una barra invertida en un String de Kotlin necesita otra barra invertida delante, así que `"\\("` es un String que contiene una barra invertida y un `(`:
+
+      ```java main
+      println("(1)".matches(Regex("\\(1\\)")))
+      ```
+
+      ```output
+      true
+      ```
+
+      Kotlin también tiene **raw strings** entre tres comillas, `"""..."""`, donde una barra invertida es solo una barra invertida: `Regex("""\(1\)""")` es la misma regex, más fácil de leer.
+
+      **Tu turno:** un puesto de helados vende cuatro cosas: `single cone`, `single cup`, `double cone` y `double cup`. Rellena la regex, con dos grupos, para que describa exactamente esas cuatro. El programa entonces imprime:
+
+      ```
+      single cone: true
+      double cup: true
+      single cup: true
+      double cone: true
+      triple cone: false
+      double: false
+      single cones: false
+      ```
+    hints:
+      - "Como los billetes del ferry: un grupo con los dos tamaños, un espacio, y un grupo con las dos formas de servirlo."
+      - "`(single|double) (cone|cup)`"
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "Sin paréntesis, `|` parte la regex entera: `cat|dog food` significa `cat`, o `dog food`."
+          - "`dog` y `cat food` no son ninguno de esos dos. En la cuarta línea, la G mayúscula no encaja con la g minúscula de la regex."
+      - task: |
+          La interfaz de texto de una app de notas, como las del módulo 25, entiende seis comandos: `add note`, `add task`, `remove note`, `remove task`, `list` y `quit`. Escribe la función `isCommand(line: String)`, que devuelve si una línea es uno de ellos, con una sola llamada a `matches`. La comprobación ejecuta:
+
+          ```java fragment
+          println(isCommand("add task"))
+          println(isCommand("list"))
+          println(isCommand("list task"))
+          println(isCommand("add"))
+          ```
+
+          y espera:
+
+          ```
+          true
+          true
+          false
+          false
+          ```
+        hints:
+          - "Cuatro de los comandos son dos palabras: `add` o `remove`, un espacio, y `note` o `task`. Esa parte son dos grupos, como los billetes del ferry. Los otros dos comandos son palabras sueltas."
+          - "Junta las tres opciones con `|` fuera de los grupos: `(add|remove) (note|task)|list|quit`."
+
+  - id: useful-techniques-quantifiers
+    slug: quantifiers
+    title: Cuantificadores y clases de caracteres
+    text: |
+      Las regexes del paso 3 describían textos de longitud fija. La mayoría de los formatos tienen partes que se repiten: un código postal son cinco dígitos, un PIN de cuatro a seis, y un nombre cualquier número de letras. Dos herramientas más los describen: los cuantificadores y las clases de caracteres.
+
+      ### Cuantificadores
+
+      Un **cuantificador** va detrás de un carácter, o detrás de un grupo, y dice cuántas veces puede venir:
+
+      | Cuantificador | Cuántas veces | Ejemplo | Encaja con | No encaja con |
+      | --- | --- | --- | --- | --- |
+      | `*` | cualquier número, cero también | `hm*` | h, hm, hmmm | hmh |
+      | `+` | al menos una vez | `go+al` | goal, gooooal | gal |
+      | `?` | cero veces o una: es opcional | `colou?r` | color, colour | colouur |
+      | `{3}` | exactamente 3 | `z{3}` | zzz | zz, zzzz |
+      | `{2,4}` | de 2 a 4 | `a{2,4}` | aa, aaa, aaaa | a, aaaaa |
+      | `{2,}` | 2 o más | `a{2,}` | aa, aaaaaaa | a |
+
+      Sin paréntesis, un cuantificador repite solo el carácter que tiene justo delante. `ha+` es una h seguida de una o más aes, y `(ha)+` es ha, una vez o más:
+
+      ```java main
+      println("haaa".matches(Regex("ha+")))
+      println("haaa".matches(Regex("(ha)+")))
+      println("hahaha".matches(Regex("(ha)+")))
+      println("gal".matches(Regex("go*al")))
+      ```
+
+      ```output
+      true
+      false
+      true
+      true
+      ```
+
+      `go*al` permite cero oes, así que gal encaja, pero no con `go+al`.
+
+      ### Clases de caracteres
+
+      Los corchetes hacen una **clase de caracteres**. Encaja con un carácter, cualquiera de los de dentro: `[aeiou]` es una vocal. Un guion entre dos caracteres da un rango: `[0-9]` es un dígito, `[a-z]` una letra minúscula, `[A-Z]` una letra mayúscula, y `[a-zA-Z]` una letra de cualquier tipo.
+
+      Con un cuantificador, una clase describe un formato entero. Un código ZIP de EE. UU. son cinco dígitos, a veces seguidos de un guion y cuatro dígitos más (la forma ZIP+4, como 10001-4356):
+
+      ```java main
+      val zip = Regex("[0-9]{5}(-[0-9]{4})?")
+      val codes = listOf("90210", "10001-4356", "9021", "90210-", "9021O")
+      for (code in codes) {
+          println("$code ${code.matches(zip)}")
+      }
+      ```
+
+      ```output
+      90210 true
+      10001-4356 true
+      9021 false
+      90210- false
+      9021O false
+      ```
+
+      - `[0-9]{5}` son cinco dígitos.
+      - `(-[0-9]{4})?` es un grupo de un guion y cuatro dígitos, y el `?` hace opcional el grupo entero. Un guion fuera de los corchetes es solo un guion.
+      - A `90210-` le falta el guion, pero no los cuatro dígitos que deben ir con él.
+      - `9021O` acaba con la letra O mayúscula, que no está en `[0-9]`.
+
+      ### Horas del día
+
+      A veces una clase sola no basta, y un grupo con `|` hace el resto. Una hora en reloj de 24 se escribe como 07:45 o 23:05. Las horas van de 00 a 23: un 0 o un 1 seguido de cualquier dígito, o un 2 seguido de un dígito del 0 al 3. Los minutos van de 00 a 59:
+
+      ```java main
+      val time = Regex("([01][0-9]|2[0-3]):[0-5][0-9]")
+      println("07:45".matches(time))
+      println("23:05".matches(time))
+      println("24:00".matches(time))
+      println("7:45".matches(time))
+      println("12:60".matches(time))
+      ```
+
+      ```output
+      true
+      true
+      false
+      false
+      false
+      ```
+
+      El grupo contiene las dos formas de escribir una hora, y los dos puntos valen por sí mismos.
+
+      ### Unas cuantas más
+
+      - Un punto `.` encaja con cualquier carácter, así que `.*` encaja con cualquier texto de una línea: `Regex("b.*")` encaja con toda cadena de una línea que empiece por b.
+      - `\d` es la forma corta de `[0-9]`: en un String normal es `"\\d{5}"`, y en un raw string `"""\d{5}"""`, cinco dígitos de las dos formas.
+      - Para comparar un punto de verdad, escribe `"\\."` o `"""\."""`. El `split` del módulo 16 también recibe una expresión regular, así que `split(Regex("."))` parte en cada carácter, no solo en los puntos (un punto significa cualquier carácter), pero `split(Regex("""\."""))` parte solo en los puntos.
+
+      **Tu turno:** los códigos de reserva de un hotel son tres letras mayúsculas, un guion y cuatro dígitos, como `KTX-0415`. Escribe la función `isBookingCode(code: String)`, que devuelve si una cadena tiene esa forma, con una regex y `matches`. La comprobación ejecuta:
+
+      ```java fragment
+      println(isBookingCode("KTX-0415"))
+      println(isBookingCode("ktx-0415"))
+      println(isBookingCode("KT-0415"))
+      println(isBookingCode("KTX-04155"))
+      ```
+
+      y espera:
+
+      ```
+      true
+      false
+      false
+      false
+      ```
+    hints:
+      - "Una letra mayúscula es `[A-Z]` y un dígito `[0-9]`. Un cuantificador entre llaves dice cuántos vienen seguidos."
+      - "`return code.matches(Regex(\"[A-Z]{3}-[0-9]{4}\"))`"
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "`[0-9]{4,6}` son de cuatro a seis dígitos, y nada más: siete dígitos son demasiados, y un espacio no es un dígito."
+          - "`[A-Z][a-z]*` es una letra mayúscula seguida de cualquier número de minúsculas, cero también. La última regex es `[A-Z][a-z]*(-[A-Z][a-z]*)?`: un nombre, y opcionalmente un guion y un segundo nombre."
+      - task: |
+          En los Países Bajos, un código postal son cuatro dígitos, el primero distinto de 0, luego un espacio y dos letras mayúsculas, como `1012 AB`. Una tienda online los acepta con o sin el espacio. Escribe la función `isPostcode(text: String)`, que devuelve si una cadena es un código postal de esa forma, con una llamada a `matches`. La comprobación ejecuta:
+
+          ```java fragment
+          println(isPostcode("1012 AB"))
+          println(isPostcode("1012AB"))
+          println(isPostcode("0123 AB"))
+          println(isPostcode("1012 ab"))
+          ```
+
+          y espera:
+
+          ```
+          true
+          true
+          false
+          false
+          ```
+        hints:
+          - "El primer dígito es una clase propia, `[1-9]`, y los otros tres dígitos son `[0-9]{3}`. Las letras son `[A-Z]{2}`."
+          - "Un `?` detrás del espacio hace el espacio opcional: `[1-9][0-9]{3} ?[A-Z]{2}`."
+
+  - id: useful-techniques-enums
+    slug: enums
+    title: "Enums: un conjunto fijo de valores"
+    text: |
+      Algunos valores solo pueden ser uno de unos pocos: un semáforo está en rojo, amarillo o verde, un café es pequeño, mediano o grande. El desafío TrafficLight del módulo 17 guardaba su color en un String, `var color: String`, y lo comparaba con `==`. Eso funciona mientras cada String esté escrito exactamente bien, pero nada impide un error tipográfico:
+
+      ```java main
+      val light = "Green"
+      if (light == "green") {
+          println("Go")
+      } else {
+          println("Stop")
+      }
+      ```
+
+      ```output
+      Stop
+      ```
+
+      La G mayúscula lo convierte en otro String, y ni el compilador ni el programa notan nada raro. Un **enum** (abreviatura de *tipo enumerado*) es un tipo que lista todos los valores que puede tener:
+
+      ```java fragment
+      enum class Light {
+          RED, YELLOW, GREEN
+      }
+      ```
+
+      - Se escribe como una clase, con la palabra `enum` delante de `class`, en un archivo propio, `Light.kt`.
+      - Los valores se llaman **constantes**. Van separadas por comas y, por costumbre, escritas en mayúsculas.
+      - Una variable de tipo Light puede contener una de estas tres, y nada más (o `null`, como cualquier variable de objeto).
+
+      ```java run
+      enum class Light {
+          RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          var light = Light.GREEN
+          println(light)
+          if (light == Light.GREEN) {
+              println("Go")
+          }
+          light = Light.RED
+          println(light == Light.GREEN)
+      }
+      ```
+
+      ```output
+      GREEN
+      Go
+      false
+      ```
+
+      - Una constante se escribe con el nombre del enum y un punto: `Light.GREEN`.
+      - Imprimir una constante imprime su nombre.
+      - Las constantes se comparan con `==`. Cada constante es un solo objeto, hecho una vez, la primera vez que el programa usa el enum, así que nunca hay un segundo GREEN, y `==` compara las constantes mismas. Con los Strings, `==` pregunta por los caracteres (módulo 23); con las constantes de enum, pregunta si es el mismo objeto, que es lo que quieres aquí.
+
+      Un error tipográfico es ahora problema del compilador, no del usuario:
+
+      ```java error
+      enum class Light {
+          RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          val light = Light.GREN
+          println(light)
+      }
+      ```
+
+      ```javac
+      Main.kt:6:23: error: unresolved reference 'GREN'.
+          val light = Light.GREN
+                            ^^^^
+      ```
+
+      ### values, name y ordinal
+
+      - `Light.values()` devuelve un array con todas las constantes, en el orden en que están escritas en el enum. Un bucle for lo recorre.
+      - `name` contiene el nombre de una constante como String, como `"RED"`.
+      - `ordinal` contiene la posición de una constante en el enum, contada desde 0.
+
+      ```java run
+      enum class Light {
+          RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          for (light in Light.values()) {
+              println("${light.ordinal}: ${light.name.lowercase()}")
+          }
+          println("${Light.values().size} lights")
+      }
+      ```
+
+      ```output
+      0: red
+      1: yellow
+      2: green
+      3 lights
+      ```
+
+      ### Un enum es un tipo
+
+      Un enum puede ser el tipo de una variable, un parámetro, un valor de retorno, una propiedad o los elementos de una lista, como cualquier clase. Una función puede comprobar qué constante recibió:
+
+      ```java run
+      enum class Light {
+          RED, YELLOW, GREEN
+      }
+
+      fun main() {
+          println(canCross(Light.GREEN))
+          println(canCross(Light.YELLOW))
+      }
+
+      fun canCross(light: Light): Boolean {
+          return light == Light.GREEN
+      }
+      ```
+
+      ```output
+      true
+      false
+      ```
+
+      Kotlin también tiene `Light.valueOf("RED")`, que da la constante con ese nombre. Con un texto que no es nombre de ninguna constante, detiene el programa con un error, y la parte 11 cubre cómo manejar errores así.
+
+      **Tu turno:** un semáforo de EE. UU. pasa de verde a amarillo, de amarillo a rojo, y de rojo otra vez a verde. Ese es el ciclo del TrafficLight del módulo 17, esta vez con un enum en lugar de Strings. `Light.kt` ya está listo. Escribe la función `next(light: Light)`, que devuelve la luz que va después de la que recibe. Compara las constantes con `==`. La comprobación ejecuta:
+
+      ```java fragment
+      println(next(Light.GREEN))
+      println(next(Light.YELLOW))
+      println(next(Light.RED))
+      ```
+
+      y espera:
+
+      ```
+      YELLOW
+      RED
+      GREEN
+      ```
+    hints:
+      - "Comprueba qué luz recibió la función con `if (light == Light.GREEN)`, y devuelve la que va después, como `return Light.YELLOW`."
+      - "Bastan dos comprobaciones: verde da amarillo, amarillo da rojo, y la única luz que queda, rojo, da verde."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "`values()` da las constantes en el orden en que las lista el enum, así que la última es GREEN, en la posición 2."
+          - "Solo hay un RED, así que ambas variables se refieren a él. Los nombres RED, YELLOW y GREEN tienen 3, 6 y 5 letras."
+      - task: |
+          En una plaza de armas, una banda militar mira al norte, al este, al sur o al oeste, y a la orden de "right face", todo el mundo gira un cuarto de vuelta en el sentido de las agujas del reloj. Escribe:
+
+          - en `Direction.kt`, el enum `Direction`, con las constantes `NORTH`, `EAST`, `SOUTH` y `WEST`, en ese orden (en sentido horario)
+          - en `Main.kt`, la función `turnRight(facing: Direction)`, que devuelve la dirección tras un cuarto de vuelta en sentido horario: norte a este, este a sur, sur a oeste, y oeste otra vez a norte
+
+          `main` es una prueba, e imprime:
+
+          ```
+          NORTH
+          EAST
+          SOUTH
+          WEST
+          NORTH
+          ```
+        hints:
+          - "El enum es una línea dentro de sus llaves: las cuatro constantes, separadas por comas. La cabecera de la función es `fun turnRight(facing: Direction): Direction`."
+          - "Como las constantes están en orden horario, la siguiente dirección es la siguiente constante: `Direction.values()[facing.ordinal + 1]`, salvo que después de WEST viene otra vez NORTH. `% 4` (o `% values().size`) se encarga de eso. Tres `if` con `==` también funcionan."
+
+  - id: useful-techniques-enum-fields
+    slug: enum-fields
+    title: Enums con propiedades, constructor y funciones
+    text: |
+      Un enum es una clase, una cuyos objetos están todos hechos por adelantado: sus constantes. Así que puede tener lo que tiene una clase: propiedades, un constructor y funciones.
+
+      El CoffeeOrder del módulo 21 guardaba su tamaño en un String, `"medium"` salvo que el pedido dijera otra cosa, y su constructor convertía cualquier tamaño que no fuera small, medium o large en un medium. Como enum, esos tres tamaños son los únicos que existen, y cada uno puede llevar su propio volumen y precio:
+
+      ```java run
+      enum class CupSize(val milliliters: Int, val price: Int) {
+          SMALL(250, 3),
+          MEDIUM(350, 4),
+          LARGE(450, 5)
+      }
+
+      fun main() {
+          val size = CupSize.MEDIUM
+          println("$size: ${size.milliliters} ml, ${size.price} dollars")
+
+          val order = mutableListOf(CupSize.LARGE, CupSize.SMALL, CupSize.LARGE)
+          var total = 0
+          for (cup in order) {
+              total += cup.price
+          }
+          println("$order cost $total dollars")
+      }
+      ```
+
+      ```output
+      MEDIUM: 350 ml, 4 dollars
+      [LARGE, SMALL, LARGE] cost 13 dollars
+      ```
+
+      - Las constantes van primero, y cada una le da sus valores al constructor entre paréntesis: `SMALL(250, 3)` crea la constante SMALL con la llamada al constructor `CupSize(250, 3)`.
+      - Los parámetros del constructor pueden ser propiedades `val`, como en cualquier clase de Kotlin, y entonces cada constante lleva sus propios valores.
+      - Un punto y coma termina la lista de constantes cuando viene algo más. Con las propiedades escritas en la cabecera, aquí no sigue nada más.
+      - El constructor es privado, y no escribes la palabra: el constructor de un enum solo pueden usarlo sus propias constantes. La primera vez que el programa usa el enum, las tres constantes se crean juntas, en el orden en que están escritas, y nunca más. `CupSize(300, 4)` no compila, y las tres constantes son todos los CupSize que existirán jamás.
+      - A una función se la llama sobre una constante, o sobre una variable que contenga una: `CupSize.LARGE.price`, `size.milliliters`.
+      - Las propiedades no tienen setters, que es lo habitual en un enum: una constante la comparte todo el programa, así que cambiar el precio de LARGE lo cambiaría en todas partes a la vez. (Hacer una propiedad `var` lo permitiría, así que mantenlas `val`.)
+
+      ### Funciones que hacen más
+
+      Las funciones de un enum pueden hacer cualquier cosa que las de una clase. Pueden usar las propiedades, `name` y `ordinal`, y `toString` se puede sobrescribir:
+
+      ```java run
+      enum class CupSize(val milliliters: Int, val price: Int) {
+          SMALL(250, 3),
+          MEDIUM(350, 4),
+          LARGE(450, 5);
+
+          fun priceFor(cups: Int): Int {
+              return cups * price
+          }
+
+          fun holds(milliliters: Int): Boolean {
+              return milliliters <= this.milliliters
+          }
+
+          override fun toString(): String {
+              return "${name.lowercase()} ($milliliters ml)"
+          }
+      }
+
+      fun main() {
+          for (size in CupSize.values()) {
+              println("$size: two cost ${size.priceFor(2)} dollars")
+          }
+          println("${CupSize.SMALL.holds(300)} ${CupSize.LARGE.holds(300)}")
+          println(CupSize.LARGE.name)
+      }
+      ```
+
+      ```output
+      small (250 ml): two cost 6 dollars
+      medium (350 ml): two cost 8 dollars
+      large (450 ml): two cost 10 dollars
+      false true
+      LARGE
+      ```
+
+      - Con su propio `toString`, una constante se imprime como `small (250 ml)` en lugar de `SMALL`.
+      - `name` sigue conteniendo el nombre de la constante tal como está escrito en el enum, y el `toString` nuevo lo usa.
+
+      ### El orden de las constantes
+
+      Todo enum tiene un orden natural, como en el módulo 38: el orden en que están escritas sus constantes. Los enums implementan `Comparable`, así que el `sort()` de una lista ordena una lista de CupSizes de SMALL a LARGE, y `size.compareTo(CupSize.MEDIUM) > 0` pregunta si un tamaño va después de MEDIUM. Escribe las constantes en el orden que tenga sentido, por ejemplo la más pequeña primero.
+
+      **Tu turno:** aquí están los planetas, en orden desde el sol. `Planet.kt` lista las ocho constantes, cada una con su diámetro en el ecuador en kilómetros, pero todavía no compila: al enum le falta un constructor para esos valores. Añade:
+
+      - un parámetro de constructor `val diameter: Int`, que las constantes fijan
+      - `positionFromSun()`, que devuelve 1 para Mercurio, 2 para Venus, y así (las constantes están en ese orden)
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      println(Planet.EARTH.diameter)
+      println(Planet.MARS.positionFromSun())
+      for (planet in Planet.values()) {
+          if (planet.diameter > 100000) {
+              println(planet)
+          }
+      }
+      ```
+
+      y espera:
+
+      ```
+      12756
+      4
+      JUPITER
+      SATURN
+      ```
+    hints:
+      - "Como CupSize: el parámetro del constructor va en la cabecera, `Planet(val diameter: Int)`, así que el número entre paréntesis de cada constante acaba en su propiedad `diameter`."
+      - "`ordinal` cuenta desde 0 en el orden de las constantes, y Mercurio va primero, así que `positionFromSun()` devuelve `ordinal + 1`."
+    more:
+      - task: |
+          Los tamaños de taza del café, con una función que da el tamaño siguiente. ¿Qué imprime este programa?
+        hints:
+          - "`larger()` devuelve la constante que va después de esta, o esta misma cuando no hay ninguna después. La siguiente de SMALL es MEDIUM, que cuesta 4."
+          - "Desde MEDIUM, dos llamadas dan LARGE y luego otra vez LARGE, porque no hay nada mayor. `sort()` usa el orden natural, el orden en que están escritas las constantes."
+      - task: |
+          Una caja registra el cambio en cuatro tipos de billetes de EE. UU.: de uno, de cinco, de diez y de veinte. Escribe:
+
+          - en `Bill.kt`, el enum `Bill`, con las constantes `ONE`, `FIVE`, `TEN` y `TWENTY`, en ese orden, cada una con su valor en dólares
+          - en `Main.kt`, la función `change(dollars: Int)`, que devuelve una `MutableList<Bill>` que compone la cantidad con los menos billetes posible: tantos veintes como quepan, luego tantos dieces como quepan en lo que queda, luego cincos, luego unos
+
+          Recorre `Bill.values()` hacia atrás con un bucle de índices, como en el paso 1, para que el billete mayor venga primero. La comprobación ejecuta:
+
+          ```java fragment
+          println(change(68))
+          println(change(30))
+          ```
+
+          y espera:
+
+          ```
+          [TWENTY, TWENTY, TWENTY, FIVE, ONE, ONE, ONE]
+          [TWENTY, TEN]
+          ```
+        hints:
+          - "El enum es como CupSize con un valor: `ONE(1), FIVE(5), TEN(10), TWENTY(20);`, con `val dollars: Int` en el constructor."
+          - "En `change`, toma `val kinds = Bill.values()` y recorre `for (i in kinds.size - 1 downTo 0)`. Dentro, un bucle `while` añade `kinds[i]` a la lista y resta sus dólares de la cantidad, mientras el billete siga cabiendo."
+
+  - id: useful-techniques-iterators
+    slug: iterators
+    title: "Iteradores: quitar mientras se recorre"
+    text: |
+      El módulo 14 mostró que quitar de una lista dentro de un bucle sobre los valores detiene el programa. Aquí está otra vez, con una lista de tareas que debería perder las ya terminadas:
+
+      ```java run crash
+      fun main() {
+          val tasks = mutableListOf("buy stamps", "DONE call the dentist", "water the plants", "DONE pay the rent")
+          for (task in tasks) {
+              if (task.startsWith("DONE")) {
+                  tasks.remove(task)
+              }
+          }
+          println(tasks)
+      }
+      ```
+
+      ```crash
+      Exception in thread "main" java.util.ConcurrentModificationException
+      	at MainKt.main(Main.kt:3)
+      	at MainKt.main(Main.kt)
+      ```
+
+      La solución del módulo 14 era un bucle de índices hacia atrás. Eso funciona con una lista, que tiene índices. Un **iterador** es la herramienta general para recorrer una colección un elemento cada vez, y puede quitar el elemento en el que está. (El tipo de Java para uno es `Iterator`, con el mismo `hasNext` y `next`; el de Kotlin es `MutableIterator`.)
+
+      ```java run
+      fun main() {
+          val tasks = mutableListOf("buy stamps", "DONE call the dentist", "water the plants", "DONE pay the rent")
+
+          val iterator = tasks.iterator()
+          while (iterator.hasNext()) {
+              val task = iterator.next()
+              if (task.startsWith("DONE")) {
+                  iterator.remove()
+              }
+          }
+          println(tasks)
+      }
+      ```
+
+      ```output
+      [buy stamps, water the plants]
+      ```
+
+      - `tasks.iterator()` devuelve un iterador sobre los Strings de la lista, que empieza delante del primer elemento. Su tipo es `MutableIterator<String>`.
+      - `hasNext()` devuelve `true` mientras queden elementos.
+      - `next()` avanza al siguiente elemento y lo devuelve.
+      - `remove()` quita de la propia lista el elemento que devolvió el último `next()`. El iterador se entera de la eliminación, así que continúa correctamente con el siguiente elemento.
+
+      ### Las reglas
+
+      - Llama a `next()` una vez en cada ronda, después de que `hasNext()` haya dicho que hay elemento. Un segundo `next()` en la misma ronda se salta un elemento, y pasado el final, `next()` detiene el programa con una NoSuchElementException.
+      - Llama a `remove()` como mucho una vez después de cada `next()`. Antes del primer `next()`, o dos veces seguidas, detiene el programa con una IllegalStateException.
+      - No cambies la colección de ninguna otra forma mientras el iterador la recorre: solo con el `remove()` del propio iterador.
+
+      ### Por qué un bucle sobre los valores no puede quitar
+
+      Un bucle for sobre los valores también usa un iterador, uno que no ves. `tasks.remove(task)` quita a espaldas de ese iterador: la lista cambia, pero nadie se lo dice al iterador del bucle. Cuando el bucle le pide el siguiente elemento, el iterador nota que la lista ha cambiado y detiene el programa con una ConcurrentModificationException ("concurrent" significa a la vez: la lista cambió mientras se estaba recorriendo). Con el iterador en una variable propia, quitas a través de él, y él lleva la cuenta.
+
+      ### Colecciones sin índices
+
+      Toda colección mutable tiene `iterator()`: las listas, los conjuntos, y las claves y los valores de un mapa. Un conjunto no tiene índices, así que el bucle hacia atrás del módulo 14 no puede recorrerlo, pero un iterador sí:
+
+      ```java run
+      fun main() {
+          val coupons = mutableSetOf("SPRING-10", "WINTER-15", "SPRING-20", "SUMMER-5")
+
+          val iterator = coupons.iterator()
+          while (iterator.hasNext()) {
+              if (iterator.next().startsWith("SPRING")) {
+                  iterator.remove()
+              }
+          }
+          println("${coupons.size} ${"SPRING-10" in coupons} ${"SUMMER-5" in coupons}")
+      }
+      ```
+
+      ```output
+      2 false true
+      ```
+
+      Aquí `next()` se llama directamente en la condición del `if`. No pasa nada: se sigue llamando una vez en cada ronda.
+
+      Las listas y los conjuntos mutables también tienen `removeAll`, que recibe una lambda, como el `filter` del módulo 37: `tasks.removeAll { it.startsWith("DONE") }` quita toda tarea terminada en una línea. Un iterador es la herramienta cuando el bucle hace algo más que quitar, por ejemplo contar lo que quita, sumar los valores quitados, o parar en la primera coincidencia.
+
+      **Tu turno:** una lista de reproducción debería perder sus pistas cortas, las de menos de 60 segundos. Rellena los huecos: saca un iterador de la lista, sigue mientras le queden elementos, toma el siguiente, y quítalo cuando sea corto. El programa imprime:
+
+      ```
+      [214, 187, 302]
+      ```
+    hints:
+      - "Los cuatro huecos son, en orden: la función de la lista que da un iterador, y las funciones del iterador que preguntan si queda algo, toman el siguiente elemento y lo quitan."
+      - "`tracks.iterator()`, `iterator.hasNext()`, `iterator.next()` y `iterator.remove()`."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "El primer bucle recorre los cinco nombres, así que `round` acaba en 5. En las rondas 2 y 4, `remove()` quita el nombre que devolvió `next()` en esa ronda: Ben y Dee."
+          - "El segundo iterador empieza delante de lo que queda, Ada, Cy y Eve. Tras dos llamadas a `next()`, el último devuelto es Cy, y ese es el que quita `remove()`."
+      - task: |
+          Una app de compras guarda sus cupones en una cartera. `Coupon.kt` ya está listo: un cupón tiene un código, un descuento en porcentaje y el último día del mes en que es válido. En `Wallet.kt`, escribe las dos funciones que faltan, cada una con un iterador:
+
+          - `removeExpired(today: Int)`, que quita todo cupón cuyo último día va antes de `today` (un cupón sigue siendo válido en su último día)
+          - `use(code: String)`, que quita el primer cupón con ese código (una cartera puede tener dos con el mismo código, y las mayúsculas cuentan) y devuelve su descuento, o devuelve 0 si la cartera no tiene tal cupón
+
+          `Main.kt` es una prueba, e imprime:
+
+          ```
+          [BREAD10 (10%), BOOKS15 (15%)]
+          15 0
+          [BREAD10 (10%)]
+          ```
+        hints:
+          - "Ambas funciones empiezan con `val iterator = coupons.iterator()` y un bucle `while (iterator.hasNext())`. En `removeExpired`, quita el cupón cuando su `lastDay` es menor que `today`."
+          - "En `use`, guarda en una variable el cupón que da `next()`. Cuando su código `==` el pedido, llama a `iterator.remove()` y devuelve enseguida el porcentaje del cupón. Después del bucle, nada encajó: devuelve 0."
+
+  - id: useful-techniques-end-of-part-10
+    slug: end-of-part-10
+    title: Todo junto, y el final de la parte 10
+    text: |
+      Este último paso de la parte 10 pone lado a lado las herramientas de este módulo, y luego mira atrás a la parte entera.
+
+      ### Qué herramienta cuándo
+
+      | Quieres | Usa | En lugar de |
+      | --- | --- | --- |
+      | contar hacia atrás, o saltar de más de uno en uno | `for (i in 10 downTo 1 step 2)` | un contador en un bucle `while` |
+      | usar las posiciones de los valores de una lista | `for` sobre los índices, `until` o `indices` | un bucle sobre los valores |
+      | construir un texto en un bucle | `StringBuilder` y `append` | `+=` sobre un String |
+      | comprobar la forma de una cadena | `matches` y una expresión regular | un bucle con `get` |
+      | un valor de un conjunto fijo | un enum, comparado con `==` | Strings o números que representan las opciones |
+      | quitar elementos mientras se recorre una colección | un `Iterator` y su `remove()` | quitar dentro de un bucle sobre los valores |
+
+      Las herramientas funcionan bien juntas. Una comprobación con regex de que un código tiene la forma correcta puede decidir qué constante de enum representa el código, un StringBuilder puede construir un informe con una línea por cada constante de `values()`, y un iterador puede limpiar los objetos que un informe ya no necesita. Los desafíos de este paso hacen todo eso, con las entradas de un festival de música.
+
+      ### El final de la parte 10
+
+      Este paso cierra el material de la décima parte del MOOC. El módulo 37 trajo las funciones de colecciones: una cadena de pasos como `filter`, `map`, `sorted` y `distinct`, terminada por `count`, `sum`, `average` o `forEach`, con expresiones lambda y referencias a funciones para decir qué hace cada paso, y `fold`, los rangos y las líneas de un archivo como lista. El módulo 38 puso los objetos en orden: un orden natural con `Comparable` y `compareTo`, y cualquier otro orden con un `Comparator`, construido con `compareBy`, `thenBy` y `reversed`. Este módulo añadió un puñado de herramientas menores: el bucle for otra vez, StringBuilder, las expresiones regulares, los enums con propiedades y funciones, y los iteradores. La parte 11 viene a continuación, empezando por los diagramas de clases. La parte 10 termina con [la página de resumen del MOOC](https://java-programming.mooc.fi/part-10/4-summary) en su propio sitio.
+
+      **Tu turno:** un festival de música vende tres tipos de abono. `Pass.kt` ya está listo, con un precio para cada uno. El código de una entrada es la primera letra del nombre de su abono, un guion y cuatro dígitos: `D-0412` es un abono de día, `W-1001` un abono de fin de semana y `B-0007` un abono de backstage. Escribe la función `passFor(code: String)`, que devuelve el Pass que representa un código, o `null` cuando el código no tiene esa forma. Comprueba la forma con `matches`, y encuentra el abono recorriendo `Pass.values()`. La comprobación ejecuta:
+
+      ```java fragment
+      println(passFor("W-1001"))
+      println(passFor("B-0007"))
+      println(passFor("D-412"))
+      println(passFor("X-1234"))
+      ```
+
+      y espera:
+
+      ```
+      WEEKEND
+      BACKSTAGE
+      null
+      null
+      ```
+    hints:
+      - "La forma es una de las letras D, W o B, un guion y cuatro dígitos: `[DWB]-[0-9]{4}`. Cuando el código no encaja, devuelve `null` enseguida."
+      - "Luego recorre `Pass.values()`, y devuelve el abono cuyo `name[0]` es igual al `code[0]` del código. Ambos son chars, así que compáralos con `==`."
+    more:
+      - task: |
+          Los abonos del festival otra vez. ¿Qué imprime este programa?
+        hints:
+          - "El bucle añade las primeras letras de DAY, WEEKEND y BACKSTAGE. `reverse()` da la vuelta al propio builder y lo devuelve, así que se imprime al revés, y queda al revés para la línea siguiente."
+          - "El código son las tres letras, un guion y 0042: `[A-Z]+` permite cualquier número de mayúsculas, pero `[DWB]` es exactamente una. El último bucle toma los índices 2 y 0, BACKSTAGE y DAY."
+      - task: |
+          Para cerrar la parte 10: la taquilla del festival. `Pass.kt` es el de la primera tarea, y `Ticket.kt` ya está listo: una entrada tiene el nombre de su titular y un Pass. Una persona puede tener varias entradas. En `BoxOffice.kt`, `sell` ya está listo. Escribe:
+
+          - `refund(holder: String)`, para alguien que al final no puede venir: quita todas las entradas de ese titular, con un iterador, y devuelve el dinero que se devuelve, la suma de los precios de los abonos de las entradas quitadas (0 si el titular no tiene entradas)
+          - `report()`, que devuelve un String construido con un StringBuilder: una línea por cada abono, en el orden de `Pass.values()`, como `DAY: 3 sold, 135 dollars`, con un salto de línea entre las líneas y ninguno después de la última
+
+          `Main.kt` es una prueba, e imprime:
+
+          ```
+          DAY: 3 sold, 135 dollars
+          WEEKEND: 1 sold, 110 dollars
+          BACKSTAGE: 1 sold, 250 dollars
+          Refunded: 405
+          DAY: 2 sold, 90 dollars
+          WEEKEND: 0 sold, 0 dollars
+          BACKSTAGE: 0 sold, 0 dollars
+          ```
+        hints:
+          - "`refund` es el bucle del paso 7: un iterador sobre `tickets`. Guarda en una variable la entrada que da `next()`, porque necesitas su titular y su abono. Cuando el titular `==` el nombre pedido, llama a `iterator.remove()` y suma `ticket.pass.price` al dinero. Devuelve el dinero después del bucle."
+          - "`report` hace un solo StringBuilder, y para cada abono de `Pass.values()` cuenta las entradas de ese abono con un bucle sobre los valores. Antes de cada línea menos la primera (cuando `report.length > 0`), añade `\"\\n\"`; luego añade el abono, el conteo y `count * pass.price` con las palabras en medio."

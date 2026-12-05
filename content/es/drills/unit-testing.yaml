@@ -1,0 +1,101 @@
+topic: unit-testing
+drills:
+  - type: predict
+    after: troubleshooting
+    why: "`report` imprime su primera línea y luego llama a `percentRipe`, y espera. `percentRipe` imprime su propia línea y devuelve 75, y solo entonces sigue `report`, imprimiendo `75%` y su última línea. Esa espera es lo que muestra una stack trace: si `percentRipe` hubiera petado, la traza listaría `percentRipe` arriba, y debajo `report`, la función que aún la esperaba."
+
+  - type: bug
+    after: troubleshooting
+    prompt: El programa peta con `/ by zero`. El `if` antes de la división pretendía evitarlo, así que el arreglo va ahí. ¿Qué línea está mal?
+    why: "Un árbol no puede tener menos de 0 manzanas, así que `apples < 0` nunca es true, y el brote con 0 manzanas llega a la división. La comprobación debería cazar justo el caso que peta: `apples == 0`."
+
+  - type: predict
+    after: test-input
+    why: "El String guarda cuatro líneas: `4`, `5`, una línea vacía y `6`. `continue` se salta la línea vacía y sigue con el bucle, así que se suman los tres números: 15. Con `break`, el bucle pararía en la línea vacía y la suma sería 9."
+
+  - type: predict
+    after: test-input
+    prompt: "`countShort` debería contar las palabras de menos de 4 letras. ¿Qué imprime esto?"
+    why: "`<= 4` también cuenta las palabras de exactamente 4 letras. La primera comprobación no tiene ninguna, así que acierta por suerte: `cat` cuenta, `horse` no. La segunda tiene `bird`, que tiene 4 letras, así que la función cuenta 2 en vez de 1. Una comprobación solo encuentra un bug cuando su entrada llega hasta él, aquí una palabra justo en el límite."
+
+  - type: fill
+    after: test-input
+    prompt: Rellena el tipo del parámetro, para que la función pueda leer de cualquier Scanner, el teclado o un String.
+    why: "La función recibe un `Scanner` y usa solo ese. Quien la llama decide qué lee: aquí tres líneas de un String, y en un programa terminado `Scanner(System.`in`)`."
+
+  - type: fill
+    after: test-input
+    prompt: "`totalKilometers` para en la primera línea vacía. Rellena el valor esperado, para que la comprobación imprima `ok`."
+    why: "La entrada es `5`, una línea vacía y `9`. La función suma el 5, luego para en la línea vacía y nunca lee el 9, así que el resultado correcto es 5. Calcular a mano el valor esperado, a partir de lo que la función debería hacer, es lo que da valor a una comprobación."
+
+  - type: bug
+    after: test-input
+    prompt: "Esta ejecución de prueba debería contar los votos `yes` de `votes`, e imprimir `2`. ¿Qué línea está mal?"
+    why: "`Scanner(System.`in`)` lee el teclado, no el String, así que los votos no se leen nunca. Para leer un String, el Scanner se crea a partir de él: `Scanner(votes)`."
+
+  - type: compiles
+    after: test-input
+    why: "No. `total` recibe un Scanner, y un String no lo es: `type mismatch: inferred type is String but Scanner was expected`. El String tiene que envolverse primero en un Scanner: `total(Scanner(\"3\\n4\\n\"))`."
+
+  - type: compiles
+    after: test-input
+    why: "Sí. `Scanner(...)` acepta cualquier String, un parámetro igual que un String entre comillas, así que la función crea su Scanner a partir de `text` y cuenta 2 líneas."
+
+  - type: choice
+    after: junit
+    prompt: "Una prueba falla con `java.lang.AssertionError: expected:<750> but was:<450>`, en la línea `assertEquals(750, cart.total())`. ¿Qué ha pasado?"
+    choices:
+      - "`cart.total()` devolvió 450, y la prueba esperaba 750"
+      - "`cart.total()` devolvió 750, y la prueba esperaba 450"
+      - "El carrito lleva 450 productos"
+      - "La prueba petó antes de comparar nada"
+    why: "`assertEquals(expected, actual)` recibe primero el valor que la prueba espera, y segundo el valor real. El mensaje los repite en ese orden: se esperaba 750, pero `cart.total()` dio 450. Por eso el valor esperado tiene que ir primero: al revés, el mensaje los cruzaría."
+
+  - type: predict
+    after: good-tests
+    why: "Un double no puede guardar 0.1 ni 0.2 exactos, así que su suma es 0.30000000000000004, y el `==` da false. La diferencia con 0.3 es minúscula, mucho menor que 0.001. Eso es lo que comprueba `assertEquals(0.3, sum, 0.001)`, con 0.001 como delta."
+
+  - type: bug
+    after: good-tests
+    prompt: Una comprobación hecha a mano imprime `WRONG`, aunque la suma es tan correcta como un double puede serlo. ¿Qué línea debería cambiar?
+    why: "`0.1 + 0.2` sale como 0.30000000000000004, así que el `==` con 0.3 es false. Los doubles se comparan con margen: suficientemente cerca cuenta como igual. Ese es el delta que acepta el `assertEquals` de JUnit para doubles."
+
+  - type: choice
+    after: good-tests
+    prompt: "El envío gratuito debería empezar en 50 euros, pero esta función tiene `>` donde debería tener `>=`. ¿Qué aserción caza el bug: falla con esta función, y pasa con la correcta?"
+    choices:
+      - "`assertTrue(freeShipping(80))`"
+      - "`assertFalse(freeShipping(20))`"
+      - "`assertTrue(freeShipping(50))`"
+      - "`assertFalse(freeShipping(49))`"
+    why: "`>` y `>=` solo discrepan justo en 50. Para 80, 20 y 49, los dos dan lo mismo, así que esas pruebas pasan con cualquiera de las dos versiones. Una prueba justo en el límite es la que caza un error en el límite."
+
+  - type: choice
+    after: test-driven-development
+    prompt: En el desarrollo guiado por pruebas, ¿qué haces justo después de escribir una prueba nueva?
+    choices:
+      - Escribir todo el código que la clase necesitará jamás
+      - Ejecutar las pruebas, y ver fallar la nueva
+      - Cambiar la prueba hasta que pase
+      - Borrar las pruebas que ya pasan
+    why: "La prueba nueva es para algo que el código aún no hace, así que debería fallar. Verla fallar demuestra que de verdad prueba algo. Solo entonces escribes el código justo necesario para que pase, y vuelves a ejecutar todas las pruebas."
+
+  - type: predict
+    why: "`==` compara las letras exactas, mayúsculas incluidas, así que `Heads` no es ni heads ni tails, y la línea vacía tampoco. Quedan dos líneas `heads` y una `tails`. Una prueba con una entrada así muestra si eso es lo que el registro debería hacer."
+
+  - type: boss
+    prompt: |
+      Un seguimiento de hábitos lee una línea por día, `yes` o `no`: ¿hiciste ejercicio ese día? Escribe la función `longestStreak(scanner: Scanner)`: lee líneas hasta que la entrada se acaba y devuelve la racha más larga de días `yes` seguidos. Sin líneas, o sin ningún `yes`, devuelve 0. La comprobación le pasa Strings, como:
+
+      ```java fragment
+      println(longestStreak(Scanner("yes\nyes\nno\nyes\nyes\nyes\nno\n")))
+      ```
+
+      y espera:
+
+      ```
+      3
+      ```
+    hints:
+      - "Lleva dos contadores: la racha en curso, y la racha más larga hasta el momento. Un `yes` alarga la racha actual en uno, y un `no` la devuelve a 0."
+      - "Actualiza la más larga justo después de que crezca la actual: `if (current > longest) { longest = current }`. Así una racha que dura hasta el final de la entrada también cuenta."

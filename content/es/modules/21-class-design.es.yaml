@@ -1,0 +1,673 @@
+id: class-design
+summary: Diseñar clases propias. Convertir un programa de variables sueltas en objetos, decidir las propiedades, el constructor y las funciones de una clase a partir de una descripción, varios constructores para una misma clase, un constructor que llama a otro con `this(...)`, y funciones con el mismo nombre. El comienzo de la parte 5 del MOOC.
+steps:
+  - id: class-design-objects
+    slug: from-variables-to-objects
+    title: Convertir un programa en objetos
+    text: |
+      Este módulo va de diseñar clases: decidir qué debe guardar y hacer una clase, y darle varios constructores, o varias funciones con el mismo nombre. Empieza por qué merece la pena escribir una clase propia.
+
+      ### Un programa de variables sueltas
+
+      Aquí tienes un programa que sigue los pasos de dos personas durante un día, escrito como lo habrías escrito antes del módulo 17. El objetivo es 10000 pasos al día.
+
+      ```java main
+      var firstName = "Noor"
+      var firstSteps = 0
+      var secondName = "Theo"
+      var secondSteps = 0
+
+      firstSteps = firstSteps + 6200
+      secondSteps = secondSteps + 3100
+      firstSteps = firstSteps + 4500
+
+      if (firstSteps >= 10000) {
+          println("$firstName: $firstSteps steps, goal reached")
+      } else {
+          println("$firstName: $firstSteps steps")
+      }
+      if (secondSteps >= 10000) {
+          println("$secondName: $secondSteps steps, goal reached")
+      } else {
+          println("$secondName: $secondSteps steps")
+      }
+      ```
+
+      ```output
+      Noor: 10700 steps, goal reached
+      Theo: 3100 steps
+      ```
+
+      Funciona, pero mira lo que cuesta:
+
+      - Cuatro variables, y solo sus nombres dicen que `firstName` y `firstSteps` van juntas.
+      - La comprobación del objetivo está escrita dos veces. Para cambiar el objetivo, tienes que encontrar y cambiar las dos copias.
+      - Una tercera persona significa dos variables más y una copia de cada línea que las usa. Escribe `firstSteps` en una de las copias donde querías escribir `secondSteps`, y el programa suma los pasos a la persona equivocada, sin ningún mensaje de error.
+
+      ### El mismo programa con objetos
+
+      Cada persona tiene un nombre y un número de pasos, y el mismo objetivo vale para todos. Eso es una clase: un `StepCounter` guarda el nombre y los pasos de una persona, y conoce el objetivo.
+
+      ```java run
+      fun main() {
+          val noor = StepCounter("Noor")
+          val theo = StepCounter("Theo")
+
+          noor.walk(6200)
+          theo.walk(3100)
+          noor.walk(4500)
+
+          println(noor)
+          println(theo)
+      }
+      // ==== StepCounter.kt ====
+      class StepCounter(private val name: String) {
+          private var steps = 0
+
+          fun walk(steps: Int) {
+              this.steps = this.steps + steps
+          }
+
+          override fun toString(): String {
+              if (steps >= 10000) {
+                  return "$name: $steps steps, goal reached"
+              }
+              return "$name: $steps steps"
+          }
+      }
+      ```
+
+      ```output
+      Noor: 10700 steps, goal reached
+      Theo: 3100 steps
+      ```
+
+      La salida es la misma, pero el programa se lee distinto:
+
+      - `main` cuenta lo que pasa con las palabras del problema: Noor camina 6200 pasos, Theo camina 3100. Cómo se suman los pasos es asunto de la clase.
+      - El nombre y los pasos de cada persona viajan juntos en un solo objeto, así que no pueden mezclarse con los de otra persona.
+      - El objetivo está escrito una vez, en `toString`. Cámbialo ahí, y cambia para todos.
+      - Una tercera persona es una línea más: `val maya = StepCounter("Maya")`.
+
+      Esta es la idea detrás de la **programación orientada a objetos**: un programa se construye a partir de objetos, y cada objeto cuida sus propios datos y las reglas que van con ellos. Una clase representa una idea del problema (aquí, un contador de pasos), sus propiedades son lo que cada objeto debe recordar, y sus funciones son lo que se puede hacer con él. El resto del programa solo llama a las funciones, igual que usa una lista sin saber cómo funciona por dentro.
+
+      Una clase merece la pena incluso cuando solo hay un objeto. Un programa sobre una sola persona se lee mejor con un `StepCounter`, porque los nombres de la clase y de sus funciones dicen para qué sirven las variables.
+
+      **Tu turno:** en un juego, un héroe empieza con 100 puntos de vida. Un golpe quita vida, pero nunca por debajo de 0, y curar devuelve vida, pero nunca por encima de 100. `Main.kt` ya está listo y usa un objeto `Hero`. Escribe la clase en `Hero.kt`:
+
+      - `Hero(name: String)` crea un héroe con 100 de vida.
+      - `hit(damage: Int)` resta `damage` a la vida. La vida no baja de 0.
+      - `heal(amount: Int)` suma `amount` a la vida. La vida no sube de 100.
+      - `toString()` devuelve el nombre y la vida, como en la salida de abajo.
+
+      El programa imprime:
+
+      ```
+      Aria, health 90
+      Aria, health 100
+      Aria, health 0
+      ```
+    hints:
+      - "Un héroe debe recordar dos cosas: el nombre, un `private val` en los paréntesis del constructor, y `private var health = 100` en el cuerpo."
+      - "`hit` resta y luego devuelve la vida a 0 si bajó de 0. `heal` suma y luego la devuelve a 100 si subió de 100. `toString` devuelve `\"$name, health $health\"`."
+    more:
+      - task: |
+          Este programa cuenta los visitantes de las dos puertas de un zoo. Lee una línea por cada visitante, `north` o `south`, hasta la línea `end`, y luego imprime ambos conteos. Cualquier otra línea se salta. Guarda los conteos en variables sueltas. `Gate.kt` contiene una clase que hace el conteo: reescribe `main` para que use dos objetos Gate en lugar de los dos contadores, entregue cada visitante a la puerta correcta con `pass()`, e imprima las puertas. Para la entrada `north`, `south`, `north` y `end`, una por línea, el programa sigue imprimiendo:
+
+          ```
+          North gate: 2
+          South gate: 1
+          ```
+        hints:
+          - "Sustituye los dos contadores por dos puertas antes del bucle: `val north = Gate(\"North\")` y `val south = Gate(\"South\")`."
+          - "En el bucle, `north.pass()` en lugar de `northVisitors++`, y lo mismo con south. Al final, `println(north)` imprime la puerta con su `toString`."
+      - task: |
+          ¿Qué imprime este programa? Usa la clase `Hero` del primer desafío, con dos héroes.
+        hints:
+          - "Sigue a cada héroe por separado. Aria baja de 100 a 60, y luego un golpe de 80 la dejaría por debajo de 0."
+          - "Bram baja de 100 a 30, y curarse 50 lo lleva a 80, que sigue por debajo del límite de 100."
+
+  - id: class-design-designing
+    slug: designing-a-class
+    title: Diseñar una clase
+    text: |
+      Escribir una clase empieza antes del código. A partir de una descripción del problema, decides qué guarda la clase y qué puede hacer. Toma esta:
+
+      > Un tren tiene un nombre y un número de vagones. Cada vagón tiene asiento para 60 personas. Se pueden añadir vagones al tren y quitarlos, pero un tren siempre conserva al menos un vagón. Queremos saber cuántos asientos tiene un tren, e imprimirlo como `Coast Line: 3 cars, 180 seats`.
+
+      Cuatro preguntas llevan de una descripción así a una clase.
+
+      **1. ¿Qué debe recordar cada objeto?** La respuesta da las propiedades. Un tren debe recordar su nombre y su número de vagones. Varían de tren a tren, y los vagones pueden cambiar: el nombre como `private val name: String` en los paréntesis del constructor, y `private var cars = 1` en el cuerpo.
+
+      Los asientos son distintos: se deducen del número de vagones. Si la clase los guardara en una propiedad propia, cada función que cambiara los vagones tendría que actualizar también los asientos, y una sola línea olvidada dejaría un tren con 3 vagones y 240 asientos. Un valor que se puede calcular a partir de los demás se calcula mejor con una función, cada vez que hace falta. Los 60 asientos de un vagón son iguales para todos los trenes, así que esa función puede usar directamente el número 60.
+
+      **2. ¿Qué necesita un objeto nuevo?** La respuesta da los parámetros del constructor. Un tren nuevo necesita su nombre. La descripción no dice con cuántos vagones empieza un tren, así que haz que empiece con uno: `Train(name: String)`.
+
+      **3. ¿Qué se puede hacer con él, y qué queremos saber?** Las respuestas dan las funciones. Lo que se hace, añadir vagones y quitarlos, se convierte en funciones que cambian el objeto: `addCar()` y `removeCar()`. La regla de "al menos un vagón" va dentro de `removeCar`, el único sitio donde los vagones bajan. La pregunta "¿cuántos asientos?" se convierte en una función que devuelve un valor: `seats()`.
+
+      **4. ¿Cómo debe verse como texto?** La respuesta va en `toString`, que puede llamar a `seats()` en vez de volver a multiplicar.
+
+      ```java run
+      fun main() {
+          val train = Train("Coast Line")
+          train.addCar()
+          train.addCar()
+          println(train)
+          train.removeCar()
+          train.removeCar()
+          train.removeCar()
+          println(train.seats())
+      }
+      // ==== Train.kt ====
+      class Train(private val name: String) {
+          private var cars = 1
+
+          fun addCar() {
+              cars = cars + 1
+          }
+
+          fun removeCar() {
+              if (cars > 1) {
+                  cars = cars - 1
+              }
+          }
+
+          fun seats(): Int {
+              return cars * 60
+          }
+
+          override fun toString(): String {
+              return "$name: $cars cars, ${seats()} seats"
+          }
+      }
+      ```
+
+      ```output
+      Coast Line: 3 cars, 180 seats
+      60
+      ```
+
+      - `main` no necesita saber que los asientos se calculan en vez de guardarse: solo pregunta a `seats()`.
+      - `toString` llama al `seats()` del propio objeto, así que "60 asientos por vagón" está escrito en un solo sitio.
+      - `removeCar` mantiene el tren con al menos un vagón, haga `main` lo que haga. El tercer `removeCar()` de arriba no cambia nada.
+
+      Los diseños pueden diferir. Otro programa podría necesitar un constructor que tome también el número de vagones, o una función que diga si un grupo cabe en el tren. Empieza por lo que pide la descripción: una función que nadie llama es solo más código que leer.
+
+      **Tu turno:** aquí tienes una descripción. *Un bancal es un rectángulo, con un largo y un ancho en metros enteros. Cada metro cuadrado tiene sitio para 4 plantas. Queremos saber el área de un bancal y para cuántas plantas tiene sitio, e imprimirlo como `3 x 2 m, room for 24 plants`.*
+
+      Escribe la clase `GardenBed`, con el constructor `GardenBed(length: Int, width: Int)` y las funciones `area()`, `room()` y `toString()`. Guarda en propiedades solo lo que un bancal debe recordar. `room()` debería usar `area()`, y `toString()` debería usar `room()`. La comprobación crea `GardenBed(3, 2)` e imprime su área y luego el bancal:
+
+      ```
+      6
+      3 x 2 m, room for 24 plants
+      ```
+    hints:
+      - "Un bancal debe recordar su largo y su ancho: dos propiedades `private val` en los paréntesis del constructor. El área y el sitio se deducen de ellos, así que son funciones: `fun area(): Int` y `fun room(): Int`."
+      - "`area()` devuelve `length * width`, y `room()` devuelve `area() * 4`. `toString` construye el texto con `room()`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? Usa la clase `Train` de la lección.
+        hints:
+          - "Cada tren empieza con un vagón. Al tren de la mañana le añaden dos vagones y le quitan uno."
+          - "El tren nocturno no puede perder su único vagón, así que su `removeCar()` no cambia nada. Luego le añaden dos vagones, y `seats()` multiplica sus vagones por 60."
+      - task: |
+          Una taquilla de paquetes de una estación tiene un número de compartimentos, uno para cada paquete. Escribe la clase `ParcelLocker`:
+
+          - `ParcelLocker(compartments: Int)` crea una taquilla vacía con ese número de compartimentos.
+          - `free()` devuelve cuántos compartimentos están libres.
+          - `store()` guarda un paquete en un compartimento libre y devuelve `true`. Cuando no queda ningún compartimento libre, devuelve `false` y no cambia nada. Usa `free()` para comprobarlo.
+          - `pickUp()` saca un paquete. Cuando la taquilla está vacía, no cambia nada.
+          - `toString()` devuelve cuántos compartimentos están en uso, como en la salida de abajo.
+
+          Decide tú las propiedades: ¿qué debe recordar una taquilla? La comprobación crea una taquilla de 2 compartimentos, intenta guardar tres paquetes (imprimiendo lo que devuelve `store()` cada vez), imprime la taquilla, recoge un paquete e imprime `free()`:
+
+          ```
+          true
+          true
+          false
+          2 of 2 compartments in use
+          1
+          ```
+        hints:
+          - "Una taquilla debe recordar cuántos compartimentos tiene y cuántos paquetes hay en ella. Los compartimentos libres se deducen de esos dos, así que `free()` los calcula: `return compartments - parcels`."
+          - "`store()` empieza con `if (free() == 0) { return false }`. Después hay sitio, así que añade un paquete y devuelve `true`. `pickUp()` quita uno solo cuando hay al menos uno."
+
+  - id: class-design-constructors
+    slug: several-constructors
+    title: Varios constructores
+    text: |
+      Algunos objetos se crean casi siempre de la misma manera. En una cafetería, la mayoría de los pedidos de café son de taza mediana, así que escribir `"medium"` en cada pedido resulta pesado. Una clase puede tener más de un constructor, y la llamada elige el que encaja: esto es la sobrecarga, igual que con las funciones (el paso siguiente).
+
+      ```java run
+      fun main() {
+          val first = CoffeeOrder("latte")
+          val second = CoffeeOrder("mocha", "large")
+          println(first)
+          println(second)
+      }
+      // ==== CoffeeOrder.kt ====
+      class CoffeeOrder {
+          private var drink: String
+          private var size: String
+
+          constructor(drink: String) {
+              this.drink = drink
+              this.size = "medium"
+          }
+
+          constructor(drink: String, size: String) {
+              this.drink = drink
+              this.size = size
+          }
+
+          override fun toString(): String {
+              return "$size $drink"
+          }
+      }
+      ```
+
+      ```output
+      medium latte
+      large mocha
+      ```
+
+      - Un constructor escrito con la palabra clave `constructor` dentro del cuerpo de la clase se llama **constructor secundario**. Una clase puede tener tantos como necesite, en cualquier orden.
+      - Kotlin elige el constructor cuyos parámetros encajan con los valores de la llamada. `CoffeeOrder("latte")` da un String, así que ejecuta el primer constructor. `CoffeeOrder("mocha", "large")` da dos, así que ejecuta el segundo. Los valores que no encajan con ningún constructor, como en `CoffeeOrder(2)`, no compilan.
+      - El primer constructor rellena un **valor por defecto**: el tamaño usado cuando el pedido no dice ninguno.
+
+      ### Un constructor sin parámetros
+
+      El módulo 17 mostró que Kotlin añade un constructor por defecto, sin parámetros, solo a una clase que no tiene constructor propio. `CoffeeOrder` tiene dos, así que `CoffeeOrder()` no compila. Si la cafetería quiere una forma rápida de pedir "el de siempre", la clase necesita un tercer constructor, escrito a mano:
+
+      ```java fragment
+      constructor() {
+          this.drink = "filter coffee"
+          this.size = "medium"
+      }
+      ```
+
+      ### Qué diferencia a los constructores
+
+      Los constructores deben distinguirse por sus **tipos de parámetro**: en el número de parámetros, en sus tipos, o en el orden de los tipos. Los nombres de los parámetros no cuentan. Supón que la cafetería quiere un constructor para una bebida y un tipo de leche. Toma dos Strings, igual que el de una bebida y un tamaño, así que una llamada como `CoffeeOrder("tea", "oat")` no podría decir a cuál se refería. El compilador no espera a esa llamada: rechaza al segundo constructor en sí, incluso en un programa que nunca lo use:
+
+      ```java error
+      fun main() {
+          println("The café is open")
+      }
+      // ==== CoffeeOrder.kt ====
+      class CoffeeOrder {
+          private var drink: String
+          private var size: String
+          private var milk: String
+
+          constructor(drink: String, size: String) {
+              this.drink = drink
+              this.size = size
+              this.milk = "none"
+          }
+
+          constructor(drink: String, milk: String) {
+              this.drink = drink
+              this.size = "medium"
+              this.milk = milk
+          }
+      }
+      ```
+
+      ```javac
+      CoffeeOrder.kt:6:5: error: conflicting overloads:
+      constructor(drink: String, milk: String): CoffeeOrder
+          constructor(drink: String, size: String) {
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      CoffeeOrder.kt:12:5: error: conflicting overloads:
+      constructor(drink: String, size: String): CoffeeOrder
+          constructor(drink: String, milk: String) {
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      ```
+
+      `(String, String)` es el constructor tal como lo ve el compilador: solo los tipos, sin nombres. Cada constructor señala al otro como el choque, así que la traza lista los dos. Un constructor para una bebida, un tamaño y una leche, `(drink: String, size: String, milk: String)`, sí valdría, porque toma tres valores.
+
+      **Tu turno:** un préstamo de biblioteca suele ser de 14 días. `Loan.kt` tiene un constructor que toma el título del libro y el número de días. Añade un segundo constructor, `constructor(title: String)`, para un préstamo de 14 días. La comprobación ejecuta:
+
+      ```java fragment
+      val usual = Loan("Moby Dick")
+      val quick = Loan("Atlas of Birds", 7)
+      println(usual)
+      println(quick)
+      ```
+
+      y espera:
+
+      ```
+      Moby Dick, due in 14 days
+      Atlas of Birds, due in 7 days
+      ```
+    hints:
+      - "El constructor nuevo empieza con la palabra clave `constructor` y un parámetro: `constructor(title: String) {`."
+      - "Guarda el título del parámetro, y el valor por defecto de los días: `this.title = title` y `this.days = 14`."
+    more:
+      - task: |
+          Un muñeco de nieve tiene un número de bolas y una nariz. Escribe tres constructores para la clase `Snowman`:
+
+          - `Snowman()` crea el muñeco de nieve clásico: 3 bolas y nariz de `carrot`.
+          - `Snowman(balls: Int)` tiene esas bolas, y nariz de `carrot`.
+          - `Snowman(balls: Int, nose: String)` tiene las bolas y la nariz que se le den.
+
+          Las propiedades y `toString` ya están listos. La comprobación imprime `Snowman()`, `Snowman(4)` y `Snowman(2, "pine cone")`:
+
+          ```
+          3 balls, carrot nose
+          4 balls, carrot nose
+          2 balls, pine cone nose
+          ```
+        hints:
+          - "Tres constructores, todos escritos con `constructor`, con parámetros distintos: `constructor()`, `constructor(balls: Int)` y `constructor(balls: Int, nose: String)`."
+          - "Cada uno asigna las dos propiedades. Donde no llega un valor, usa el de por defecto: 3 para las bolas, `\"carrot\"` para la nariz."
+      - task: |
+          ¿Qué imprime este programa? `Label` tiene tres constructores. Mira el tipo de cada valor que se le pasa a la llamada.
+        hints:
+          - "`Label(7)` da un Int, así que ejecuta `constructor(number: Int)`. `Label()` no da nada, así que ejecuta el constructor sin parámetros."
+          - "`\"7\"` va entre comillas, así que es un String, aunque parezca un número. Ejecuta `constructor(text: String)`."
+
+  - id: class-design-this-call
+    slug: constructor-calling-constructor
+    title: Un constructor que llama a otro
+    text: |
+      Los dos constructores de `CoffeeOrder` del paso 3 se repiten: ambos guardan una bebida y un tamaño. Son solo dos líneas, pero preparar un objeto suele llevar más. Supón que la cafetería añade una regla: solo tiene tazas pequeñas, medianas y grandes, y cualquier otro tamaño pasa a mediano. Con cada constructor preparando el objeto por su cuenta, una regla así hay que escribirla en cada uno, y lo mismo cada propiedad que la clase reciba más adelante.
+
+      En su lugar, un constructor puede pasarle el trabajo a otro constructor de la misma clase, con `this(...)`. En Kotlin la llamada va en la cabecera del constructor, detrás de dos puntos:
+
+      ```java run
+      fun main() {
+          println(CoffeeOrder("latte", "large"))
+          println(CoffeeOrder("tea", "huge"))
+          println(CoffeeOrder("mocha"))
+          println(CoffeeOrder())
+      }
+      // ==== CoffeeOrder.kt ====
+      class CoffeeOrder {
+          private var drink: String
+          private var size: String
+
+          constructor(drink: String, size: String) {
+              this.drink = drink
+              if (size == "small" || size == "large") {
+                  this.size = size
+              } else {
+                  this.size = "medium"
+              }
+          }
+
+          constructor(drink: String) : this(drink, "medium")
+
+          constructor() : this("filter coffee")
+
+          override fun toString(): String {
+              return "$size $drink"
+          }
+      }
+      ```
+
+      ```output
+      large latte
+      medium tea
+      medium mocha
+      medium filter coffee
+      ```
+
+      - `constructor(drink: String) : this(drink, "medium")` pasa el trabajo al constructor que toma dos Strings, con la bebida y el tamaño por defecto. Ese constructor prepara el objeto, y al constructor de un parámetro no le queda nada que hacer.
+      - `constructor() : this("filter coffee")` ejecuta el constructor de un parámetro, que a su vez ejecuta el de dos. Venga como venga el pedido, pasa por el mismo código, así que la regla del tamaño está escrita una sola vez.
+      - Kotlin elige el constructor para `this(...)` igual que para una llamada desde fuera: por los valores entre los paréntesis.
+
+      `this(...)` y `this.size` se parecen pero son cosas distintas. `this.size` es la propiedad del objeto. Un `this` con paréntesis justo detrás ejecuta otro constructor sobre el mismo objeto, el que se está construyendo. No crea un objeto nuevo. Escribir `CoffeeOrder(drink, "medium")` dentro de un constructor construiría un segundo pedido, aparte, y lo tiraría, y al pedido que se estaba construyendo no le llegaría ninguna bebida.
+
+      ### Tiene que ir primero
+
+      `this(...)` solo puede usarse en la cabecera de un constructor. Un constructor que delega también puede tener cuerpo, entre llaves, y ese cuerpo se ejecuta cuando el otro constructor ha terminado. Pero la delegación en sí debe ir en la cabecera: cualquier cosa antes de ella es un error:
+
+      ```java error
+      fun main() {
+          val order = CoffeeOrder("latte")
+      }
+      // ==== CoffeeOrder.kt ====
+      class CoffeeOrder {
+          private var drink: String
+          private var size: String
+
+          constructor(drink: String, size: String) {
+              this.drink = drink
+              this.size = size
+          }
+
+          constructor(drink: String) {
+              println("New order")
+              this(drink, "medium")
+          }
+      }
+      ```
+
+      ```javac
+      CoffeeOrder.kt:2:13: error: property must be initialized or be abstract.
+          private var drink: String
+                  ^^^^^^^^^^^^^^^^^
+      CoffeeOrder.kt:3:13: error: property must be initialized or be abstract.
+          private var size: String
+                  ^^^^^^^^^^^^^^^^
+      CoffeeOrder.kt:12:9: error: unresolved reference 'invoke' on receiver of type 'CoffeeOrder'.
+          this(drink, "medium")
+          ^^^^
+      ```
+
+      La traza muestra las consecuencias, no la causa: una llamada a `this(...)` dentro del cuerpo no es una delegación de constructor, así que Kotlin lee `this(...)` como una llamada sobre el objeto y no encuentra ningún `invoke` al que llamar, y las propiedades que los constructores debían asignar acaban sin inicializar. En Kotlin, la solución es mover la llamada a la cabecera y dejar el resto en el cuerpo:
+
+      ```java fragment
+      constructor(drink: String) : this(drink, "medium") {
+          println("New order")
+      }
+      ```
+
+      **Tu turno:** `Bouquet.kt` tiene un constructor que toma un tipo de flor y un número de tallos. Añade un segundo constructor, `constructor(flower: String)`, para el ramo habitual de la floristería, de 12 tallos. No guardes en él los valores: llama al otro constructor con `this(...)`. La comprobación ejecuta:
+
+      ```java fragment
+      val usual = Bouquet("tulips")
+      val small = Bouquet("roses", 5)
+      println(usual)
+      println(small)
+      ```
+
+      y espera:
+
+      ```
+      12 tulips
+      5 roses
+      ```
+    hints:
+      - "La cabecera del constructor nuevo es `constructor(flower: String) : this(flower, 12)`. No tiene cuerpo en absoluto."
+      - "Detrás de los dos puntos va la llamada al otro constructor, con la flor y el número de tallos por defecto."
+    more:
+      - task: |
+          Aquí está el `Snowman` del paso 3, con tres constructores que guardan cada uno ambos valores. Reescribe los dos primeros para que solo `Snowman(balls: Int, nose: String)` guarde algo: `Snowman(balls: Int)` lo llama con nariz de zanahoria, y `Snowman()` llama a uno de los otros constructores para 3 bolas. La salida se mantiene igual:
+
+          ```
+          3 balls, carrot nose
+          4 balls, carrot nose
+          2 balls, pine cone nose
+          ```
+        hints:
+          - "`Snowman(balls: Int)` pasa a ser una línea: `constructor(balls: Int) : this(balls, \"carrot\")`."
+          - "`Snowman()` también pasa a ser una línea: `constructor() : this(3)` ejecuta `Snowman(balls: Int)`, que ejecuta el constructor de dos parámetros. (`: this(3, \"carrot\")` también funciona.)"
+      - task: |
+          ¿Qué imprime este programa? Cada constructor de `Lantern` imprime una línea, así que puedes ver cuándo se ejecuta. (Los constructores normalmente no imprimen nada.)
+        hints:
+          - "`Lantern()` empieza con `this(\"paper\")`, que a su vez empieza con `this(\"paper\", 1)`. El constructor que guarda los valores termina primero e imprime primero."
+          - "Un constructor que delega imprime su línea solo después de que el constructor al que llamó haya terminado. `Lantern(\"glass\", 3)` ejecuta únicamente el constructor de dos parámetros."
+
+  - id: class-design-overloading
+    slug: overloaded-methods
+    title: Funciones con el mismo nombre
+    text: |
+      Desde el módulo 1 llamas a un mismo nombre de función con todo tipo de valores: `println("Hi")`, `println(42)`, `println(3.5)` y `println()`. Eso no es una única función que acepta cualquier cosa: `println` son varias funciones con el mismo nombre, una por cada tipo de parámetro. Los constructores no son lo único que puede **sobrecargarse**: las funciones de tus propias clases también:
+
+      ```java run
+      fun main() {
+          val printer = LabelPrinter()
+          printer.print("Flour")
+          printer.print(42)
+          printer.print("Sugar", 2)
+          println("Labels printed: ${printer.printed}")
+      }
+      // ==== LabelPrinter.kt ====
+      class LabelPrinter {
+          var printed = 0
+              private set
+
+          fun print(text: String) {
+              println("[ $text ]")
+              printed = printed + 1
+          }
+
+          fun print(number: Int) {
+              print("No. $number")
+          }
+
+          fun print(text: String, copies: Int) {
+              for (i in 1..copies) {
+                  print(text)
+              }
+          }
+      }
+      ```
+
+      ```output
+      [ Flour ]
+      [ No. 42 ]
+      [ Sugar ]
+      [ Sugar ]
+      Labels printed: 4
+      ```
+
+      - Tres funciones se llaman `print`. Kotlin elige una por los valores de la llamada: un String ejecuta `print(text: String)`, un Int ejecuta `print(number: Int)`, y un String y un Int ejecutan `print(text: String, copies: Int)`.
+      - Las otras dos llaman a `print(text: String)` en vez de imprimir por su cuenta, así que el aspecto de una etiqueta, y el conteo, están escritos una sola vez. Es la misma idea que `this(...)` en el paso anterior, como una llamada de función normal.
+      - `printed` es una propiedad que la clase puede cambiar pero los demás solo leer, como mostró el módulo 18 con `private set`.
+      - La sobrecarga va bien con funciones que hacen lo mismo con distintos tipos de valores. Las funciones que hacen cosas distintas deberían tener nombres distintos.
+
+      ### Cuál elige Kotlin
+
+      Kotlin compara los valores de la llamada con los parámetros de cada función: cuántos hay, y de qué tipos, en orden. Lo que decide es el tipo de cada valor, no cómo se ve al imprimirse. Las funciones de nivel superior también pueden sobrecargarse, así que aquí está la idea solo en `Main.kt`:
+
+      ```java run
+      fun main() {
+          show(5)
+          show(5.0)
+          show("5")
+          show(2 + 3)
+          show(5 / 2.0)
+      }
+
+      fun show(value: Int) {
+          println("int: $value")
+      }
+
+      fun show(value: Double) {
+          println("double: $value")
+      }
+
+      fun show(value: String) {
+          println("String: $value")
+      }
+      ```
+
+      ```output
+      int: 5
+      double: 5.0
+      String: 5
+      int: 5
+      double: 2.5
+      ```
+
+      - `5.0` es un Double y `"5"` es un String, así que cada uno va a su propia función.
+      - `2 + 3` es un Int, y `5 / 2.0` un Double, así que decide el tipo del resultado.
+      - Al contrario que en algunos lenguajes, Kotlin no convierte en silencio un Int en un Double: sin `show(value: Int)`, `show(5)` no compilaría en absoluto. Con ambas, cada llamada ejecuta la que encaja exactamente.
+
+      ### El tipo de retorno no cuenta
+
+      Las funciones, como los constructores, solo se distinguen por sus tipos de parámetro. Los nombres de los parámetros no cuentan, y el tipo de retorno tampoco. Supón que quieres una función que devuelva el texto de una etiqueta en vez de imprimirlo, y también la llamas `print`:
+
+      ```java error
+      fun main() {
+          val printer = LabelPrinter()
+          printer.print("Salt")
+      }
+      // ==== LabelPrinter.kt ====
+      class LabelPrinter {
+          fun print(text: String) {
+              println("[ $text ]")
+          }
+
+          fun print(label: String): String {
+              return "[ $label ]"
+          }
+      }
+      ```
+
+      ```javac
+      LabelPrinter.kt:2:5: error: conflicting overloads:
+      fun print(label: String): String
+          fun print(text: String) {
+          ^^^^^^^^^^^^^^^^^^^^^^^
+      LabelPrinter.kt:6:5: error: conflicting overloads:
+      fun print(text: String): Unit
+          fun print(label: String): String {
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+      Main.kt:3:13: error: overload resolution ambiguity between candidates:
+      fun print(text: String): Unit
+      fun print(label: String): String
+          printer.print("Salt")
+                  ^^^^^
+      ```
+
+      Los dos primeros errores dicen que las funciones chocan; el tercero viene de la llamada en `main`, que ya no tiene una única función que elegir. Una llamada como `printer.print("Salt")` no tiene por qué usar el valor que devuelve una función, así que nada en ella podría distinguir las dos. Una función que hace algo distinto recibe nombre propio, como `labelFor(text: String)`.
+
+      **Tu turno:** un `Odometer` cuenta los kilómetros que ha recorrido un coche, y `add(km: Int)` añade un viaje. Añade una segunda función, `add(hours: Int, speed: Int)`, para un viaje de `hours` horas a `speed` kilómetros por hora. Suma `hours * speed` kilómetros llamando a `add(km: Int)`. La comprobación ejecuta:
+
+      ```java fragment
+      val odometer = Odometer()
+      odometer.add(35)
+      odometer.add(2, 80)
+      println(odometer)
+      ```
+
+      y espera:
+
+      ```
+      195 km
+      ```
+    hints:
+      - "La función nueva tiene el mismo nombre y dos parámetros Int: `fun add(hours: Int, speed: Int) {`."
+      - "Calcula los kilómetros y pásaselos al otro `add`: `add(hours * speed)`."
+    more:
+      - task: |
+          ¿Qué imprime este programa? La báscula de cocina tiene tres funciones `add`, y dos de ellas llaman a otra.
+        hints:
+          - "`\"egg\"` es un String, así que ejecuta `add(item: String)`, que llama a `add(grams: Int)` con 60. Esa es la función que imprime `Added`."
+          - "`\"250\"` va entre comillas, así que también es un String, y no es un huevo ni una manzana. `add(40, 2)` llama dos veces a `add(grams: Int)`, y cada llamada imprime una línea. El total cuenta solo lo que pasó por `add(grams: Int)`."
+      - task: |
+          Un `Alarm` se programa con `set(hours: Int, minutes: Int)`. Añade una segunda función `set`, `set(time: String)`, que toma la hora como texto, como `"6:45"`: pártela por el `:`, convierte ambos trozos en números, y llama a `set(hours: Int, minutes: Int)` con ellos. La comprobación ejecuta:
+
+          ```java fragment
+          val alarm = Alarm()
+          alarm.set(7, 30)
+          println(alarm)
+          alarm.set("6:05")
+          println(alarm)
+          ```
+
+          y espera:
+
+          ```
+          Alarm at 7:30
+          Alarm at 6:05
+          ```
+        hints:
+          - "La cabecera es `fun set(time: String) {`. Dentro, `val parts = time.split(\":\")` da las horas en `parts[0]` y los minutos en `parts[1]`, como texto."
+          - "`toInt()` convierte cada trozo en número (`\"05\"` pasa a 5). Luego `set(parts[0].toInt(), parts[1].toInt())` ejecuta el otro `set`."

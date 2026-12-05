@@ -1,0 +1,1354 @@
+id: interfaces
+summary: Interfaces, listas de funciones que una clase promete tener. Implementarlas con dos puntos y override, muchas clases detrás de una misma interfaz y una clase con varias interfaces, interfaces como tipos de variables, parámetros, valores de retorno y elementos de listas, y las interfaces propias de Kotlin List, Map, Set y Collection, con los conjuntos mutables para los valores que se guardan una sola vez. Por último, cuándo elegir una interfaz y cuándo una clase abstracta. Sección 9.2 del MOOC.
+steps:
+  - id: interfaces-promise
+    slug: promise
+    title: "Una interfaz: una promesa de funciones"
+    text: |
+      Las clases abstractas del módulo 34 listaban funciones que toda subclase debía escribir, como el `sound()` de los instrumentos. Una **interfaz** es esa idea por sí sola: una lista de funciones, normalmente sin código, que una clase puede prometer tener. Una clase no construye sobre una interfaz igual que lo hace sobre una superclase. La **implementa**, y en Kotlin eso son solo dos puntos.
+
+      ### Switchable
+
+      Una app de casa inteligente controla todo tipo de aparatos: calefactores, ventiladores, luces del jardín, aspersores. Para los botones de encendido y apagado de la app, lo que hace cada aparato no importa. Importa que se pueda encender y apagar, y que pueda decir si está encendido. Eso, como interfaz:
+
+      ```java fragment
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      ```
+
+      - Se escribe como una clase, con la palabra `interface` en lugar de `class`, y va en un archivo propio, `Switchable.kt`.
+      - Cada función es una cabecera sin cuerpo, igual que una función abstracta. La interfaz dice *qué* puede hacer un Switchable, y deja el *cómo* a cada clase.
+      - Una función que lista una interfaz siempre es pública, así que no hace falta escribir `public` delante.
+      - Una interfaz no tiene propiedades con campo asociado ni constructor. No es una receta de objetos, solo una lista de promesas.
+
+      ### Cumplir la promesa
+
+      Aquí un calefactor que cumple la promesa:
+
+      ```java run
+      fun main() {
+          val heater = Heater("hall", 21)
+          println(heater)
+          heater.turnOn()
+          println(heater.isOn())
+          println(heater)
+          heater.turnOff()
+          println(heater.degrees)
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== Heater.kt ====
+      class Heater(private val room: String, val degrees: Int) : Switchable {
+          var on = false
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+
+          override fun toString(): String {
+              if (on) {
+                  return "Heater in the $room: on, $degrees degrees"
+              }
+              return "Heater in the $room: off"
+          }
+      }
+      ```
+
+      ```output
+      Heater in the hall: off
+      true
+      Heater in the hall: on, 21 degrees
+      21
+      ```
+
+      - `class Heater(...) : Switchable` promete que Heater tiene todas las funciones que Switchable lista. Los dos puntos son la misma palabra que construye una clase sobre una superclase; con una interfaz no hay paréntesis después de su nombre.
+      - Heater escribe cada una con la misma cabecera, y `override` delante.
+      - `override` también vale aquí. Delante de una función que implementa una función de la interfaz, hace que el compilador compruebe que la interfaz de verdad tiene una función con esa cabecera, así que un `turnon` mal escrito se detecta. En Java tenías que escribir tú la anotación `@Override`; Kotlin la convierte en palabra clave obligatoria.
+      - Una clase puede tener más de lo que pide la interfaz: Heater tiene propiedades, un constructor y un `toString`. La interfaz solo fija el mínimo.
+
+      ### El compilador exige a la clase que cumpla su promesa
+
+      Una luz de jardín que olvidó `isOn` no compila:
+
+      ```java error
+      fun main() {
+          val light = GardenLight()
+          light.turnOn()
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== GardenLight.kt ====
+      class GardenLight : Switchable {
+          var on = false
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+      }
+      ```
+
+      ```javac
+      GardenLight.kt:1:1: error: class 'GardenLight' is not abstract and does not implement abstract member:
+      fun isOn(): Boolean
+      class GardenLight : Switchable {
+      ^^^^^^^^^^^^^^^^^
+      ```
+
+      Es el mismo mensaje que para el cuerno del módulo 34 sin su `sound()`. Para el compilador, las funciones que lista una interfaz son funciones abstractas, y una clase que implementa la interfaz debe escribir todas.
+
+      Además deben coincidir exactamente con la interfaz. Un tipo de retorno equivocado tampoco compila:
+
+      ```java error
+      fun main() {
+          val light = GardenLight()
+          println(light.isOn())
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== GardenLight.kt ====
+      class GardenLight : Switchable {
+          var on = false
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          fun isOn(): String { // wrong return type
+              return "$on"
+          }
+      }
+      ```
+
+      ```javac
+      GardenLight.kt:13:9: error: 'isOn' hides member of supertype 'Switchable' and needs an 'override' modifier.
+          fun isOn(): String { // wrong return type
+              ^^^^
+      ```
+
+      Es la regla que dio el módulo 34 para sobrescribir: la cabecera debe coincidir con la que vino antes, fuera de una superclase o de una interfaz. Switchable promete un `isOn` que devuelve un Boolean, así que el de GardenLight también debe devolverlo.
+
+      Una subclase puede cumplir la promesa en su lugar: hereda todas las funciones ya sobrescritas. Si GardenLight fuera `open` y un `DimmableGardenLight` construyera sobre ella, la subclase sería un Switchable sin escribir ninguna de las tres funciones. La promesa se hereda junto con el código.
+
+      **Tu turno:** el aspersor del jardín se une a la app. `Switchable.kt` ya está. En `Sprinkler.kt`, escribe la clase `Sprinkler`, que implementa Switchable, con:
+
+      - un constructor `Sprinkler(zone: String)`; un aspersor nuevo está apagado
+      - `turnOn()`, `turnOff()` e `isOn()`, cada uno con `override` delante
+      - `toString()`, que devuelve `Sprinkler (front lawn): on` o `Sprinkler (front lawn): off`, con la zona propia del aspersor
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val sprinkler = Sprinkler("front lawn")
+      println(sprinkler)
+      sprinkler.turnOn()
+      println(sprinkler.isOn())
+      println(sprinkler)
+      ```
+
+      y espera:
+
+      ```
+      Sprinkler (front lawn): off
+      true
+      Sprinkler (front lawn): on
+      ```
+    hints:
+      - "Empieza con `class Sprinkler(private val zone: String) : Switchable {`, y dale a la clase una propiedad propia: un Boolean que dice si el aspersor está encendido."
+      - "Cada una de las tres funciones lleva `override` delante: `turnOn` pone el Boolean en `true`, `turnOff` en `false`, e `isOn` lo devuelve. `toString` devuelve un texto u otro, según el Boolean."
+    more:
+      - task: |
+          Un ventilador de techo tiene tres velocidades, y la velocidad 0 significa que está apagado. El ventilador no guarda ningún Boolean: `isOn` se lo calcula a partir de la velocidad. ¿Qué imprime este programa?
+        hints:
+          - "Un ventilador nuevo tiene velocidad 0, y `faster` no cambia nada mientras está apagado. `turnOn` arranca el ventilador en velocidad 1, pero solo si estaba apagado."
+          - "Después de `turnOn`, tres llamadas a `faster` se paran en la velocidad 3. El segundo `turnOn` encuentra el ventilador ya en marcha, así que mantiene la velocidad 3. `turnOff` devuelve la velocidad a 0, e `isOn` se calcula a partir de la velocidad."
+      - task: |
+          El abrepuertas del garaje también implementa Switchable, pero `GarageDoor.kt` no compila. Lee los mensajes del compilador y arregla la clase: `turnOn` abre la puerta, `turnOff` la cierra, e `isOn` debe decir si la puerta está abierta. Deja `isOpen` tal cual, porque otro código lo usa. Pon `override` delante de cada una de las tres funciones que pide Switchable. El programa debe imprimir:
+
+          ```
+          true true
+          false false
+          ```
+        hints:
+          - "El compilador encuentra dos problemas: a `turnOn` le falta `override`, y la clase no tiene ningún `isOn()` en absoluto. `isOpen` tiene otro nombre, así que no cuenta como el `isOn` de Switchable."
+          - "Escribe `override fun turnOn()`, y añade una función `override fun isOn(): Boolean` que devuelva `open`. Entonces `turnOn`, `turnOff` e `isOn` llevan todas `override`, pero `isOpen` no, porque Switchable no la tiene."
+
+  - id: interfaces-several
+    slug: several
+    title: Muchas clases, muchas interfaces
+    text: |
+      ### Una interfaz, muchas clases
+
+      El calefactor del paso 1 no es el único aparato conectable de la app. Todo tipo de aparato puede implementar Switchable, y cada uno cumple la promesa a su manera. Una luz de jardín cuenta cuántas veces se ha encendido, porque su bombilla se gasta:
+
+      ```java run
+      fun main() {
+          val heater = Heater("hall", 21)
+          val light = GardenLight("patio")
+          heater.turnOn()
+          light.turnOn()
+          light.turnOn()
+          light.turnOff()
+          light.turnOn()
+          println(heater)
+          println(light)
+          println("${heater.isOn()} ${light.isOn()}")
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== Heater.kt ====
+      class Heater(private val room: String, private val degrees: Int) : Switchable {
+          var on = false
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+
+          override fun toString(): String {
+              if (on) {
+                  return "Heater in the $room: on, $degrees degrees"
+              }
+              return "Heater in the $room: off"
+          }
+      }
+      // ==== GardenLight.kt ====
+      class GardenLight(private val place: String) : Switchable {
+          var on = false
+              private set
+          var switchOns = 0
+              private set
+
+          override fun turnOn() {
+              if (!on) {
+                  on = true
+                  switchOns++
+              }
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+
+          override fun toString(): String {
+              return "Garden light ($place): $switchOns switch-ons"
+          }
+      }
+      ```
+
+      ```output
+      Heater in the hall: on, 21 degrees
+      Garden light (patio): 2 switch-ons
+      true true
+      ```
+
+      - Las dos clases tienen las tres funciones que Switchable lista, con las mismas cabeceras. Lo que hacen las funciones es cosa de cada clase: el `turnOn` de la luz cuenta, pero solo cuando la luz estaba apagada.
+      - Heater y GardenLight no comparten código ni superclase (aparte de Any). La interfaz es todo lo que tienen en común, y con eso les basta a los botones de la app, como muestran los siguientes pasos.
+
+      ### Una clase, muchas interfaces
+
+      Algunos aparatos funcionan con batería. Lo que la app necesita de ellos es otra interfaz:
+
+      ```java fragment
+      interface Chargeable {
+          fun batteryPercent(): Int
+          fun charge(minutes: Int)
+      }
+      ```
+
+      Un robot aspirador se puede encender, y tiene batería. Una clase puede implementar varias interfaces: lístalas después de los dos puntos, separadas por comas.
+
+      ```java run
+      fun main() {
+          val vacuum = RobotVacuum()
+          vacuum.clean(10)
+          println(vacuum.batteryPercent())
+          vacuum.turnOn()
+          vacuum.clean(10)
+          println(vacuum.batteryPercent())
+          vacuum.turnOff()
+          vacuum.charge(45)
+          println("${vacuum.batteryPercent()}%, on: ${vacuum.isOn()}")
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== Chargeable.kt ====
+      interface Chargeable {
+          fun batteryPercent(): Int
+          fun charge(minutes: Int)
+      }
+      // ==== RobotVacuum.kt ====
+      class RobotVacuum : Switchable, Chargeable {
+          var on = false
+              private set
+          var battery = 50
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+
+          override fun batteryPercent(): Int {
+              return battery
+          }
+
+          override fun charge(minutes: Int) {
+              battery += minutes
+              if (battery > 100) {
+                  battery = 100
+              }
+          }
+
+          fun clean(minutes: Int) {
+              if (on) {
+                  battery -= 2 * minutes
+                  if (battery < 0) {
+                      battery = 0
+                  }
+              }
+          }
+      }
+      ```
+
+      ```output
+      50
+      30
+      75%, on: false
+      ```
+
+      - `: Switchable, Chargeable` son dos promesas, y RobotVacuum cumple ambas: tiene las cinco funciones. Deja una fuera, y el compilador dice cuál falta, y de qué interfaz.
+      - `clean` es propia de RobotVacuum. Ninguna de las dos interfaces la conoce.
+      - La batería del aspirador no está en ninguna de las dos interfaces. Las interfaces solo dicen que hay un `batteryPercent()` al que preguntar, y la clase decide cómo guardar el número.
+
+      ### Una superclase e interfaces a la vez
+
+      Una clase solo puede tener una superclase, pero puede implementar cualquier número de interfaces, y puede hacer ambas cosas a la vez. La superclase va primero, luego las interfaces, todas tras los mismos dos puntos. Si la app tuviera una clase open `Appliance` para el nombre y la potencia de todo aparato (módulo 34), la cabecera del aspirador podría ser:
+
+      ```java fragment
+      class RobotVacuum(name: String) : Appliance(name), Switchable, Chargeable {
+      ```
+
+      Entonces un RobotVacuum recibiría el código de Appliance, y seguiría prometiendo las funciones de ambas interfaces. El paso 9 vuelve a cuándo usar cada cosa.
+
+      **Tu turno:** el patinete eléctrico de la familia también aparece en la app. `Switchable.kt` y `Chargeable.kt` ya están. En `ElectricScooter.kt`, escribe la clase `ElectricScooter`, que implementa ambas interfaces (la palabra de Java para esa promesa es `implements`, una sola palabra para todas), con:
+
+      - un constructor `ElectricScooter(battery: Int)`, que recibe el porcentaje de batería; un patinete nuevo está apagado
+      - `turnOn()`, `turnOff()` e `isOn()`, como cualquier Switchable
+      - `batteryPercent()`, que devuelve el porcentaje de batería
+      - `charge(minutes: Int)`, que suma 2 por ciento por cada minuto, pero nunca pasa de 100
+      - `ride(km: Int)`, que gasta 5 por ciento por cada kilómetro, pero solo cuando el patinete está encendido, y nunca baja de 0
+
+      Pon `override` delante de cada función que pida una interfaz. La comprobación ejecuta:
+
+      ```java fragment
+      val scooter = ElectricScooter(40)
+      scooter.ride(3)
+      println(scooter.batteryPercent())
+      scooter.turnOn()
+      scooter.ride(3)
+      println("${scooter.isOn()} ${scooter.batteryPercent()}")
+      scooter.charge(50)
+      println(scooter.batteryPercent())
+      ```
+
+      y espera:
+
+      ```
+      40
+      true 25
+      100
+      ```
+    hints:
+      - "La cabecera es `class ElectricScooter(private var battery: Int) : Switchable, Chargeable {`. La clase necesita una propiedad más: si el patinete está encendido."
+      - "`charge` suma `2 * minutes`, y después devuelve la batería a 100 si se pasó. `ride` no hace nada salvo que el patinete esté encendido; si no, resta `5 * km`, y devuelve la batería a 0 si bajó de ahí. `ride` es propia del patinete, así que no lleva `override`."
+    more:
+      - task: |
+          Un portátil y unos auriculares implementan ambos Chargeable, pero cargan a velocidades distintas. ¿Qué imprime este programa?
+        hints:
+          - "Cada objeto ejecuta el `charge` de su propia clase: el portátil gana 1 por ciento por minuto, los auriculares 5 por ciento por minuto."
+          - "El portátil pasa de 20 a 50, y los auriculares de 10 a 70. Después, ambos se pasarían de 100, así que cada uno se para en 100."
+      - task: |
+          La app puede regular la luz de algunas lámparas. `CeilingLight` y `DeskLamp` dicen ambas `: Dimmable`, y ambas llevan `override` delante de sus funciones `setBrightness` y `getBrightness`. Pero `Dimmable.kt` sigue vacío, así que nada compila. Escribe la interfaz `Dimmable`, con las dos funciones: `setBrightness`, que recibe un porcentaje como `Int` y no devuelve nada, y `getBrightness`, que devuelve el porcentaje como `Int`. No cambies las clases. El programa debe imprimir:
+
+          ```
+          70 50
+          100 0
+          ```
+        hints:
+          - "Una interfaz lista solo cabeceras, sin cuerpos. Copia cada cabecera de una de las clases, quita `public`, y no le des cuerpo."
+          - "La interfaz tiene dos líneas dentro de sus llaves: `fun setBrightness(percent: Int)` y `fun getBrightness(): Int`."
+
+  - id: interfaces-variable-type
+    slug: variable-type
+    title: Una interfaz como tipo de una variable
+    text: |
+      Una interfaz es un tipo, igual que una clase. Puede ser el tipo de una variable, y tal variable puede referirse a un objeto de cualquier clase que implemente la interfaz:
+
+      ```java run
+      fun main() {
+          var device: Switchable = Heater("hall", 21)
+          device.turnOn()
+          println(device)
+
+          device = GardenLight("patio")
+          println(device.isOn())
+          device.turnOn()
+          println(device)
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== Heater.kt ====
+      class Heater(private val room: String, private val degrees: Int) : Switchable {
+          var on = false
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+
+          override fun toString(): String {
+              if (on) {
+                  return "Heater in the $room: on, $degrees degrees"
+              }
+              return "Heater in the $room: off"
+          }
+      }
+      // ==== GardenLight.kt ====
+      class GardenLight(private val place: String) : Switchable {
+          var on = false
+              private set
+          var switchOns = 0
+              private set
+
+          override fun turnOn() {
+              if (!on) {
+                  on = true
+                  switchOns++
+              }
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+
+          override fun toString(): String {
+              return "Garden light ($place): $switchOns switch-ons"
+          }
+      }
+      ```
+
+      ```output
+      Heater in the hall: on, 21 degrees
+      false
+      Garden light (patio): 1 switch-ons
+      ```
+
+      - `var device: Switchable = Heater("hall", 21)` compila porque Heater implementa Switchable: un Heater es un Switchable. Es la misma idea que el `val hero: Adventurer = Knight("Oren")` del módulo 34, con una interfaz en lugar de la superclase.
+      - Como `device` recibe un segundo objeto más tarde, es `var`. Su tipo sigue siendo Switchable todo el rato.
+      - Las llamadas sobre `device` ejecutan las funciones del propio objeto: las de Heater mientras `device` se refiere al calefactor, y las de GardenLight después de la asignación.
+      - `println(device)` llama al `toString` del propio objeto. Todo objeto tiene las funciones de Any, así que una variable de un tipo interfaz también puede usarlas, aunque Switchable no las liste.
+
+      ### El tipo de la variable decide qué puedes llamar
+
+      Mientras `device` se refiere al calefactor, el calefactor tiene un `degrees`. Aun así, esto no compila:
+
+      ```java error
+      fun main() {
+          val device: Switchable = Heater("hall", 21)
+          println(device.degrees)
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      // ==== Heater.kt ====
+      class Heater(private val room: String, private val degrees: Int) : Switchable {
+          var on = false
+              private set
+
+          override fun turnOn() {
+              on = true
+          }
+
+          override fun turnOff() {
+              on = false
+          }
+
+          override fun isOn(): Boolean {
+              return on
+          }
+      }
+      ```
+
+      ```javac
+      Main.kt:3:20: error: unresolved reference 'degrees' on receiver of type 'Switchable'.
+          println(device.degrees)
+                         ^^^^^^^
+      ```
+
+      El compilador solo sabe que `device` guarda algún Switchable, y una luz de jardín o un aspersor no tiene grados. Son otra vez las dos reglas del módulo 34:
+
+      - El **tipo de la variable** decide qué funciones puedes llamar. A través de una variable Switchable, las tres funciones de Switchable (y las de Any).
+      - La **clase del objeto** decide qué versión de una función se ejecuta.
+
+      Así que elige el tipo que encaje con lo que necesita el código. El código que solo enciende y apaga aparatos puede usar Switchable, y entonces funciona con todo aparato. El código que fija la temperatura del calefactor necesita una variable Heater.
+
+      ### Sin objetos de una interfaz
+
+      ```java error
+      fun main() {
+          val device = Switchable()
+      }
+      // ==== Switchable.kt ====
+      interface Switchable {
+          fun turnOn()
+          fun turnOff()
+          fun isOn(): Boolean
+      }
+      ```
+
+      ```javac
+      Main.kt:2:18: error: interface 'interface Switchable : Any' does not have constructors.
+          val device = Switchable()
+                       ^^^^^^^^^^
+      ```
+
+      Una interfaz no tiene código que ejecutar, así que no hay objetos Switchable como tales. Todo objeto viene de una clase, y una variable Switchable se refiere a un objeto de alguna clase que implementa Switchable, o a nada (`null`).
+
+      Un objeto cuya clase implementa varias interfaces encaja en una variable de cada una: el robot aspirador del paso 2 puede ser un Switchable y un Chargeable. El módulo 36 mira más de cerca un objeto visto a través de cada uno de sus tipos.
+
+      **Tu turno:** el portátil y los auriculares del paso 2 otra vez: el portátil gana 1 por ciento por minuto, los auriculares 5, y ninguno pasa de 100. ¿Qué imprime este programa?
+    hints:
+      - "`gadget` primero se refiere a un Laptop, así que se ejecuta el `charge` del Laptop. Más tarde, `gadget = headphones` no copia nada."
+      - "El Laptop gana 1 por ciento por minuto: 20 más 30 son 50. Después de `gadget = headphones`, las dos variables se refieren al mismo objeto Headphones, y se ejecuta el `charge` de Headphones. 10 más 5 por 4 son 30, preguntes por la variable que preguntes."
+    more:
+      - task: |
+          Rellena el hueco, un tipo, para que el programa compile. La única variable se refiere primero a un portátil y luego a unos auriculares.
+        hints:
+          - "Una variable `Laptop` no puede referirse a unos auriculares, y una variable `Headphones` no puede referirse a un portátil. ¿Qué tipo comparten ambas clases?"
+          - "Ambas clases implementan `Chargeable`, y el programa llama solo a funciones de Chargeable sobre `gadget`."
+      - task: |
+          La app tiene un solo botón que controla un aparato, elegido cuando la app arranca. El programa lee una palabra, `fan` o `heater`. Declara una variable de tipo `Switchable`. Si la palabra es `fan`, dale `CeilingFan()`; si no, dale `Heater("bedroom", 19)`. Después del `if`, enciende el aparato e imprímelo, cada cosa una sola vez, sea cual sea el aparato. Las clases ya están. Con la entrada `fan`, el programa imprime:
+
+          ```
+          Ceiling fan: speed 1
+          ```
+        hints:
+          - '`var device: Switchable = Heater("bedroom", 19)` sirve como punto de partida. Luego un `if` da a `device` un CeilingFan nuevo cuando la palabra es `fan`. Compara Strings con `==`.'
+          - "Después del `if`, `device.turnOn()` y `println(device)` funcionan con cualquiera de los dos aparatos: cada objeto ejecuta su propio `turnOn` y su propio `toString`."
+
+  - id: interfaces-parameter-type
+    slug: parameter-type
+    title: Una interfaz como tipo de un parámetro
+    text: |
+      Una relojería vende productos, como correas y despertadores, y hace reparaciones, que cuestan 2 dólares por minuto. Un producto y una reparación tienen poco en común: un producto tiene nombre y precio fijo, y una reparación tiene minutos de trabajo. Pero en la caja, ambos necesitan una línea en el recibo y un precio. Eso es una interfaz:
+
+      ```java fragment
+      interface Priced {
+          fun label(): String
+          fun price(): Int
+      }
+      ```
+
+      Una función cuyo parámetro tiene el tipo Priced acepta ambos:
+
+      ```java run
+      fun main() {
+          val strap: Priced = Product("Watch strap", 12)
+          val repair: Priced = Repair(25)
+          printLine(strap)
+          printLine(repair)
+          printLine(Product("Alarm clock", 45))
+      }
+
+      fun printLine(item: Priced) {
+          println("${item.label()}: ${item.price()} dollars")
+      }
+      // ==== Priced.kt ====
+      interface Priced {
+          fun label(): String
+          fun price(): Int
+      }
+      // ==== Product.kt ====
+      class Product(private val name: String, private val dollars: Int) : Priced {
+          override fun label(): String {
+              return name
+          }
+
+          override fun price(): Int {
+              return dollars
+          }
+      }
+      // ==== Repair.kt ====
+      class Repair(private val minutes: Int) : Priced {
+          override fun label(): String {
+              return "Repair, $minutes minutes"
+          }
+
+          override fun price(): Int {
+              return 2 * minutes
+          }
+      }
+      ```
+
+      ```output
+      Watch strap: 12 dollars
+      Repair, 25 minutes: 50 dollars
+      Alarm clock: 45 dollars
+      ```
+
+      - El parámetro de `printLine` tiene el tipo Priced, así que la función acepta un objeto de cualquier clase que implemente Priced. La llamada `printLine(strap)` funciona como si dijera `val item: Priced = strap`, que compila porque un Product es un Priced.
+      - Dentro de la función, `item` es una variable Priced, como el `device` del paso 3. La función puede llamar a `label()` y `price()`, y cada objeto ejecuta los suyos: el producto da su precio fijo, la reparación se lo calcula a partir de los minutos.
+
+      ### Una función para cada tipo de artículo
+
+      Sin la interfaz, `printLine` necesitaría dos versiones, `printLine(item: Product)` y `printLine(item: Repair)`, con el mismo código en cada una. Cada cosa nueva que vendiera la tienda necesitaría una más.
+
+      Con la interfaz, `printLine` se escribe una vez, y depende solo de lo que usa: una etiqueta y un precio. Cuando la tienda empiece a grabar relojes, una clase nueva `Engraving` que implemente Priced funciona con `printLine` de inmediato, sin cambiar nada en ella. El último reto de este paso lo muestra.
+
+      Las funciones propias de Kotlin también funcionan así. `println` puede imprimir cualquier objeto porque tiene una versión cuyo tipo de parámetro es `Any?`, y el paso 6 muestra que la biblioteca estándar también ordena a través de una interfaz.
+
+      **Tu turno:** en `Checkout.kt`, escribe la clase `Checkout` para la caja de la relojería. `Priced.kt`, `Product.kt` y `Repair.kt` ya están. Una caja tiene:
+
+      - un constructor sin parámetros; una caja nueva tiene un total de 0 y ningún artículo
+      - `scan(item: Priced)`, que imprime la línea del artículo, como `Watch strap: 12 dollars`, suma su precio al total, y lo cuenta
+      - `total()`, que devuelve el total en dólares
+      - `itemCount()`, que devuelve cuántos artículos se han pasado
+
+      La comprobación ejecuta:
+
+      ```java fragment
+      val checkout = Checkout()
+      checkout.scan(Product("Watch strap", 12))
+      checkout.scan(Repair(25))
+      println("Total: ${checkout.total()} dollars for ${checkout.itemCount()} items")
+      ```
+
+      y espera:
+
+      ```
+      Watch strap: 12 dollars
+      Repair, 25 minutes: 50 dollars
+      Total: 62 dollars for 2 items
+      ```
+    hints:
+      - "Checkout necesita dos propiedades private: el total y el número de artículos. Ninguna de las dos se fija en si el artículo es un producto o una reparación. `total()` e `itemCount()` las devuelven."
+      - "La función es `fun scan(item: Priced)`. Imprime `${item.label()}: ${item.price()} dollars`, suma `item.price()` al total, y añade uno a la cuenta."
+    more:
+      - task: |
+          La función `cheaper` recibe dos cosas con precio, y devuelve la etiqueta de la más barata. ¿Qué imprime este programa?
+        hints:
+          - "Una reparación cuesta 2 dólares por minuto: 12 minutos son 24 dólares, 20 minutos son 40, y 9 minutos son 18. Se ejecuta el `price` de cada objeto."
+          - "Con `<=`, el empate se lo lleva `first`. Repair(20) y el reloj de pared cuestan ambos 40, y Repair(9) y la cadena ambos 18."
+      - task: |
+          La tienda empieza a grabar relojes: 3 dólares por letra, pero nunca más de 30 dólares por una grabación. En `Engraving.kt`, escribe la clase `Engraving`, que implementa Priced, con:
+
+          - un constructor `Engraving(text: String)`, donde el texto es una sola palabra, como un nombre, así que su `length` es su número de letras
+          - `label()`, que devuelve `Engraving, Anna`, con el texto propio de la grabación
+          - `price()`, que devuelve el precio en dólares
+
+          `Main.kt` tiene el `printLine` de este paso, y no cambia: acepta grabaciones en cuanto Engraving implemente Priced. La comprobación ejecuta:
+
+          ```java fragment
+          printLine(Engraving("Anna"))
+          printLine(Engraving("Christopher"))
+          printLine(Product("Alarm clock", 45))
+          ```
+
+          y espera:
+
+          ```
+          Engraving, Anna: 12 dollars
+          Engraving, Christopher: 30 dollars
+          Alarm clock: 45 dollars
+          ```
+        hints:
+          - "Empieza con `class Engraving(private val text: String) : Priced {`. Ambas funciones llevan `override` delante."
+          - "`price()` calcula `3 * text.length`, y devuelve 30 en su lugar cuando eso pasa de 30."
+
+  - id: interfaces-return-and-lists
+    slug: return-and-lists
+    title: Listas de una interfaz, e interfaces como tipos de retorno
+    text: |
+      El reproductor multimedia de un teléfono reproduce notas de voz y programas de radio. De cada elemento de su cola necesita un título, una duración en segundos, y una forma de reproducirlo:
+
+      ```java fragment
+      interface Playable {
+          fun title(): String
+          fun seconds(): Int
+          fun play()
+      }
+      ```
+
+      ### Una lista de Playables
+
+      El tipo de los elementos de una lista también puede ser una interfaz. Entonces la lista guarda objetos de cualquier clase que la implemente:
+
+      ```java run
+      fun main() {
+          val queue = mutableListOf<Playable>()
+          queue.add(VoiceMemo("Groceries", 45))
+          queue.add(RadioShow("Morning News", 5))
+          queue.add(VoiceMemo("Door code", 12))
+
+          var total = 0
+          for (item in queue) {
+              item.play()
+              total += item.seconds()
+          }
+          println("In the queue: $total seconds")
+
+          val longest = longest(queue)
+          println("Longest: ${longest.title()}")
+      }
+
+      fun longest(queue: List<Playable>): Playable {
+          var longest = queue[0]
+          for (item in queue) {
+              if (item.seconds() > longest.seconds()) {
+                  longest = item
+              }
+          }
+          return longest
+      }
+      // ==== Playable.kt ====
+      interface Playable {
+          fun title(): String
+          fun seconds(): Int
+          fun play()
+      }
+      // ==== VoiceMemo.kt ====
+      class VoiceMemo(private val title: String, private val seconds: Int) : Playable {
+          override fun title(): String {
+              return title
+          }
+
+          override fun seconds(): Int {
+              return seconds
+          }
+
+          override fun play() {
+              println("Memo: $title")
+          }
+      }
+      // ==== RadioShow.kt ====
+      class RadioShow(private val name: String, private val minutes: Int) : Playable {
+          override fun title(): String {
+              return name
+          }
+
+          override fun seconds(): Int {
+              return 60 * minutes
+          }
+
+          override fun play() {
+              println("On air: $name")
+          }
+      }
+      ```
+
+      ```output
+      Memo: Groceries
+      On air: Morning News
+      Memo: Door code
+      In the queue: 357 seconds
+      Longest: Morning News
+      ```
+
+      - `mutableListOf<Playable>()` guarda notas y programas a la vez. `add` acepta un VoiceMemo porque un VoiceMemo es un Playable.
+      - La variable del bucle, `item`, tiene el tipo Playable. En cada vuelta se refiere a un objeto, y se ejecuta el `play` de ese objeto: el de una nota imprime `Memo:`, el de un programa `On air:`. El bucle no sabe ni le importa de qué tipo es cada elemento.
+      - Un tipo nuevo de elemento, como un capítulo de un audiolibro, sería una clase más que implementa Playable. El bucle no cambiaría.
+      - Los nombres de clase VoiceMemo y RadioShow solo aparecen donde se crean los objetos. Todo lo demás funciona con Playable.
+
+      ### Devolver un Playable
+
+      `longest` tiene el tipo de retorno Playable. Devuelve el objeto de la cola con más segundos, y quien lo llama lo guarda en una variable Playable, así que puede usar en él las funciones de Playable.
+
+      - El objeto que vuelve sigue siendo lo que era: el programa de radio. `longest(queue).play()` imprimiría `On air: Morning News`.
+      - Una función también puede crear un objeto y devolverlo como un Playable. Quien llama ni siquiera necesita saber qué clase ha recibido. El último reto de este paso hace eso.
+
+      **Tu turno:** escribe la función `find(queue: List<Playable>, title: String)`, que devuelve el elemento de la cola con ese título, o `null` si no hay ninguno. Si varios tienen el título, devuelve el primero. `Playable.kt`, `VoiceMemo.kt` y `RadioShow.kt` ya están. La comprobación ejecuta:
+
+      ```java fragment
+      val queue = mutableListOf<Playable>()
+      queue.add(VoiceMemo("Groceries", 45))
+      queue.add(RadioShow("Morning News", 5))
+      val found = find(queue, "Morning News")
+      found?.play()
+      println(found?.seconds())
+      println(find(queue, "Weather") == null)
+      ```
+
+      y espera:
+
+      ```
+      On air: Morning News
+      300
+      true
+      ```
+    hints:
+      - "La cabecera es `fun find(queue: List<Playable>, title: String): Playable?`. Recorre la cola con un bucle for, y compara el `title()` de cada elemento con `==`."
+      - "Devuelve el elemento en cuanto su título coincida: así gana la primera coincidencia. Después del bucle, nada coincidió, así que `return null`."
+    more:
+      - task: |
+          El reproductor reproduce solo los elementos largos de la cola: los de al menos dos minutos. ¿Qué imprime este programa?
+        hints:
+          - "La duración de un programa de radio va en minutos, pero `seconds()` devuelve segundos: el Jazz Hour de 2 minutos son 120 segundos, justo lo justo."
+          - "Cada elemento con duración suficiente ejecuta su propio `play`: un programa imprime `On air:`, una nota imprime `Memo:`. El último elemento de la lista es la canción de cumpleaños."
+      - task: |
+          El reproductor lee su cola de líneas de texto como `memo,Groceries,45` o `show,Morning News,5`: el tipo, el título y la duración, en segundos para una nota y en minutos para un programa. Escribe la función `fromLine(line: String)`, que crea un VoiceMemo nuevo o un RadioShow nuevo a partir de la línea y lo devuelve. Su tipo de retorno es Playable, así que quien llama no necesita saber qué clase recibe. El tipo siempre es `memo` o `show`. La comprobación ejecuta:
+
+          ```java fragment
+          val first: Playable = fromLine("memo,Groceries,45")
+          val second: Playable = fromLine("show,Morning News,5")
+          first.play()
+          second.play()
+          println(first.seconds() + second.seconds())
+          ```
+
+          y espera:
+
+          ```
+          Memo: Groceries
+          On air: Morning News
+          345
+          ```
+        hints:
+          - "La cabecera es `fun fromLine(line: String): Playable`. `line.split(\",\")` da las tres partes, y `parts[2].toInt()` convierte la duración en un Int."
+          - "Si `parts[0]` es `memo`, devuelve `VoiceMemo(parts[1], length)`; si no, `RadioShow(parts[1], length)`. Ambos encajan en el tipo de retorno Playable."
+
+  - id: interfaces-list
+    slug: list-interface
+    title: "La interfaz List de Kotlin"
+    text: |
+      Desde el módulo 13, toda lista de este curso se ha creado con `mutableListOf`. Esa función devuelve un objeto de la clase ArrayList, la clase de lista de todos los días de Kotlin. ArrayList es una clase, e implementa una interfaz que tú llevas escribiendo todo este tiempo: **List**. List promete las funciones que tiene toda lista: `add`, `get`, `set`, `remove`, `size`, `contains`, `indexOf`, `isEmpty`, `clear` y el resto de la caja de herramientas del módulo 14. ArrayList es una clase que cumple esa promesa.
+
+      Así que una variable de lista puede tener la interfaz como tipo:
+
+      ```java run
+      fun main() {
+          val stops: MutableList<String> = mutableListOf()
+          stops.add("Harbor")
+          stops.add("Market Square")
+          stops.add("Museum")
+          stops.add(1, "Old Mill")
+          println(stops)
+          println("${stops.size} stops, the last is ${stops[stops.size - 1]}")
+          printTimetable(stops, 4)
+      }
+
+      fun printTimetable(stops: List<String>, minutesBetween: Int) {
+          var minute = 0
+          for (stop in stops) {
+              println("$minute min: $stop")
+              minute += minutesBetween
+          }
+      }
+      ```
+
+      ```output
+      [Harbor, Old Mill, Market Square, Museum]
+      4 stops, the last is Museum
+      0 min: Harbor
+      4 min: Old Mill
+      8 min: Market Square
+      12 min: Museum
+      ```
+
+      - `val stops: MutableList<String> = mutableListOf()`: el tipo de la variable es la interfaz de lista, y el objeto que hay detrás es un ArrayList. Kotlin no tiene líneas de import para sus propias listas: List y MutableList están en todo archivo.
+      - Todas las llamadas funcionan como antes, porque todas esas funciones están en MutableList. La lista también se imprime como antes: `println` ejecuta el `toString` del objeto, y el objeto es un ArrayList.
+      - Aquí Kotlin va un paso más allá que Java. **List** es una interfaz de solo lectura: `size`, `get`, `contains`, `indexOf` y el bucle for, pero sin `add`, `set` ni `remove`. **MutableList** es List más los cambios. Así que `printTimetable` recibe una `List<String>`, y esa promesa se imprime en la propia cabecera: la función no cambiará la lista.
+      - `printTimetable` acepta cualquier lista de Strings: un ArrayList, o un objeto de cualquier otra clase que implemente List. Kotlin tiene otras, como `LinkedList`, que guarda sus valores de otra manera. Este curso se queda con ArrayList, pero el código escrito para List funciona con todas.
+      - `List<String>()` no es una forma de crear una lista, como con cualquier interfaz: usa `listOf()` o `mutableListOf()`.
+
+      ### Por qué muchos programas escriben List
+
+      Muchos programas de Kotlin declaran sus listas como `MutableList<String>` cuando piensan cambiarlas, y como `List<String>` cuando no. Es el consejo del paso 3: el resto del código usa solo lo que promete la interfaz, así que no depende de qué tipo de lista tiene. Una función con un parámetro List acepta más tipos de lista, y no puede cambiar ninguna por accidente.
+
+      La misma idea está detrás del `sorted()` de Kotlin, que usas desde el módulo 28: recibe una List y devuelve una List nueva y ordenada.
+
+      ### Una MutableList encaja en una List, pero no al revés
+
+      Una MutableList puede ir donde se pide una List: promete todo lo que promete una List, y más. Pero una variable List no puede entregarse a una función que pide una MutableList: el compilador solo sabe que la variable guarda alguna lista de solo lectura, y la función podría necesitar cambiarla.
+
+      ```java error
+      fun main() {
+          val stops: List<String> = listOf("Harbor")
+          println(count(stops))
+      }
+
+      fun count(stops: MutableList<String>): Int {
+          return stops.size
+      }
+      ```
+
+      ```javac
+      Main.kt:3:19: error: argument type mismatch: actual type is 'List<String>', but 'MutableList<String>' was expected.
+          println(count(stops))
+                        ^^^^^
+      ```
+
+      Así que `List<String>` suele ser el mejor tipo de parámetro: acepta igual una MutableList que una lista de solo lectura, y mantiene honesta a la función. El resto de este módulo escribe List para sus parámetros de solo lectura.
+
+      **Tu turno:** el panel del tranvía muestra la ruta en una línea, con ` > ` entre las paradas. Escribe la función `routeText(stops: List<String>)`, que devuelve ese texto. No hay ` > ` antes de la primera parada ni después de la última, y una lista vacía da un String vacío. La comprobación ejecuta:
+
+      ```java fragment
+      val stops = mutableListOf<String>()
+      stops.add("Harbor")
+      stops.add("Old Mill")
+      stops.add("Museum")
+      println(routeText(stops))
+      ```
+
+      y espera:
+
+      ```
+      Harbor > Old Mill > Museum
+      ```
+    hints:
+      - "La cabecera es `fun routeText(stops: List<String>): String`. Dentro, `stops` tiene todas las herramientas de solo lectura que conoces: `size`, `[i]`, y un bucle for también funciona."
+      - "Construye el texto en una variable String. Antes de cada parada salvo la primera (índice 0), añade ` > `, y luego añade la parada."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "`remove(value)` quita solo la primera copia del valor, así que el segundo Mill se queda, al final."
+          - "`addDepot` recibe el mismo objeto lista, no una copia (módulo 14), así que el Depot que pone en el índice 0 también está en `line`."
+      - task: |
+          Para el viaje de vuelta, escribe la función `reversed(stops: List<String>)`, que devuelve una lista nueva con las mismas paradas en orden inverso. Su tipo de retorno es `List<String>`. La lista que recibe debe quedarse como estaba. La comprobación ejecuta:
+
+          ```java fragment
+          val there = mutableListOf("Harbor", "Old Mill", "Museum")
+          val back = reversed(there)
+          println(back)
+          println(there)
+          ```
+
+          y espera:
+
+          ```
+          [Museum, Old Mill, Harbor]
+          [Harbor, Old Mill, Museum]
+          ```
+        hints:
+          - "La cabecera es `fun reversed(stops: List<String>): List<String>`. Crea una lista nueva dentro, `val result = mutableListOf<String>()`, y devuélvela al final."
+          - "Recorre `stops` desde el último índice, `stops.size - 1`, bajando hasta 0, y añade cada parada a `result`. No cambies `stops`."
+
+  - id: interfaces-map
+    slug: map-interface
+    title: "La interfaz Map de Kotlin"
+    text: |
+      Los mapas funcionan igual. `mutableMapOf` devuelve un HashMap, y HashMap es una clase que implementa una interfaz llamada **Map**. Map promete lo que usaron los módulos 31 a 33: `put`, `get`, `getValue`, `getOrElse`, `containsKey`, `remove`, `size`, `keys` y `values`. Una panadería guarda los pedidos del día, de cada tipo de pan a un número de barras:
+
+      ```java run
+      fun main() {
+          val orders = mutableMapOf<String, Int>()
+          orders["rye"] = 4
+          orders["sourdough"] = 10
+          orders["rye"] = orders.getValue("rye") + 2
+          orders["baguette"] = 7
+          println(orders["rye"])
+          println(orders.getOrElse("spelt") { 0 })
+          println(totalLoaves(orders))
+          printOrders(orders)
+      }
+
+      fun totalLoaves(orders: Map<String, Int>): Int {
+          var total = 0
+          for (loaves in orders.values) {
+              total += loaves
+          }
+          return total
+      }
+
+      fun printOrders(orders: Map<String, Int>) {
+          for (bread in orders.keys.sorted()) {
+              println("$bread: ${orders[bread]}")
+          }
+      }
+      ```
+
+      ```output
+      6
+      0
+      23
+      baguette: 7
+      rye: 6
+      sourdough: 10
+      ```
+
+      - `val orders = mutableMapOf<String, Int>()`: la variable no tiene tipo escrito, así que recibe `MutableMap<String, Int>`, la interfaz. El objeto que hay detrás es un HashMap.
+      - Todas las llamadas que conoces funcionan, porque todas están en MutableMap.
+      - `totalLoaves` y `printOrders` reciben una `Map<String, Int>`, la interfaz de solo lectura, así que funcionarían con cualquier clase que implemente Map. Kotlin tiene otras, como `TreeMap`, que guarda sus claves ordenadas. Este curso se queda con HashMap.
+      - El objeto sigue siendo un HashMap, así que la regla del módulo 31 sobre el orden sigue en pie: recorre sus claves en un orden fijado por sus códigos hash. Por eso `printOrders` ordena primero las claves, con `keys.sorted()`, que devuelve una List ordenada.
+      - Un Map de solo lectura no tiene `put`, pero leer con `[]`, `getValue` y `getOrElse` sí está, igual que leer una List con `get`.
+
+      ### Lo que dan keys y values
+
+      `keys` y `values` también dan tipos interfaz:
+
+      - `keys` da un `Set<String>`, un conjunto de solo lectura de las claves. Los conjuntos son el paso siguiente.
+      - `values` da una `Collection<Int>`. Collection es la interfaz del paso 9.
+
+      Hasta ahora solo los has usado en un bucle, y eso acepta cualquier Set o Collection.
+
+      Los mapas de listas del módulo 33 también pueden usar las interfaces: `val byClub = mutableMapOf<String, MutableList<String>>()` guarda una MutableList por clave, y cada valor nuevo puede seguir creándose con `mutableListOf()`, porque una MutableList es una List.
+
+      **Tu turno:** el panadero empieza por el pan con más barras pedidas. Escribe la función `biggestOrder(orders: Map<String, Int>)`, que devuelve el tipo de pan con más barras. El mapa siempre tiene al menos un pedido, y ningún par de tipos tiene el mismo número de barras. La comprobación ejecuta:
+
+      ```java fragment
+      val orders = mutableMapOf<String, Int>()
+      orders["rye"] = 6
+      orders["sourdough"] = 10
+      orders["baguette"] = 7
+      println(biggestOrder(orders))
+      ```
+
+      y espera:
+
+      ```
+      sourdough
+      ```
+    hints:
+      - "La cabecera es `fun biggestOrder(orders: Map<String, Int>): String`. Recorre `orders.keys`, y quédate con el pan que más barras tenga hasta el momento."
+      - "Empieza con `var biggest: String? = null`. Un pan se convierte en el nuevo mayor cuando `biggest == null`, o cuando `orders.getValue(bread) > orders.getValue(biggest)`. El mapa tiene al menos un pedido, así que al final `biggest!!` se puede devolver sin peligro."
+    more:
+      - task: |
+          ¿Qué imprime este programa?
+        hints:
+          - "Un segundo put con la clave `rye` reemplaza su valor. `addLoaves` recibe el mismo objeto mapa, así que lo que pone está en `orders`."
+          - "Spelt pasa de 2 a 6, y bagel empieza desde 0. Después de `remove`, rye ya no está en el mapa, así que `getOrElse` da el valor por defecto, 0."
+      - task: |
+          La panadería deja votar a sus clientes el pan especial del mes siguiente. Escribe la función `countVotes(votes: List<String>)`, que devuelve un `Map<String, Int>` de cada tipo de pan al número de votos que recibió. La comprobación ejecuta:
+
+          ```java fragment
+          val votes = mutableListOf<String>()
+          votes.add("walnut")
+          votes.add("olive")
+          votes.add("walnut")
+          val counts = countVotes(votes)
+          println("${counts["walnut"]} ${counts["olive"]}")
+          println(counts.size)
+          ```
+
+          y espera:
+
+          ```
+          2 1
+          2
+          ```
+        hints:
+          - "La cabecera es `fun countVotes(votes: List<String>): Map<String, Int>`. Dentro, crea `val counts = mutableMapOf<String, Int>()` y devuélvelo al final."
+          - "Para cada voto, cuenta como hizo el módulo 31: `counts[vote] = counts.getOrElse(vote) { 0 } + 1`."
+
+  - id: interfaces-set
+    slug: set-interface
+    title: "La interfaz Set de Kotlin, y los conjuntos que guardan cada valor una sola vez"
+    text: |
+      ### Valores guardados una vez
+
+      La app de casa inteligente lleva un registro: cada vez que un aparato se comunica, el registro recibe el nombre del aparato. El calefactor se comunica una y otra vez, pero al final del día la app quiere saber qué aparatos se comunicaron, cada uno una sola vez. Una lista guarda todo informe, repeticiones incluidas. Un **conjunto** guarda cada valor una sola vez. `Set` es una interfaz, y `mutableSetOf` da una clase que la implementa:
+
+      ```java run
+      fun main() {
+          val devices = mutableSetOf<String>()
+          devices.add("heater")
+          devices.add("fan")
+          devices.add("heater")
+          println(devices.size)
+          println("fan" in devices)
+          println("sprinkler" in devices)
+          println(devices.add("sprinkler"))
+          println(devices.add("heater"))
+          devices.remove("fan")
+          println(devices.size)
+      }
+      ```
+
+      ```output
+      2
+      true
+      false
+      true
+      false
+      2
+      ```
+
+      - `val devices = mutableSetOf<String>()` sigue el patrón de las listas y los mapas anteriores: la interfaz como tipo de la variable, y `mutableSetOf` creando el objeto, un `HashSet` por detrás.
+      - `add` añade un valor que todavía no está en el conjunto. Un valor que ya está no se añade otra vez: el segundo heater no cambia nada, así que el tamaño es 2.
+      - `add` además devuelve un Boolean: `true` cuando añadió el valor, y `false` cuando el valor ya estaba. Los programas suelen ignorarlo, pero viene bien para pillar repeticiones.
+      - `in` pregunta si un valor está en el conjunto, y `remove(value)`, `size`, `isEmpty` y `clear` funcionan igual que en una lista. Un Set de solo lectura admite `in`, `size` y el bucle, pero no `add` ni `remove`.
+      - Un conjunto no tiene `get(index)`, ni `indexOf`, ni `remove(index)`: sus valores no tienen posiciones. Así que en un `Set<Int>`, `remove(7)` quita el valor 7. La trampa del módulo 14 con las listas de números no aplica a los conjuntos.
+
+      ### Cómo encuentra sus valores un conjunto
+
+      Un HashSet guarda sus valores igual que un HashMap guarda sus claves: en cubos elegidos por sus códigos hash (módulo 32). Así que la comprobación `in` es rápida incluso en un conjunto grande, donde el `contains` de una lista mira los valores uno a uno. Por la misma razón, un conjunto necesita valores cuyo `hashCode` y `equals` estén de acuerdo. Los String y los Int tienen ambos. Los objetos de tus propias clases necesitan ambos, igual que las claves de un mapa hash. De hecho, el `keys` de un mapa es un Set: un mapa también guarda cada clave una sola vez.
+
+      ### El orden de un conjunto
+
+      Un bucle for recorre un HashSet igual que un HashMap recorre sus claves: en un orden fijado por los códigos hash. Ese orden puede coincidir por casualidad con el orden en que se añadieron los valores, o con el orden alfabético, pero Kotlin no promete nada, así que nunca dependas de él. Por eso este curso nunca imprime un conjunto entero de varios valores. Para mostrarlos en un orden fijo, pásalos a una lista ordenada:
+
+      ```java run
+      fun main() {
+          val reports = listOf("fan", "heater", "lamp", "heater", "fan", "heater")
+          val devices = mutableSetOf<String>()
+          for (device in reports) {
+              devices.add(device)
+          }
+          val sorted = devices.sorted()
+          println("${reports.size} reports from ${devices.size} devices")
+          println(sorted)
+      }
+      ```
+
+      ```output
+      6 reports from 3 devices
+      [fan, heater, lamp]
+      ```
+
+      - `devices.sorted()` crea una lista ordenada con los valores del conjunto, igual que `map.keys.sorted()` lo hace con las claves de un mapa.
+      - También funciona al revés: `list.toSet()` crea un conjunto con los valores de una lista, cada uno una vez.
+
+      **Tu turno:** escribe la función `countDevices(reports: List<String>)`, que devuelve cuántos aparatos distintos hay en un registro de informes. Usa un conjunto. La comprobación ejecuta:
+
+      ```java fragment
+      val reports = mutableListOf<String>()
+      reports.add("heater")
+      reports.add("doorbell")
+      reports.add("heater")
+      reports.add("fan")
+      reports.add("heater")
+      println(countDevices(reports))
+      ```
+
+      y espera:
+
+      ```
+      3
+      ```
+    hints:
+      - "La cabecera es `fun countDevices(reports: List<String>): Int`. Crea un `val devices = mutableSetOf<String>()`, y añádele todo informe."
+      - "El conjunto guarda cada aparato una vez, añadas lo que añadas, así que la respuesta es `devices.size`."
+    more:
+      - task: |
+          La puerta de un auditorio escanea la credencial de cada visitante, cada vez que entra. ¿Qué imprime este programa?
+        hints:
+          - "`add` devuelve `false` cuando el número ya está en el conjunto, y entonces `repeats` sube uno."
+          - "Los primeros 105, 212 y 330 son nuevos; los otros tres escaneos son repeticiones, y el conjunto guarda tres números. Un conjunto no tiene índices, así que `remove(212)` quita el valor 212, no el índice 212. Entonces `212 in badges` es false, mientras que 330 sigue ahí."
+      - task: |
+          Escribe la función `reportedTwice(reports: List<String>)`, que devuelve una lista de los aparatos que se comunicaron más de una vez, cada aparato una vez, en orden alfabético. Usa dos conjuntos mutables: uno para los aparatos ya vistos, y otro para los vistos otra vez. La comprobación ejecuta:
+
+          ```java fragment
+          val reports = mutableListOf<String>()
+          reports.add("sprinkler")
+          reports.add("heater")
+          reports.add("camera")
+          reports.add("heater")
+          reports.add("sprinkler")
+          reports.add("heater")
+          println(reportedTwice(reports))
+          ```
+
+          y espera:
+
+          ```
+          [heater, sprinkler]
+          ```
+        hints:
+          - "Recorre los informes. Cuando un aparato ya está en `seen` (o cuando `seen.add(device)` devuelve `false`), añádelo al segundo conjunto, `again`. El heater entra en `again` dos veces, pero un conjunto lo guarda una."
+          - "Al final, `again.sorted()` da la lista alfabética que se devuelve."
+
+  - id: interfaces-collection
+    slug: collection-interface
+    title: Collection, y elegir entre una interfaz y una clase abstracta
+    text: |
+      ### Collection: lo que comparten listas y conjuntos
+
+      Las listas y los conjuntos tienen mucho en común: ambos guardan valores, y ambos admiten `in`, `size`, el bucle for y, en sus versiones mutables, `add`, `remove` y `clear`. Kotlin pone lo que comparten en una interfaz más, **Collection**. Una interfaz puede construir sobre otra interfaz, y List y Set están ambas bajo Collection. Así que una lista es una List y una Collection, y un conjunto es un Set y una Collection. MutableCollection es la versión mutable, y MutableList y MutableSet están bajo ella.
+
+      Collection no tiene `get(index)`, porque los valores de un conjunto no tienen posiciones. Pero un bucle for puede recorrer cualquier Collection. Así que una función cuyo parámetro es una Collection funciona igual con listas que con conjuntos. El medidor de energía de una casa inteligente lo muestra:
+
+      ```java run
+      fun main() {
+          val hourly = mutableListOf(300, 450, 300)
+          println(total(hourly))
+
+          val different = hourly.toSet()
+          println("${different.size} different amounts, adding up to ${total(different)}")
+
+          val watts = mapOf("heater" to 1500, "fan" to 60, "garden light" to 12)
+          println("${total(watts.values)} watts with everything on")
+      }
+
+      fun total(numbers: Collection<Int>): Int {
+          var sum = 0
+          for (number in numbers) {
+              sum += number
+          }
+          return sum
+      }
+      ```
+
+      ```output
+      1050
+      2 different amounts, adding up to 750
+      1572 watts with everything on
+      ```
+
+      - `total` recibe una `Collection<Int>`, así que acepta la lista, el conjunto y `watts.values`, que también es una Collection. Con un parámetro `List<Int>` no podría recibir el conjunto, y con un `Set<Int>`, no la lista.
+      - El conjunto guarda 300 una sola vez, así que su total es menor. Una suma no depende del orden de los valores, así que recorrer un conjunto aquí va bien.
+      - El `keys` de un mapa es un Set y su `values` una Collection, así que ambos encajan en un parámetro Collection. Un mapa en sí no es una Collection: guarda pares, no valores sueltos.
+      - No hay import que recordar: Collection es parte del lenguaje, como List y Set.
+
+      ### ¿Interfaz o clase abstracta?
+
+      Las clases abstractas del módulo 34 y las interfaces de este módulo listan ambas funciones que otras clases deben escribir, y ninguna de las dos se puede crear con una llamada a un constructor. ¿Cuál usar? Las diferencias deciden:
+
+      | | Interfaz | Clase abstracta |
+      | --- | --- | --- |
+      | Cuántas puede tener una clase | cualquier número: `: A, B` | una superclase |
+      | Propiedades con estado y constructores | no | sí |
+      | Funciones con código | sí, y todos los implementadores las comparten | sí, compartidas por toda subclase |
+      | Dice de un objeto | qué puede hacer | qué es |
+
+      - Elige una **interfaz** cuando clases que por lo demás no se parecen comparten una capacidad. Un calefactor y un patinete se pueden encender ambos; un producto y una reparación tienen ambos precio. El código que necesita solo esa capacidad, como `printLine` o los botones de la app, recibe la interfaz, y funciona con toda clase que la tenga, incluidas las clases escritas más adelante.
+      - Elige una **clase abstracta** cuando las clases son tipos de una misma cosa, y comparten datos y código: todo instrumento del módulo 34 tenía nombre, y `play` se escribió una vez, en Instrument. (Java escribe la clase `abstract class Instrument`, la misma palabra que Kotlin.)
+      - Las dos se combinan: una clase puede construir sobre una clase abstracta e implementar interfaces. El propio ArrayList de Kotlin hace ambas cosas: recibe código compartido de la superclase AbstractList, e implementa List. (Java escribe esa promesa con la palabra `implements`, como en `class ArrayList implements List`; Kotlin usa los mismos dos puntos que la herencia.)
+
+      Ante la duda, parte de lo que necesita el código que *usa* los objetos. Si necesita solo unas pocas funciones, una interfaz dice exactamente eso, y deja a cada clase libre de construir sobre lo que necesite. El módulo 36 vuelve a esta elección.
+
+      **Tu turno:** escribe la función `countAtLeast(numbers: Collection<Int>, limit: Int)`, que devuelve cuántos números son al menos `limit`. La comprobación la llama con una lista, un conjunto y los values de un mapa:
+
+      ```java fragment
+      val hourly = mutableListOf(300, 450, 300, 120)
+      println(countAtLeast(hourly, 300))
+      println(countAtLeast(hourly.toSet(), 300))
+      val watts = mapOf("heater" to 1500, "fan" to 60, "kettle" to 2000)
+      println(countAtLeast(watts.values, 1000))
+      ```
+
+      y espera:
+
+      ```
+      3
+      2
+      2
+      ```
+    hints:
+      - "La cabecera es `fun countAtLeast(numbers: Collection<Int>, limit: Int): Int`. Una Collection no tiene `get(index)`, así que recórrela con un bucle for."
+      - "Cuenta los números para los que `number >= limit`, y devuelve la cuenta. El conjunto guarda 300 una sola vez, así que da uno menos que la lista."
+    more:
+      - task: |
+          La lista de invitados de una fiesta tiene un nombre dos veces. ¿Qué imprime este programa?
+        hints:
+          - "Un conjunto creado a partir de la lista guarda cada nombre una vez, y `describe` cuenta lo que sea la colección que reciba."
+          - "La lista guarda Ada dos veces: 3 nombres, 9 letras. El conjunto tiene Ada y Ben, 6 letras. El conjunto es un objeto nuevo, creado con los valores de la lista, y aquí no se añade nada, así que los dos tamaños se quedan en 3 y 2."
+      - task: |
+          Los aparatos de la app comparten ahora una clase open, `Appliance`: todo aparato tiene un nombre, y una función abstracta `watts()` para la potencia que usa. Algunos aparatos funcionan además con batería, y para eso está la interfaz Chargeable. `Appliance.kt`, `Chargeable.kt` y `Toaster.kt` ya están. En `CordlessVacuum.kt`, escribe la clase `CordlessVacuum`, que construye sobre Appliance e implementa Chargeable, con:
+
+          - un constructor `CordlessVacuum(battery: Int)`; el nombre del aparato es siempre `Cordless vacuum`
+          - `watts()`, que devuelve 150
+          - `batteryPercent()`, que devuelve el porcentaje de batería
+          - `charge(minutes: Int)`, que suma 3 por ciento por cada minuto, pero nunca pasa de 100
+
+          La comprobación ejecuta:
+
+          ```java fragment
+          val vacuum = CordlessVacuum(40)
+          println(vacuum)
+          vacuum.charge(10)
+          val appliance: Appliance = vacuum
+          val chargeable: Chargeable = vacuum
+          println("${appliance.name}: ${chargeable.batteryPercent()}%")
+          println(Toaster())
+          ```
+
+          y espera:
+
+          ```
+          Cordless vacuum, 150 W
+          Cordless vacuum: 70%
+          Toaster, 800 W
+          ```
+        hints:
+          - "La cabecera es `class CordlessVacuum(battery: Int) : Appliance(\"Cordless vacuum\"), Chargeable {`: la superclase primero, con su argumento entre paréntesis, luego las interfaces. La batería puede quedarse como propiedad private de la clase."
+          - "La clase escribe `watts()` para Appliance, y `batteryPercent()` y `charge(minutes: Int)` para Chargeable, cada una con `override`. El `toString` de Appliance ya imprime el nombre y los vatios, y el nombre es una propiedad pública."
