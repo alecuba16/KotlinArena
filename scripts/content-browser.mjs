@@ -76,11 +76,13 @@ const shown = (v) => (typeof v === "string" ? v : `(${Buffer.from(v?.binary ?? "
 // content/drills/<id>.yaml (its topic, like the Reps page routes it), a placement question
 // content/placement.yaml (its module is its question's topic in drills.json, the same
 // module the quiz page routes), a project content/projects/<id>.yaml (routed like the project's
-// after module, as ProjectPage routes it). The interview topics aren't in routing.json, so the
-// site routes them to javac, but the replay still plays them through minikotlin: their programs
-// are Kotlin like every other lesson's, and javac cannot parse a single one of them, so a javac
-// replay would fail all 30 replayable interview checks on syntax alone and say nothing. The
-// replay is the regression net for the content, not a mirror of the page's routing.
+// after module, as ProjectPage routes it). The interview drill families' file ids
+// (interview-basics, interview-objects) aren't in routing.json; the site routes the drill's
+// topic itself, which is, so their boss checks compile with minikotlin there too. The replay's
+// file ids aren't members, so they stand in (below); their programs are Kotlin like every other
+// lesson's, and javac cannot parse a single one of them, so a javac replay would fail all 30
+// replayable interview checks on syntax alone and say nothing. The replay is the regression net
+// for the content, not a mirror of the page's routing.
 const projectIdOf = (place) => /^content\/projects\/([\w-]+)\.yaml(?![\w-])/.exec(place)?.[1] ?? null;
 const AFTER = new Map(JSON.parse(readFileSync(new URL("../src/generated/course.json", import.meta.url), "utf8")).projects?.map((p) => [p.id, p.after]) ?? []);
 const FLIPPED = new Set(JSON.parse(readFileSync(new URL("../src/engine/routing.json", import.meta.url), "utf8")).map((id) => id));
@@ -96,10 +98,11 @@ const moduleIdOf = (c) => {
   const topic = /^content\/(?:modules\/\d+-|drills\/)([\w-]+)\.yaml/.exec(c.where)?.[1] ?? null;
   return topic && (FLIPPED.has(topic) || topic.startsWith("interview-")) ? topic : null;
 };
-// The engine picks minikotlin by routing.json membership alone (kotlinEngineFor), which the
-// interview topics are out of on the site; the replay passes a flipped module's id as their
-// stand-in, so their checks still play through minikotlin (the comment at moduleIdOf). The id
-// decides only which engine compiles; the module attribution stays moduleIdOf's answer.
+// The engine picks minikotlin by routing.json membership alone (kotlinEngineFor). The
+// interview topic is a member, but the replay attributes its checks to the drill family's file
+// id (interview-basics, interview-objects), which isn't: the replay passes a flipped module's id
+// as their stand-in, so their checks still play through minikotlin (the comment at moduleIdOf).
+// The id decides only which engine compiles; the module attribution stays moduleIdOf's answer.
 const STANDIN = [...FLIPPED][0];
 const engineModuleOf = (c) => {
   const id = moduleIdOf(c);

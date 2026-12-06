@@ -83,11 +83,17 @@ export function loadManifest(): Promise<Manifest | null> {
   return manifestPromise;
 }
 
+/** The files the engine downloads on this page: minikotlin's set on a flipped module (the flag
+ * is on by default), javac's elsewhere (the Playground, the bench page, the engine demo). */
+function engineFilesOf(m: Manifest): string[] {
+  return kotlinRoutingOn() ? (m.minikotlin ?? []) : [...m.compiler, ...m.runner];
+}
+
 /** Megabytes the one-time engine download costs, once the manifest has loaded. */
 export async function downloadMegabytes(): Promise<number | null> {
   const m = await loadManifest();
   if (!m) return null;
-  const total = [...m.compiler, ...m.runner].reduce((a, f) => a + downloadSize(m, f), 0);
+  const total = engineFilesOf(m).reduce((a, f) => a + downloadSize(m, f), 0);
   return Math.round(total / 1e5) / 10;
 }
 
@@ -99,7 +105,7 @@ export async function engineCached(): Promise<boolean> {
     if (!(await caches.keys()).includes(CACHE_PREFIX + m.version)) return false;
     const cache = await caches.open(CACHE_PREFIX + m.version);
     const keys = new Set((await cache.keys()).map((r) => r.url));
-    return [...m.compiler, ...m.runner].every((f) => keys.has(engineBase() + f));
+    return engineFilesOf(m).every((f) => keys.has(engineBase() + f));
   } catch {
     return false;
   }
@@ -130,20 +136,22 @@ function failEngine(message: string) {
   compileWorker = null;
 }
 
-/** The kotlin-engine flag: set to "1" in localStorage to compile Kotlin with minikotlin instead of
- * Java with javac. Workers can't read localStorage, so the page reads it and passes it along. */
+/** The kotlin-engine flag: Kotlin is the default, so it is on unless localStorage holds "0" (the
+ * migration-era opt-in "1" still counts as on). Workers can't read localStorage, so the page reads
+ * it and passes it along. */
 export function kotlinEngineOn(): boolean {
   try {
-    return localStorage.getItem("kotlin-engine") === "1";
+    return localStorage.getItem("kotlin-engine") !== "0";
   } catch {
-    return false;
+    return true;
   }
 }
 
 // The module whose lesson is open decides which engine the flag turns on (routing.ts): flipped
-// modules get minikotlin, everything else keeps javac even with the flag on. The page sets this
-// from its URL (StepPage) or its drill's module (Reps); without it (the Playground, the engine
-// demo) javac stays on, so the free-run surface keeps its Java behavior until it flips too.
+// modules get minikotlin (the flag is on by default), everything else keeps javac. The page sets
+// this from its URL (StepPage) or its drill's module (Reps); without it (the Playground, the
+// engine demo) javac stays on, so the free-run surface keeps its Java behavior until it flips
+// too.
 let currentModuleId: string | null = null;
 
 /** Remember which module the page is on, so engine decisions can route per module. */

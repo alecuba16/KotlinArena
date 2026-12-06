@@ -10,6 +10,8 @@ export type Manifest = {
   runner: string[];
   /** Libraries a program may use (such as junit4.bin), fetched the first time one does. */
   libraries?: string[];
+  /** The minikotlin half (compiler wasm and its runtime modules), fetched on flipped modules. */
+  minikotlin?: string[];
 };
 
 /** Each engine version is saved in its own Cache Storage cache: this prefix plus the version. */

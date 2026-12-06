@@ -113,9 +113,9 @@ async function init(base: string) {
   post({ type: "ready", runnerModules: Object.fromEntries(modules), manifest, jdkZip: jdk }, [jdk.buffer]);
 }
 
-// minikotlin's own artifacts (engine/dist/minikotlin) sit in the manifest's libraries list, so
-// they are fetched only while the kotlin-engine flag is on: a learner who never sets the flag
-// downloads nothing of it. The two runtime wasm modules (run.worker.ts) come along too: without
+// minikotlin's own artifacts (engine/dist/minikotlin) sit in the manifest's minikotlin list,
+// fetched only when a routed page compiles Kotlin (a javac page never downloads them; the flag's
+// opt-out "0" does the same). The two runtime wasm modules (run.worker.ts) come along too: without
 // them a first offline visit would start the compiler but be unable to run anything.
 const KT_FILES = ["minikotlin.wasm", "kotlin_math_rt.wasm", "kotlin_char_rt.wasm"];
 
