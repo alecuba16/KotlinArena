@@ -153,9 +153,10 @@ async function newPage({ foldExample = false, ...opts } = {}) {
   });
   // The tests read the task card's example, which wide screens fold until it's opened once; the fold has its own test.
   if (!foldExample) await ctx.addInitScript(() => localStorage.getItem('kotlin-arena-task-example') || localStorage.setItem('kotlin-arena-task-example', 'open'));
-  // The suite runs with the kotlin-engine flag on: the flipped modules then exercise minikotlin
-  // (src/engine/routing.json), while the modules outside the flip set keep javac. Tests that need
-  // the flag off set it themselves after newPage.
+  // The suite runs with the Kotlin engine's default (on): the flipped modules exercise minikotlin
+  // (src/engine/routing.json), while the modules outside the flip set keep javac. The flag is set
+  // to "1" anyway so a future default change can't silently re-route the suite; tests that need
+  // javac set "0" themselves after newPage.
   await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
   const page = await ctx.newPage();
   const errors = [];
