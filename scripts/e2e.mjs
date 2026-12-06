@@ -5614,9 +5614,13 @@ async function focusShows(page, label, max = 30) {
   const seen = new Set();
   for (let i = 0; i < max; i++) {
     const r = await page.evaluate(async () => {
-      // (CodeMirror moves its cm-focused class a moment after the focus event: wait for it.)
-      const tick = () => new Promise((done) => setTimeout(done, 60));
-      await tick();
+      // (CodeMirror moves its cm-focused class a moment after the focus event: wait for it.
+      // Nothing else needs the wait: styles under :focus apply synchronously, and the 60 ms
+      // tick on every stop was the whole pass's cost: 5762 ms vs 150 ms per page, same stops,
+      // same verdicts, probed on a lesson page.)
+      const cm = document.activeElement?.closest('.cm-editor') || document.activeElement?.classList.contains('cm-editor');
+      const tick = cm ? new Promise((done) => setTimeout(done, 60)) : null;
+      if (tick) await tick;
       const el = document.activeElement;
       if (!el || el === document.body) return null;
       const key = el.tagName + '|' + (el.id || '') + '|' + (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40) + '|' + Math.round(el.getBoundingClientRect().top + scrollY);
@@ -5630,10 +5634,10 @@ async function focusShows(page, label, max = 30) {
       // What it looks like without the focus: blur, measure, focus again (focus-visible stays on after keyboard use).
       const before = looks;
       el.blur();
-      await tick();
+      if (cm) await new Promise((done) => setTimeout(done, 60));
       const after = [el, el.parentElement, el.parentElement?.parentElement].filter(Boolean).map(look);
       el.focus({ preventScroll: true });
-      await tick();
+      if (cm) await new Promise((done) => setTimeout(done, 60));
       const shown = before.some((b, k) => b.outline || b.shadow !== after[k].shadow || b.border !== after[k].border);
       return { key, name, shown };
     });
