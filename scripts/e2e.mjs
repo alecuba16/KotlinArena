@@ -144,11 +144,12 @@ async function newPage({ foldExample = false, ...opts } = {}) {
   await ctx.route('https://alecuba16.github.io/**', async (route) => {
     const u = new URL(route.request().url());
     // BASE already ends with BASE_PATH (serve's base), and the github.io pathname carries it too.
-    const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
+    // A test may close the page while a github.io request is mid-flight: the request context is then
+    // disposed, and both the fetch and the fulfill throw. The request is dead either way, so the
+    // throw is ignored rather than failing the whole suite as an unhandled rejection.
+    const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search }).catch(() => null);
+    if (!response) return;
     const location = response.headers()['location'];
-    // A test may close the page while a github.io request is mid-flight; its response is then
-    // disposed and fulfilling it throws. The request is dead either way, so the throw is ignored
-    // rather than failing the whole suite as an unhandled rejection.
     await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) }).catch(() => {});
   });
   // The tests read the task card's example, which wide screens fold until it's opened once; the fold has its own test.
@@ -4282,10 +4283,10 @@ await test('moving progress: /transfer/ works offline after a visit', async () =
   // the flag like every page of the suite.
   await ctx.route('https://alecuba16.github.io/**', async (route) => {
     const u = new URL(route.request().url());
-    const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search });
+    const response = await route.fetch({ url: BASE + u.pathname.slice(BASE_PATH.length - 1) + u.search }).catch(() => null);
+    if (!response) return;
     const location = response.headers()['location'];
-    // A test may close the page while a github.io request is mid-flight; its response is then
-    // disposed and fulfilling it throws (the main route in newPage has the same catch).
+    // A closed page disposes the request: the fetch or the fulfill throws (the route in newPage does the same).
     await route.fulfill({ response, ...(location ? { headers: { location: location.replace(BASE, 'https://alecuba16.github.io/KotlinArena/') } } : {}) }).catch(() => {});
   });
   await ctx.addInitScript(() => localStorage.setItem('kotlin-engine', '1'));
